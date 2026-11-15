@@ -1,6 +1,158 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+for (const mode of ['double', 'single']) {
+  test(`jacket flaps cover full-size inner-board artwork without reflow in ${mode} mode`, async ({ page }) => {
+    test.setTimeout(60_000)
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode};defaultOpen:true`
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    const configure = async (dustJacket: false | { height: `${number}%`; position: 'bottom'; color: string }) => {
+      await page.evaluate((dustJacket) => {
+        const channel = (
+          window as unknown as {
+            __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+          }
+        ).__STORYBOOK_ADDONS_CHANNEL__
+        channel.emit('updateStoryArgs', {
+          storyId: 'components-stateless-interactivebook--hardcover-architecture',
+          updatedArgs: { dustJacket },
+        })
+      }, dustJacket)
+    }
+    for (const side of ['front', 'back']) {
+      if (side === 'back') await page.keyboard.press('End')
+      const inside = page.getByRole('region', { name: side === 'front' ? '封面内页' : '封底内页', exact: true })
+      await expect(inside).toBeVisible()
+      await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+      const measure = () =>
+        inside.evaluate((inside) => {
+          const bounds = inside.getBoundingClientRect()
+          const plate = inside.querySelector('[class*="plate"]')!
+          const elements = [
+            plate,
+            ...plate.querySelectorAll('h2, [class*="imprint"], [class*="content"]'),
+            inside.querySelector('[class*="actions"]'),
+          ].filter(Boolean) as Element[]
+          return elements.map((element) => {
+            const box = element.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            return {
+              left: box.left - bounds.left,
+              top: box.top - bounds.top,
+              width: box.width,
+              height: box.height,
+              fontSize: style.fontSize,
+              lineHeight: style.lineHeight,
+            }
+          })
+        })
+      await configure(false)
+      await expect(page.locator('[data-book-jacket-flap]')).toHaveCount(0)
+      const bare = await measure()
+      for (const height of ['100%', '35%'] as const) {
+        await configure({ height, position: 'bottom', color: '#d45f3e' })
+        const flap = inside.locator('[data-book-jacket-flap]')
+        await expect(flap).toBeVisible()
+        expect(
+          await measure(),
+          'attaching a jacket must preserve every inner-board text and artwork measurement'
+        ).toEqual(bare)
+        const plateBounds = (await inside.locator('[class*="plate"]').boundingBox())!
+        const flapBounds = (await flap.boundingBox())!
+        const overlap =
+          Math.min(plateBounds.x + plateBounds.width, flapBounds.x + flapBounds.width) -
+          Math.max(plateBounds.x, flapBounds.x)
+        expect(overlap, 'the printed plate should continue beneath the flap').toBeGreaterThan(20)
+        const point = {
+          x: side === 'front' ? flapBounds.x + flapBounds.width - 4 : flapBounds.x + 4,
+          y: flapBounds.y + flapBounds.height * 0.5,
+        }
+        expect(
+          await inside.evaluate(
+            (inside, point) => Boolean(document.elementFromPoint(point.x, point.y)?.closest('[data-book-jacket-flap]')),
+            point
+          ),
+          'the actual flap must occlude the original printed page'
+        ).toBe(true)
+        const pixel = await sharp(await page.screenshot())
+          .extract({ left: Math.round(point.x), top: Math.round(point.y), width: 1, height: 1 })
+          .removeAlpha()
+          .raw()
+          .toBuffer()
+        expect(pixel[0] - pixel[1]).toBeGreaterThan(50)
+        expect(pixel[0] - pixel[2]).toBeGreaterThan(80)
+        for (const action of await inside.getByRole('button').all()) {
+          expect(
+            await action.evaluate((button) => {
+              const bounds = button.getBoundingClientRect()
+              return (
+                document
+                  .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+                  ?.closest('button') === button
+              )
+            }),
+            'the centered reading actions must remain usable above the full-page print'
+          ).toBe(true)
+        }
+      }
+    }
+  })
+
+  test(`open headbands span the binding proportionally without changing the paper trim in ${mode} mode`, async ({
+    page,
+  }) => {
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode};defaultOpen:true`
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    const book = page.locator('[data-book-preview-surface]')
+    const widths: number[] = []
+    for (const thickness of [6, 38, 64]) {
+      await page.evaluate((thickness) => {
+        const channel = (
+          window as unknown as {
+            __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+          }
+        ).__STORYBOOK_ADDONS_CHANNEL__
+        channel.emit('updateStoryArgs', {
+          storyId: 'components-stateless-interactivebook--hardcover-architecture',
+          updatedArgs: { thickness },
+        })
+      }, thickness)
+      await expect
+        .poll(() =>
+          page.locator('[data-interactive-book]').evaluate((element) => element.style.getPropertyValue('--book-depth'))
+        )
+        .toBe(`${thickness}px`)
+      await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+      const paper = (await book.boundingBox())!
+      const bands = book.locator('[data-book-binding-detail="headband"]')
+      await expect(bands).toHaveCount(2)
+      const top = (await bands.first().boundingBox())!
+      const bottom = (await bands.last().boundingBox())!
+      widths.push(top.width)
+      expect(top.width).toBeGreaterThanOrEqual(mode === 'single' ? 6 : 12)
+      expect(top.width).toBeLessThanOrEqual(mode === 'single' ? 14 : 28)
+      expect(bottom.width).toBeCloseTo(top.width, 1)
+      expect(top.y - paper.y).toBeCloseTo(-2, 1)
+      expect(bottom.y + bottom.height - paper.y - paper.height).toBeCloseTo(2, 1)
+      const center = paper.x + (mode === 'double' ? paper.width / 2 : 0)
+      if (mode === 'double') expect(top.x + top.width / 2).toBeCloseTo(center, 1)
+      else expect(top.x).toBeCloseTo(center - 2, 1)
+      expect(top.x).toBeGreaterThanOrEqual(0)
+      expect(top.x + top.width).toBeLessThanOrEqual(mode === 'single' ? 375 : 1400)
+      const trim = (await book.boundingBox())!
+      expect(trim).toEqual(paper)
+    }
+    expect(widths[1]).toBeGreaterThan(widths[0])
+    expect(widths[2]).toBeGreaterThan(widths[1])
+  })
+}
+
 test('the adjustable jacket spine centers its vertical title across the full paper width', async ({ page }) => {
   await page.goto('/iframe.html?id=components-stateless-interactivebook--adjustable-jacket&viewMode=story')
   await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
@@ -309,6 +461,8 @@ for (const mode of ['double', 'single']) {
         }
       })
     const settled = async () => {
+      await expect(page.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true')
+      await expect(book.locator('.bookFlipStage > [aria-hidden="false"]')).toHaveCount(mode === 'single' ? 1 : 2)
       await expect(page.locator('[data-book-animating]')).toHaveCount(0)
       return measure()
     }
@@ -1037,6 +1191,7 @@ for (const mode of ['double', 'single']) {
           await expect(page.getByRole('button', { name: '从头阅读', exact: true })).toBeVisible()
         }
         for (const closing of [true, false]) {
+          await expect(page.locator('[data-book-animating]')).toHaveCount(0)
           const trace = trackDecorations()
           await page
             .getByRole('button', {

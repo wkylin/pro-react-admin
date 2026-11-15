@@ -118,7 +118,7 @@ export function BookBindingPage({
 
   return (
     <section
-      className={`${styles.binding} ${inside ? styles.inside : styles.flyleaf} ${jacketFlap ? styles.withFlap : ''}`}
+      className={`${styles.binding} ${inside ? styles.inside : styles.flyleaf}`}
       data-book-matter={kind}
       data-book-matter-part="0"
       data-book-binding={kind}

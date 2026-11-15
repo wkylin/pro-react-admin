@@ -64,11 +64,15 @@
   overflow-wrap: anywhere;
 }
 
+.inside {
+  --binding-space: clamp(3px, calc((var(--page-width) - 220px) * 0.15), 16px);
+}
+
 .inside .plate {
   flex: none;
   width: 100%;
   margin-block: auto;
-  padding: clamp(16px, calc(var(--page-width) * 0.065), 28px) clamp(12px, calc(var(--page-width) * 0.05), 20px);
+  padding: clamp(4px, calc((var(--page-width) - 180px) * 0.12), 28px) clamp(12px, calc(var(--page-width) * 0.05), 20px);
   border: 3px double color-mix(in srgb, var(--binding-accent) 55%, transparent);
   box-sizing: border-box;
   background: color-mix(in srgb, var(--binding-paper) 45%, var(--reading-paper));
@@ -185,43 +189,12 @@ img.imprint {
   position: relative;
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 18px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
   margin-top: var(--binding-space);
 
   button {
     color: var(--binding-ink);
-  }
-}
-
-.withFlap {
-  padding-left: calc(var(--book-flap-width) + 12px);
-
-  &[data-book-binding='back-inside-cover'] {
-    padding-left: 18px;
-    padding-right: calc(var(--book-flap-width) + 12px);
-  }
-
-  .plate {
-    padding: clamp(8px, calc(var(--page-width) * 0.035), 14px);
-    font-size: 11px;
-    line-height: 1.6;
-  }
-
-  .title {
-    font-size: clamp(15px, calc(var(--page-width) * 0.055), 22px);
-    line-height: 1.5;
-  }
-
-  .imprint {
-    width: 32px;
-    height: 26px;
-  }
-
-  .actions {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
   }
 }

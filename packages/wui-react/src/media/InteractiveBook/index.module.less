@@ -679,6 +679,8 @@
 }
 
 .readingBinding {
+  --book-headband-span: clamp(12px, calc(var(--book-depth) * 0.5), 28px);
+
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -698,9 +700,9 @@
 
   > i {
     position: absolute;
-    left: calc(50% - 4px);
+    left: calc(50% - var(--book-headband-span) / 2);
     top: -2px;
-    width: 8px;
+    width: var(--book-headband-span);
     height: 3px;
     border-radius: 2px;
     background: repeating-linear-gradient(
@@ -718,6 +720,8 @@
 }
 
 .singlePage .readingBinding {
+  --book-headband-span: clamp(6px, calc(var(--book-depth) * 0.25), 14px);
+
   &::before {
     left: 0;
   }
