@@ -28,7 +28,12 @@ import {
   type BookFrontMatterOptions,
   type BookBackMatterOptions,
 } from './BookMatter'
-export type { BookPublicationInfo, BookFrontMatterOptions, BookBackMatterOptions } from './BookMatter'
+export type {
+  BookPublicationInfo,
+  BookFrontMatterOptions,
+  BookBackMatterOptions,
+  BookBindingPageOptions,
+} from './BookMatter'
 import styles from './index.module.less'
 import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
@@ -200,12 +205,14 @@ export interface InteractiveBookProps {
   contentsPerPage?: number
   /** 出版信息；缺失字段不显示，出版者默认沿用 coverPublisher。 */
   publication?: BookPublicationInfo
-  /** 默认生成环衬、前扉页、扉页、版权与卷首页；false 关闭。 */
+  /** 默认生成封面内页、前环衬、前扉页、扉页、版权与卷首页；insideCover/endpaper 可自定义装帧，false 关闭。 */
   frontMatter?: false | BookFrontMatterOptions
-  /** 默认生成后记与版本记录；false 使用简略的阅读结束页。 */
+  /** 默认生成后记、版本记录、后环衬与封底内页；insideCover/endpaper 可自定义装帧，false 使用简略的阅读结束页。 */
   backMatter?: false | BookBackMatterOptions
   /** 是否显示封面纸纹，默认 false */
   textured?: boolean
+  /** 分页或封面准备期间的占位内容；自定义内容应包含 role="status" 加载提示。 */
+  loadingContent?: React.ReactNode
   onPageChange?: (pageIndex: number) => void
   enableKeyboard?: boolean
   /** 是否显示底部导航栏，默认 true */
@@ -698,6 +705,7 @@ export default function InteractiveBook({
   frontMatter,
   backMatter,
   textured = false,
+  loadingContent,
   pageImages,
   pdfUrl,
   onPageChange,
@@ -766,7 +774,6 @@ export default function InteractiveBook({
   const closeRequestedRef = useRef(false)
   const prepareFrontCover = isOpen && (isClosing || (view === 'pages' && currentEnginePage <= 1))
   const prepareBackCover = view === 'pages' && atEnd && !prepareFrontCover
-  const mountHardcover = (isClosedCover && !isTurning) || prepareFrontCover || prepareBackCover || isTurningBook
   const showHardcover = (isClosedCover && !isTurning && !isClosing) || isTurningBook
   const turnoverRef = useRef(false)
   const turnoverFrameRef = useRef(0)
@@ -787,7 +794,7 @@ export default function InteractiveBook({
   const suppressCoverClickRef = useRef(false)
   const [bookAudio] = useState(() => new BookTurnAudio())
   useEffect(() => {
-    if ((!isClosedCover && !prepareFrontCover && !prepareBackCover) || HardcoverRenderer) return
+    if (HardcoverRenderer) return
     let active = true
     loadHardcoverEngine()
       .then(({ HardcoverScene }) => {
@@ -799,10 +806,7 @@ export default function InteractiveBook({
     return () => {
       active = false
     }
-  }, [isClosedCover, prepareFrontCover, prepareBackCover, HardcoverRenderer])
-  useEffect(() => {
-    if (!mountHardcover) setMeshReady(false)
-  }, [mountHardcover])
+  }, [HardcoverRenderer])
   useEffect(() => {
     if (!enableSound) bookAudio.stop()
     return () => bookAudio.stop()
@@ -1044,6 +1048,9 @@ export default function InteractiveBook({
           slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
         )
   const hasContent = faces.length > 0 && (!isPdfMode || isImageMode) && paginationReady
+  const preparingPagination = faces.length > 0 && (!isPdfMode || isImageMode) && !paginationReady
+  const preparingClosedPreview = hasContent && view === 'front' && !meshReady && !meshFailed
+  const preparingBook = preparingPagination || preparingClosedPreview
   const faceCount = faces.length
   const chapters = isImageMode
     ? []
@@ -1059,11 +1066,13 @@ export default function InteractiveBook({
     }
   }
   const contentsPageCount = contentsPages.length
-  const frontBlankCount = frontEntries.length % 2
-  const frontMatterCount = frontEntries.length + frontBlankCount
-  const firstContentsPage = 1 + frontMatterCount
-  // Keep each section on its own spread, including after a responsive layout change.
-  const contentsBlankCount = contentsPageCount % 2
+  // Keep the meaningful pastedown in both modes, paired with the free endpaper in a double spread.
+  const innerCoverCount = frontMatter !== false ? 1 : 0
+  const firstFrontMatterPage = 1 + innerCoverCount
+  // Contents continue directly after the preliminaries, including on the same spread.
+  const firstContentsPage = firstFrontMatterPage + frontEntries.length
+  // Keep the body on its own spread; use the existing reading opener when needed.
+  const contentsBlankCount = (firstContentsPage + contentsPageCount + 1) % 2
   const firstFacePage = firstContentsPage + contentsPageCount + contentsBlankCount
   const firstOpenPage = 1
   const bodyEndPage = firstFacePage + faceCount
@@ -1074,7 +1083,9 @@ export default function InteractiveBook({
         : 0
       : (bodyEndPage + closingEntries.length - 1) % 2
   const afterwordPage = bodyEndPage + endBlankPageCount
-  const endPage = afterwordPage + Math.max(0, closingEntries.length - 1)
+  const lastClosingPage = afterwordPage + Math.max(0, closingEntries.length - 1)
+  const endPage = lastClosingPage + (backMatter === false ? 0 : 2)
+  const backEndpaperPage = lastClosingPage + 1
   const lastOpenPage = isSinglePage ? endPage : endPage - 1
   const backCoverPage = endPage + 1
   const visibleStartPage = Math.min(faceCount, currentFace + 1)
@@ -1082,18 +1093,27 @@ export default function InteractiveBook({
   const visibleFaceEnd = Math.min(bodyEndPage, currentEnginePage + (isSinglePage ? 1 : 2))
   const visibleFaceCount = Math.max(0, visibleFaceEnd - visibleFaceStart)
   const visibleEndPage = Math.min(faceCount, visibleStartPage + Math.max(0, visibleFaceCount - 1))
-  const readingFrontMatter = currentEnginePage > 0 && currentEnginePage < firstContentsPage
-  const readingContentsOnly = currentEnginePage >= firstContentsPage && currentEnginePage < firstFacePage
+  const readingFrontMatter = currentEnginePage >= firstFrontMatterPage && currentEnginePage < firstContentsPage
+  const readingContents =
+    currentEnginePage + (isSinglePage ? 1 : 2) > firstContentsPage && currentEnginePage < firstFacePage
   const readingBackMatter =
     backMatter !== false && currentEnginePage >= bodyEndPage && currentEnginePage < backCoverPage
+  const readingRearBinding =
+    backMatter !== false && currentEnginePage >= backEndpaperPage && currentEnginePage < backCoverPage
   const contentsStartPage = Math.min(contentsPageCount, Math.max(1, currentEnginePage - firstContentsPage + 1))
-  const contentsEndPage = Math.min(contentsPageCount, contentsStartPage + (isSinglePage ? 0 : 1))
+  const contentsEndPage = Math.min(
+    contentsPageCount,
+    Math.max(contentsStartPage, currentEnginePage + (isSinglePage ? 1 : 2) - firstContentsPage)
+  )
   const contentsPageLabel =
     contentsPageCount > 1 && contentsStartPage !== contentsEndPage
       ? `目录 ${contentsStartPage}–${contentsEndPage}`
       : `目录 ${contentsStartPage}/${contentsPageCount}`
   const frontMatterLabel = frontEntries
-    .slice(Math.max(0, currentEnginePage - 1), Math.max(0, currentEnginePage - 1) + (isSinglePage ? 1 : 2))
+    .slice(
+      Math.max(0, currentEnginePage - firstFrontMatterPage),
+      Math.max(0, currentEnginePage - firstFrontMatterPage) + (isSinglePage ? 1 : 2)
+    )
     .map(({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`)
     .join(' · ')
   const readingProgress =
@@ -1379,6 +1399,7 @@ export default function InteractiveBook({
         partCount={partCount}
         faceCount={faceCount}
         chapterCount={chapters.length}
+        single={isSinglePage}
         onContents={() => flipRef.current?.goTo(firstContentsPage)}
         onRestart={restartBook}
         onRead={() => flipRef.current?.goTo(firstFacePage)}
@@ -1456,14 +1477,21 @@ export default function InteractiveBook({
         frontArtwork
       ),
     },
-    ...frontEntries.map(({ kind, part, index, count }, position) => ({
+    ...(innerCoverCount
+      ? [
+          {
+            key: 'inner-cover',
+            density: 'hard' as const,
+            className: cn(styles.sheet, styles.innerCoverSheet),
+            content: renderMatterPage('front-inside-cover'),
+          },
+        ]
+      : []),
+    ...frontEntries.map(({ kind, part, index, count }) => ({
       key: part.start ? `${kind}-cont-${part.start}` : kind,
-      className: position === 0 ? cn(styles.sheet, styles.innerCoverSheet) : styles.sheet,
+      className: styles.sheet,
       content: renderMatterPage(kind, part, index, count),
     })),
-    ...(frontBlankCount
-      ? [{ key: 'front-blank', className: styles.sheet, content: <div className={styles.pageSurface} /> }]
-      : []),
     ...contentsPageElements.map((content, index) => ({
       key: `contents-${index}`,
       density: 'soft' as const,
@@ -1535,11 +1563,26 @@ export default function InteractiveBook({
             ),
           },
         ]
-      : closingEntries.map(({ kind, part, index, count }, position) => ({
+      : closingEntries.map(({ kind, part, index, count }) => ({
           key: part.start ? `${kind}-cont-${part.start}` : kind,
-          className: position === closingEntries.length - 1 ? cn(styles.sheet, styles.innerCoverSheet) : styles.sheet,
+          className: styles.sheet,
           content: renderMatterPage(kind, part, index, count),
         }))),
+    ...(backMatter === false
+      ? []
+      : [
+          {
+            key: 'back-endpaper',
+            className: styles.sheet,
+            content: renderMatterPage('back-endpaper'),
+          },
+          {
+            key: 'back-inner-cover',
+            density: 'hard' as const,
+            className: cn(styles.sheet, styles.innerCoverSheet),
+            content: renderMatterPage('back-inside-cover'),
+          },
+        ]),
     {
       key: 'back-cover',
       density: 'hard',
@@ -1590,7 +1633,7 @@ export default function InteractiveBook({
           )
         )
       : currentEnginePage
-  const startPage =
+  const requestedStartPage =
     isOpen && !isClosing
       ? atBackCover
         ? backCoverPage
@@ -1598,6 +1641,11 @@ export default function InteractiveBook({
           ? lastOpenPage
           : Math.min(anchoredPage || firstOpenPage, lastOpenPage)
       : 0
+  // Match the engine's spread anchor when a single right-hand page becomes part of a double spread.
+  const startPage =
+    !isSinglePage && requestedStartPage > 0 && requestedStartPage < backCoverPage && requestedStartPage % 2 === 0
+      ? requestedStartPage - 1
+      : requestedStartPage
   useLayoutEffect(() => {
     previousLayout.current = layoutPages
     if (layoutChanged && currentEnginePage > 0) {
@@ -1613,7 +1661,9 @@ export default function InteractiveBook({
       data-interactive-book
       data-book-pagination-ready={paginationReady}
       data-book-view={view}
-      aria-busy={isTurningBook || isClosing}
+      data-book-preview-pending={preparingClosedPreview || undefined}
+      data-book-loading={preparingBook || undefined}
+      aria-busy={isTurningBook || isClosing || preparingBook}
       onClickCapture={(event) => {
         if (isClosing) {
           event.preventDefault()
@@ -1658,7 +1708,10 @@ export default function InteractiveBook({
     >
       {measurement}
       <div ref={sizeProbeRef} className={styles.sizeProbe} style={{ width, height }} aria-hidden="true" />
-      {!hasContent ? (
+      <div className={styles.previewLoading} aria-hidden={!preparingBook} inert={!preparingBook}>
+        {loadingContent ?? <span role="status">{preparingPagination ? '正在整理书页…' : '正在准备书籍…'}</span>}
+      </div>
+      {!hasContent && (!pages.length || (isPdfMode && (pdfError || !pdfPageCount))) ? (
         <div
           className={styles.emptyState}
           style={{
@@ -1674,8 +1727,6 @@ export default function InteractiveBook({
             </>
           ) : isPdfMode && (pdfLoading || !pdfPageCount) ? (
             'PDF 加载中…'
-          ) : pages.length && !paginationReady ? (
-            '正在整理书页…'
           ) : (
             '暂无内容'
           )}
@@ -1685,6 +1736,8 @@ export default function InteractiveBook({
           className={cn(styles.bookViewport, isSinglePage && styles.singlePageViewport)}
           data-interactive-book-viewport
           data-book-open={String(isOpen)}
+          aria-hidden={preparingBook || undefined}
+          inert={preparingBook}
           style={
             {
               width: effectiveWidth * (isSinglePage ? 1 : 2),
@@ -1705,12 +1758,7 @@ export default function InteractiveBook({
             aria-hidden={isTurningBook || undefined}
             data-view-dragging={isDraggingView || undefined}
             data-mesh-closed={
-              isClosedCover &&
-              !isClosing &&
-              !meshFailed &&
-              !isTurning &&
-              !isTurningBook &&
-              (view === 'front' || meshReady)
+              isClosedCover && !isClosing && !meshFailed && !isTurning && !isTurningBook && meshReady
                 ? 'true'
                 : undefined
             }
@@ -1774,7 +1822,7 @@ export default function InteractiveBook({
               }}
             />
           </div>
-          {mountHardcover && HardcoverRenderer && (
+          {HardcoverRenderer && (
             <HardcoverRenderer
               width={effectiveWidth}
               height={effectiveHeight}
@@ -1950,8 +1998,20 @@ export default function InteractiveBook({
               <span className={styles.navPage} aria-live="polite" aria-atomic="true">
                 {atBackCover ? (
                   '封底'
+                ) : innerCoverCount && currentEnginePage === 1 ? (
+                  isSinglePage ? (
+                    '封面内页'
+                  ) : (
+                    '封面内页 · 前环衬'
+                  )
+                ) : readingRearBinding ? (
+                  isSinglePage ? (
+                    matterLabels[currentEnginePage === backEndpaperPage ? 'back-endpaper' : 'back-inside-cover']
+                  ) : (
+                    '后环衬 · 封底内页'
+                  )
                 ) : readingFrontMatter ? (
-                  frontMatterLabel
+                  [frontMatterLabel, readingContents ? contentsPageLabel : null].filter(Boolean).join(' · ')
                 ) : readingBackMatter ? (
                   closingEntries
                     .slice(
@@ -1962,7 +2022,7 @@ export default function InteractiveBook({
                       ({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`
                     )
                     .join(' · ')
-                ) : readingContentsOnly ? (
+                ) : readingContents ? (
                   contentsPageLabel
                 ) : (
                   <>

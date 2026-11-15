@@ -13,6 +13,48 @@
   margin-inline: auto;
   padding: 32px 60px 128px;
   box-sizing: border-box;
+
+  /* Keep preparation feedback visible until the complete book can be revealed. */
+  .bookViewport {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+  }
+
+  /* 只有分页准备好才显示 */
+  &[data-book-pagination-ready='true'] .bookViewport {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* Reveal the front, back, spine and paper together after the scene's first paint. */
+  &[data-book-preview-pending='true'] .bookViewport {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  &[data-book-loading='true'] .previewLoading {
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+  }
+}
+
+.previewLoading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wui-text-secondary, #7b8793);
+  font-size: 14px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.24s ease,
+    visibility 0s 0.24s;
 }
 
 .sizeProbe {
@@ -73,7 +115,7 @@
           (1 - 2 * var(--book-side))
       )
     );
-  transition: transform 0.65s cubic-bezier(0.2, 0.75, 0.25, 1);
+  transition: transform 0.85s cubic-bezier(0.16, 0.84, 0.3, 1);
 
   &:not(.open, [data-cover-turning], [data-book-animating]):hover,
   &:not(.open, [data-cover-turning], [data-book-animating]):focus-within {
@@ -93,7 +135,7 @@
   &[data-cover-turning] {
     /* Fade the print, keeping an opaque paper surface beneath the closing cover. */
     .sheet:global(.--simple) .pageLayout {
-      opacity: clamp(0, calc((var(--book-openness) - 0.35) / 0.4), 1);
+      opacity: clamp(0, calc((var(--book-openness) - 0.25) / 0.5), 1);
     }
 
     /* The paper gutter gradient supplies contact shading during cover turns. */
@@ -108,6 +150,7 @@
   }
 }
 
+/* A ready WebGL scene owns the entire closed book, including its paper and spine. */
 .bookWrapper[data-mesh-closed='true'] {
   .spreadBoards,
   .readingPageLayers,
@@ -170,7 +213,7 @@
   transform-style: preserve-3d;
   transform: translateZ(calc(-1 * var(--book-depth))) scaleX(calc(1 - 2 * var(--book-side)));
 
-  /* Reveal the volume near closure so its inset edges do not ghost through the paper. */
+  /* Keep the CSS volume for loading/failure, withdrawing it before the paper opens. */
   opacity: clamp(0, calc((0.12 - var(--book-openness)) / 0.12), 1);
   pointer-events: none;
 }
@@ -456,8 +499,6 @@
 }
 
 .spreadBoards {
-  --board-visibility: clamp(0, calc(var(--book-openness) / 0.12), 1);
-
   position: absolute;
   inset: 0;
   display: flex;
@@ -472,7 +513,6 @@
     height: 100%;
     transform-origin: right center;
     transform: rotateY(calc(180deg * (1 - var(--book-openness)) * (1 - var(--book-side))));
-    opacity: calc(1 - var(--book-side) * (1 - var(--board-visibility)));
     backface-visibility: hidden;
     background: var(--book-color);
     border-radius: 3px 0 0 3px;
@@ -498,7 +538,6 @@
     + div {
       transform-origin: left center;
       transform: rotateY(calc(-180deg * (1 - var(--book-openness)) * var(--book-side)));
-      opacity: calc(1 - (1 - var(--book-side)) * (1 - var(--board-visibility)));
       border-radius: 0 3px 3px 0;
 
       &::before {
@@ -519,8 +558,9 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  opacity: var(--book-reading-visibility);
   pointer-events: none;
+  display: block;
+  opacity: var(--book-reading-visibility);
 
   > div {
     --stack-depth: var(--book-left-stack);
@@ -530,6 +570,8 @@
     bottom: 0;
     left: 0;
     width: 50%;
+    transform-origin: right center;
+    transform: rotateY(calc(180deg * (1 - var(--book-openness)) * (1 - var(--book-side))));
 
     > span {
       --layer-offset: calc(var(--stack-depth) * var(--layer-fraction));
@@ -546,6 +588,9 @@
         inset 0 -0.5px color-mix(in srgb, var(--reading-rule) 50%, var(--reading-paper)),
         inset 0 0.5px color-mix(in srgb, var(--reading-rule) 25%, var(--reading-paper)),
         inset 0.5px 0 color-mix(in srgb, var(--reading-rule) 65%, var(--reading-paper));
+      transition:
+        inset 0.3s ease,
+        transform 0.3s ease;
     }
 
     + div {
@@ -553,6 +598,8 @@
 
       right: 0;
       left: auto;
+      transform-origin: left center;
+      transform: rotateY(calc(-180deg * (1 - var(--book-openness)) * var(--book-side)));
 
       > span {
         inset: 0 calc(-1 * var(--layer-offset)) 0 0;
@@ -574,6 +621,8 @@
   overflow: hidden;
 
   &:global(.--left) {
+    --book-binding-gutter: var(--book-left-gutter);
+
     border-right-width: 0;
 
     .pageSurface,
@@ -1130,7 +1179,6 @@
 
   .spreadBoards > div:last-child {
     transform: none;
-    opacity: var(--board-visibility);
     border-radius: 3px;
 
     &::before {
@@ -1146,6 +1194,7 @@
 
   .readingPageLayers > div:last-child {
     width: 100%;
+    transform: none;
   }
 
   .closedVolume {
@@ -1166,9 +1215,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .container .bookViewport,
+  .previewLoading,
   .bookWrapper,
   .closedVolume,
   .spreadBoards,
+  .readingPageLayers > div > span,
   .readingProgress span {
     transition: none;
   }

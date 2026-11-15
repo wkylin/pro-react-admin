@@ -314,8 +314,16 @@ const meta: Meta<typeof InteractiveBook> = {
       description: '每张目录页显示的章节数上限，页面较矮时会自动减少',
     },
     publication: { control: 'object', description: '出版者、日期、版次、ISBN、版权声明与附加信息；缺失字段不显示' },
-    frontMatter: { control: 'object', description: '献词 dedication、卷首语 preface；false 关闭六张前置页' },
-    backMatter: { control: 'object', description: '后记 title/content、致谢 acknowledgments；false 使用简略末页' },
+    frontMatter: {
+      control: 'object',
+      description:
+        'insideCover 定制封面内页、endpaper 定制前环衬；dedication/preface 设置献词与卷首语；false 关闭开卷页',
+    },
+    backMatter: {
+      control: 'object',
+      description:
+        'insideCover 定制封底内页、endpaper 定制后环衬；title/content/acknowledgments 设置后记；false 使用简略末页',
+    },
     textured: { control: 'boolean', description: '是否显示封面纸纹' },
     mode: {
       control: 'select',
@@ -436,6 +444,81 @@ export const BookMatterDesign: Story = {
         </>
       ),
       acknowledgments: <p>感谢每一次认真阅读、提问与讨论。</p>,
+    },
+  },
+}
+
+export const CustomBookBinding: Story = {
+  ...BookMatterDesign,
+  name: '自定义内封与前后环衬',
+  args: {
+    ...BookMatterDesign.args,
+    bookTitle: '从感知到行动',
+    bookAuthor: 'AI 专家',
+    coverStyle: 'classic',
+    coverColor: '#284b52',
+    coverPublisher: '技术阅读文库',
+    publication: { edition: '珍藏阅读版', date: '2026 年秋' },
+    frontMatter: {
+      insideCover: {
+        label: '私人藏书',
+        title: '技术阅读室',
+        content: (
+          <>
+            <p>藏书人：林舟</p>
+            <p>收藏于二〇二六年秋</p>
+          </>
+        ),
+        footer: '从感知到行动 · 个人珍藏',
+        backgroundColor: '#e4ece8',
+        color: '#253d3e',
+        accentColor: '#416c68',
+        pattern: 'ornamental',
+      },
+      endpaper: {
+        label: '阅读之前',
+        title: '带着问题，翻开这一页',
+        content: (
+          <p>
+            记录所见，思考所由。
+            <br />
+            让阅读与实践彼此照见。
+          </p>
+        ),
+        footer: '技术阅读文库',
+        backgroundColor: '#e4ece8',
+        accentColor: '#416c68',
+      },
+    },
+    backMatter: {
+      endpaper: {
+        label: '阅读之后',
+        title: '留给下一次思考',
+        content: (
+          <>
+            <p>最想继续追问的问题</p>
+            <p>从一次熟悉的任务开始实践。</p>
+          </>
+        ),
+        footer: '合上书，继续探索。',
+        backgroundColor: '#e4ece8',
+        accentColor: '#416c68',
+        pattern: 'grid',
+      },
+      insideCover: {
+        label: '出版留印',
+        title: '技术阅读文库',
+        content: (
+          <>
+            <p>从感知到行动</p>
+            <p>珍藏阅读版 · 2026 年秋</p>
+          </>
+        ),
+        footer: '阅读有记，常读常新。',
+        backgroundColor: '#e4ece8',
+        color: '#253d3e',
+        accentColor: '#416c68',
+      },
     },
   },
 }

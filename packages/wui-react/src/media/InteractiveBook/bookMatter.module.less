@@ -24,28 +24,6 @@
   letter-spacing: 0.16em;
 }
 
-.endpaper {
-  position: relative;
-  flex: 1;
-  background-color: color-mix(in srgb, var(--book-color) 5%, var(--reading-paper));
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent 0 15px,
-    color-mix(in srgb, var(--book-color) 6%, transparent) 15px 16px,
-    transparent 16px 32px
-  );
-}
-
-.bookmark {
-  position: absolute;
-  width: 18px;
-  height: 48px;
-  top: 0;
-  right: 22%;
-  background: color-mix(in srgb, var(--book-color) 15%, var(--reading-paper));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
-}
-
 .quietTitle {
   display: flex;
   flex: 1;

@@ -3,6 +3,14 @@ import { ArrowRight, List, RefreshCcw } from 'lucide-react'
 import styles from './bookMatter.module.less'
 import { PageFlow } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
+import {
+  BookBindingPage,
+  bindingMatterLabels,
+  type BookBindingPageKind,
+  type BookBindingPageOptions,
+} from './BookBindingPage'
+
+export type { BookBindingPageOptions } from './BookBindingPage'
 
 export interface BookPublicationInfo {
   publisher?: ReactNode
@@ -15,20 +23,29 @@ export interface BookPublicationInfo {
 }
 
 export interface BookFrontMatterOptions {
+  /** 封面内页的藏书票、短篇内容与外观。 */
+  insideCover?: BookBindingPageOptions
+  /** 前环衬的短篇内容与外观。 */
+  endpaper?: BookBindingPageOptions
   dedication?: ReactNode
   preface?: ReactNode
 }
 
 export interface BookBackMatterOptions {
+  /** 封底内页的出版者印记、短篇内容与外观。 */
+  insideCover?: BookBindingPageOptions
+  /** 后环衬的阅读留记与外观。 */
+  endpaper?: BookBindingPageOptions
   title?: ReactNode
   content?: ReactNode
   acknowledgments?: ReactNode
 }
 
 export const frontMatterKinds = ['endpaper', 'half-title', 'frontispiece', 'title', 'copyright', 'preface'] as const
-export type BookMatterKind = (typeof frontMatterKinds)[number] | 'afterword' | 'colophon' | 'contents-end'
+export type BookMatterKind =
+  (typeof frontMatterKinds)[number] | BookBindingPageKind | 'afterword' | 'colophon' | 'contents-end'
 export const matterLabels: Record<BookMatterKind, string> = {
-  endpaper: '环衬',
+  ...bindingMatterLabels,
   'half-title': '前扉页',
   frontispiece: '插画衬页',
   title: '扉页',
@@ -52,6 +69,7 @@ export interface BookMatterPageProps {
   description?: ReactNode
   faceCount: number
   chapterCount: number
+  single?: boolean
   onContents: () => void
   onRestart: () => void
   onRead: () => void
@@ -141,6 +159,7 @@ export function BookMatterPage({
   description,
   faceCount,
   chapterCount,
+  single = false,
   onContents,
   onRestart,
   onRead,
@@ -149,6 +168,34 @@ export function BookMatterPage({
   part = 0,
   partCount = 1,
 }: BookMatterPageProps) {
+  if (
+    kind === 'front-inside-cover' ||
+    kind === 'endpaper' ||
+    kind === 'back-endpaper' ||
+    kind === 'back-inside-cover'
+  ) {
+    const rear = kind === 'back-endpaper' || kind === 'back-inside-cover'
+    const inside = kind === 'front-inside-cover' || kind === 'back-inside-cover'
+    const binding = rear ? back : front
+    return (
+      <BookBindingPage
+        kind={kind}
+        title={title}
+        author={author}
+        subtitle={subtitle}
+        publisher={publication.publisher}
+        edition={publication.edition}
+        date={publication.date}
+        options={inside ? binding?.insideCover : binding?.endpaper}
+        onContents={
+          kind === 'endpaper' || kind === 'back-inside-cover' || (single && kind === 'front-inside-cover')
+            ? onContents
+            : undefined
+        }
+        onRestart={kind === 'back-inside-cover' ? onRestart : undefined}
+      />
+    )
+  }
   const heading = bookTitleParts(title, subtitle)
   const body = (
     <PageFlow scale={flowScale}>
@@ -171,17 +218,6 @@ export function BookMatterPage({
       data-book-matter-part={part}
       aria-label={matterLabels[kind]}
     >
-      {kind === 'endpaper' && (
-        <>
-          <div className={styles.endpaper} aria-hidden="true">
-            <span className={styles.bookmark} />
-          </div>
-          <div className={styles.footer}>
-            {contentsButton}
-            {folio && <span className={styles.folio}>{folio}</span>}
-          </div>
-        </>
-      )}
       {kind === 'half-title' && (
         <>
           <div className={styles.quietTitle}>

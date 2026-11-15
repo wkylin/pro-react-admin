@@ -137,6 +137,23 @@ test('a controlled closed preview does not report closing on mount', async () =>
   expect(onClose).not.toHaveBeenCalled()
 })
 
+test('a book without readable content does not remain busy preparing a preview', async () => {
+  const { container } = render(<InteractiveBook />)
+  expect(screen.getByText('暂无内容')).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await waitFor(() => expect(container.querySelector('[data-interactive-book]')).toHaveAttribute('aria-busy', 'false'))
+})
+
+test('custom preparation feedback stays accessible until the complete preview is ready', async () => {
+  const { container } = render(<InteractiveBook pages={pages} loadingContent={<p role="status">正在准备阅读器…</p>} />)
+  await screen.findByTestId('hardcover')
+  expect(screen.getByRole('status')).toHaveTextContent('正在准备阅读器…')
+  expect(container.querySelector('[data-interactive-book]')).toHaveAttribute('aria-busy', 'true')
+  act(() => meshProps.onReady?.())
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(container.querySelector('[data-interactive-book]')).toHaveAttribute('aria-busy', 'false')
+})
+
 test('closing stays at the prepared front pose without a second preview rotation', async () => {
   const onClose = jest.fn()
   render(<InteractiveBook coverImage="/cover.png" pages={pages} mode="double" defaultOpen onClose={onClose} />)
@@ -226,7 +243,7 @@ test('a book initially closed starts at its final angle without a flat-cover fla
   expect(meshProps.pitch).toBe(4)
 })
 
-test('reopening the back cover immediately removes the closed 3D surface', async () => {
+test('reopening the back cover immediately hides and retains the prepared 3D surface', async () => {
   render(<InteractiveBook coverImage="/cover.png" pages={pages} mode="double" defaultOpen />)
   await screen.findByTestId('hardcover')
   const back = flipProps.pages.length - 1
@@ -237,7 +254,7 @@ test('reopening the back cover immediately removes the closed 3D surface', async
   expect(screen.getByTestId('hardcover')).toHaveAttribute('data-active', 'true')
 
   fireEvent.click(screen.getByRole('button', { name: /点击返回.*末页/ }))
-  expect(screen.queryByTestId('hardcover')).not.toBeInTheDocument()
+  expect(screen.getByTestId('hardcover')).toHaveAttribute('data-active', 'false')
   finishFlip(back - 2)
   expect(screen.getByTestId('hardcover')).toHaveAttribute('data-active', 'false')
 })
@@ -302,7 +319,8 @@ test('a closed back keeps preparing fresh snapshots before reopening after appea
 test('opens through the book preliminaries before contents and preserves chapter page targets', async () => {
   render(<InteractiveBook coverImage="/cover.png" bookTitle="山海之间" pages={pages} mode="double" defaultOpen />)
   await screen.findByTestId('hardcover')
-  expect(flipProps.pages.slice(1, 7).map((page) => page.key)).toEqual([
+  expect(flipProps.pages.slice(1, 8).map((page) => page.key)).toEqual([
+    'inner-cover',
     'endpaper',
     'half-title',
     'frontispiece',
@@ -311,6 +329,8 @@ test('opens through the book preliminaries before contents and preserves chapter
     'preface',
   ])
   expect(flipProps.startPage).toBe(1)
+  expect(flipProps.pages[8].key).toBe('contents-0')
+  expect(flipProps.pages[9].key).toBe('page-0')
   const contents = flipProps.pages.find((page) => page.key === 'contents-0')!
   render(contents.content)
   fireEvent.click(screen.getByRole('button', { name: '跳转至第 3 页：第二章' }))
@@ -373,6 +393,152 @@ test('generated matter can be disabled for books that already include it', async
   expect(flipProps.pages[1].key).toBe('contents-0')
   expect(flipProps.pages.some((page) => page.key === 'title' || page.key === 'afterword')).toBe(false)
   expect(flipProps.pages.at(-2)?.key).toBe('end')
+})
+
+test('single-page reading includes the meaningful inside cover before its matching endpaper', async () => {
+  render(
+    <InteractiveBook
+      coverImage="/cover.png"
+      bookTitle="山海之间"
+      bookAuthor="林舟"
+      pages={pages}
+      mode="single"
+      defaultOpen
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.pages[1].key).toBe('inner-cover')
+  const inside = within(render(flipProps.pages[1].content).container)
+  expect(inside.getByRole('region', { name: '封面内页' })).toBeInTheDocument()
+  expect(inside.getByText('藏书票')).toBeInTheDocument()
+  expect(inside.getByText('山海之间')).toBeInTheDocument()
+  expect(inside.getByText('林舟')).toBeInTheDocument()
+  expect(flipProps.pages[2].key).toBe('endpaper')
+  const endpaper = render(flipProps.pages[2].content)
+  expect(within(endpaper.container).getByRole('button', { name: '进入目录' })).toBeInTheDocument()
+})
+
+test('front binding pages accept independent bookplate and endpaper content', async () => {
+  render(
+    <InteractiveBook
+      coverImage="/cover.png"
+      pages={pages}
+      mode="double"
+      defaultOpen
+      frontMatter={{
+        insideCover: {
+          label: '私人藏书',
+          title: '山海书房',
+          content: <p>藏书人：林舟</p>,
+          footer: '收藏于二〇二六年',
+          image: '/bookplate.png',
+          imageAlt: '山海书房藏书印',
+          backgroundColor: '#e9eee8',
+          accentColor: '#32574d',
+          pattern: 'grid',
+        },
+        endpaper: { label: '开卷', title: '山海之间', content: <p>山海有信，纸上相逢。</p>, pattern: 'plain' },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const inside = within(render(flipProps.pages.find((page) => page.key === 'inner-cover')!.content).container)
+  expect(inside.getByRole('heading', { name: '山海书房' })).toBeInTheDocument()
+  expect(inside.getByText('藏书人：林舟')).toBeInTheDocument()
+  expect(inside.getByText('收藏于二〇二六年')).toBeInTheDocument()
+  expect(inside.getByRole('img', { name: '山海书房藏书印' })).toHaveAttribute('src', '/bookplate.png')
+  const endpaper = within(render(flipProps.pages.find((page) => page.key === 'endpaper')!.content).container)
+  expect(endpaper.getByText('开卷')).toBeInTheDocument()
+  expect(endpaper.getByText('山海有信，纸上相逢。')).toBeInTheDocument()
+})
+
+test.each([1, 2, 3])('rear endpaper and inside back cover form the last spread with %i image faces', async (count) => {
+  render(
+    <InteractiveBook
+      coverImage="/cover.png"
+      pages={[]}
+      pageImages={Array.from({ length: count }, (_, index) => `/image-${index}.png`)}
+      mode="double"
+      defaultOpen
+      bookTitle="山海之间"
+      bookAuthor="林舟"
+      coverPublisher="山海书局"
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.pages.slice(-5).map((page) => page.key)).toEqual([
+    'afterword',
+    'colophon',
+    'back-endpaper',
+    'back-inner-cover',
+    'back-cover',
+  ])
+  const rear = flipProps.pages.findIndex((page) => page.key === 'back-endpaper')
+  expect(rear % 2).toBe(1)
+  const inside = within(render(flipProps.pages[rear + 1].content).container)
+  expect(inside.getByRole('region', { name: '封底内页' })).toBeInTheDocument()
+  expect(inside.getByText('出版者印记')).toBeInTheDocument()
+  expect(inside.getByRole('heading', { name: '山海书局' })).toBeInTheDocument()
+  fireEvent.click(inside.getByRole('button', { name: '返回目录' }))
+  expect(requestedPage).toBe(flipProps.pages.findIndex((page) => page.key === 'contents-0'))
+})
+
+test('rear binding pages retain independent custom content after returning from the back cover', async () => {
+  render(
+    <InteractiveBook
+      coverImage="/cover.png"
+      pages={pages}
+      mode="single"
+      defaultOpen
+      backMatter={{
+        endpaper: { title: '读书记', content: <p>记下每一次重读的发现。</p>, pattern: 'grid' },
+        insideCover: { label: '出版留印', title: '山海书局', content: <p>以书为伴，常读常新。</p>, footer: '山海文库' },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  finishFlip(flipProps.pages.length - 1)
+  fireEvent.click(screen.getByRole('button', { name: /点击返回.*末页/ }))
+  finishFlip(flipProps.pages.findIndex((page) => page.key === 'back-inner-cover'))
+  expect(screen.getByRole('group', { name: '书籍阅读控制' })).toHaveTextContent('封底内页')
+  const endpaper = within(render(flipProps.pages.find((page) => page.key === 'back-endpaper')!.content).container)
+  expect(endpaper.getByText('记下每一次重读的发现。')).toBeInTheDocument()
+  const inside = within(render(flipProps.pages.find((page) => page.key === 'back-inner-cover')!.content).container)
+  expect(inside.getByText('以书为伴，常读常新。')).toBeInTheDocument()
+  expect(inside.getByText('山海文库')).toBeInTheDocument()
+  fireEvent.click(inside.getByRole('button', { name: '从头阅读' }))
+  expect(requestedPage).toBe(1)
+})
+
+test('binding copy can be explicitly hidden without restoring default metadata', async () => {
+  render(
+    <InteractiveBook
+      coverImage="/cover.png"
+      pages={pages}
+      mode="single"
+      bookTitle="山海之间"
+      defaultOpen
+      frontMatter={{ insideCover: { label: null, title: null, content: null, footer: null, pattern: 'plain' } }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const inside = within(render(flipProps.pages.find((page) => page.key === 'inner-cover')!.content).container)
+  expect(inside.queryByText('藏书票')).not.toBeInTheDocument()
+  expect(inside.queryByText('山海之间')).not.toBeInTheDocument()
+  expect(inside.queryByText('藏书人')).not.toBeInTheDocument()
+  expect(inside.queryByRole('heading')).not.toBeInTheDocument()
+})
+
+test('switching from a single endpaper to a double spread keeps the first spread selected', async () => {
+  const props = { coverImage: '/cover.png', pages, defaultOpen: true }
+  const book = render(<InteractiveBook {...props} mode="single" />)
+  await screen.findByTestId('hardcover')
+  finishFlip(1)
+  book.rerender(<InteractiveBook {...props} mode="double" />)
+  expect(flipProps.startPage).toBe(1)
+  expect(screen.getByRole('button', { name: '上一页' })).toBeDisabled()
+  expect(screen.getByRole('group', { name: '书籍阅读控制' })).toHaveTextContent('封面内页')
 })
 
 test('body position survives contents repagination and a switch to single-page reading', async () => {

@@ -1,0 +1,196 @@
+.binding {
+  --binding-accent: var(--book-color);
+  --binding-paper: color-mix(in srgb, var(--book-color) 8%, var(--reading-paper));
+  --binding-ink: var(--reading-ink);
+  --binding-space: clamp(6px, calc((var(--page-width) - 180px) * 0.1), 16px);
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: inherit;
+  box-sizing: border-box;
+  background: var(--binding-paper);
+  color: var(--binding-ink);
+  font-size: 12px;
+  line-height: 1.8;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--book-binding-gutter, var(--book-right-gutter));
+  }
+}
+
+.pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.13;
+  color: var(--binding-accent);
+  background-image: repeating-radial-gradient(
+    ellipse at 50% 100%,
+    transparent 0 10px,
+    currentColor 10px 11px,
+    transparent 11px 20px
+  );
+  background-size: 48px 44px;
+
+  [data-binding-pattern='grid'] & {
+    background-image:
+      linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
+    background-size: 24px 24px;
+    opacity: 0.09;
+  }
+
+  [data-binding-pattern='plain'] & {
+    display: none;
+  }
+}
+
+.plate {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.inside .plate {
+  flex: none;
+  width: 100%;
+  margin-block: auto;
+  padding: clamp(16px, calc(var(--page-width) * 0.065), 28px) clamp(12px, calc(var(--page-width) * 0.05), 20px);
+  border: 3px double color-mix(in srgb, var(--binding-accent) 55%, transparent);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--binding-paper) 45%, var(--reading-paper));
+}
+
+.label {
+  color: color-mix(in srgb, var(--binding-ink) 75%, var(--binding-paper));
+  font-size: 10px;
+  letter-spacing: 0.24em;
+}
+
+.imprint {
+  display: block;
+  flex-shrink: 0;
+  width: clamp(36px, calc(var(--page-width) * 0.16), 60px);
+  height: clamp(30px, calc(var(--page-width) * 0.13), 48px);
+  margin-block: var(--binding-space) calc(var(--binding-space) * 0.5);
+  color: var(--binding-accent);
+  object-fit: contain;
+}
+
+img.imprint {
+  width: min(60%, 96px);
+  height: clamp(40px, calc(var(--page-width) * 0.22), 80px);
+}
+
+.title {
+  max-width: 100%;
+  margin: var(--binding-space) 0;
+  font-family: var(--book-matter-title-font);
+  font-size: clamp(18px, calc(var(--page-width) * 0.072), 28px);
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.content {
+  width: 100%;
+  min-width: 0;
+
+  p {
+    margin: 0 0 0.8em;
+  }
+}
+
+.author {
+  color: color-mix(in srgb, var(--binding-ink) 78%, var(--binding-paper));
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.noteLines {
+  width: 100%;
+  margin: calc(var(--binding-space) * 1.5) 0 calc(var(--binding-space) * 0.75);
+  text-align: left;
+  font-size: 10px;
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: calc(var(--binding-space) * 1.125);
+  }
+
+  dt {
+    flex-shrink: 0;
+    letter-spacing: 0.1em;
+  }
+
+  dd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--binding-accent) 35%, transparent);
+  }
+}
+
+.edition {
+  margin-top: calc(var(--binding-space) * 1.25);
+  font-size: 10px;
+}
+
+.imprintFooter {
+  margin-top: calc(var(--binding-space) * 1.375);
+  color: color-mix(in srgb, var(--binding-ink) 70%, var(--binding-paper));
+  font-size: 10px;
+  letter-spacing: 0.08em;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.pressMark {
+  width: 28px;
+  height: 1px;
+  margin-block: calc(var(--binding-space) * 1.625) calc(var(--binding-space) * 0.375);
+  background: var(--binding-accent);
+}
+
+.flyleaf .plate {
+  padding-inline: 8px;
+}
+
+.flyleaf .content {
+  width: min(100%, 240px);
+}
+
+.flyleaf .title {
+  font-size: clamp(18px, calc(var(--page-width) * 0.062), 24px);
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: var(--binding-space);
+
+  button {
+    color: var(--binding-ink);
+  }
+}

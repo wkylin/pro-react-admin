@@ -11,19 +11,25 @@ import { createReadingPages, getReadingBookAppearance, readingBooks, type Readin
 import styles from './index.module.less'
 
 function getBookSize() {
-  if (typeof window === 'undefined') return { width: 380, height: 540 }
+  if (typeof window === 'undefined') return { width: 380, height: 540, stageHeight: 680 }
   const columns = window.innerWidth > 768 ? 2 : 1
   const width = Math.floor(
     Math.max(120, Math.min(430, (window.innerWidth - 96) / columns, (window.innerHeight - 190) / 1.43))
   )
-  return { width, height: Math.round(width * 1.43) }
+  const height = Math.round(width * 1.43)
+  return { width, height, stageHeight: height + (columns === 1 ? 104 : 140) }
 }
 
 function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'Tab') return
   const controls = Array.from(
     event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]')
-  ).filter((control) => control.getClientRects().length > 0)
+  ).filter(
+    (control) =>
+      !control.closest('[inert]') &&
+      control.getClientRects().length > 0 &&
+      getComputedStyle(control).visibility !== 'hidden'
+  )
   const first = controls[0]
   const last = controls[controls.length - 1]
   if (!first || !last) return
@@ -151,6 +157,14 @@ export default function ReadingRoom() {
     if (!readerText) dismissReader()
     else setBookOpen(false)
   }
+  const readerLoading = selectedBook && (
+    <div className={styles.loadingBook}>
+      <img src={selectedBook.cover} alt="" />
+      <p role={readerError ? 'alert' : 'status'}>
+        {readerError ? t('readingRoom.loadError') : t('readingRoom.loading')}
+      </p>
+    </div>
+  )
 
   return (
     <FixTabPanel className={styles.scroll} fill={false} showScrollProgress={false}>
@@ -305,7 +319,7 @@ export default function ReadingRoom() {
               aria-modal="true"
               aria-label={t('readingRoom.dialogTitle', { title: selectedBook.title })}
               tabIndex={-1}
-              initial={{ opacity: 0 }}
+              initial={false}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.28 }}
@@ -328,12 +342,10 @@ export default function ReadingRoom() {
                   <X size={19} />
                 </button>
               </div>
-              <motion.div
+              <div
                 className={styles.readerStage}
                 onClick={(event) => event.stopPropagation()}
-                initial={reducedMotion ? false : { y: 64, scale: 0.78, opacity: 0 }}
-                animate={{ y: 0, scale: 1, opacity: 1 }}
-                transition={{ duration: reducedMotion ? 0 : 0.48, ease: [0.22, 0.7, 0.25, 1] }}
+                style={{ minHeight: bookSize.stageHeight }}
               >
                 {readerText && readerAppearance ? (
                   <InteractiveBook
@@ -342,6 +354,7 @@ export default function ReadingRoom() {
                     className={styles.readerBook}
                     {...readerMatter}
                     pages={pages}
+                    loadingContent={readerLoading}
                     width={bookSize.width}
                     height={bookSize.height}
                     mode="auto"
@@ -355,14 +368,9 @@ export default function ReadingRoom() {
                     onClose={dismissReader}
                   />
                 ) : (
-                  <div className={styles.loadingBook}>
-                    <img src={selectedBook.cover} alt="" />
-                    <p role={readerError ? 'alert' : 'status'}>
-                      {readerError ? t('readingRoom.loadError') : t('readingRoom.loading')}
-                    </p>
-                  </div>
+                  readerLoading
                 )}
-              </motion.div>
+              </div>
               <p className={styles.readerHint}>{t('readingRoom.hint')}</p>
             </motion.div>
           )}
