@@ -5,46 +5,53 @@ import {
   BoxGeometry,
   CanvasTexture,
   Color,
+  CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Float32BufferAttribute,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Shape,
+  ShapeGeometry,
   SRGBColorSpace,
   type Group,
 } from 'three'
 import styles from './hardcoverScene.module.less'
+import type { ResolvedBookBinding, ResolvedBookRibbon } from './bookStructure'
+import { createRibbonOutline, getRibbonGradientLine, RIBBON_HEAD, RIBBON_TAIL } from './ribbonGeometry'
 
 const DEG = Math.PI / 180
 const CAMERA_DISTANCE = 1800
-const BOARD_DEPTH = 2
-const COVER_OVERHANG = 4
-const SPINE_WIDTH = 7
-const SPINE_SHOULDER = 2
-const END_BEVEL_SIZE = 0.5
-const END_BEVEL_DEPTH = 2.5
-const SPINE_WALL = 3
+const END_BEVEL_SIZE = 0.35
+const END_BEVEL_DEPTH = 1.5
 
-function getSpineBow(depth: number) {
-  return Math.min(10, Math.max(0, depth - 18) * 0.2)
+function makeRibbonTexture(ribbon: ResolvedBookRibbon, height: number) {
+  if (!ribbon.gradient) return null
+  const canvasWidth = ribbon.width + 20
+  const canvasHeight = height + RIBBON_HEAD + RIBBON_TAIL
+  const canvas = document.createElement('canvas')
+  canvas.width = canvasWidth * 2
+  canvas.height = canvasHeight * 2
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  context.scale(2, 2)
+  const { x1, y1, x2, y2 } = getRibbonGradientLine(height, ribbon.width, ribbon.gradient.angle)
+  const gradient = context.createLinearGradient(x1, y1 + RIBBON_HEAD, x2, y2 + RIBBON_HEAD)
+  ribbon.gradient.colors.forEach((color, index, colors) => gradient.addColorStop(index / (colors.length - 1), color))
+  context.fillStyle = gradient
+  context.fillRect(0, 0, canvasWidth, canvasHeight)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
 }
 
-function getBindingCurve(depth: number) {
-  return getSpineBow(depth) * 0.8
-}
-
-function getBindingLeft(width: number, depth: number) {
-  return -width / 2 - SPINE_WIDTH / 2 + SPINE_SHOULDER - getSpineBow(depth) + SPINE_WALL
+function getBindingLeft(width: number, binding: ResolvedBookBinding) {
+  return -width / 2 - binding.jointWidth / 2 + binding.spineShoulder - binding.spineBow + binding.spineWall
 }
 
 function getBindingInset(z: number, halfDepth: number, curve: number) {
   const ratio = Math.min(1, Math.abs(z) / halfDepth)
   return curve * (1 - Math.sqrt(1 - ratio * ratio))
-}
-
-function getHingeWidth(width: number) {
-  return Math.min(64, Math.max(28, width * 0.14))
 }
 
 export interface HardcoverSnapshot {
@@ -59,6 +66,8 @@ interface HardcoverSceneProps {
   width: number
   height: number
   depth: number
+  binding: ResolvedBookBinding
+  paperColor: string
   viewportWidth: number
   front: ReactNode
   back: ReactNode
@@ -66,6 +75,15 @@ interface HardcoverSceneProps {
   coverColor: string
   backCoverColor: string
   spineColor: string
+  jacket?: {
+    front: ReactNode
+    back: ReactNode
+    spine: ReactNode
+    color: string
+    flapWidth: number
+    height: number
+    top: number
+  }
   active: boolean
   pitch: number
   yaw: number
@@ -208,151 +226,21 @@ function SceneReady({
   return null
 }
 
-function makePageTexture(vertical: boolean, bindingColor?: string, pageWidth?: number) {
+function makePageTexture(vertical: boolean, paperColor: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 128
   canvas.height = 128
   const context = canvas.getContext('2d')!
-  context.fillStyle = '#f6f3eb'
+  context.fillStyle = paperColor
   context.fillRect(0, 0, 128, 128)
   for (let position = 0; position < 128; position += 4) {
     context.fillStyle = position % 16 === 0 ? '#cfcac0' : '#e1ddd4'
     if (vertical) context.fillRect(position, 0, 1, 128)
     else context.fillRect(0, position, 128, 1)
   }
-  if (!vertical && bindingColor && pageWidth) {
-    const bandWidth = Math.max(0.5, Math.min(2, (128 * 2.5) / pageWidth))
-    const headband = context.createLinearGradient(0, 0, bandWidth, 0)
-    headband.addColorStop(0, bindingColor)
-    headband.addColorStop(0.45, bindingColor)
-    headband.addColorStop(1, '#f6f3eb')
-    context.fillStyle = headband
-    context.fillRect(0, 0, bandWidth, 128)
-  }
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   return texture
-}
-
-function makeHingeTexture(spineCanvas: HTMLCanvasElement, front: boolean) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = spineCanvas.height
-  const context = canvas.getContext('2d')!
-  const edge = front ? spineCanvas.width - 1 : 0
-  context.drawImage(spineCanvas, edge, 0, 1, spineCanvas.height, 0, 0, canvas.width, canvas.height)
-
-  const from = front ? 0 : canvas.width
-  const to = front ? canvas.width : 0
-  const opacity = context.createLinearGradient(from, 0, to, 0)
-  opacity.addColorStop(0, 'rgba(255, 255, 255, 0.88)')
-  opacity.addColorStop(0.12, 'rgba(255, 255, 255, 0.8)')
-  opacity.addColorStop(0.36, 'rgba(255, 255, 255, 0.56)')
-  opacity.addColorStop(0.68, 'rgba(255, 255, 255, 0.2)')
-  opacity.addColorStop(1, 'rgba(255, 255, 255, 0)')
-  context.globalCompositeOperation = 'destination-in'
-  context.fillStyle = opacity
-  context.fillRect(0, 0, canvas.width, canvas.height)
-
-  context.globalCompositeOperation = 'source-over'
-  const fold = context.createLinearGradient(from, 0, to, 0)
-  fold.addColorStop(0, 'rgba(0, 0, 0, 0.08)')
-  fold.addColorStop(0.12, 'rgba(0, 0, 0, 0.03)')
-  fold.addColorStop(0.22, 'rgba(255, 255, 255, 0.1)')
-  fold.addColorStop(0.36, 'rgba(0, 0, 0, 0.07)')
-  fold.addColorStop(0.72, 'rgba(0, 0, 0, 0.02)')
-  fold.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  context.fillStyle = fold
-  context.fillRect(0, 0, canvas.width, canvas.height)
-
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
-
-function makeHingeGeometry(width: number, height: number, depth: number, front: boolean) {
-  const shoulder = -width / 2 - SPINE_WIDTH / 2 + SPINE_SHOULDER
-  const outer = depth / 2 + BOARD_DEPTH
-  const bow = getSpineBow(depth)
-  const hingeWidth = getHingeWidth(width)
-  const side = front ? 1 : -1
-  const arcAngle = bow > 1 ? Math.min(0.46, 0.16 + bow * 0.03) * Math.min(1, (bow - 1) / 2) : 0
-  const arcLength = bow * arcAngle
-  const columns: Array<{ x: number; z: number; normalX: number; normalZ: number; u: number; opacity: number }> = []
-
-  if (arcAngle > 0) {
-    for (let step = 0; step < 8; step += 1) {
-      const delta = arcAngle * (1 - step / 8)
-      const normalX = -Math.sin(delta) / bow
-      const normalZ = (side * Math.cos(delta)) / outer
-      const length = Math.hypot(normalX, normalZ)
-      columns.push({
-        x: shoulder - bow * Math.sin(delta),
-        z: side * outer * Math.cos(delta),
-        normalX: normalX / length,
-        normalZ: normalZ / length,
-        u: (arcLength * (step / 8)) / (arcLength + hingeWidth),
-        opacity: Math.sin(((step / 8) * Math.PI) / 2),
-      })
-    }
-  }
-  for (let step = 0; step <= 8; step += 1) {
-    const distance = (hingeWidth * step) / 8
-    columns.push({
-      x: shoulder + distance,
-      z: side * outer,
-      normalX: 0,
-      normalZ: side,
-      u: (arcLength + distance) / (arcLength + hingeWidth),
-      opacity: 1,
-    })
-  }
-
-  const straightHalfHeight = (height + 2 * COVER_OVERHANG - 2 * END_BEVEL_DEPTH) / 2
-  const shellHalfHeight = height / 2 + COVER_OVERHANG
-  const bevelRows = [Math.PI / 2, Math.PI / 3, Math.PI / 6]
-  const rows = [
-    ...bevelRows.map((angle) => ({
-      y: -straightHalfHeight - END_BEVEL_DEPTH * Math.sin(angle),
-      offset: END_BEVEL_SIZE * Math.cos(angle),
-      opacity: Math.cos(angle),
-    })),
-    { y: -straightHalfHeight, offset: END_BEVEL_SIZE, opacity: 1 },
-    { y: straightHalfHeight, offset: END_BEVEL_SIZE, opacity: 1 },
-    ...[...bevelRows].reverse().map((angle) => ({
-      y: straightHalfHeight + END_BEVEL_DEPTH * Math.sin(angle),
-      offset: END_BEVEL_SIZE * Math.cos(angle),
-      opacity: Math.cos(angle),
-    })),
-  ]
-  const positions: number[] = []
-  const uvs: number[] = []
-  const colors: number[] = []
-  const indices: number[] = []
-  for (const row of rows) {
-    for (const column of columns) {
-      const offset = row.offset + 0.12
-      positions.push(column.x + column.normalX * offset, row.y, column.z + column.normalZ * offset)
-      uvs.push(front ? column.u : 1 - column.u, (row.y + shellHalfHeight) / (2 * shellHalfHeight))
-      colors.push(1, 1, 1, row.opacity * column.opacity)
-    }
-  }
-  for (let row = 0; row < rows.length - 1; row += 1) {
-    for (let column = 0; column < columns.length - 1; column += 1) {
-      const lower = row * columns.length + column
-      const upper = lower + columns.length
-      if (front) indices.push(lower, lower + 1, upper, lower + 1, upper + 1, upper)
-      else indices.push(lower, upper, lower + 1, lower + 1, upper, upper + 1)
-    }
-  }
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 function useCanvasTexture(canvas: HTMLCanvasElement | null) {
@@ -367,17 +255,226 @@ function useCanvasTexture(canvas: HTMLCanvasElement | null) {
   return texture
 }
 
+function makeCaseGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  binding: ResolvedBookBinding,
+  coverColor: string,
+  backCoverColor: string,
+  spineColor: string,
+  jacketFlapWidth?: number,
+  jacketHeight?: number
+) {
+  const jacket = jacketFlapWidth !== undefined
+  const { boardThickness, jointWidth, spineBow } = binding
+  const overhang = binding.overhang
+  const bindingCurve = jacket ? Math.max(0, spineBow - 0.18) : binding.bindingCurve
+  const bevelSize = jacket ? 0.05 : END_BEVEL_SIZE
+  const bevelDepth = jacket ? 0.2 : END_BEVEL_DEPTH
+  const left = -width / 2 - jointWidth / 2
+  const shoulder = left + binding.spineShoulder - (jacket ? 0.5 : 0)
+  const innerLeft = jacket ? shoulder - spineBow + 0.18 : getBindingLeft(width, binding)
+  const right = width / 2 + overhang + (jacket ? END_BEVEL_SIZE + 0.25 : 0)
+  const frontOuter = depth / 2 + boardThickness + (jacket ? 0.65 : 0)
+  const frontInner = jacket ? frontOuter - 0.18 : depth / 2
+  const backInner = -frontInner
+  const backOuter = -frontOuter
+  const shellHeight = jacket ? (jacketHeight ?? height + 2 * overhang) : height + 2 * overhang
+  const straightHeight = shellHeight - 2 * bevelDepth
+  const flapInner = depth / 2 - END_BEVEL_SIZE - 0.3
+  const flapLeft = right - width * (jacketFlapWidth ?? 0)
+  const outline = new Shape()
+  outline.moveTo(shoulder, frontOuter)
+  // A recessed flexible joint separates the spine from each hard board.
+  if (!jacket) {
+    outline.lineTo(shoulder + 1, frontOuter - 0.35)
+    outline.lineTo(shoulder + jointWidth - 1, frontOuter - 0.65)
+    outline.lineTo(shoulder + jointWidth + 1, frontOuter)
+  }
+  if (jacket) {
+    // Continue around the board's thickness, then return across its inner face.
+    outline.lineTo(right - 0.6, frontOuter)
+    outline.quadraticCurveTo(right, frontOuter, right, frontOuter - 0.6)
+    outline.lineTo(right, flapInner + 0.6)
+    outline.quadraticCurveTo(right, flapInner, right - 0.6, flapInner)
+    outline.lineTo(flapLeft, flapInner)
+    outline.lineTo(flapLeft, flapInner + 0.18)
+    outline.lineTo(right - 0.6, flapInner + 0.18)
+    outline.quadraticCurveTo(right - 0.18, flapInner + 0.18, right - 0.18, flapInner + 0.6)
+    outline.lineTo(right - 0.18, frontInner - 0.6)
+    outline.quadraticCurveTo(right - 0.18, frontInner, right - 0.6, frontInner)
+  } else {
+    outline.lineTo(right, frontOuter)
+    outline.lineTo(right, frontInner)
+  }
+  outline.lineTo(innerLeft + bindingCurve, frontInner)
+  if (bindingCurve > 0)
+    outline.absellipse(innerLeft + bindingCurve, 0, bindingCurve, frontInner, Math.PI / 2, (3 * Math.PI) / 2)
+  else outline.lineTo(innerLeft, backInner)
+  if (jacket) {
+    outline.lineTo(right - 0.6, backInner)
+    outline.quadraticCurveTo(right - 0.18, backInner, right - 0.18, backInner + 0.6)
+    outline.lineTo(right - 0.18, -flapInner - 0.6)
+    outline.quadraticCurveTo(right - 0.18, -flapInner - 0.18, right - 0.6, -flapInner - 0.18)
+    outline.lineTo(flapLeft, -flapInner - 0.18)
+    outline.lineTo(flapLeft, -flapInner)
+    outline.lineTo(right - 0.6, -flapInner)
+    outline.quadraticCurveTo(right, -flapInner, right, -flapInner - 0.6)
+    outline.lineTo(right, backOuter + 0.6)
+    outline.quadraticCurveTo(right, backOuter, right - 0.6, backOuter)
+  } else {
+    outline.lineTo(right, backInner)
+    outline.lineTo(right, backOuter)
+  }
+  if (!jacket) {
+    outline.lineTo(shoulder + jointWidth + 1, backOuter)
+    outline.lineTo(shoulder + jointWidth - 1, backOuter + 0.65)
+    outline.lineTo(shoulder + 1, backOuter + 0.35)
+  }
+  outline.lineTo(shoulder, backOuter)
+  if (spineBow > 0) outline.absellipse(shoulder, 0, spineBow, frontOuter, -Math.PI / 2, (-3 * Math.PI) / 2, true)
+  else outline.lineTo(shoulder, frontOuter)
+  outline.closePath()
+  const mesh = new ExtrudeGeometry(outline, {
+    depth: straightHeight,
+    bevelEnabled: true,
+    bevelThickness: bevelDepth,
+    bevelSize,
+    bevelSegments: 3,
+    curveSegments: 24,
+    steps: 1,
+  })
+  mesh.rotateX(Math.PI / 2)
+  mesh.translate(0, straightHeight / 2, 0)
+  const positions = mesh.getAttribute('position')
+  const uvs = mesh.getAttribute('uv')
+  const surfaceNormals = mesh.getAttribute('normal')
+  const outerZ = frontOuter + bevelSize
+  const sideGroups = mesh.groups.filter((group) => group.materialIndex === 1)
+  mesh.clearGroups()
+  let groupStart = 0
+  let currentSurface = -1
+  for (let start = 0; start < positions.count; start += 3) {
+    const onPlane = (axis: 'x' | 'z', coordinate: number) =>
+      [0, 1, 2].every(
+        (offset) =>
+          Math.abs((axis === 'x' ? positions.getX(start + offset) : positions.getZ(start + offset)) - coordinate) < 0.01
+      )
+    const isSide = sideGroups.some((group) => start >= group.start && start < group.start + group.count)
+    const onSpine =
+      [0, 1, 2].every((offset) => positions.getX(start + offset) <= shoulder + 0.1) &&
+      [0, 1, 2].some((offset) => surfaceNormals.getX(start + offset) < -0.01)
+    const surface = !isSide ? 0 : onPlane('z', outerZ) ? 1 : onPlane('z', -outerZ) ? 2 : onSpine ? 3 : 0
+    if (surface !== currentSurface) {
+      if (currentSurface >= 0) mesh.addGroup(groupStart, start - groupStart, currentSurface)
+      groupStart = start
+      currentSurface = surface
+    }
+    if (surface === 0) continue
+    for (let offset = 0; offset < 3; offset += 1) {
+      const vertex = start + offset
+      const x = positions.getX(vertex)
+      const y = positions.getY(vertex)
+      const z = positions.getZ(vertex)
+      const u =
+        surface === 1
+          ? (x - left) / (right - left)
+          : surface === 2
+            ? (right - x) / (right - left)
+            : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
+      uvs.setXY(vertex, u, (y + shellHeight / 2) / shellHeight)
+    }
+  }
+  mesh.addGroup(groupStart, positions.count - groupStart, currentSurface)
+  uvs.needsUpdate = true
+  mesh.computeVertexNormals()
+  const normals = mesh.getAttribute('normal')
+  for (const group of mesh.groups) {
+    if (group.materialIndex !== 3) continue
+    for (let vertex = group.start; vertex < group.start + group.count; vertex += 1) {
+      const x = positions.getX(vertex)
+      const y = positions.getY(vertex)
+      const z = positions.getZ(vertex)
+      const normalX = spineBow > 0 ? (x - shoulder) / (spineBow + bevelSize) ** 2 : -1
+      const normalZ = spineBow > 0 ? z / outerZ ** 2 : 0
+      const length = Math.hypot(normalX, normalZ) || 1
+      const endProgress = Math.min(1, Math.max(0, (Math.abs(y) - straightHeight / 2) / bevelDepth))
+      const sideWeight = Math.cos((endProgress * Math.PI) / 2)
+      normals.setXYZ(
+        vertex,
+        (normalX / length) * sideWeight,
+        Math.sign(y) * Math.sin((endProgress * Math.PI) / 2),
+        (normalZ / length) * sideWeight
+      )
+    }
+  }
+  normals.needsUpdate = true
+  const frontBoardColor = new Color(coverColor)
+  const backBoardColor = new Color(backCoverColor)
+  const bindingColor = new Color(spineColor)
+  const vertexColor = new Color()
+  const hingeWidth = jointWidth
+  const colors = new Float32Array(positions.count * 3)
+  for (let vertex = 0; vertex < positions.count; vertex += 1) {
+    const blend = Math.min(1, Math.max(0, (positions.getX(vertex) - shoulder) / hingeWidth))
+    vertexColor.copy(bindingColor).lerp(positions.getZ(vertex) >= 0 ? frontBoardColor : backBoardColor, blend)
+    colors[vertex * 3] = vertexColor.r
+    colors[vertex * 3 + 1] = vertexColor.g
+    colors[vertex * 3 + 2] = vertexColor.b
+  }
+  mesh.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  return mesh
+}
+
+function makeHeadbands(width: number, height: number, depth: number, binding: ResolvedBookBinding) {
+  if (!binding.headband) return null
+  const positions: number[] = []
+  const normals: number[] = []
+  const colors: number[] = []
+  const left = getBindingLeft(width, binding) + 2
+  const threads = [new Color(binding.headband.color), new Color(binding.headband.secondaryColor)]
+  for (const end of [-1, 1]) {
+    for (let index = 0; index < 24; index++) {
+      const z = ((index + 0.5) / 24 - 0.5) * (depth - 1.5)
+      const cylinder = new CylinderGeometry(1.05, 1.05, (depth - 1.5) / 24 + 0.05, 6)
+      const thread = cylinder.toNonIndexed()
+      cylinder.dispose()
+      thread.rotateX(Math.PI / 2)
+      thread.translate(
+        left + getBindingInset(z, depth / 2, binding.bindingCurve) + 0.8,
+        end * (height / 2 - binding.paperInset),
+        z
+      )
+      positions.push(...thread.getAttribute('position').array)
+      normals.push(...thread.getAttribute('normal').array)
+      const color = threads[index % 2]
+      for (let vertex = 0; vertex < thread.getAttribute('position').count; vertex++)
+        colors.push(color.r, color.g, color.b)
+      thread.dispose()
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  return geometry
+}
+
 function HardcoverModel({
   groupRef,
   width,
   height,
   depth,
+  binding,
+  paperColor,
   coverColor,
   backCoverColor,
   spineColor,
   frontCanvas,
   backCanvas,
   spineCanvas,
+  jacketCanvases,
   pitch,
   yaw,
   dragging,
@@ -389,6 +486,8 @@ function HardcoverModel({
   | 'width'
   | 'height'
   | 'depth'
+  | 'binding'
+  | 'paperColor'
   | 'coverColor'
   | 'backCoverColor'
   | 'spineColor'
@@ -403,6 +502,15 @@ function HardcoverModel({
   frontCanvas: HTMLCanvasElement | null
   backCanvas: HTMLCanvasElement | null
   spineCanvas: HTMLCanvasElement | null
+  jacketCanvases?: {
+    front: HTMLCanvasElement
+    back: HTMLCanvasElement
+    spine: HTMLCanvasElement
+    color: string
+    flapWidth: number
+    height: number
+    top: number
+  }
 }) {
   const initializedRef = useRef(false)
   const turnRef = useRef<{ start: number; from: number; to: number } | null>(null)
@@ -413,19 +521,9 @@ function HardcoverModel({
   const frontTexture = useCanvasTexture(frontCanvas)
   const backTexture = useCanvasTexture(backCanvas)
   const spineTexture = useCanvasTexture(spineCanvas)
-  const frontHingeTexture = useMemo(() => (spineCanvas ? makeHingeTexture(spineCanvas, true) : null), [spineCanvas])
-  const backHingeTexture = useMemo(() => (spineCanvas ? makeHingeTexture(spineCanvas, false) : null), [spineCanvas])
-  const frontHingeGeometry = useMemo(() => makeHingeGeometry(width, height, depth, true), [width, height, depth])
-  const backHingeGeometry = useMemo(() => makeHingeGeometry(width, height, depth, false), [width, height, depth])
-  useEffect(() => () => frontHingeTexture?.dispose(), [frontHingeTexture])
-  useEffect(() => () => backHingeTexture?.dispose(), [backHingeTexture])
-  useEffect(() => () => frontHingeGeometry.dispose(), [frontHingeGeometry])
-  useEffect(() => () => backHingeGeometry.dispose(), [backHingeGeometry])
-  const foreedgeTexture = useMemo(() => makePageTexture(true), [])
-  const headTexture = useMemo(
-    () => makePageTexture(false, spineColor, width / 2 - 1 - getBindingLeft(width, depth)),
-    [spineColor, width, depth]
-  )
+  const { boardThickness, overhang, jointWidth, bindingCurve, paperInset, ribbon } = binding
+  const foreedgeTexture = useMemo(() => makePageTexture(true, paperColor), [paperColor])
+  const headTexture = useMemo(() => makePageTexture(false, paperColor), [paperColor])
   useEffect(
     () => () => {
       foreedgeTexture.dispose()
@@ -434,124 +532,10 @@ function HardcoverModel({
     [foreedgeTexture, headTexture]
   )
 
-  const geometry = useMemo(() => {
-    const left = -width / 2 - SPINE_WIDTH / 2
-    const shoulder = left + SPINE_SHOULDER
-    const innerLeft = getBindingLeft(width, depth)
-    const right = width / 2 + COVER_OVERHANG
-    const frontOuter = depth / 2 + BOARD_DEPTH
-    const frontInner = depth / 2
-    const backInner = -depth / 2
-    const backOuter = -depth / 2 - BOARD_DEPTH
-    const spineBow = getSpineBow(depth)
-    const bindingCurve = getBindingCurve(depth)
-    const shellHeight = height + 2 * COVER_OVERHANG
-    const straightHeight = height + 2 * COVER_OVERHANG - 2 * END_BEVEL_DEPTH
-    const outline = new Shape()
-    outline.moveTo(shoulder, frontOuter)
-    outline.lineTo(right, frontOuter)
-    outline.lineTo(right, frontInner)
-    outline.lineTo(innerLeft + bindingCurve, frontInner)
-    if (bindingCurve > 0)
-      outline.absellipse(innerLeft + bindingCurve, 0, bindingCurve, frontInner, Math.PI / 2, (3 * Math.PI) / 2)
-    else outline.lineTo(innerLeft, backInner)
-    outline.lineTo(right, backInner)
-    outline.lineTo(right, backOuter)
-    outline.lineTo(shoulder, backOuter)
-    if (spineBow > 0) outline.absellipse(shoulder, 0, spineBow, frontOuter, -Math.PI / 2, (-3 * Math.PI) / 2, true)
-    else outline.lineTo(shoulder, frontOuter)
-    outline.closePath()
-    const mesh = new ExtrudeGeometry(outline, {
-      depth: straightHeight,
-      bevelEnabled: true,
-      bevelThickness: END_BEVEL_DEPTH,
-      bevelSize: END_BEVEL_SIZE,
-      bevelSegments: 3,
-      curveSegments: 24,
-      steps: 1,
-    })
-    mesh.rotateX(Math.PI / 2)
-    mesh.translate(0, straightHeight / 2, 0)
-    const positions = mesh.getAttribute('position')
-    const uvs = mesh.getAttribute('uv')
-    const surfaceNormals = mesh.getAttribute('normal')
-    const outerZ = frontOuter + END_BEVEL_SIZE
-    const sideGroups = mesh.groups.filter((group) => group.materialIndex === 1)
-    mesh.clearGroups()
-    let groupStart = 0
-    let currentSurface = -1
-    for (let start = 0; start < positions.count; start += 3) {
-      const onPlane = (axis: 'x' | 'z', coordinate: number) =>
-        [0, 1, 2].every(
-          (offset) =>
-            Math.abs((axis === 'x' ? positions.getX(start + offset) : positions.getZ(start + offset)) - coordinate) <
-            0.01
-        )
-      const isSide = sideGroups.some((group) => start >= group.start && start < group.start + group.count)
-      const onSpine =
-        [0, 1, 2].every((offset) => positions.getX(start + offset) <= shoulder + 0.1) &&
-        [0, 1, 2].some((offset) => surfaceNormals.getX(start + offset) < -0.01)
-      const surface = !isSide ? 0 : onPlane('z', outerZ) ? 1 : onPlane('z', -outerZ) ? 2 : onSpine ? 3 : 0
-      if (surface !== currentSurface) {
-        if (currentSurface >= 0) mesh.addGroup(groupStart, start - groupStart, currentSurface)
-        groupStart = start
-        currentSurface = surface
-      }
-      if (surface === 0) continue
-      for (let offset = 0; offset < 3; offset += 1) {
-        const vertex = start + offset
-        const x = positions.getX(vertex)
-        const y = positions.getY(vertex)
-        const z = positions.getZ(vertex)
-        const u =
-          surface === 1
-            ? (x - left) / (right - left)
-            : surface === 2
-              ? (right - x) / (right - left)
-              : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
-        uvs.setXY(vertex, u, (y + shellHeight / 2) / shellHeight)
-      }
-    }
-    mesh.addGroup(groupStart, positions.count - groupStart, currentSurface)
-    uvs.needsUpdate = true
-    mesh.computeVertexNormals()
-    const normals = mesh.getAttribute('normal')
-    for (const group of mesh.groups) {
-      if (group.materialIndex !== 3) continue
-      for (let vertex = group.start; vertex < group.start + group.count; vertex += 1) {
-        const x = positions.getX(vertex)
-        const y = positions.getY(vertex)
-        const z = positions.getZ(vertex)
-        const normalX = spineBow > 0 ? (x - shoulder) / (spineBow + END_BEVEL_SIZE) ** 2 : -1
-        const normalZ = spineBow > 0 ? z / outerZ ** 2 : 0
-        const length = Math.hypot(normalX, normalZ) || 1
-        const endProgress = Math.min(1, Math.max(0, (Math.abs(y) - straightHeight / 2) / END_BEVEL_DEPTH))
-        const sideWeight = Math.cos((endProgress * Math.PI) / 2)
-        normals.setXYZ(
-          vertex,
-          (normalX / length) * sideWeight,
-          Math.sign(y) * Math.sin((endProgress * Math.PI) / 2),
-          (normalZ / length) * sideWeight
-        )
-      }
-    }
-    normals.needsUpdate = true
-    const frontBoardColor = new Color(coverColor)
-    const backBoardColor = new Color(backCoverColor)
-    const bindingColor = new Color(spineColor)
-    const vertexColor = new Color()
-    const hingeWidth = getHingeWidth(width)
-    const colors = new Float32Array(positions.count * 3)
-    for (let vertex = 0; vertex < positions.count; vertex += 1) {
-      const blend = Math.min(1, Math.max(0, (positions.getX(vertex) - shoulder) / hingeWidth))
-      vertexColor.copy(bindingColor).lerp(positions.getZ(vertex) >= 0 ? frontBoardColor : backBoardColor, blend)
-      colors[vertex * 3] = vertexColor.r
-      colors[vertex * 3 + 1] = vertexColor.g
-      colors[vertex * 3 + 2] = vertexColor.b
-    }
-    mesh.setAttribute('color', new Float32BufferAttribute(colors, 3))
-    return mesh
-  }, [width, height, depth, coverColor, backCoverColor, spineColor])
+  const geometry = useMemo(
+    () => makeCaseGeometry(width, height, depth, binding, coverColor, backCoverColor, spineColor),
+    [width, height, depth, binding, coverColor, backCoverColor, spineColor]
+  )
   useEffect(() => () => geometry.dispose(), [geometry])
 
   const coverMaterials = useMemo(
@@ -584,15 +568,47 @@ function HardcoverModel({
   const paperMaterials = useMemo(
     () => [
       new MeshBasicMaterial({ map: foreedgeTexture, toneMapped: false }),
-      new MeshBasicMaterial({ color: '#f6f3eb', toneMapped: false }),
+      new MeshBasicMaterial({ color: paperColor, toneMapped: false }),
       new MeshBasicMaterial({ map: headTexture, toneMapped: false }),
       new MeshBasicMaterial({ map: headTexture, toneMapped: false }),
-      new MeshBasicMaterial({ color: '#f6f3eb', toneMapped: false }),
-      new MeshBasicMaterial({ color: '#f6f3eb', toneMapped: false }),
+      new MeshBasicMaterial({ color: paperColor, toneMapped: false }),
+      new MeshBasicMaterial({ color: paperColor, toneMapped: false }),
     ],
-    [foreedgeTexture, headTexture]
+    [foreedgeTexture, headTexture, paperColor]
   )
   useEffect(() => () => paperMaterials.forEach((material) => material.dispose()), [paperMaterials])
+
+  const jacketFrontTexture = useCanvasTexture(jacketCanvases?.front ?? null)
+  const jacketBackTexture = useCanvasTexture(jacketCanvases?.back ?? null)
+  const jacketSpineTexture = useCanvasTexture(jacketCanvases?.spine ?? null)
+  const jacketGeometry = useMemo(
+    () =>
+      jacketCanvases
+        ? makeCaseGeometry(
+            width,
+            height,
+            depth,
+            binding,
+            jacketCanvases.color,
+            jacketCanvases.color,
+            jacketCanvases.color,
+            jacketCanvases.flapWidth,
+            jacketCanvases.height
+          )
+        : null,
+    [width, height, depth, binding, jacketCanvases]
+  )
+  useEffect(() => () => jacketGeometry?.dispose(), [jacketGeometry])
+  const jacketMaterials = useMemo(
+    () => [
+      new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketFrontTexture, toneMapped: false, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketBackTexture, toneMapped: false, side: DoubleSide }),
+      new MeshStandardMaterial({ map: jacketSpineTexture, roughness: 1, side: DoubleSide }),
+    ],
+    [jacketFrontTexture, jacketBackTexture, jacketSpineTexture]
+  )
+  useEffect(() => () => jacketMaterials.forEach((material) => material.dispose()), [jacketMaterials])
 
   const targetPitch = -pitch * DEG
   const targetYaw = yaw * DEG
@@ -649,60 +665,92 @@ function HardcoverModel({
       state.invalidate()
   })
 
-  const innerLeft = getBindingLeft(width, depth)
-  const right = width / 2 + COVER_OVERHANG
-  const paperWidth = width / 2 - 1 - innerLeft
-  const paperCenter = (innerLeft + right - COVER_OVERHANG - 1) / 2
+  const innerLeft = getBindingLeft(width, binding) + 2
+  const right = width / 2 + overhang
+  const paperWidth = width / 2 - paperInset - innerLeft
+  const paperCenter = (innerLeft + right - overhang - paperInset) / 2
   const paperGeometry = useMemo(() => {
-    const mesh = new BoxGeometry(paperWidth, height - 2, depth - 0.8, 1, 1, 32)
+    const mesh = new BoxGeometry(paperWidth, height - 2 * paperInset, depth - 0.8, 1, 1, 32)
     const positions = mesh.getAttribute('position')
-    const bindingCurve = getBindingCurve(depth)
     for (let vertex = 0; vertex < positions.count; vertex += 1) {
       if (Math.abs(positions.getX(vertex) + paperWidth / 2) > 0.001) continue
-      // Keep the two differently sampled curves slightly overlapped so no light leaks through the binding.
+      // The rounded text block sits inside the case with a hollow at the spine.
       positions.setX(vertex, -paperWidth / 2 + getBindingInset(positions.getZ(vertex), depth / 2, bindingCurve) - 0.3)
     }
     positions.needsUpdate = true
     mesh.computeVertexNormals()
     mesh.computeBoundingSphere()
     return mesh
-  }, [paperWidth, height, depth])
+  }, [paperWidth, height, depth, paperInset, bindingCurve])
   useEffect(() => () => paperGeometry.dispose(), [paperGeometry])
 
+  const headbandGeometry = useMemo(() => makeHeadbands(width, height, depth, binding), [width, height, depth, binding])
+  useEffect(() => () => headbandGeometry?.dispose(), [headbandGeometry])
+  const ribbonGeometry = useMemo(() => {
+    if (!ribbon) return null
+    const shape = new Shape()
+    const offset = ribbon.width / 2 + 2
+    for (const command of createRibbonOutline(height, ribbon.width)) {
+      if (command[0] === 'M') shape.moveTo(command[1] - offset, height / 2 - command[2])
+      else if (command[0] === 'L') shape.lineTo(command[1] - offset, height / 2 - command[2])
+      else if (command[0] === 'C')
+        shape.bezierCurveTo(
+          command[1] - offset,
+          height / 2 - command[2],
+          command[3] - offset,
+          height / 2 - command[4],
+          command[5] - offset,
+          height / 2 - command[6]
+        )
+      else shape.closePath()
+    }
+    const geometry = new ShapeGeometry(shape)
+    const positions = geometry.getAttribute('position')
+    const uv = geometry.getAttribute('uv')
+    for (let vertex = 0; vertex < positions.count; vertex++) {
+      uv.setXY(
+        vertex,
+        (positions.getX(vertex) + offset) / (ribbon.width + 20),
+        1 - (height / 2 - positions.getY(vertex) + RIBBON_HEAD) / (height + RIBBON_HEAD + RIBBON_TAIL)
+      )
+    }
+    return geometry
+  }, [ribbon, height])
+  useEffect(() => () => ribbonGeometry?.dispose(), [ribbonGeometry])
+  const ribbonTexture = useMemo(() => (ribbon ? makeRibbonTexture(ribbon, height) : null), [ribbon, height])
+  useEffect(() => () => ribbonTexture?.dispose(), [ribbonTexture])
+
   // Match the flat flip-engine cover's projected size at the renderer handoff.
-  const projectionScale = 1 - (depth / 2 + BOARD_DEPTH + END_BEVEL_SIZE) / CAMERA_DISTANCE
-  const coverWidth = width + COVER_OVERHANG + SPINE_WIDTH / 2 - SPINE_SHOULDER + END_BEVEL_SIZE
+  const projectionScale = 1 - (depth / 2 + boardThickness + END_BEVEL_SIZE) / CAMERA_DISTANCE
+  const coverWidth = width + overhang + jointWidth / 2 - binding.spineShoulder + END_BEVEL_SIZE
 
   return (
     <group
       ref={groupRef}
-      scale={[(projectionScale * width) / coverWidth, (projectionScale * height) / (height + 2 * COVER_OVERHANG), 1]}
+      scale={[(projectionScale * width) / coverWidth, (projectionScale * height) / (height + 2 * overhang), 1]}
     >
       <mesh geometry={geometry} material={coverMaterials} />
+      {jacketGeometry && jacketCanvases && (
+        <mesh
+          geometry={jacketGeometry}
+          position={[0, (height + 2 * overhang - jacketCanvases.height) / 2 - jacketCanvases.top, 0]}
+          material={jacketMaterials}
+        />
+      )}
       <mesh geometry={paperGeometry} position={[paperCenter, 0, 0]} material={paperMaterials} />
-      {frontHingeTexture && (
-        <mesh geometry={frontHingeGeometry}>
-          <meshStandardMaterial
-            map={frontHingeTexture}
-            transparent
-            vertexColors
-            roughness={0.92}
-            metalness={0}
-            side={DoubleSide}
-            depthWrite={false}
-          />
+      {headbandGeometry && (
+        <mesh geometry={headbandGeometry}>
+          <meshStandardMaterial vertexColors roughness={1} />
         </mesh>
       )}
-      {backHingeTexture && (
-        <mesh geometry={backHingeGeometry}>
+      {ribbon && ribbonGeometry && (
+        <mesh position={[innerLeft + 7, 0, depth * 0.2]} geometry={ribbonGeometry}>
           <meshStandardMaterial
-            map={backHingeTexture}
-            transparent
-            vertexColors
-            roughness={0.92}
-            metalness={0}
+            map={ribbonTexture}
+            color={ribbonTexture ? '#fff' : ribbon.color}
+            transparent={Boolean(ribbonTexture)}
+            roughness={0.9}
             side={DoubleSide}
-            depthWrite={false}
           />
         </mesh>
       )}
@@ -714,10 +762,13 @@ export function HardcoverScene({
   width,
   height,
   depth,
+  binding,
+  paperColor,
   viewportWidth,
   front,
   back,
   spine,
+  jacket,
   coverColor,
   backCoverColor,
   spineColor,
@@ -736,6 +787,12 @@ export function HardcoverScene({
   onReady,
   onFailure,
 }: HardcoverSceneProps) {
+  const { boardThickness, overhang, jointWidth } = binding
+  const hasJacket = !!jacket
+  const jacketPaperColor = jacket?.color
+  const jacketFlapWidth = jacket?.flapWidth
+  const jacketHeight = jacket?.height
+  const jacketTop = jacket?.top
   const sourceId = useId().replaceAll(':', '')
   const frontId = `${sourceId}-front`
   const backId = `${sourceId}-back`
@@ -743,6 +800,9 @@ export function HardcoverScene({
   const frontRef = useRef<HTMLDivElement>(null)
   const backRef = useRef<HTMLDivElement>(null)
   const spineRef = useRef<HTMLDivElement>(null)
+  const jacketFrontRef = useRef<HTMLDivElement>(null)
+  const jacketBackRef = useRef<HTMLDivElement>(null)
+  const jacketSpineRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<Group>(null)
   const [canRender, setCanRender] = useState(false)
   const [painted, setPainted] = useState(false)
@@ -751,6 +811,15 @@ export function HardcoverScene({
     front: HTMLCanvasElement
     back: HTMLCanvasElement
     spine: HTMLCanvasElement
+    jacket?: {
+      front: HTMLCanvasElement
+      back: HTMLCanvasElement
+      spine: HTMLCanvasElement
+      color: string
+      flapWidth: number
+      height: number
+      top: number
+    }
   } | null>(null)
   const onReadyRef = useRef(onReady)
   onReadyRef.current = onReady
@@ -783,14 +852,26 @@ export function HardcoverScene({
     let cancelled = false
     let timer = 0
     let latestCapture = 0
-    for (const node of [frontRef.current, backRef.current, spineRef.current]) {
+    for (const node of [
+      frontRef.current,
+      backRef.current,
+      spineRef.current,
+      jacketFrontRef.current,
+      jacketBackRef.current,
+      jacketSpineRef.current,
+    ]) {
       for (const image of node?.querySelectorAll('img') ?? []) image.loading = 'eager'
     }
     const capture = async (captureId: number) => {
-      const nodes = [frontRef.current, backRef.current, spineRef.current].filter((node): node is HTMLDivElement =>
-        Boolean(node)
-      )
-      if (nodes.length !== 3) return
+      const nodes = [
+        frontRef.current,
+        backRef.current,
+        spineRef.current,
+        jacketFrontRef.current,
+        jacketBackRef.current,
+        jacketSpineRef.current,
+      ].filter((node): node is HTMLDivElement => Boolean(node))
+      if (nodes.length !== (hasJacket ? 6 : 3)) return
       try {
         for (const image of nodes.flatMap((node) => Array.from(node?.querySelectorAll('img') ?? []))) {
           if (image.loading !== 'eager') image.loading = 'eager'
@@ -810,7 +891,22 @@ export function HardcoverScene({
           )
         )
         if (cancelled || captureId !== latestCapture) return
-        setCanvases({ front: result[0], back: result[1], spine: result[2] })
+        setCanvases({
+          front: result[0],
+          back: result[1],
+          spine: result[2],
+          jacket: hasJacket
+            ? {
+                front: result[3],
+                back: result[4],
+                spine: result[5],
+                color: jacketPaperColor!,
+                flapWidth: jacketFlapWidth!,
+                height: jacketHeight!,
+                top: jacketTop!,
+              }
+            : undefined,
+        })
         setCapturePending(false)
       } catch (error) {
         if (cancelled || captureId !== latestCapture) return
@@ -829,7 +925,14 @@ export function HardcoverScene({
       timer = window.setTimeout(() => capture(captureId), 50)
     }
     const observer = new MutationObserver(schedule)
-    for (const node of [frontRef.current, backRef.current, spineRef.current]) {
+    for (const node of [
+      frontRef.current,
+      backRef.current,
+      spineRef.current,
+      jacketFrontRef.current,
+      jacketBackRef.current,
+      jacketSpineRef.current,
+    ]) {
       if (node) observer.observe(node, { childList: true, characterData: true, attributes: true, subtree: true })
     }
     schedule()
@@ -838,7 +941,21 @@ export function HardcoverScene({
       observer.disconnect()
       window.clearTimeout(timer)
     }
-  }, [canRender, width, height, depth, textureKey, frontId, backId, spineId])
+  }, [
+    canRender,
+    width,
+    height,
+    depth,
+    textureKey,
+    frontId,
+    backId,
+    spineId,
+    hasJacket,
+    jacketPaperColor,
+    jacketFlapWidth,
+    jacketHeight,
+    jacketTop,
+  ])
 
   const cameraDistance = CAMERA_DISTANCE
   // Keep the WebGL raster and its DOM snapshot on the same pixel grid.
@@ -858,7 +975,7 @@ export function HardcoverScene({
           id={frontId}
           ref={frontRef}
           className={styles.textureFace}
-          style={{ width: width + COVER_OVERHANG + SPINE_WIDTH / 2, height: height + 2 * COVER_OVERHANG }}
+          style={{ width: width + overhang + jointWidth / 2, height: height + 2 * overhang }}
         >
           {front}
         </div>
@@ -866,7 +983,7 @@ export function HardcoverScene({
           id={backId}
           ref={backRef}
           className={styles.textureFace}
-          style={{ width: width + COVER_OVERHANG + SPINE_WIDTH / 2, height: height + 2 * COVER_OVERHANG }}
+          style={{ width: width + overhang + jointWidth / 2, height: height + 2 * overhang }}
         >
           {back}
         </div>
@@ -876,10 +993,36 @@ export function HardcoverScene({
           className={styles.textureFace}
           data-book-spine-texture
           data-book-thin-spine={depth < 18 ? 'true' : undefined}
-          style={{ width: depth + 2 * BOARD_DEPTH, height: height + 2 * COVER_OVERHANG }}
+          style={{ width: depth + 2 * boardThickness, height: height + 2 * overhang }}
         >
           {spine}
         </div>
+        {jacket && (
+          <>
+            <div
+              ref={jacketFrontRef}
+              className={styles.textureFace}
+              style={{ width: width + overhang + jointWidth / 2, height: jacket.height }}
+            >
+              {jacket.front}
+            </div>
+            <div
+              ref={jacketBackRef}
+              className={styles.textureFace}
+              style={{ width: width + overhang + jointWidth / 2, height: jacket.height }}
+            >
+              {jacket.back}
+            </div>
+            <div
+              ref={jacketSpineRef}
+              className={styles.textureFace}
+              data-book-thin-spine={depth < 18 ? 'true' : undefined}
+              style={{ width: depth + 2 * boardThickness, height: jacket.height }}
+            >
+              {jacket.spine}
+            </div>
+          </>
+        )}
       </div>
       {canRender && canvases && (
         <CanvasFallback
@@ -920,12 +1063,15 @@ export function HardcoverScene({
               width={width}
               height={height}
               depth={depth}
+              binding={binding}
+              paperColor={paperColor}
               coverColor={coverColor}
               backCoverColor={backCoverColor}
               spineColor={spineColor}
               frontCanvas={canvases?.front ?? null}
               backCanvas={canvases?.back ?? null}
               spineCanvas={canvases?.spine ?? null}
+              jacketCanvases={canvases.jacket}
               pitch={pitch}
               yaw={yaw}
               dragging={dragging}

@@ -508,10 +508,13 @@ export class BookFlipEngine {
       if (this.destroyed || token !== this.animationToken || this.turn !== turn) return
       const t = clamp((now - begin) / actualDuration, 0, 1)
       const interpolation = ease(t)
-      turn.progress = start + (target - start) * interpolation
+      const progress = start + (target - start) * interpolation
+      // A delayed frame must not skip the hinge and its attached reading layers.
+      // Keep the case and decorations on the same bounded presentation progress.
+      turn.progress = turn.hard ? clamp(progress, turn.progress - 0.1, turn.progress + 0.1) : progress
       turn.pointerY = startY + (cornerY - startY) * interpolation
       this.paintTurn(turn)
-      if (t < 1) {
+      if (t < 1 || Math.abs(turn.progress - target) > 0.0001) {
         this.animationFrame = requestAnimationFrame(tick)
       } else if (commit) {
         this.finishTurn()

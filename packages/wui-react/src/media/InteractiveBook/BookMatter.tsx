@@ -23,6 +23,8 @@ export interface BookPublicationInfo {
 }
 
 export interface BookFrontMatterOptions {
+  /** 选择前置内容，按书籍顺序排列并去重；不影响封面内页及前环衬。省略时保留全部默认内容。 */
+  sections?: BookFrontMatterSection[]
   /** 封面内页的藏书票、短篇内容与外观。 */
   insideCover?: BookBindingPageOptions
   /** 前环衬的短篇内容与外观。 */
@@ -42,8 +44,9 @@ export interface BookBackMatterOptions {
 }
 
 export const frontMatterKinds = ['endpaper', 'half-title', 'frontispiece', 'title', 'copyright', 'preface'] as const
+export type BookFrontMatterSection = Exclude<(typeof frontMatterKinds)[number], 'endpaper'>
 export type BookMatterKind =
-  (typeof frontMatterKinds)[number] | BookBindingPageKind | 'afterword' | 'colophon' | 'contents-end'
+  (typeof frontMatterKinds)[number] | BookBindingPageKind | 'afterword' | 'colophon' | 'contents-end' | 'text-end'
 export const matterLabels: Record<BookMatterKind, string> = {
   ...bindingMatterLabels,
   'half-title': '前扉页',
@@ -54,6 +57,7 @@ export const matterLabels: Record<BookMatterKind, string> = {
   afterword: '后记',
   colophon: '版本记录',
   'contents-end': '目录',
+  'text-end': '终卷',
 }
 
 export interface BookMatterPageProps {
@@ -77,6 +81,7 @@ export interface BookMatterPageProps {
   flowScale?: number
   part?: number
   partCount?: number
+  jacketFlap?: ReactNode
 }
 
 function hasText(value: ReactNode) {
@@ -167,6 +172,7 @@ export function BookMatterPage({
   flowScale,
   part = 0,
   partCount = 1,
+  jacketFlap,
 }: BookMatterPageProps) {
   if (
     kind === 'front-inside-cover' ||
@@ -187,6 +193,7 @@ export function BookMatterPage({
         edition={publication.edition}
         date={publication.date}
         options={inside ? binding?.insideCover : binding?.endpaper}
+        jacketFlap={inside ? jacketFlap : undefined}
         onContents={
           kind === 'endpaper' || kind === 'back-inside-cover' || (single && kind === 'front-inside-cover')
             ? onContents
@@ -280,6 +287,15 @@ export function BookMatterPage({
               开始阅读 <ArrowRight size={13} aria-hidden="true" />
             </button>
           </div>
+        </>
+      )}
+      {kind === 'text-end' && (
+        <>
+          <div className={styles.quietTitle}>
+            <p className={styles.eyebrow}>全书完</p>
+            <h2>{heading.title}</h2>
+          </div>
+          <div className={styles.footer}>{contentsButton}</div>
         </>
       )}
       {kind === 'afterword' && (

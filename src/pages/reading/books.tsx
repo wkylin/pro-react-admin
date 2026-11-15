@@ -117,6 +117,14 @@ export function getReadingBookAppearance(book: ReadingBook) {
     bookAuthor: book.author,
     backCoverContent: <p>{book.description}</p>,
     thickness: book.sectionCount > 20 ? 32 : 18,
+    binding: {
+      spine: book.sectionCount > 20 ? 'round' : 'flat',
+      boardThickness: 2.3,
+      overhang: 4,
+      jointWidth: 7,
+      headband: { color: book.titleColor, secondaryColor: '#f6f0e2' },
+      ribbon: { color: '#9c4c40', width: 4 },
+    },
     textured: true,
   } satisfies Partial<InteractiveBookProps>
 }

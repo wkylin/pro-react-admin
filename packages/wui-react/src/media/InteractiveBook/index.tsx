@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffe
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { clsx } from 'clsx'
 import { ChevronLeft, ChevronRight, RefreshCcw, Rotate3D, X, BookOpen } from 'lucide-react'
-import type { pdfjs } from 'react-pdf'
+import type * as pdfjs from 'pdfjs-dist'
 import { loadPdfEngine } from './pdfEngine'
 import { BookTurnAudio } from './BookTurnAudio'
 import { loadHardcoverEngine } from './hardcoverEngine'
@@ -33,7 +33,18 @@ export type {
   BookFrontMatterOptions,
   BookBackMatterOptions,
   BookBindingPageOptions,
+  BookFrontMatterSection,
 } from './BookMatter'
+import { createBookLayout, resolveBookBinding, type BookBindingOptions } from './bookStructure'
+export type { BookBindingOptions, BookRibbonOptions } from './bookStructure'
+import {
+  BookJacketFlap,
+  BookJacketSurface,
+  resolveBookJacketLayout,
+  type BookDustJacketOptions,
+} from './BookDustJacket'
+import { BookRibbon } from './BookRibbonView'
+export type { BookDustJacketOptions, BookJacketFlapOptions } from './BookDustJacket'
 import styles from './index.module.less'
 import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
@@ -168,7 +179,7 @@ export interface InteractiveBookProps {
   pageImages?: string[]
   /**
    * PDF 模式：传入 PDF 文件的 URL。
-   * 使用 react-pdf 渲染，每两页 PDF 组成一个书页（正面 + 背面）。
+   * 使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。
    * 优先级：pdfUrl > pageImages > pages（JSX 内容）。
    */
   pdfUrl?: string
@@ -177,6 +188,10 @@ export interface InteractiveBookProps {
   height?: number | string
   /** 合起时的纸张厚度（px），默认 28，范围 6–64 */
   thickness?: number
+  /** 精装封壳、飘口、书槽、堵头布和书签带。 */
+  binding?: BookBindingOptions
+  /** 可选的独立纸质护封，含前后勒口；默认不附带。 */
+  dustJacket?: false | BookDustJacketOptions
   /** 封面、书脊与封底的基础装帧颜色；未设置时按 coverStyle 选择 */
   coverColor?: string
   /** 合起时的垂直倾斜角（deg），默认 4，范围 0–30 */
@@ -688,6 +703,8 @@ export default function InteractiveBook({
   width = 350,
   height = 500,
   thickness = 28,
+  binding,
+  dustJacket = false,
   coverColor,
   tilt = 4,
   rotation = 24,
@@ -724,8 +741,9 @@ export default function InteractiveBook({
 }: InteractiveBookProps) {
   const reducedMotion = !!useReducedMotion()
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
-  const paperStackDepth = Math.min(10, bookDepth * 0.2)
-  const paperEdgeSpace = Math.ceil(paperStackDepth) + 8
+  const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
+  // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
+  const paperEdgeSpace = Math.ceil(Math.min(36, bookDepth * 0.65)) + 20
   const resolvedCoverColor = coverColor ?? getCoverBaseColor(coverStyle)
   const resolvedBackCoverColor = backCoverColor ?? coverColor ?? getCoverBaseColor(backCoverStyle ?? coverStyle)
   const resolvedBackCoverTitle = backCoverTitle === undefined ? bookTitle : backCoverTitle
@@ -753,9 +771,33 @@ export default function InteractiveBook({
   const [previewAngles, setPreviewAngles] = useState(() => ({ pitch: bookTilt, yaw: -bookRotation }))
   const [meshReady, setMeshReady] = useState(false)
   const [meshFailed, setMeshFailed] = useState(false)
+  const [jacketDetached, setJacketDetached] = useState(false)
+  const [jacketUpdating, setJacketUpdating] = useState(false)
+  const jacketAttached = !!dustJacket && !jacketDetached
+  const preparedMeshRef = useRef(false)
+  const previousJacketRef = useRef(jacketAttached)
+  useEffect(() => {
+    if (!dustJacket) setJacketDetached(false)
+  }, [dustJacket])
   const [backCoverSnapshot, setBackCoverSnapshot] = useState<HardcoverSnapshot | null>(null)
   const [frontCoverSnapshot, setFrontCoverSnapshot] = useState<HardcoverSnapshot | null>(null)
   const [snapshotRequest, setSnapshotRequest] = useState(0)
+  useLayoutEffect(() => {
+    const changed = previousJacketRef.current !== jacketAttached
+    previousJacketRef.current = jacketAttached
+    if (!changed) return
+    setFrontCoverSnapshot(null)
+    setBackCoverSnapshot(null)
+    if (preparedMeshRef.current && !meshFailed) {
+      setJacketUpdating(true)
+      setMeshReady(false)
+      setSnapshotRequest((request) => request + 1)
+    }
+  }, [jacketAttached, meshFailed])
+  const jacketColor = dustJacket ? (dustJacket.color ?? '#f3efdf') : '#f3efdf'
+  const jacketTextColor = dustJacket ? (dustJacket.textColor ?? '#283a3b') : '#283a3b'
+  const flapWidth =
+    dustJacket && Number.isFinite(dustJacket.flapWidth) ? Math.min(0.46, Math.max(0.24, dustJacket.flapWidth!)) : 0.34
   const [isDraggingView, setIsDraggingView] = useState(false)
   const requestedChapterLimit = Number.isFinite(contentsPerPage) ? Math.max(1, Math.floor(contentsPerPage)) : 6
   const [view, setView] = useState<'front' | 'pages' | 'back'>((controlledOpen ?? defaultOpen) ? 'pages' : 'front')
@@ -984,10 +1026,21 @@ export default function InteractiveBook({
     ),
     [bookTitle, bookAuthor]
   )
+  const selectedFrontKinds = useMemo(
+    () =>
+      frontMatter === false
+        ? []
+        : frontMatterKinds.filter(
+            (kind) => kind === 'endpaper' || !frontMatter?.sections || frontMatter.sections.includes(kind)
+          ),
+    [frontMatter]
+  )
   const paginationSources = useMemo<PaginationSource[]>(
     () => [
       ...(['copyright', 'preface', 'afterword', 'colophon'] as BookMatterKind[])
-        .filter((kind) => (['copyright', 'preface'].includes(kind) ? frontMatter !== false : backMatter !== false))
+        .filter((kind) =>
+          kind === 'copyright' || kind === 'preface' ? selectedFrontKinds.includes(kind) : backMatter !== false
+        )
         .map((kind) => ({
           key: kind,
           content: getMatterContent(kind, matterProps),
@@ -1012,7 +1065,7 @@ export default function InteractiveBook({
             render: (content: React.ReactNode) => renderTextFace(face, content, 1),
           }))),
     ],
-    [frontMatter, backMatter, matterProps, isImageMode, rawFaces, renderTextFace]
+    [selectedFrontKinds, backMatter, matterProps, isImageMode, rawFaces, renderTextFace]
   )
   const {
     parts: pageParts,
@@ -1035,12 +1088,9 @@ export default function InteractiveBook({
       chapterTitle: partIndex === 0 ? face.title : undefined,
     }))
   )
-  const frontEntries =
-    frontMatter === false
-      ? []
-      : frontMatterKinds.flatMap((kind) =>
-          slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
-        )
+  const frontEntries = selectedFrontKinds.flatMap((kind) =>
+    slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
+  )
   const closingEntries =
     backMatter === false
       ? []
@@ -1049,7 +1099,7 @@ export default function InteractiveBook({
         )
   const hasContent = faces.length > 0 && (!isPdfMode || isImageMode) && paginationReady
   const preparingPagination = faces.length > 0 && (!isPdfMode || isImageMode) && !paginationReady
-  const preparingClosedPreview = hasContent && view === 'front' && !meshReady && !meshFailed
+  const preparingClosedPreview = hasContent && view === 'front' && !meshReady && !meshFailed && !jacketUpdating
   const preparingBook = preparingPagination || preparingClosedPreview
   const faceCount = faces.length
   const chapters = isImageMode
@@ -1066,28 +1116,28 @@ export default function InteractiveBook({
     }
   }
   const contentsPageCount = contentsPages.length
-  // Keep the meaningful pastedown in both modes, paired with the free endpaper in a double spread.
-  const innerCoverCount = frontMatter !== false ? 1 : 0
-  const firstFrontMatterPage = 1 + innerCoverCount
-  // Contents continue directly after the preliminaries, including on the same spread.
-  const firstContentsPage = firstFrontMatterPage + frontEntries.length
-  // Keep the body on its own spread; use the existing reading opener when needed.
-  const contentsBlankCount = (firstContentsPage + contentsPageCount + 1) % 2
-  const firstFacePage = firstContentsPage + contentsPageCount + contentsBlankCount
-  const firstOpenPage = 1
-  const bodyEndPage = firstFacePage + faceCount
-  const endBlankPageCount =
-    backMatter === false
-      ? !isSinglePage && bodyEndPage % 2 === 1
-        ? 1
-        : 0
-      : (bodyEndPage + closingEntries.length - 1) % 2
-  const afterwordPage = bodyEndPage + endBlankPageCount
-  const lastClosingPage = afterwordPage + Math.max(0, closingEntries.length - 1)
-  const endPage = lastClosingPage + (backMatter === false ? 0 : 2)
-  const backEndpaperPage = lastClosingPage + 1
-  const lastOpenPage = isSinglePage ? endPage : endPage - 1
-  const backCoverPage = endPage + 1
+  const {
+    innerCoverCount,
+    firstFrontMatterPage,
+    firstContentsPage,
+    contentsBlankCount,
+    firstFacePage,
+    firstOpenPage,
+    bodyEndPage,
+    endBlankPageCount,
+    afterwordPage,
+    backEndpaperPage,
+    lastOpenPage,
+    backCoverPage,
+  } = createBookLayout({
+    frontMatter: frontMatter !== false,
+    backMatter: backMatter !== false,
+    frontCount: frontEntries.length,
+    closingCount: closingEntries.length,
+    contentsCount: contentsPageCount,
+    faceCount,
+    single: isSinglePage,
+  })
   const visibleStartPage = Math.min(faceCount, currentFace + 1)
   const visibleFaceStart = Math.max(firstFacePage, currentEnginePage)
   const visibleFaceEnd = Math.min(bodyEndPage, currentEnginePage + (isSinglePage ? 1 : 2))
@@ -1384,6 +1434,11 @@ export default function InteractiveBook({
       )}
       <div className={styles.frontMatterFooter}>
         <span>{chapters.length ? `目录 第 ${contentsIndex + 1} 页` : '图文阅读'}</span>
+        {chapters.length === 0 && contentsBlankCount === 0 && (
+          <button type="button" className={styles.startReading} onClick={() => flipRef.current?.goTo(firstFacePage)}>
+            开始阅读
+          </button>
+        )}
       </div>
     </div>
   )
@@ -1403,11 +1458,35 @@ export default function InteractiveBook({
         onContents={() => flipRef.current?.goTo(firstContentsPage)}
         onRestart={restartBook}
         onRead={() => flipRef.current?.goTo(firstFacePage)}
+        jacketFlap={
+          jacketAttached && dustJacket && (kind === 'front-inside-cover' || kind === 'back-inside-cover') ? (
+            <BookJacketFlap
+              side={kind === 'front-inside-cover' ? 'front' : 'back'}
+              options={kind === 'front-inside-cover' ? dustJacket.frontFlap : dustJacket.backFlap}
+              title={bookTitle}
+              author={resolvedCoverAuthor}
+              description={backCoverContent ?? coverContent}
+              publisher={publication?.publisher ?? coverPublisher}
+              color={jacketColor}
+              textColor={jacketTextColor}
+            />
+          ) : undefined
+        }
       />
     </div>
   )
   const pdfPageRenderStart = Math.max(0, currentFace - PDF_PRELOAD_AHEAD)
   const pdfPageRenderEnd = currentFace + (isSinglePage ? 1 : 2) + PDF_PRELOAD_AHEAD
+  const spineArtwork = (
+    <div
+      className={styles.bindingSpine}
+      data-cover-style={coverStyle}
+      data-spine-style={spineStyle}
+      style={{ top: 0, left: 0, width: '100%', height: '100%', transform: 'none' }}
+    >
+      <BookSpineCopy title={resolvedSpineTitle} subtitle={spineSubtitle} author={spineAuthor} spineStyle={spineStyle} />
+    </div>
+  )
   const frontArtwork = (
     <BookCoverArtwork
       image={coverImage}
@@ -1454,10 +1533,51 @@ export default function InteractiveBook({
       textured={backCoverTextured ?? textured}
     />
   )
+  const resolvedBinding = useMemo(
+    () => resolveBookBinding(binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor ?? '#f6f3eb'),
+    [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
+  )
+  const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
+  const jacket =
+    jacketAttached && dustJacket
+      ? {
+          front: (
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
+              {dustJacket.front === undefined ? frontArtwork : dustJacket.front}
+            </BookJacketSurface>
+          ),
+          back: (
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
+              {dustJacket.back === undefined ? backArtwork : dustJacket.back}
+            </BookJacketSurface>
+          ),
+          spine: (
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
+              {dustJacket.spine === undefined ? spineArtwork : dustJacket.spine}
+            </BookJacketSurface>
+          ),
+          color: jacketColor,
+          flapWidth,
+          height: jacketLayout.height,
+          top: jacketLayout.top,
+        }
+      : undefined
+  const jacketOverlay = (artwork: React.ReactNode, paper: React.ReactNode) =>
+    jacketLayout.height === jacketLayout.fullHeight ? (
+      paper
+    ) : (
+      <>
+        {artwork}
+        <div className={styles.jacketOverlay}>{paper}</div>
+      </>
+    )
+  const visibleFrontArtwork = jacket ? jacketOverlay(frontArtwork, jacket.front) : frontArtwork
+  const visibleBackArtwork = jacket ? jacketOverlay(backArtwork, jacket.back) : backArtwork
+  const visibleSpineArtwork = jacket ? jacketOverlay(spineArtwork, jacket.spine) : undefined
   const flipPages: FlipPage[] = [
     {
       key: 'cover',
-      density: 'hard',
+      density: 'hard' as const,
       className: cn(styles.sheet, styles.coverSheet),
       content: matchingFrontSnapshot ? (
         <img
@@ -1474,7 +1594,7 @@ export default function InteractiveBook({
           }}
         />
       ) : (
-        frontArtwork
+        visibleFrontArtwork
       ),
     },
     ...(innerCoverCount
@@ -1541,9 +1661,7 @@ export default function InteractiveBook({
         </div>
       ),
     })),
-    ...(endBlankPageCount
-      ? [{ key: 'blank', className: styles.sheet, content: <div className={styles.pageSurface} /> }]
-      : []),
+    ...(endBlankPageCount ? [{ key: 'blank', className: styles.sheet, content: renderMatterPage('text-end') }] : []),
     ...(backMatter === false
       ? [
           {
@@ -1585,7 +1703,7 @@ export default function InteractiveBook({
         ]),
     {
       key: 'back-cover',
-      density: 'hard',
+      density: 'hard' as const,
       className: cn(styles.sheet, styles.coverSheet, styles.backCoverSheet),
       content: matchingBackSnapshot ? (
         <img
@@ -1602,10 +1720,28 @@ export default function InteractiveBook({
           }}
         />
       ) : (
-        backArtwork
+        visibleBackArtwork
       ),
     },
-  ]
+  ].map((page, index) =>
+    'density' in page && page.density === 'hard'
+      ? page
+      : {
+          ...page,
+          content: (
+            <>
+              {page.content}
+              <div className={styles.readingPageLayers} aria-hidden="true">
+                <span />
+              </div>
+              {resolvedBinding.ribbon &&
+                (frontMatter !== false ? page.key === 'endpaper' : index === firstFacePage) && (
+                  <BookRibbon part="page" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
+                )}
+            </>
+          ),
+        }
+  )
 
   const layoutPages = flipPages.map((page, index) => ({
     key: page.key,
@@ -1659,11 +1795,13 @@ export default function InteractiveBook({
       ref={containerRef}
       className={cn(styles.container, isSinglePage && styles.singlePageContainer, className)}
       data-interactive-book
+      data-book-spine-shape={resolvedBinding.spine}
+      data-book-jacket={dustJacket ? (jacketAttached ? 'attached' : 'removed') : undefined}
       data-book-pagination-ready={paginationReady}
       data-book-view={view}
       data-book-preview-pending={preparingClosedPreview || undefined}
       data-book-loading={preparingBook || undefined}
-      aria-busy={isTurningBook || isClosing || preparingBook}
+      aria-busy={isTurningBook || isClosing || preparingBook || jacketUpdating}
       onClickCapture={(event) => {
         if (isClosing) {
           event.preventDefault()
@@ -1679,10 +1817,26 @@ export default function InteractiveBook({
       }}
       style={
         {
-          maxWidth: typeof width === 'number' ? width * 2 + 120 : '100%',
+          maxWidth: typeof width === 'number' ? width * 2 + 120 + paperEdgeSpace : '100%',
           minHeight: effectiveHeight + (isSinglePage ? 100 : 140),
           '--book-depth': `${bookDepth}px`,
-          '--book-layer-depth': `${paperStackDepth}px`,
+          '--book-reading-edge-depth': `${readingEdgeDepth}px`,
+          '--book-board-thickness': `${resolvedBinding.boardThickness}px`,
+          '--book-overhang': `${resolvedBinding.overhang}px`,
+          '--book-endpaper-overhang': `${resolvedBinding.endpaperOverhang}px`,
+          '--book-joint-width': `${resolvedBinding.jointWidth}px`,
+          '--book-headband-color': resolvedBinding.headband ? resolvedBinding.headband.color : 'transparent',
+          '--book-headband-secondary': resolvedBinding.headband
+            ? resolvedBinding.headband.secondaryColor
+            : 'transparent',
+          '--book-ribbon-color': resolvedBinding.ribbon ? resolvedBinding.ribbon.color : 'transparent',
+          '--book-ribbon-width': `${resolvedBinding.ribbon ? resolvedBinding.ribbon.width : 0}px`,
+          '--book-flap-width': `${flapWidth * (effectiveWidth - 1)}px`,
+          '--book-jacket-paper': jacketColor,
+          '--book-jacket-height': `${jacketLayout.height}px`,
+          '--book-jacket-top': `${jacketLayout.top}px`,
+          '--book-jacket-height-ratio': jacketLayout.height / jacketLayout.fullHeight,
+          '--book-jacket-top-ratio': jacketLayout.top / jacketLayout.fullHeight,
           '--book-matter-title-font':
             coverFontFamily ?? fontFamily ?? "'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
           '--book-edge-space': `${paperEdgeSpace}px`,
@@ -1758,7 +1912,12 @@ export default function InteractiveBook({
             aria-hidden={isTurningBook || undefined}
             data-view-dragging={isDraggingView || undefined}
             data-mesh-closed={
-              isClosedCover && !isClosing && !meshFailed && !isTurning && !isTurningBook && meshReady
+              isClosedCover &&
+              !isClosing &&
+              !meshFailed &&
+              !isTurning &&
+              !isTurningBook &&
+              (meshReady || jacketUpdating)
                 ? 'true'
                 : undefined
             }
@@ -1776,33 +1935,48 @@ export default function InteractiveBook({
             }
           >
             <div className={styles.spreadBoards} aria-hidden="true">
-              <div />
-              <div />
+              <div>{jacketAttached && <i className={styles.jacketBoardEdge} />}</div>
+              <div
+                style={
+                  {
+                    '--book-case-rim-color':
+                      isSinglePage && currentEnginePage <= 1 ? resolvedCoverColor : resolvedBackCoverColor,
+                  } as React.CSSProperties
+                }
+              >
+                {jacketAttached && <i className={styles.jacketBoardEdge} />}
+              </div>
             </div>
-            <div className={styles.readingPageLayers} aria-hidden="true">
-              {['left', 'right'].map((side) => (
-                <div key={side}>
-                  {[1, 0.78, 0.55, 0.32, 0.12].map((fraction) => (
-                    <span key={fraction} style={{ '--layer-fraction': fraction } as React.CSSProperties} />
-                  ))}
-                </div>
-              ))}
+            {resolvedBinding.ribbon && (
+              <div className={styles.readingRibbon} data-book-single={isSinglePage || undefined} aria-hidden="true">
+                <BookRibbon part="strand" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
+              </div>
+            )}
+            <div className={styles.readingBinding} aria-hidden="true">
+              {resolvedBinding.headband && (
+                <>
+                  <i data-book-binding-detail="headband" />
+                  <i data-book-binding-detail="headband" />
+                </>
+              )}
             </div>
             <div className={styles.closedVolume} aria-hidden="true">
               <div className={styles.volumeBackBoard}>
                 <div className={cn(styles.volumeBackArtwork, atBackCover && styles.volumeBackArtworkFlipped)}>
-                  {atBackCover ? frontArtwork : backArtwork}
+                  {atBackCover ? visibleFrontArtwork : visibleBackArtwork}
                 </div>
               </div>
               <div className={styles.bindingSpine} data-cover-style={coverStyle} data-spine-style={spineStyle}>
-                <BookSpineCopy
-                  title={resolvedSpineTitle}
-                  subtitle={spineSubtitle}
-                  author={spineAuthor}
-                  spineStyle={spineStyle}
-                />
+                {visibleSpineArtwork ?? (
+                  <BookSpineCopy
+                    title={resolvedSpineTitle}
+                    subtitle={spineSubtitle}
+                    author={spineAuthor}
+                    spineStyle={spineStyle}
+                  />
+                )}
               </div>
-              <BookPageBlock depth={bookDepth} />
+              <BookPageBlock depth={bookDepth} height={effectiveHeight} binding={resolvedBinding} />
             </div>
             <PageFlipRenderer
               key={`${isSinglePage}-${flipPages.map((page) => page.key).join('|')}`}
@@ -1827,24 +2001,13 @@ export default function InteractiveBook({
               width={effectiveWidth}
               height={effectiveHeight}
               depth={bookDepth}
+              binding={resolvedBinding}
+              paperColor={paperColor ?? '#f6f3eb'}
               viewportWidth={effectiveWidth * (isSinglePage ? 1 : 2)}
               front={frontArtwork}
               back={backArtwork}
-              spine={
-                <div
-                  className={styles.bindingSpine}
-                  data-cover-style={coverStyle}
-                  data-spine-style={spineStyle}
-                  style={{ top: 0, left: 0, width: '100%', height: '100%', transform: 'none' }}
-                >
-                  <BookSpineCopy
-                    title={resolvedSpineTitle}
-                    subtitle={spineSubtitle}
-                    author={spineAuthor}
-                    spineStyle={spineStyle}
-                  />
-                </div>
-              }
+              spine={spineArtwork}
+              jacket={jacket}
               coverColor={resolvedCoverColor}
               backCoverColor={resolvedBackCoverColor}
               spineColor={spineColor ?? resolvedCoverColor}
@@ -1874,6 +2037,14 @@ export default function InteractiveBook({
                 coverLayout,
                 backCoverLayout,
                 spineStyle,
+                JSON.stringify(resolvedBinding),
+                paperColor,
+                jacketAttached,
+                jacketColor,
+                jacketTextColor,
+                flapWidth,
+                jacketLayout.height,
+                jacketLayout.top,
               ].join('|')}
               turningToFront={isTurningBook}
               frontYaw={360 - bookRotation}
@@ -1888,48 +2059,57 @@ export default function InteractiveBook({
                 else if (prepareBackCover || atBackCover) setBackCoverSnapshot(snapshot ?? null)
                 setMeshReady(true)
                 setMeshFailed(false)
+                setJacketUpdating(false)
+                preparedMeshRef.current = true
               }}
               onFailure={() => {
                 setMeshReady(false)
                 setMeshFailed(true)
+                setJacketUpdating(false)
               }}
             />
           )}
-          {isClosedCover && !isClosing && !isTurning && !isTurningBook && (meshReady || meshFailed) && (
-            <button
-              ref={coverTriggerRef}
-              data-book-cover-trigger
-              className={cn(styles.closedCoverTrigger, enable3DViewControls && styles.rotatableCover)}
-              aria-label={
-                atBackCover
-                  ? enable3DViewControls
-                    ? `拖动旋转封底或点击返回《${bookTitle}》末页`
-                    : `返回《${bookTitle}》末页`
-                  : enable3DViewControls
-                    ? `拖动旋转封面或点击打开《${bookTitle}》`
-                    : `打开《${bookTitle}》`
-              }
-              onClick={(event) => {
-                if (event.detail > 0 && suppressCoverClickRef.current) {
-                  suppressCoverClickRef.current = false
-                  event.preventDefault()
-                  return
+          {isClosedCover &&
+            !isClosing &&
+            !isTurning &&
+            !isTurningBook &&
+            (meshReady || meshFailed || jacketUpdating) && (
+              <button
+                ref={coverTriggerRef}
+                data-book-cover-trigger
+                disabled={jacketUpdating}
+                className={cn(styles.closedCoverTrigger, enable3DViewControls && styles.rotatableCover)}
+                aria-label={
+                  atBackCover
+                    ? enable3DViewControls
+                      ? `拖动旋转封底或点击返回《${bookTitle}》末页`
+                      : `返回《${bookTitle}》末页`
+                    : enable3DViewControls
+                      ? `拖动旋转封面或点击打开《${bookTitle}》`
+                      : `打开《${bookTitle}》`
                 }
-                suppressCoverClickRef.current = false
-                if (atBackCover) previousPage()
-                else if (onOpenRequest) onOpenRequest()
-                else openBook()
-              }}
-              onPointerDown={handleCoverPointerDown}
-              onPointerMove={handleCoverPointerMove}
-              onPointerUp={handleCoverPointerUp}
-              onPointerCancel={handleCoverPointerCancel}
-            />
-          )}
+                onClick={(event) => {
+                  if (event.detail > 0 && suppressCoverClickRef.current) {
+                    suppressCoverClickRef.current = false
+                    event.preventDefault()
+                    return
+                  }
+                  suppressCoverClickRef.current = false
+                  if (atBackCover) previousPage()
+                  else if (onOpenRequest) onOpenRequest()
+                  else openBook()
+                }}
+                onPointerDown={handleCoverPointerDown}
+                onPointerMove={handleCoverPointerMove}
+                onPointerUp={handleCoverPointerUp}
+                onPointerCancel={handleCoverPointerCancel}
+              />
+            )}
           {isTurningBook && !meshReady && (
             <BookTurnover3D
-              front={frontArtwork}
-              back={backArtwork}
+              front={visibleFrontArtwork}
+              back={visibleBackArtwork}
+              spine={visibleSpineArtwork}
               title={bookTitle}
               spineTitle={resolvedSpineTitle}
               spineSubtitle={spineSubtitle}
@@ -1950,7 +2130,7 @@ export default function InteractiveBook({
         !isTurningBook &&
         enable3DViewControls &&
         showViewControls &&
-        (meshReady || meshFailed) && (
+        (meshReady || meshFailed || jacketUpdating) && (
           <nav className={styles.angleControls} aria-label="书本 3D 视角">
             {anglePresets.map((preset) => {
               const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
@@ -1961,6 +2141,7 @@ export default function InteractiveBook({
                   type="button"
                   className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
                   aria-pressed={isSelected}
+                  disabled={jacketUpdating}
                   onClick={() => setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })}
                 >
                   {preset.label}
@@ -1969,6 +2150,16 @@ export default function InteractiveBook({
             })}
           </nav>
         )}
+      {hasContent && isClosedCover && !isTurning && !isTurningBook && !isClosing && showViewControls && dustJacket && (
+        <button
+          type="button"
+          className={styles.jacketControl}
+          disabled={(!meshReady && !meshFailed) || jacketUpdating}
+          onClick={() => setJacketDetached((detached) => !detached)}
+        >
+          {jacketAttached ? '取下护封' : '套上护封'}
+        </button>
+      )}
       {hasContent && view === 'front' && !isTurning && !isTurningBook && (meshReady || meshFailed) && (
         <div className={styles.hint}>
           <BookOpen size={15} aria-hidden="true" />

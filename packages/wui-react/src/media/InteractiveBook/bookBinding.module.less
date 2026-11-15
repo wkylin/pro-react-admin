@@ -194,3 +194,34 @@ img.imprint {
     color: var(--binding-ink);
   }
 }
+
+.withFlap {
+  padding-left: calc(var(--book-flap-width) + 12px);
+
+  &[data-book-binding='back-inside-cover'] {
+    padding-left: 18px;
+    padding-right: calc(var(--book-flap-width) + 12px);
+  }
+
+  .plate {
+    padding: clamp(8px, calc(var(--page-width) * 0.035), 14px);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .title {
+    font-size: clamp(15px, calc(var(--page-width) * 0.055), 22px);
+    line-height: 1.5;
+  }
+
+  .imprint {
+    width: 32px;
+    height: 26px;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+}

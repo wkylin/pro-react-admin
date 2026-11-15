@@ -57,6 +57,8 @@ test('reading shares the 3D preview, paginates chapters and closes before leavin
   await expect(dialog.locator('[data-book-pagination-ready]')).toHaveAttribute('data-book-pagination-ready', 'true')
   await expect(visiblePage(page).locator('[data-book-matter="front-inside-cover"]')).toBeVisible()
   await expect(visiblePage(page).locator('[data-book-matter="endpaper"]')).toBeVisible()
+  await expect(dialog.locator('[data-book-matter="half-title"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-book-matter="frontispiece"]')).toHaveCount(0)
   await dialog.getByRole('button', { name: '进入目录', exact: true }).click()
   const chapter = dialog.getByRole('button', { name: /跳转至第 1 页/ })
   await expect(chapter).toBeVisible()
@@ -73,6 +75,48 @@ test('reading shares the 3D preview, paginates chapters and closes before leavin
   await dialog.getByRole('button', { name: '关闭阅读器', exact: true }).click()
   await expect(dialog.locator('[data-interactive-book]')).toHaveAttribute('aria-busy', 'true')
   await expect(dialog).toBeHidden()
+  await expect(cover).toBeFocused()
+})
+
+test('closing while the resized shelf snapshot is decoding restores focus when the cover becomes ready', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const state = window as typeof window & { holdShelfSnapshot: boolean; releaseShelfSnapshots: Array<() => void> }
+    state.holdShelfSnapshot = false
+    state.releaseShelfSnapshots = []
+    const decode = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this)
+      if (state.holdShelfSnapshot && this.src.startsWith('data:image') && this.naturalWidth < 650) {
+        await new Promise<void>((resolve) => state.releaseShelfSnapshots.push(resolve))
+      }
+    }
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openShelf(page)
+  await page.getByRole('button', { name: '选中《孫子兵法》', exact: true }).click()
+  const cover = page.getByRole('button', { name: '拖动旋转封面或点击打开《孫子兵法》', exact: true })
+  await cover.click()
+  const dialog = page.getByRole('dialog', { name: '阅读《孫子兵法》', exact: true })
+  await expect(dialog.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await page.evaluate(() => {
+    ;(window as typeof window & { holdShelfSnapshot: boolean }).holdShelfSnapshot = true
+  })
+  await page.setViewportSize({ width: 720, height: 1000 })
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as typeof window & { releaseShelfSnapshots: unknown[] }).releaseShelfSnapshots.length)
+    )
+    .toBeGreaterThan(0)
+  await dialog.getByRole('button', { name: '关闭阅读器', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await page.evaluate(() => {
+    const state = window as typeof window & { holdShelfSnapshot: boolean; releaseShelfSnapshots: Array<() => void> }
+    state.holdShelfSnapshot = false
+    state.releaseShelfSnapshots.splice(0).forEach((release) => release())
+  })
+  await expect(cover).toBeVisible()
   await expect(cover).toBeFocused()
 })
 

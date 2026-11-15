@@ -1,0 +1,176 @@
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 850px;
+  box-sizing: border-box;
+  padding: 44px 22px;
+  background: #e8e6dd;
+}
+
+.jacket {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9% 9% 7%;
+  color: #283a3b;
+  background: #f3efdf;
+  font-family: 'Songti SC', Georgia, serif;
+  text-align: center;
+
+  > span:first-child {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+  }
+
+  h2 {
+    margin: 10% 0 1%;
+    font-weight: 500;
+    font-size: clamp(30px, calc(var(--page-width, 340px) * 0.14), 48px);
+    letter-spacing: 0.13em;
+  }
+
+  small {
+    color: #64716a;
+    font-family: Georgia, serif;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+
+  svg {
+    width: 95%;
+    flex: 1;
+    min-height: 0;
+    margin-block: 14% 10%;
+    color: #193c45;
+  }
+
+  footer {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+  }
+}
+
+.back {
+  align-items: flex-start;
+  text-align: left;
+
+  h2 {
+    margin-top: 20%;
+    font-size: 26px;
+    line-height: 1.7;
+    letter-spacing: 0.08em;
+  }
+
+  p {
+    margin-top: 8%;
+    font-size: 13px;
+    line-height: 2.1;
+  }
+
+  footer {
+    margin-top: auto;
+    padding-top: 10px;
+    width: 100%;
+    border-top: 1px solid #b49b64;
+  }
+}
+
+.spine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 0;
+  height: 100%;
+  box-sizing: border-box;
+  writing-mode: vertical-rl;
+  width: 100%;
+  color: #283a3b;
+  background: #f3efdf;
+  font-family: 'Songti SC', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+
+  small {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+}
+
+.adjustableStage {
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jacketControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  color: #283a3b;
+  font-size: 12px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input {
+    width: 110px;
+    accent-color: #193c45;
+  }
+
+  select {
+    padding: 4px 8px;
+    border: 1px solid #b6bab0;
+    border-radius: 3px;
+    background: #f3efdf;
+    color: inherit;
+  }
+}
+
+.waistArtwork {
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  color: #283a3b;
+  font-family: 'Songti SC', Georgia, serif;
+  text-align: center;
+
+  span {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+  }
+
+  h2 {
+    margin: 8px 0;
+    font-size: clamp(16px, calc(var(--page-width) * 0.065), 24px);
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    font-size: 11px;
+  }
+}
+
+.waistSpine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #283a3b;
+  font-family: 'Songti SC', Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  writing-mode: vertical-rl;
+}

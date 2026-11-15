@@ -39,6 +39,7 @@ interface BookBindingPageProps {
   options?: BookBindingPageOptions
   onContents?: () => void
   onRestart?: () => void
+  jacketFlap?: ReactNode
 }
 
 const valueOrDefault = (value: ReactNode, fallback: ReactNode) => (value === undefined ? fallback : value)
@@ -67,6 +68,7 @@ export function BookBindingPage({
   options = {},
   onContents,
   onRestart,
+  jacketFlap,
 }: BookBindingPageProps) {
   const inside = kind === 'front-inside-cover' || kind === 'back-inside-cover'
   const rear = kind === 'back-endpaper' || kind === 'back-inside-cover'
@@ -116,7 +118,7 @@ export function BookBindingPage({
 
   return (
     <section
-      className={`${styles.binding} ${inside ? styles.inside : styles.flyleaf}`}
+      className={`${styles.binding} ${inside ? styles.inside : styles.flyleaf} ${jacketFlap ? styles.withFlap : ''}`}
       data-book-matter={kind}
       data-book-matter-part="0"
       data-book-binding={kind}
@@ -131,6 +133,7 @@ export function BookBindingPage({
       }
     >
       <div className={styles.pattern} aria-hidden="true" />
+      {jacketFlap}
       <div className={styles.plate}>
         {labelContent != null && <div className={styles.label}>{labelContent}</div>}
         {options.image ? (

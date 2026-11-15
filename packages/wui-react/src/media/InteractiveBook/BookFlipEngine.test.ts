@@ -66,19 +66,35 @@ describe('BookFlipEngine', () => {
   })
 
   function finishAnimation() {
-    const pending = [...frames.values()]
-    frames.clear()
-    expect(pending).toHaveLength(1)
-    pending[0](performance.now() + 1000)
+    finishQueuedTurn()
     expect(frames.size).toBe(0)
   }
 
   function finishQueuedTurn() {
     const pending = [...frames.values()]
-    frames.clear()
     expect(pending).toHaveLength(1)
-    pending[0](performance.now() + 1000)
+    const tick = pending[0]
+    for (let frame = 0; frame < 30; frame++) {
+      frames.clear()
+      tick(performance.now() + 1000 + frame * 16)
+      if ([...frames.values()][0] !== tick) break
+    }
   }
+
+  test('a delayed hard-cover frame preserves intermediate positions before committing the closure', () => {
+    const book = createBook({ startPage: 3 })
+    book.engine.close()
+    const tick = [...frames.values()][0]
+    frames.clear()
+    tick(1800)
+    expect(book.engine.getPage()).toBe(3)
+    const frame = book.onFrame.mock.calls.at(-1)![0]
+    expect(frame.progress).toBeGreaterThan(0)
+    expect(frame.progress).toBeLessThan(0.2)
+    finishAnimation()
+    expect(book.engine.getPage()).toBe(0)
+    book.engine.destroy()
+  })
 
   test('closing during opening reverses the partial cover and reports the front once', () => {
     const book = createBook()

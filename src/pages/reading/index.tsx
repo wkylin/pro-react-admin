@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, BookOpen, Film, Headphones, X } from 'lucide-react'
 import FixTabPanel from '@shared/ui/FixTabPanel'
 import { useProThemeContext } from '@/theme/hooks'
-import InteractiveBook from '@/pages/mediaAdapters/InteractiveBook'
+import InteractiveBook, { type InteractiveBookProps } from '@/pages/mediaAdapters/InteractiveBook'
 import { createReadingPages, getReadingBookAppearance, readingBooks, type ReadingBook, type ReadingText } from './books'
 import styles from './index.module.less'
 
@@ -85,7 +85,7 @@ export default function ReadingRoom() {
   const pages = useMemo(() => (readerText ? createReadingPages(readerText) : []), [readerText])
   const readerAppearance = useMemo(() => (selectedBook ? getReadingBookAppearance(selectedBook) : null), [selectedBook])
 
-  const readerMatter = useMemo(
+  const readerMatter = useMemo<Pick<InteractiveBookProps, 'publication' | 'frontMatter' | 'backMatter'>>(
     () =>
       selectedBook
         ? {
@@ -102,7 +102,11 @@ export default function ReadingRoom() {
                 },
               ],
             },
-            frontMatter: { dedication: selectedBook.quote, preface: selectedBook.description },
+            frontMatter: {
+              sections: ['title', 'copyright', 'preface'],
+              dedication: selectedBook.quote,
+              preface: selectedBook.description,
+            },
             backMatter: { content: <p>{t('readingRoom.closingNote', { title: selectedBook.title })}</p> },
           }
         : {},
@@ -118,7 +122,6 @@ export default function ReadingRoom() {
   useEffect(() => {
     if (!selectedBook) return
     let mounted = true
-    const preview = previewRef.current
     setReaderText(null)
     setReaderError(false)
     selectedBook
@@ -135,11 +138,33 @@ export default function ReadingRoom() {
     return () => {
       mounted = false
       document.body.style.overflow = previousOverflow
-      const trigger = triggerRef.current
-      // Resizing can replace the preview's cover button while its mesh is recaptured.
-      if (trigger?.isConnected) trigger.focus()
-      else preview?.querySelector<HTMLButtonElement>('[data-book-cover-trigger]')?.focus()
     }
+  }, [selectedBook])
+
+  useEffect(() => {
+    if (selectedBook || !triggerRef.current) return
+    const trigger = triggerRef.current
+    const preview = previewRef.current
+    const restoreFocus = () => {
+      // A resized preview temporarily replaces its cover button while decoding.
+      const target = trigger.isConnected
+        ? trigger
+        : preview?.querySelector<HTMLButtonElement>('[data-book-cover-trigger]')
+      if (!target || target.closest('[inert]')) return false
+      target.focus({ preventScroll: true })
+      return document.activeElement === target
+    }
+    if (restoreFocus() || !preview) return
+    const observer = new MutationObserver(() => {
+      if (restoreFocus()) observer.disconnect()
+    })
+    observer.observe(preview, {
+      childList: true,
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['inert', 'disabled'],
+    })
+    return () => observer.disconnect()
   }, [selectedBook])
 
   const openBook = (book: ReadingBook, trigger = document.activeElement) => {

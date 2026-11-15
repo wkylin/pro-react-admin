@@ -1,6 +1,6 @@
 .paperBlock {
   position: absolute;
-  inset: 4px 4px 4px 0;
+  inset: var(--book-overhang, 4px) var(--book-overhang, 4px) var(--book-overhang, 4px) 0;
   transform-style: preserve-3d;
   transform-origin: left center;
   transform: rotateY(calc(-1 * var(--spread-angle, 0deg)));
@@ -26,6 +26,32 @@
   background: #faf9f4;
   transform: translateZ(var(--block-depth));
   box-shadow: inset 8px 0 14px -10px rgb(43 31 15 / 35%);
+}
+
+.headband {
+  position: absolute;
+  left: 1px;
+  top: 0;
+  width: 2px;
+  height: var(--block-depth);
+  transform: rotateX(90deg);
+  transform-origin: top center;
+  background: repeating-linear-gradient(0deg, var(--book-headband-color) 0 1px, var(--book-headband-secondary) 1px 2px);
+
+  + .headband {
+    top: auto;
+    bottom: 0;
+    transform: rotateX(-90deg);
+    transform-origin: bottom center;
+  }
+}
+
+.ribbon {
+  position: absolute;
+  left: 2px;
+  width: calc(var(--book-ribbon-width) + 20px);
+  overflow: hidden;
+  transform: translateZ(calc(var(--block-depth) * 0.6));
 }
 
 .foreEdge {
@@ -1073,7 +1099,7 @@
     content: '';
     position: absolute;
     inset: 0 auto 0 0;
-    width: 7.2%;
+    width: var(--book-joint-width, 7.2%);
     border-radius: 6px 0 0 6px;
     background:
       linear-gradient(

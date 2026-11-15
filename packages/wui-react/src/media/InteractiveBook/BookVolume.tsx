@@ -3,6 +3,8 @@ import { clsx } from 'clsx'
 import { motion } from 'framer-motion'
 import styles from './volume.module.less'
 import { bookTitleParts } from './bookTitle'
+import { RIBBON_TAIL } from './ribbonGeometry'
+import { BookRibbonArtwork } from './BookRibbonView'
 
 export type BookCoverStyle = 'illustrated' | 'classic' | 'leather' | 'golden-jacket' | 'editorial-orange'
 export type BookCoverLayout = 'standard' | 'centered' | 'publisher'
@@ -240,6 +242,7 @@ export function BookSpineCopy({
 export function BookTurnover3D({
   front,
   back,
+  spine,
   title,
   spineTitle,
   spineSubtitle,
@@ -253,6 +256,7 @@ export function BookTurnover3D({
 }: {
   front: ReactNode
   back: ReactNode
+  spine?: ReactNode
   title: string
   spineTitle?: ReactNode
   spineSubtitle?: ReactNode
@@ -281,19 +285,32 @@ export function BookTurnover3D({
       <div className={styles.turnoverTopEdge} />
       <div className={styles.turnoverBottomEdge} />
       <div className={styles.turnoverSpine} data-cover-style={coverStyle} data-spine-style={spineStyle}>
-        <BookSpineCopy
-          title={spineTitle ?? title}
-          subtitle={spineSubtitle}
-          author={spineAuthor}
-          spineStyle={spineStyle}
-        />
+        {spine ?? (
+          <BookSpineCopy
+            title={spineTitle ?? title}
+            subtitle={spineSubtitle}
+            author={spineAuthor}
+            spineStyle={spineStyle}
+          />
+        )}
       </div>
     </motion.div>
   )
 }
 
-export function BookPageBlock({ depth, left = false }: { depth: number; left?: boolean }) {
+export function BookPageBlock({
+  depth,
+  height = 400,
+  left = false,
+  binding,
+}: {
+  depth: number
+  height?: number
+  left?: boolean
+  binding?: import('./bookStructure').ResolvedBookBinding
+}) {
   if (depth <= 0) return null
+  const paperHeight = Math.max(1, height - 2 * (binding?.overhang ?? 4))
   return (
     <div
       aria-hidden="true"
@@ -304,6 +321,23 @@ export function BookPageBlock({ depth, left = false }: { depth: number; left?: b
       <div className={styles.foreEdge} />
       <div className={styles.topEdge} />
       <div className={styles.bottomEdge} />
+      {binding?.headband && (
+        <>
+          <i className={styles.headband} />
+          <i className={styles.headband} />
+        </>
+      )}
+      {binding?.ribbon && (
+        <svg
+          className={styles.ribbon}
+          data-book-ribbon="fallback"
+          viewBox={`0 ${paperHeight - 3} ${binding.ribbon.width + 20} ${RIBBON_TAIL + 3}`}
+          preserveAspectRatio="none"
+          style={{ bottom: -RIBBON_TAIL, height: RIBBON_TAIL + 3 }}
+        >
+          <BookRibbonArtwork ribbon={binding.ribbon} height={paperHeight} />
+        </svg>
+      )}
     </div>
   )
 }

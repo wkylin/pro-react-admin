@@ -395,6 +395,224 @@ test('generated matter can be disabled for books that already include it', async
   expect(flipProps.pages.at(-2)?.key).toBe('end')
 })
 
+test('selected preliminaries follow book order while paired endpapers and chapter links remain intact', async () => {
+  render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      mode="double"
+      frontMatter={{ sections: ['preface', 'title', 'title', 'copyright'] }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.pages.slice(0, 8).map((page) => page.key)).toEqual([
+    'cover',
+    'inner-cover',
+    'endpaper',
+    'title',
+    'copyright',
+    'preface',
+    'contents-0',
+    'page-0',
+  ])
+  expect(flipProps.pages[1].density).toBe('hard')
+  expect(flipProps.pages[2].density ?? 'soft').toBe('soft')
+  const contents = within(render(flipProps.pages[6].content).container)
+  fireEvent.click(contents.getByRole('button', { name: '跳转至第 1 页：第一章' }))
+  expect(requestedPage).toBe(7)
+  expect(flipProps.pages.at(-2)?.density).toBe('hard')
+  const rear = flipProps.pages.findIndex((page) => page.key === 'back-endpaper')
+  expect(rear % 2).toBe(1)
+  expect(flipProps.pages[rear].density ?? 'soft').toBe('soft')
+})
+
+test('custom hardcover construction and optional binding details reach the preview and reading spread', async () => {
+  const props = {
+    pages,
+    defaultOpen: true,
+    binding: {
+      spine: 'flat',
+      boardThickness: 3,
+      overhang: 6,
+      jointWidth: 9,
+      headband: { color: '#b49b64', secondaryColor: '#f3efdf' },
+      ribbon: { color: '#92483f', width: 7 },
+    },
+  }
+  const book = render(<InteractiveBook {...props} />)
+  await screen.findByTestId('hardcover')
+  expect(meshProps.binding).toMatchObject(props.binding)
+  expect(book.container.querySelector('[data-book-binding-detail="ribbon"]')).toBeInTheDocument()
+  expect(book.container.querySelectorAll('[data-book-binding-detail="headband"]')).toHaveLength(2)
+  book.rerender(<InteractiveBook {...props} binding={{ spine: 'flat', headband: false, ribbon: false }} />)
+  expect(book.container.querySelector('[data-book-binding-detail]')).not.toBeInTheDocument()
+  expect(meshProps.binding.spineBow).toBe(0)
+})
+
+test('ribbon gradients and visibility update together across the reading spread and preview', async () => {
+  const props = { pages, defaultOpen: true }
+  const book = render(
+    <InteractiveBook
+      {...props}
+      binding={{ ribbon: { color: '#29567d', width: 8, gradient: { colors: ['#b82c57', '#e0b969', '#29567d'] } } }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(meshProps.binding.ribbon).toEqual({
+    color: '#29567d',
+    width: 8,
+    gradient: { colors: ['#b82c57', '#e0b969', '#29567d'], angle: 180 },
+  })
+  const stops = book.container.querySelectorAll('[data-book-ribbon="strand"] linearGradient[id$="-color"] stop')
+  expect(Array.from(stops, (stop) => [stop.getAttribute('offset'), stop.getAttribute('stop-color')])).toEqual([
+    ['0', '#b82c57'],
+    ['0.5', '#e0b969'],
+    ['1', '#29567d'],
+  ])
+  book.rerender(<InteractiveBook {...props} binding={{ ribbon: false }} />)
+  expect(meshProps.binding.ribbon).toBe(false)
+  expect(book.container.querySelector('[data-book-ribbon]')).not.toBeInTheDocument()
+  book.rerender(<InteractiveBook {...props} binding={{ ribbon: true }} />)
+  expect(meshProps.binding.ribbon).toEqual({ color: '#92483f', width: 5 })
+  expect(book.container.querySelector('[data-book-ribbon="strand"]')).toBeInTheDocument()
+  expect(book.container.querySelector('linearGradient[id$="-color"]')).not.toBeInTheDocument()
+})
+
+test.each([
+  { colors: ['  #123456  ', '', '#abcdef'], angle: -90, expected: { colors: ['#123456', '#abcdef'], angle: 270 } },
+  { colors: ['#123456', '#abcdef'], angle: Infinity, expected: { colors: ['#123456', '#abcdef'], angle: 180 } },
+  { colors: [' ', '#abcdef'], angle: 450, expected: undefined },
+])(
+  'ribbon configuration tolerates incomplete gradients and normalizes direction: %j',
+  async ({ colors, angle, expected }) => {
+    const book = render(
+      <InteractiveBook
+        pages={pages}
+        binding={{ ribbon: { color: '#29567d', width: 50, gradient: { colors, angle } } }}
+      />
+    )
+    await screen.findByTestId('hardcover')
+    expect(meshProps.binding.ribbon).toEqual({ color: '#29567d', width: 10, ...(expected && { gradient: expected }) })
+    for (const part of ['strand', 'fallback']) {
+      expect(book.container.querySelectorAll(`[data-book-ribbon="${part}"] linearGradient[id$="-color"]`)).toHaveLength(
+        expected ? 1 : 0
+      )
+    }
+  }
+)
+
+test.each([
+  [undefined, undefined, 492, 0],
+  [180, 'top', 180, 0],
+  [180, 'center', 180, 156],
+  ['40%', 'bottom', 196.8, 295.2],
+  ['.5%', 'center', 2.46, 244.77],
+  ['+40%', 'bottom', 196.8, 295.2],
+  ['-10%', 'bottom', 1, 491],
+  [180, 0.75, 180, 234],
+  [2000, 'bottom', 492, 0],
+  [0, -1, 1, 0],
+  [Number.NaN, Number.NaN, 492, 0],
+])(
+  'jacket height %s and position %s share one layout across inner and outer renderers',
+  async (height, position, expectedHeight, expectedTop) => {
+    const book = render(
+      <InteractiveBook
+        pages={pages}
+        width={320}
+        height={480}
+        binding={{ overhang: 6 }}
+        dustJacket={{ height, position }}
+      />
+    )
+    await screen.findByTestId('hardcover')
+    expect(meshProps.jacket?.height).toBeCloseTo(expectedHeight)
+    expect(meshProps.jacket?.top).toBeCloseTo(expectedTop)
+    const root = book.container.querySelector<HTMLElement>('[data-interactive-book]')!
+    expect(Number.parseFloat(root.style.getPropertyValue('--book-jacket-height'))).toBeCloseTo(expectedHeight)
+    expect(Number.parseFloat(root.style.getPropertyValue('--book-jacket-top'))).toBeCloseTo(expectedTop)
+    for (const [index, side, kind] of [
+      [1, 'front', 'front-inside-cover'],
+      [flipProps.pages.length - 2, 'back', 'back-inside-cover'],
+    ] as const) {
+      const inside = render(flipProps.pages[index].content)
+      const flap = inside.container.querySelector(`[data-book-jacket-flap="${side}"]`)!
+      expect(flipProps.pages[index].density).toBe('hard')
+      expect(flap.closest('[data-book-binding]')).toHaveAttribute('data-book-binding', kind)
+      expect(flap.querySelector('[data-book-scroll]')).toBeNull()
+      inside.unmount()
+    }
+  }
+)
+
+test('a removable jacket wraps the existing hard boards without adding leaves or resetting the preview pose', async () => {
+  const props = {
+    pages,
+    bookTitle: '山海之间',
+    dustJacket: {
+      front: <p>纸上山海</p>,
+      back: <p>山海相逢</p>,
+      frontFlap: { title: '关于本书', content: <p>沿山川读书。</p> },
+      backFlap: { title: '关于作者', content: <p>作者自述。</p> },
+    },
+  }
+  const book = render(<InteractiveBook {...props} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  fireEvent.click(screen.getByRole('button', { name: '俯视' }))
+  const pose = { pitch: meshProps.pitch, yaw: meshProps.yaw }
+  const keys = flipProps.pages.map((page) => page.key)
+  const front = render(flipProps.pages[1].content)
+  expect(within(front.container).getByRole('region', { name: '前勒口' })).toHaveTextContent('沿山川读书。')
+  expect(flipProps.pages[1].density).toBe('hard')
+  const rear = render(flipProps.pages.at(-2)!.content)
+  expect(within(rear.container).getByRole('region', { name: '后勒口' })).toHaveTextContent('作者自述。')
+  fireEvent.click(screen.getByRole('button', { name: '取下护封' }))
+  expect(meshProps.jacket).toBeUndefined()
+  expect(meshProps.pitch).toBe(pose.pitch)
+  expect(meshProps.yaw).toBe(pose.yaw)
+  expect(flipProps.pages.map((page) => page.key)).toEqual(keys)
+  front.rerender(flipProps.pages[1].content)
+  expect(within(front.container).queryByRole('region', { name: '前勒口' })).not.toBeInTheDocument()
+  act(() => meshProps.onReady?.())
+  fireEvent.click(screen.getByRole('button', { name: '套上护封' }))
+  expect(meshProps.jacket).toBeDefined()
+  book.rerender(<InteractiveBook {...props} dustJacket={false} />)
+  expect(screen.queryByRole('button', { name: '取下护封' })).not.toBeInTheDocument()
+  book.rerender(<InteractiveBook {...props} frontMatter={false} backMatter={false} />)
+  expect(meshProps.jacket).toBeDefined()
+  const contents = render(flipProps.pages[1].content)
+  expect(within(contents.container).queryByRole('region', { name: '前勒口' })).not.toBeInTheDocument()
+})
+
+test('a jacket keeps its own spine during the CSS whole-book turnover after WebGL failure', async () => {
+  const book = render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      dustJacket={{ spine: <span>护封专用书脊</span> }}
+      spineTitle="硬封书脊"
+    />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onFailure?.())
+  finishFlip(flipProps.pages.length - 1)
+  fireEvent.click(screen.getByRole('button', { name: '翻到封面' }))
+  const turnover = [...book.container.querySelectorAll('[inert][aria-hidden="true"]')].at(-1)!
+  const spine = turnover.lastElementChild
+  expect(spine).toHaveTextContent('护封专用书脊')
+  expect(spine).not.toHaveTextContent('硬封书脊')
+})
+
+test('an image book without an alignment leaf offers a direct start-reading action on its title spread', async () => {
+  render(<InteractiveBook pages={[]} pageImages={['/one.png', '/two.png']} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  expect(flipProps.pages.some((page) => page.key === 'contents-end')).toBe(false)
+  const contents = render(flipProps.pages.find((page) => page.key === 'contents-0')!.content)
+  fireEvent.click(within(contents.container).getByRole('button', { name: '开始阅读' }))
+  expect(requestedPage).toBe(flipProps.pages.findIndex((page) => page.key === 'page-0'))
+})
+
 test('single-page reading includes the meaningful inside cover before its matching endpaper', async () => {
   render(
     <InteractiveBook

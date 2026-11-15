@@ -3,6 +3,7 @@
   --reading-ink: #26354a;
   --reading-muted: #7b8793;
   --reading-rule: #dedfd9;
+  --book-case-rim-color: var(--book-color);
 
   position: relative;
   display: flex;
@@ -92,17 +93,26 @@
   --book-openness: 0;
   --book-side: 0;
   --book-read-progress: 0;
-  --book-left-stack: calc(var(--book-layer-depth) * var(--book-read-progress));
-  --book-right-stack: calc(var(--book-layer-depth) * (1 - var(--book-read-progress)));
   --book-reading-visibility: clamp(0, calc((var(--book-openness) - 0.65) / 0.3), 1);
+  --book-gutter-width: clamp(24px, calc(var(--page-width) * 0.08 + var(--book-joint-width)), 48px);
   --book-left-gutter: linear-gradient(
     270deg,
-    rgb(35 45 56 / 22%),
-    rgb(35 45 56 / 9%) 3%,
-    rgb(35 45 56 / 2%) 9%,
-    transparent 18%
+    rgb(33 35 30 / 32%),
+    rgb(33 35 30 / 19%) calc(var(--book-gutter-width) * 0.12),
+    rgb(33 35 30 / 6%) calc(var(--book-gutter-width) * 0.36),
+    rgb(255 255 255 / 48%) calc(var(--book-gutter-width) * 0.76),
+    rgb(255 255 255 / 15%) calc(var(--book-gutter-width) * 1.2),
+    transparent calc(var(--book-gutter-width) * 1.8)
   );
-  --book-right-gutter: linear-gradient(90deg, rgb(35 45 56 / 14%), rgb(35 45 56 / 5%) 3%, transparent 13%);
+  --book-right-gutter: linear-gradient(
+    90deg,
+    rgb(33 35 30 / 28%),
+    rgb(33 35 30 / 15%) calc(var(--book-gutter-width) * 0.12),
+    rgb(33 35 30 / 4%) calc(var(--book-gutter-width) * 0.36),
+    rgb(255 255 255 / 56%) calc(var(--book-gutter-width) * 0.76),
+    rgb(255 255 255 / 18%) calc(var(--book-gutter-width) * 1.2),
+    transparent calc(var(--book-gutter-width) * 1.8)
+  );
 
   position: relative;
   transform-style: preserve-3d;
@@ -243,7 +253,7 @@
   left: 0;
 
   /* The side panel tucks under the front board so the lower corner has no exposed seam. */
-  width: calc(var(--book-depth) + 7px);
+  width: calc(var(--book-depth) + 2 * var(--book-board-thickness));
   height: 100%;
   transform-origin: left center;
   transform: rotateY(-90deg) translateX(-3px);
@@ -488,6 +498,7 @@
 }
 
 .closedCoverTrigger:focus-visible,
+.jacketControl:focus-visible,
 .angleControl:focus-visible,
 .navButton:focus-visible,
 .closeNavButton:focus-visible,
@@ -496,6 +507,25 @@
 .restartButton:focus-visible {
   outline: 3px solid var(--wui-color-primary, #1677ff);
   outline-offset: 4px;
+}
+
+.jacketControl {
+  position: relative;
+  z-index: 6;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--reading-rule);
+  border-radius: 3px;
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
 }
 
 .spreadBoards {
@@ -514,23 +544,25 @@
     transform-origin: right center;
     transform: rotateY(calc(180deg * (1 - var(--book-openness)) * (1 - var(--book-side))));
     backface-visibility: hidden;
-    background: var(--book-color);
+    background: var(--book-case-rim-color);
     border-radius: 3px 0 0 3px;
 
-    /* Symmetric 2px inner overhang and 2px cover rim; paper depth changes only the outer edge. */
+    /* The hard board projects beyond the trimmed paper on all three cuts. */
     &::before {
       content: '';
       position: absolute;
       z-index: -1;
-      inset: -4px 0 -4px calc(-4px - var(--book-left-stack));
+      inset: calc(-1 * var(--book-overhang)) 0 calc(-1 * var(--book-overhang)) calc(-1 * var(--book-overhang));
       border-radius: 3px 0 0 3px;
-      background: var(--book-color);
+      background: var(--book-case-rim-color);
+      box-shadow: -3px 3px 7px rgb(25 29 24 / 10%);
     }
 
     &::after {
       content: '';
       position: absolute;
-      inset: -2px 0 -2px calc(-2px - var(--book-left-stack));
+      inset: calc(-1 * var(--book-endpaper-overhang)) 0 calc(-1 * var(--book-endpaper-overhang))
+        calc(-0.5 * var(--book-overhang));
       border-radius: 2px 0 0 2px;
       background: var(--book-left-gutter), var(--reading-paper);
     }
@@ -541,12 +573,14 @@
       border-radius: 0 3px 3px 0;
 
       &::before {
-        inset: -4px calc(-4px - var(--book-right-stack)) -4px 0;
+        inset: calc(-1 * var(--book-overhang)) calc(-1 * var(--book-overhang)) calc(-1 * var(--book-overhang)) 0;
         border-radius: 0 3px 3px 0;
+        box-shadow: 3px 3px 7px rgb(25 29 24 / 10%);
       }
 
       &::after {
-        inset: -2px calc(-2px - var(--book-right-stack)) -2px 0;
+        inset: calc(-1 * var(--book-endpaper-overhang)) calc(-0.5 * var(--book-overhang))
+          calc(-1 * var(--book-endpaper-overhang)) 0;
         border-radius: 0 2px 2px 0;
         background: var(--book-right-gutter), var(--reading-paper);
       }
@@ -554,64 +588,147 @@
   }
 }
 
+/* Each soft leaf owns its edge, so the engine supplies clipping, rotation and hard-board occlusion. */
 .readingPageLayers {
+  --stack-progress: calc(1 - var(--book-read-progress));
+  --stack-depth: max(0.7px, calc(var(--book-reading-edge-depth) * var(--stack-progress)));
+
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  inset: -1px -1px -1px 0;
+  z-index: 3;
   pointer-events: none;
-  display: block;
   opacity: var(--book-reading-visibility);
 
-  > div {
-    --stack-depth: var(--book-left-stack);
+  > span {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--stack-depth);
+    border-radius: 0 2px 2px 0;
 
+    /* Fixed spacing leaves fewer lines when only a few sheets remain. */
+    background:
+      repeating-linear-gradient(
+        270deg,
+        color-mix(in srgb, var(--reading-rule) 90%, var(--reading-ink)) 0 0.4px,
+        transparent 0.4px 1.8px
+      ),
+      color-mix(in srgb, var(--reading-paper) 96%, var(--reading-rule));
+  }
+
+  .sheet:global(.--left) & {
+    --stack-progress: var(--book-read-progress);
+
+    inset: -1px 0 -1px -1px;
+
+    > span {
+      inset: 0 auto 0 0;
+      border-radius: 2px 0 0 2px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--reading-rule) 90%, var(--reading-ink)) 0 0.4px,
+          transparent 0.4px 1.8px
+        ),
+        color-mix(in srgb, var(--reading-paper) 96%, var(--reading-rule));
+    }
+  }
+}
+
+.jacketBoardEdge {
+  position: absolute;
+  top: calc(var(--book-jacket-top) - var(--book-overhang));
+  height: var(--book-jacket-height);
+  left: calc(-1 * var(--book-overhang));
+  width: calc(var(--book-flap-width) + var(--book-overhang) + 1px);
+  border-radius: 3px 0 0 3px;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 45%) 35%, transparent) left /
+      calc(var(--book-board-thickness) + 1px) 100% no-repeat,
+    var(--book-jacket-paper);
+
+  .spreadBoards > div + div & {
+    left: auto;
+    right: calc(-1 * var(--book-overhang));
+    width: calc(var(--book-flap-width) + var(--book-overhang) + 1px);
+    border-radius: 0 3px 3px 0;
+    background:
+      linear-gradient(270deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 45%) 35%, transparent) right /
+        calc(var(--book-board-thickness) + 1px) 100% no-repeat,
+      var(--book-jacket-paper);
+  }
+}
+
+.jacketOverlay {
+  position: absolute;
+  top: calc(100% * var(--book-jacket-top-ratio));
+  right: 0;
+  left: 0;
+  height: calc(100% * var(--book-jacket-height-ratio));
+  z-index: 5;
+  overflow: clip;
+}
+
+.readingRibbon {
+  position: absolute;
+  inset: 0;
+
+  /* Only the exposed ends cross the trim; the ribbon body remains inside its turning leaf. */
+  z-index: 6;
+  opacity: var(--book-reading-visibility);
+  pointer-events: none;
+}
+
+.readingBinding {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: var(--book-reading-visibility);
+  pointer-events: none;
+
+  &::before {
+    content: '';
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 0;
-    width: 50%;
-    transform-origin: right center;
-    transform: rotateY(calc(180deg * (1 - var(--book-openness)) * (1 - var(--book-side))));
+    left: calc(50% - 1px);
+    width: 2px;
+    background: rgb(33 35 30 / 18%);
+    box-shadow: 0 0 3px rgb(33 35 30 / 16%);
+  }
 
-    > span {
-      --layer-offset: calc(var(--stack-depth) * var(--layer-fraction));
+  > i {
+    position: absolute;
+    left: calc(50% - 4px);
+    top: -2px;
+    width: 8px;
+    height: 3px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--book-headband-color) 0 1px,
+      var(--book-headband-secondary) 1px 2px
+    );
+    box-shadow: 0 0.5px 1px rgb(0 0 0 / 18%);
 
-      position: absolute;
-      inset: 0 0 0 calc(-1 * var(--layer-offset));
-
-      /* All sheets meet the same top and bottom trim; the stack fans out only at the fore-edge. */
-      border-radius: 2px 0 0 2px;
-      background: var(--book-left-gutter), var(--reading-paper);
-
-      /* Fine paper edges, not stripes or a cast shadow. The binding edge stays fixed. */
-      box-shadow:
-        inset 0 -0.5px color-mix(in srgb, var(--reading-rule) 50%, var(--reading-paper)),
-        inset 0 0.5px color-mix(in srgb, var(--reading-rule) 25%, var(--reading-paper)),
-        inset 0.5px 0 color-mix(in srgb, var(--reading-rule) 65%, var(--reading-paper));
-      transition:
-        inset 0.3s ease,
-        transform 0.3s ease;
-    }
-
-    + div {
-      --stack-depth: var(--book-right-stack);
-
-      right: 0;
-      left: auto;
-      transform-origin: left center;
-      transform: rotateY(calc(-180deg * (1 - var(--book-openness)) * var(--book-side)));
-
-      > span {
-        inset: 0 calc(-1 * var(--layer-offset)) 0 0;
-        border-radius: 0 2px 2px 0;
-        background: var(--book-right-gutter), var(--reading-paper);
-        box-shadow:
-          inset 0 -0.5px color-mix(in srgb, var(--reading-rule) 50%, var(--reading-paper)),
-          inset 0 0.5px color-mix(in srgb, var(--reading-rule) 25%, var(--reading-paper)),
-          inset -0.5px 0 color-mix(in srgb, var(--reading-rule) 65%, var(--reading-paper));
-      }
+    + i {
+      top: auto;
+      bottom: -2px;
     }
   }
+}
+
+.singlePage .readingBinding {
+  &::before {
+    left: 0;
+  }
+
+  > i {
+    left: -2px;
+  }
+}
+
+.container[data-book-spine-shape='flat'] .bindingSpine {
+  border-radius: 1px;
 }
 
 .sheet {
@@ -698,6 +815,11 @@
 
   &:global(.--left) {
     border-radius: 4px 0 0 4px;
+  }
+
+  &:has([data-book-jacket-flap]),
+  &:has([data-book-jacket-flap]) > div {
+    overflow: visible;
   }
 }
 
@@ -852,6 +974,22 @@
   justify-content: center;
 }
 
+.startReading {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--reading-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--book-color);
+    outline-offset: 3px;
+  }
+}
+
 .frontispiece {
   flex: 1;
   min-height: 0;
@@ -935,6 +1073,14 @@
   min-height: 0;
   width: 100%;
   height: 100%;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--book-binding-gutter, var(--book-right-gutter));
+  }
 }
 
 .endIcon {
@@ -1172,8 +1318,7 @@
       rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
   }
 
-  .spreadBoards > div:first-child,
-  .readingPageLayers > div:first-child {
+  .spreadBoards > div:first-child {
     display: none;
   }
 
@@ -1182,19 +1327,15 @@
     border-radius: 3px;
 
     &::before {
-      inset: -4px calc(-4px - var(--book-right-stack)) -4px -4px;
+      inset: calc(-1 * var(--book-overhang));
       border-radius: 3px;
     }
 
     &::after {
-      inset: -2px calc(-2px - var(--book-right-stack)) -2px -2px;
+      inset: calc(-1 * var(--book-endpaper-overhang)) calc(-0.5 * var(--book-overhang))
+        calc(-1 * var(--book-endpaper-overhang)) calc(-1 * var(--book-endpaper-overhang));
       border-radius: 2px;
     }
-  }
-
-  .readingPageLayers > div:last-child {
-    width: 100%;
-    transform: none;
   }
 
   .closedVolume {
@@ -1220,7 +1361,7 @@
   .bookWrapper,
   .closedVolume,
   .spreadBoards,
-  .readingPageLayers > div > span,
+  .readingPageLayers > span,
   .readingProgress span {
     transition: none;
   }

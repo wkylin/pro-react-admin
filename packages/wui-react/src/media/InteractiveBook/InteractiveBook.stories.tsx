@@ -1,7 +1,9 @@
 import pageTurnSound from '@assets/audio/page-turn.mp3'
 import type { Meta, StoryObj } from '@storybook/react'
+import { useState } from 'react'
 import InteractiveBook, { type InteractiveBookProps } from './index'
 import AiCover from '@assets/images/ai-cover.webp'
+import hardcoverDemo from './hardcoverDemo.module.less'
 
 // Sample book pages content
 const bookPages = [
@@ -225,6 +227,8 @@ const meta: Meta<typeof InteractiveBook> = {
   title: 'Components/Stateless/InteractiveBook',
   component: InteractiveBook,
   argTypes: {
+    binding: { control: 'object', description: '精装结构：书脊、封板、飘口、书槽、堵头布和书签带' },
+    dustJacket: { control: false, description: '独立纸质护封与前后勒口，支持取下和套上' },
     coverImage: { control: 'text', description: '封面图片 URL' },
     coverImagePosition: { control: 'text', description: '封面图片裁切位置，如 50% 40%' },
     coverLabel: { control: 'text', description: '封面标签文案' },
@@ -372,6 +376,231 @@ export const Default: Story = {
     contentsPerPage: 6,
     textured: true,
     enableKeyboard: true,
+  },
+}
+
+export const HardcoverArchitecture: Story = {
+  render: (args) => (
+    <div className={hardcoverDemo.stage}>
+      <InteractiveBook {...args} />
+    </div>
+  ),
+  args: {
+    coverImage: '',
+    bookTitle: '山海之间',
+    bookAuthor: '山海编辑室',
+    coverStyle: 'classic',
+    coverLayout: 'centered',
+    coverColor: '#193c45',
+    coverTitleColor: '#e6d7ac',
+    coverAccentColor: '#b49b64',
+    coverPublisher: '山海文库',
+    backCoverContent: <p>把脚步放慢，让目光越过山脊，也让文字在纸上停留。</p>,
+    spineStyle: 'minimal',
+    spineAuthor: '山海编辑室',
+    paperColor: '#f3efdf',
+    textColor: '#283a3b',
+    textured: true,
+    width: 340,
+    height: 500,
+    thickness: 38,
+    binding: {
+      spine: 'round',
+      boardThickness: 2.5,
+      overhang: 5,
+      jointWidth: 8,
+      headband: { color: '#b49b64', secondaryColor: '#f3efdf' },
+      ribbon: { color: '#92483f', width: 6 },
+    },
+    dustJacket: {
+      color: '#f3efdf',
+      textColor: '#283a3b',
+      front: (
+        <div className={hardcoverDemo.jacket}>
+          <span>山 海 文 库</span>
+          <h2>山海之间</h2>
+          <small>BETWEEN MOUNTAINS AND SEA</small>
+          <svg viewBox="0 0 240 220" fill="none" stroke="currentColor" strokeWidth="0.8" aria-hidden="true">
+            <path d="M4 148 75 29l43 70 35-54 83 103M4 156 75 42l43 70 35-54 83 98M4 165 75 55l43 70 35-54 83 94M4 173 75 68l43 70 35-54 83 89M4 182 75 81l43 70 35-54 83 85M4 190 75 94l43 70 35-54 83 80M4 198 75 107l43 70 35-54 83 75M4 206h232M4 214h232" />
+            <circle cx="187" cy="34" r="13" stroke="#b49b64" />
+          </svg>
+          <footer>山海编辑室 · 编</footer>
+        </div>
+      ),
+      back: (
+        <div className={`${hardcoverDemo.jacket} ${hardcoverDemo.back}`}>
+          <span>山 海 文 库</span>
+          <h2>
+            在山的那边，
+            <br />
+            在海的此岸。
+          </h2>
+          <p>把脚步放慢，让目光越过山脊，也让文字在纸上停留。三段关于行走与观看的短文，留给每一次开卷。</p>
+          <footer>山行 ／ 观海 ／ 归途</footer>
+        </div>
+      ),
+      spine: (
+        <div className={hardcoverDemo.spine}>
+          <span>山海之间</span>
+          <small>山海文库</small>
+        </div>
+      ),
+      frontFlap: {
+        label: '开卷',
+        title: '山海之间',
+        content: (
+          <>
+            <p>山有层次，海有回声。行走时记录看见的事，也记下尚未想明白的问题。</p>
+            <p>从一条山路、一段海岸开始，试着用缓慢的目光重新观看熟悉的地方。</p>
+            <p>这本小书收录三段短文：山行、观海与归途。愿它成为旅途中可以随时打开的一页。</p>
+          </>
+        ),
+        footer: '山海文库',
+      },
+      backFlap: {
+        label: '编者的话',
+        title: '留给重读',
+        content: (
+          <>
+            <p>读到最后，也可以从另一页重新开始。</p>
+            <p>在后环衬记下初读与再读的日子，把下一次出发的念头留在纸上。</p>
+          </>
+        ),
+        footer: '装帧与阅读示例',
+      },
+    },
+    frontMatter: {
+      sections: ['title', 'copyright', 'preface'],
+      preface: <p>一本书的开始，是纸与目光相遇的地方。带着好奇，慢慢翻开这一页。</p>,
+      insideCover: { label: '私人藏书', title: '山海书房', pattern: 'plain' },
+      endpaper: { title: '山海之间', pattern: 'grid', content: <p>山海有信，纸上相逢。</p> },
+    },
+    backMatter: {
+      title: '归来之后',
+      content: <p>把一路遇到的风景留在心里，把新的问题带回日常。</p>,
+      endpaper: { pattern: 'grid' },
+      insideCover: { title: '山海文库', pattern: 'plain' },
+    },
+    publication: { publisher: '山海文库', edition: '装帧示例' },
+    pages: [
+      {
+        pageNumber: 1,
+        title: '第一章 山行',
+        content: (
+          <p>
+            山路随着地势转弯。抬头看，远处的山脊一层淡过一层；低头看，脚边的草叶还留着清晨的水珠。行走不必急于抵达，沿途的细节也是路的一部分。
+          </p>
+        ),
+        backContent: (
+          <p>在树荫下停一会儿。风穿过枝叶，光落在石阶上。把刚才没有听清的声音再听一遍，把没有看见的颜色再看一遍。</p>
+        ),
+      },
+      {
+        pageNumber: 2,
+        title: '第二章 观海',
+        content: <p>海面看似平静，细小的波纹却从未停歇。潮水在岸边写下又擦去一行行痕迹，提醒我们：观看也需要时间。</p>,
+        backContent: <p>坐在岸边，直到远处的船变成一个小点。天空与海面的颜色慢慢靠近，身边的声音也变得清楚起来。</p>,
+      },
+      {
+        pageNumber: 3,
+        title: '第三章 归途',
+        content: <p>归途经过来时的路，却看见不同的风景。记忆把远方带回身边，也让熟悉的日常多出一层纹理。</p>,
+        backContent: <p>合上书，把未读尽的念头留在这里。下一次翻开时，山海仍在，而读书的人已经有了新的故事。</p>,
+      },
+    ],
+  },
+}
+
+export const GradientRibbon: Story = {
+  ...HardcoverArchitecture,
+  name: '多色渐变书签带',
+  args: {
+    ...HardcoverArchitecture.args,
+    defaultOpen: true,
+    binding: {
+      ...HardcoverArchitecture.args?.binding,
+      ribbon: {
+        color: '#92483f',
+        width: 8,
+        gradient: { colors: ['#b82c57', '#e0b969', '#29567d'], angle: 180 },
+      },
+    },
+  },
+}
+
+function AdjustableJacketExample(args: InteractiveBookProps) {
+  const [height, setHeight] = useState(35)
+  const [position, setPosition] = useState<'top' | 'center' | 'bottom'>('bottom')
+  return (
+    <div className={`${hardcoverDemo.stage} ${hardcoverDemo.adjustableStage}`}>
+      <div className={hardcoverDemo.jacketControls}>
+        <label>
+          护封高度 <output>{height}%</output>
+          <input
+            aria-label="护封高度"
+            type="range"
+            min="10"
+            max="100"
+            value={height}
+            onChange={(event) => setHeight(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          护封位置
+          <select
+            aria-label="护封位置"
+            value={position}
+            onChange={(event) => setPosition(event.target.value as typeof position)}
+          >
+            <option value="top">顶部</option>
+            <option value="center">居中</option>
+            <option value="bottom">底部</option>
+          </select>
+        </label>
+      </div>
+      <InteractiveBook {...args} dustJacket={{ ...(args.dustJacket || {}), height: `${height}%`, position }} />
+    </div>
+  )
+}
+
+export const AdjustableJacket: Story = {
+  name: '可调高度护封与腰封',
+  render: (args) => <AdjustableJacketExample {...args} />,
+  args: {
+    ...HardcoverArchitecture.args,
+    backCoverColor: '#6e3949',
+    dustJacket: {
+      height: '35%',
+      position: 'bottom',
+      color: '#d8b884',
+      textColor: '#283a3b',
+      front: (
+        <div className={hardcoverDemo.waistArtwork}>
+          <span>山 海 文 库</span>
+          <h2>山海有信，纸上相逢。</h2>
+          <p>山行 · 观海 · 归途</p>
+        </div>
+      ),
+      back: (
+        <div className={hardcoverDemo.waistArtwork}>
+          <span>把脚步放慢</span>
+          <h2>留给每一次开卷。</h2>
+          <p>三段关于行走与观看的文字。</p>
+        </div>
+      ),
+      spine: <div className={hardcoverDemo.waistSpine}>山海之间</div>,
+      frontFlap: { label: '开卷', title: '关于本书', content: <p>慢读山海。</p>, footer: '山海文库' },
+      backFlap: { label: '重读', title: '读到此处', content: <p>重读常新。</p>, footer: '山海编辑室' },
+    },
+  },
+}
+
+export const FlatSpineHardcover: Story = {
+  ...HardcoverArchitecture,
+  args: {
+    ...HardcoverArchitecture.args,
+    dustJacket: false,
+    binding: { spine: 'flat', boardThickness: 3, overhang: 6, jointWidth: 9, headband: false, ribbon: false },
   },
 }
 
@@ -881,11 +1110,11 @@ export const ImageBook: Story = {
 
 // ─── PDF 模式 ─────────────────────────────────────
 export const PdfBook: Story = {
-  name: 'PDF 模式（react-pdf）',
+  name: 'PDF 模式（PDF.js）',
   render: (args: InteractiveBookProps) => (
     <div className="flex h-200 w-full flex-col items-center justify-center gap-4 bg-neutral-100 p-10">
       <p style={{ color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: 460 }}>
-        传入 <code>pdfUrl</code> 后，使用 react-pdf 渲染 PDF 文件。
+        传入 <code>pdfUrl</code> 后，使用 PDF.js 渲染 PDF 文件。
         <br />
         Worker 与 PDF.js API 使用相同版本；按需渲染当前页面并预加载后续两页。
       </p>

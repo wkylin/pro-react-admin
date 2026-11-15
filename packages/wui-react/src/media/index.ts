@@ -22,6 +22,11 @@ export type {
   BookFrontMatterOptions,
   BookBackMatterOptions,
   BookBindingPageOptions,
+  BookFrontMatterSection,
+  BookBindingOptions,
+  BookRibbonOptions,
+  BookDustJacketOptions,
+  BookJacketFlapOptions,
 } from './InteractiveBook'
 export { default as SoundBar } from './SoundBar'
 export type { SoundBarProps } from './SoundBar'

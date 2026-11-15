@@ -1,5 +1,5 @@
 import { configurePdfWorker } from './pdfEngine'
-import type { pdfjs } from 'react-pdf'
+import type * as pdfjs from 'pdfjs-dist'
 
 test('the bare PDF worker default is resolved after loading the API', () => {
   const engine = { GlobalWorkerOptions: { workerSrc: 'pdf.worker.mjs', workerPort: null } } as unknown as typeof pdfjs

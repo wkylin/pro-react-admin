@@ -1,6 +1,869 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+test('the adjustable jacket spine centers its vertical title across the full paper width', async ({ page }) => {
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--adjustable-jacket&viewMode=story')
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  const offset = await page.locator('[class*="textureSources"] [class*="waistSpine"]').evaluate((spine) => {
+    const paper = spine.closest('[data-book-jacket-face]')!.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(spine)
+    const text = range.getBoundingClientRect()
+    return Math.abs(text.left + text.width / 2 - (paper.left + paper.width / 2))
+  })
+  expect(offset, 'the vertical title should sit on the horizontal center of the spine paper').toBeLessThan(1)
+})
+
+test('jacket flap copy is printed without a scrolling container on its corresponding inner boards', async ({
+  page,
+}) => {
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:double;defaultOpen:true'
+  )
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await page.evaluate(() => {
+    const channel = (
+      window as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+      }
+    ).__STORYBOOK_ADDONS_CHANNEL__
+    const copy = '这段长文用于检查纸面裁切，不应产生可滚动区域。'.repeat(80)
+    channel.emit('updateStoryArgs', {
+      storyId: 'components-stateless-interactivebook--hardcover-architecture',
+      updatedArgs: { dustJacket: { frontFlap: { content: copy }, backFlap: { content: copy } } },
+    })
+  })
+  for (const side of ['front', 'back']) {
+    if (side === 'back') await page.keyboard.press('End')
+    const flap = page.locator(`[data-book-jacket-flap="${side}"]`)
+    await expect(flap).toBeVisible()
+    await expect(flap.locator('xpath=ancestor::*[@data-book-binding][1]')).toHaveAttribute(
+      'data-book-binding',
+      `${side}-inside-cover`
+    )
+    const copy = flap.locator('[class*="copy"]')
+    await expect(copy).toContainText('这段长文用于检查纸面裁切')
+    expect(await copy.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+    await expect(copy).toHaveCSS('overflow-y', 'clip')
+    await expect(copy).not.toHaveAttribute('data-book-scroll')
+    expect(
+      await copy.evaluate((element) => {
+        element.scrollTop = 100
+        return element.scrollTop
+      })
+    ).toBe(0)
+  }
+})
+
+test('a one-pixel jacket keeps both inner flaps inside the matching one-pixel band', async ({ page }) => {
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=defaultOpen:true'
+  )
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await page.evaluate(() => {
+    const channel = (
+      window as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+      }
+    ).__STORYBOOK_ADDONS_CHANNEL__
+    channel.emit('updateStoryArgs', {
+      storyId: 'components-stateless-interactivebook--hardcover-architecture',
+      updatedArgs: { dustJacket: { height: 1, position: 'bottom' } },
+    })
+  })
+  for (const side of ['front', 'back']) {
+    if (side === 'back') await page.keyboard.press('End')
+    const flap = page.locator(`[data-book-jacket-flap="${side}"]`)
+    await expect(flap).toBeVisible()
+    await expect(flap).toHaveCSS('height', '1px')
+    const bounds = (await flap.boundingBox())!
+    const footprint = (await page
+      .locator('[class*="spreadBoards"] > div > i')
+      .nth(side === 'front' ? 0 : 1)
+      .boundingBox())!
+    expect(bounds.height).toBeCloseTo(1, 1)
+    expect(bounds.y).toBeCloseTo(footprint.y, 1)
+    expect(bounds.y + bounds.height).toBeCloseTo(footprint.y + footprint.height, 1)
+  }
+})
+
+for (const mode of ['double', 'single']) {
+  test(`adjustable jacket keeps its outer band, matching inner returns and original case in ${mode} mode`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode}`
+    )
+    const book = page.locator('[data-interactive-book]')
+    const mesh = page.locator('[data-book-mesh]')
+    await expect(mesh).toHaveAttribute('data-book-mesh-ready', 'true')
+    const canvas = (await mesh.locator('canvas').elementHandle())!
+    const stage = (await page.locator('.bookFlipStage').elementHandle())!
+    const fullHeight = await book.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return (
+        parseFloat(getComputedStyle(element.querySelector('.bookFlipStage')!).height) +
+        2 * parseFloat(style.getPropertyValue('--book-overhang'))
+      )
+    })
+    await page.getByRole('button', { name: '俯视', exact: true }).click()
+    const configure = async (height: number | `${number}%`, position: 'top' | 'center' | 'bottom') => {
+      await page.evaluate(
+        ({ height, position }) => {
+          const channel = (
+            window as unknown as {
+              __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+            }
+          ).__STORYBOOK_ADDONS_CHANNEL__
+          channel.emit('updateStoryArgs', {
+            storyId: 'components-stateless-interactivebook--hardcover-architecture',
+            updatedArgs: {
+              coverColor: '#193c45',
+              backCoverColor: '#6e3949',
+              textured: false,
+              dustJacket: { height, position, color: '#d45f3e', front: null, back: null, spine: null },
+            },
+          })
+        },
+        { height, position }
+      )
+      const expectedHeight = typeof height === 'number' ? height : (Number.parseFloat(height) / 100) * fullHeight
+      const expectedTop = (fullHeight - expectedHeight) * (position === 'top' ? 0 : position === 'bottom' ? 1 : 0.5)
+      await expect
+        .poll(() => book.evaluate((element) => parseFloat(element.style.getPropertyValue('--book-jacket-top'))))
+        .toBeCloseTo(expectedTop, 1)
+      await expect(mesh).toHaveAttribute('data-book-mesh-ready', 'true')
+      await expect(book).toHaveAttribute('aria-busy', 'false')
+      expect(await canvas.evaluate((element) => element.isConnected)).toBe(true)
+      expect(await stage.evaluate((element) => element.isConnected)).toBe(true)
+      return { height: expectedHeight, top: expectedTop }
+    }
+    const assertSnapshot = async (side: 'front' | 'back', layout: { height: number; top: number }) => {
+      const image = page.locator(`.bookFlipStage [data-book-${side}-snapshot]`)
+      await expect(image).toHaveAttribute('src', /^data:image/)
+      const src = (await image.getAttribute('src'))!
+      const { data, info } = await sharp(Buffer.from(src.split(',')[1], 'base64'))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      const caseRows: number[] = []
+      const paperRows: number[] = []
+      for (let y = 0; y < info.height; y++) {
+        const offset = (y * info.width + Math.floor(info.width * 0.5)) * info.channels
+        const [r, g, b, alpha] = data.subarray(offset, offset + 4)
+        if (alpha < 245) continue
+        caseRows.push(y)
+        if (r - g > 45 && r - b > 70) paperRows.push(y)
+      }
+      const first = caseRows[0]
+      const pixelHeight = caseRows.at(-1)! - first + 1
+      expect(paperRows.length, `${side} must show the real short 3D jacket shell`).toBeGreaterThan(30)
+      expect(paperRows.length / pixelHeight).toBeCloseTo(layout.height / fullHeight, 1)
+      expect((paperRows[0] - first) / pixelHeight).toBeCloseTo(layout.top / fullHeight, 1)
+      expect(caseRows.length - paperRows.length, 'original case art should remain beyond the band').toBeGreaterThan(
+        pixelHeight * 0.4
+      )
+    }
+    const assertReturn = async (side: 'front' | 'back', layout: { height: number; top: number }) => {
+      const flap = page.locator(`[data-book-jacket-flap="${side}"]`)
+      await expect(flap).toBeVisible()
+      await expect(flap.locator('xpath=ancestor::*[@data-book-binding][1]')).toHaveAttribute(
+        'data-book-binding',
+        `${side}-inside-cover`
+      )
+      await expect(flap.locator('xpath=ancestor::*[@data-density][1]')).toHaveAttribute('data-density', 'hard')
+      const bounds = (await flap.boundingBox())!
+      const board = await page
+        .locator('[class*="spreadBoards"] > div:visible')
+        .nth(mode === 'double' && side === 'back' ? 1 : 0)
+        .boundingBox()
+      const footprint = await page
+        .locator('[class*="spreadBoards"] > div:visible > i')
+        .nth(mode === 'double' && side === 'back' ? 1 : 0)
+        .boundingBox()
+      expect(bounds.height).toBeCloseTo(layout.height, 0)
+      expect(bounds.y - board!.y).toBeCloseTo(layout.top - 5, 0)
+      expect(bounds.y).toBeCloseTo(footprint!.y, 0)
+      expect(bounds.height).toBeCloseTo(footprint!.height, 0)
+      await expect(page.locator('[data-book-binding="front-endpaper"] [data-book-jacket-flap]')).toHaveCount(0)
+      await expect(page.locator('[data-book-binding="back-endpaper"] [data-book-jacket-flap]')).toHaveCount(0)
+    }
+    for (const position of ['top', 'center', 'bottom'] as const) {
+      const previous = await page.locator('.bookFlipStage [data-book-front-snapshot]').getAttribute('src')
+      const layout = await configure(position === 'center' ? 180 : '36%', position)
+      await expect(page.locator('.bookFlipStage [data-book-front-snapshot]')).not.toHaveAttribute('src', previous!)
+      await assertSnapshot('front', layout)
+      await expect(page.getByRole('button', { name: '俯视', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    }
+    await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
+    await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+    for (const position of ['bottom', 'center', 'top'] as const) {
+      const layout = await configure('36%', position)
+      await assertReturn('front', layout)
+    }
+    await page.keyboard.press('End')
+    await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
+    const layout = await configure('36%', 'bottom')
+    await assertReturn('back', layout)
+    await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+    await expect(book).toHaveAttribute('aria-busy', 'false')
+    await assertSnapshot('back', layout)
+    await mesh.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+    })
+    await expect(mesh).toHaveAttribute('data-book-mesh-ready', 'false')
+    const band = page.locator('.bookFlipStage > [aria-hidden="false"] [class*="jacketOverlay"]')
+    await expect(band).toBeVisible()
+    const fallback = await band.evaluate((element) => {
+      const bounds = element.getBoundingClientRect()
+      const face = element.parentElement!.getBoundingClientRect()
+      return { height: bounds.height / face.height, top: (bounds.top - face.top) / face.height }
+    })
+    expect(fallback.height).toBeCloseTo(0.36, 1)
+    expect(fallback.top).toBeCloseTo(0.64, 1)
+    await page.getByRole('button', { name: '翻到封面', exact: true }).click()
+    await expect(page.locator('[class*="turnoverSpine"] [class*="jacketOverlay"]')).toBeAttached()
+    await expect(page.getByRole('button', { name: /拖动旋转封面或点击打开/ })).toBeVisible()
+    await expect(band).toBeVisible()
+  })
+}
+
+test('paper fore-edges travel with soft leaves through both pastedown turn directions', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:single;defaultOpen:true;thickness:64'
+  )
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  const book = page.locator('[data-book-preview-surface]')
+  for (const direction of ['下一页', '上一页']) {
+    const turning = book.evaluate(
+      (book) =>
+        new Promise<boolean[]>((resolve) => {
+          const samples: boolean[] = []
+          let started = false
+          const record = () => {
+            const active = book.hasAttribute('data-book-animating')
+            started ||= active
+            if (active)
+              samples.push(
+                [...book.querySelectorAll('[class*="readingPageLayers"]')].every((layer) =>
+                  Boolean(layer.closest('.bookFlipStage > [data-density="soft"]'))
+                )
+              )
+            if (started && !active) {
+              observer.disconnect()
+              resolve(samples)
+            }
+          }
+          const observer = new MutationObserver(record)
+          observer.observe(book, { attributes: true, attributeFilter: ['style', 'data-book-animating'] })
+        })
+    )
+    await page.getByRole('button', { name: direction, exact: true }).click()
+    const samples = await turning
+    expect(samples.length).toBeGreaterThan(2)
+    expect(samples.every(Boolean), 'paper edges must share the rotating leaf clipping and occlusion').toBe(true)
+  }
+})
+
+for (const mode of ['double', 'single']) {
+  test(`reading fore-edges keep fixed page, board and jacket bounds while inset paper stacks transfer in ${mode} mode`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode};defaultOpen:true;thickness:64`
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    const book = page.locator('[data-book-preview-surface]')
+    const measure = () =>
+      book.evaluate((book) => {
+        const trim = book.getBoundingClientRect()
+        const boards = [...book.querySelectorAll<HTMLElement>('[class*="spreadBoards"] > div')].filter(
+          (board) => getComputedStyle(board).display !== 'none'
+        )
+        const sheets = [...book.querySelectorAll<HTMLElement>('.bookFlipStage > [aria-hidden="false"]')]
+        return {
+          width: trim.width,
+          left: trim.left,
+          sides: boards.map((board, index) => {
+            const bounds = board.getBoundingClientRect()
+            const boardStyle = getComputedStyle(board, '::before')
+            const paper = sheets[index].getBoundingClientRect()
+            const edge = sheets[index].querySelector('[class*="readingPageLayers"] > span')?.getBoundingClientRect()
+            const jacket = board.querySelector('i')!.getBoundingClientRect()
+            return {
+              boardLeft: bounds.left + Number.parseFloat(boardStyle.left),
+              boardRight: bounds.right - Number.parseFloat(boardStyle.right),
+              paperOuter: boards.length === 2 && index === 0 ? (edge ?? paper).left : (edge ?? paper).right,
+              jacketLeft: jacket.left,
+              jacketRight: jacket.right,
+              depth: edge?.width ?? 0,
+              topTrim: (edge ?? paper).top - trim.top,
+              bottomTrim: (edge ?? paper).bottom - trim.bottom,
+            }
+          }),
+        }
+      })
+    const settled = async () => {
+      await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+      return measure()
+    }
+    const first = await settled()
+    if (mode === 'single') {
+      expect(first.sides[0].depth).toBe(0)
+      await page.getByRole('button', { name: '下一页', exact: true }).click()
+      await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
+    }
+    const early = await settled()
+    expect(early.sides.at(-1)!.depth, 'the unread side should retain a visible layered cross-section').toBeGreaterThan(
+      10
+    )
+    expect(early.sides.at(-1)!.depth).toBeLessThanOrEqual(14.1)
+    if (mode === 'double')
+      expect(first.sides[0].depth, 'the first pastedown should have only a thin edge').toBeLessThan(2)
+    const assertBounds = (sample: typeof first) => {
+      expect(Math.abs(sample.width - first.width)).toBeLessThan(0.1)
+      expect(Math.abs(sample.left - first.left)).toBeLessThan(0.1)
+      for (const [index, side] of sample.sides.entries()) {
+        for (const edge of ['boardLeft', 'boardRight', 'paperOuter', 'jacketLeft', 'jacketRight'] as const)
+          expect(
+            Math.abs(side[edge] - first.sides[index][edge]),
+            `${mode} ${index} ${edge} should stay fixed`
+          ).toBeLessThan(0.1)
+        expect(Math.abs(side.topTrim)).toBeLessThan(0.1)
+        expect(Math.abs(side.bottomTrim)).toBeLessThan(0.1)
+        expect(side.boardLeft).toBeGreaterThanOrEqual(0)
+        expect(side.boardRight).toBeLessThanOrEqual(mode === 'single' ? 375 : 1400)
+      }
+    }
+    await page.getByRole('button', { name: '进入目录', exact: true }).click()
+    await page.getByRole('button', { name: /跳转至第 \d+ 页：第二章 观海/ }).click()
+    await expect(page.getByRole('heading', { name: '第二章 观海', exact: true })).toBeVisible()
+    const middle = await settled()
+    assertBounds(middle)
+    // Record intermediate ordinary-page frames as well as the settled spreads.
+    const duringTurn = book.evaluate(
+      (book) =>
+        new Promise<Array<{ left: number; right: number }[]>>((resolve) => {
+          const samples: Array<{ left: number; right: number }[]> = []
+          let started = false
+          const record = () => {
+            const turning = book.hasAttribute('data-book-animating')
+            started ||= turning
+            samples.push(
+              [...book.querySelectorAll<HTMLElement>('[class*="spreadBoards"] > div')]
+                .filter((board) => getComputedStyle(board).display !== 'none')
+                .map((board) => {
+                  const bounds = board.getBoundingClientRect()
+                  const style = getComputedStyle(board, '::before')
+                  return {
+                    left: bounds.left + Number.parseFloat(style.left),
+                    right: bounds.right - Number.parseFloat(style.right),
+                  }
+                })
+            )
+            if (started && !turning) {
+              observer.disconnect()
+              resolve(samples)
+            }
+          }
+          const observer = new MutationObserver(record)
+          observer.observe(book, { attributes: true, attributeFilter: ['style', 'data-book-animating'] })
+        })
+    )
+    await page.getByRole('button', { name: '下一页', exact: true }).click()
+    const frames = await duringTurn
+    expect(frames.length).toBeGreaterThan(2)
+    for (const frame of frames)
+      for (const [index, side] of frame.entries()) {
+        expect(Math.abs(side.left - first.sides[index].boardLeft)).toBeLessThan(0.1)
+        expect(Math.abs(side.right - first.sides[index].boardRight)).toBeLessThan(0.1)
+      }
+    await page.keyboard.press('End')
+    await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
+    const last = await settled()
+    assertBounds(last)
+    expect(last.sides.at(-1)!.depth).toBeLessThan(early.sides.at(-1)!.depth)
+    if (mode === 'double') {
+      expect(last.sides[0].depth).toBeGreaterThan(10)
+      const total = first.sides[0].depth + first.sides[1].depth
+      for (const sample of [middle, last])
+        expect(Math.abs(sample.sides[0].depth + sample.sides[1].depth - total)).toBeLessThan(1)
+    }
+    await page.keyboard.press('Home')
+    await expect(page.getByRole('region', { name: '封面内页', exact: true })).toBeVisible()
+    assertBounds(await settled())
+    for (const decoration of await page.locator('[class*="readingPageLayers"], [class*="spreadBoards"]').all())
+      await expect(decoration).toHaveCSS('pointer-events', 'none')
+  })
+}
+
+test('the single-page fore-edge fits a narrow reader and jacket spine copy has physical end margins', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:single;defaultOpen:true;thickness:64'
+  )
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  const paperStack = page.locator('.bookFlipStage > [aria-hidden="false"] [class*="readingPageLayers"]')
+  const layers = paperStack.locator('span')
+  const assertFits = async () => {
+    await expect(layers.first()).toBeVisible()
+    for (const layer of await layers.all()) {
+      const box = (await layer.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(375)
+      await expect(layer).toHaveCSS('pointer-events', 'none')
+    }
+  }
+  await expect(paperStack).toHaveCount(0)
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
+  await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+  await assertFits()
+  await page.keyboard.press('End')
+  await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
+  await expect(paperStack).toHaveCount(0)
+  await page.getByRole('button', { name: '上一页', exact: true }).click()
+  await expect(page.getByRole('region', { name: '后环衬', exact: true })).toBeVisible()
+  await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+  await assertFits()
+  await page.getByRole('button', { name: '合上书籍', exact: true }).click()
+  const spine = page.locator('[class*="bindingSpine"] [data-book-jacket-face] > div')
+  await expect(spine).toHaveText('山海之间山海文库')
+  const inset = await spine.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return {
+      top: Number.parseFloat(style.paddingTop),
+      bottom: Number.parseFloat(style.paddingBottom),
+      width: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }
+  })
+  expect(inset.top).toBeGreaterThanOrEqual(26)
+  expect(inset.bottom).toBeGreaterThanOrEqual(26)
+  expect(inset.scrollWidth).toBeLessThanOrEqual(inset.width)
+})
+
+for (const mode of ['double', 'single']) {
+  test(`the jacket wraps both board fore-edges and pages occlude the full ribbon in ${mode} mode`, async ({ page }) => {
+    test.setTimeout(60_000)
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode};defaultOpen:true;backCoverColor:!hex(6e3949)`
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    const frontWrap = page.locator('[data-book-jacket-wrap="front"]')
+    const rearWrap = page.locator('[data-book-jacket-wrap="back"]')
+    const ribbon = page.locator('[data-book-ribbon="page"]')
+    const strand = page.locator('[data-book-ribbon="strand"]')
+    const samplePixel = async (x: number, y: number) => {
+      const { data } = await sharp(await page.screenshot())
+        .extract({ left: Math.round(x), top: Math.round(y), width: 1, height: 1 })
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      return [...data]
+    }
+    const checkWrap = async (side: 'front' | 'back') => {
+      await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+      // A pastedown exposes the hard board and its jacket, so a paper stack must not paint over the flap.
+      await expect(page.locator('.bookFlipStage > [data-density="hard"] [class*="readingPageLayers"]')).toHaveCount(0)
+      const wrap = side === 'front' ? frontWrap : rearWrap
+      await expect(wrap).toBeVisible()
+      const fold = (await wrap.boundingBox())!
+      const flap = (await page.getByRole('region', { name: side === 'front' ? '前勒口' : '后勒口' }).boundingBox())!
+      expect(Math.abs(fold.y - flap.y)).toBeLessThan(0.1)
+      expect(Math.abs(fold.y + fold.height - flap.y - flap.height)).toBeLessThan(0.1)
+      const inside = (await page
+        .getByRole('region', { name: side === 'front' ? '封面内页' : '封底内页' })
+        .boundingBox())!
+      expect(flap.y).toBeLessThan(inside.y - 2)
+      expect(flap.y + flap.height).toBeGreaterThan(inside.y + inside.height + 2)
+      const rim = await page
+        .locator('[class*="spreadBoards"] > div')
+        .nth(mode === 'single' || side === 'back' ? 1 : 0)
+        .evaluate((board) => {
+          const bounds = board.getBoundingClientRect()
+          const outer = getComputedStyle(board, '::before')
+          return {
+            top: bounds.top + Number.parseFloat(outer.top),
+            bottom: bounds.bottom - Number.parseFloat(outer.bottom),
+          }
+        })
+      expect(Math.abs(flap.y - rim.top)).toBeLessThan(0.1)
+      expect(Math.abs(flap.y + flap.height - rim.bottom)).toBeLessThan(0.1)
+      expect(fold.x).toBeGreaterThanOrEqual(0)
+      expect(fold.x + fold.width).toBeLessThanOrEqual(mode === 'single' ? 375 : 1400)
+      if (side === 'front') expect(fold.x + fold.width).toBeGreaterThanOrEqual(flap.x)
+      else expect(fold.x).toBeLessThanOrEqual(flap.x + flap.width)
+      await expect(wrap).toHaveCSS('pointer-events', 'none')
+      // Paper must cover the board at both corners, with no exposed cloth step across the flap.
+      for (const y of [flap.y + 2, flap.y + flap.height - 3]) {
+        const color = await samplePixel(flap.x + flap.width / 2, y)
+        expect(Math.max(...color.map((channel, index) => Math.abs(channel - [243, 239, 223][index])))).toBeLessThan(35)
+      }
+    }
+    const checkRims = async (frontInside = false) => {
+      await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+      const exposed = await page.locator('[class*="spreadBoards"] > div:visible').evaluateAll((boards) =>
+        boards.flatMap((board, index, all) => {
+          const bounds = board.getBoundingClientRect()
+          const style = getComputedStyle(board)
+          const overhang = Number.parseFloat(style.getPropertyValue('--book-overhang'))
+          const thickness = Number.parseFloat(style.getPropertyValue('--book-board-thickness'))
+          const fractions = all.length === 1 ? [0.5, 0.83] : index === 0 ? [0.65, 0.17] : [0.35, 0.83]
+          return fractions.flatMap((fraction, sample) =>
+            [
+              bounds.top - overhang + thickness / 2,
+              bounds.bottom + overhang - thickness / 2,
+              ...(sample === 1 ? [Math.ceil(bounds.bottom + overhang)] : []),
+            ].map((y) => ({
+              x: bounds.left + bounds.width * fraction,
+              y,
+              front: all.length === 2 && index === 0,
+              covered: sample === 1,
+            }))
+          )
+        })
+      )
+      for (const point of exposed) {
+        const color = await samplePixel(point.x, point.y)
+        // The flap covers only part of the board. Exposed head/tail rims keep each case's own color.
+        const expected = point.covered
+          ? [243, 239, 223]
+          : point.front || (mode === 'single' && frontInside)
+            ? [25, 60, 69]
+            : [110, 57, 73]
+        const difference = Math.max(...color.map((channel, index) => Math.abs(channel - expected[index])))
+        // Include the very bottom row: a case-colored outline must not leak under either paper flap.
+        expect(difference).toBeLessThan(point.covered ? 40 : 25)
+      }
+    }
+    await checkWrap('front')
+    await checkRims(true)
+    if (mode === 'single') await page.getByRole('button', { name: '下一页', exact: true }).click()
+    await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
+    await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+    await expect(ribbon).toBeVisible()
+    const body = (await ribbon.boundingBox())!
+    const endpaper = (await page.getByRole('region', { name: '前环衬', exact: true }).boundingBox())!
+    const full = (await strand.boundingBox())!
+    expect(Math.abs(body.y - endpaper.y)).toBeLessThan(1.1)
+    expect(Math.abs(body.height - endpaper.height)).toBeLessThan(2.1)
+    expect(full.y).toBeLessThan(endpaper.y)
+    const exposedTail = full.y + full.height - (endpaper.y + endpaper.height)
+    expect(exposedTail).toBeGreaterThanOrEqual(18)
+    expect(exposedTail).toBeLessThanOrEqual(20)
+    const bookBounds = (await page.locator('[data-book-preview-surface]').boundingBox())!
+    const spineX = bookBounds.x + (mode === 'double' ? bookBounds.width / 2 : 0)
+    const { data: ribbonPixels, info: ribbonImage } = await sharp(await page.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const redRow = (y: number) => {
+      const points: number[] = []
+      for (let x = Math.floor(spineX); x < Math.ceil(spineX + 32); x++) {
+        const offset = (Math.round(y) * ribbonImage.width + x) * ribbonImage.channels
+        const [r, g, b] = ribbonPixels.subarray(offset, offset + 3)
+        if (r - g > 40 && r - b > 45) points.push(x)
+      }
+      return points
+    }
+    const gaps: number[] = []
+    for (let y = Math.round(bookBounds.y) - 1; y <= Math.round(bookBounds.y + bookBounds.height) + 12; y++) {
+      if (redRow(y).length < 2) gaps.push(y - Math.round(bookBounds.y))
+    }
+    expect(gaps, 'the ribbon must cross both paper borders without a missing row').toEqual([])
+    const centerAt = (y: number) => {
+      const points = redRow(y)
+      return points.reduce((sum, x) => sum + x, 0) / points.length
+    }
+    const centers = [0.12, 0.35, 0.62, 0.84].map((fraction) => centerAt(bookBounds.y + bookBounds.height * fraction))
+    expect(centers[1] - centers[2], 'the satin should bend back gently across the page').toBeGreaterThan(1)
+    expect(
+      Math.abs(centerAt(bookBounds.y + bookBounds.height + 12) - centerAt(bookBounds.y + bookBounds.height + 7)),
+      'the end of the short free tail should hang downward'
+    ).toBeLessThan(1.6)
+    const pixel = async (x: number, y: number) => {
+      const data = await samplePixel(x, y)
+      return data[0] - Math.max(data[1], data[2])
+    }
+    const middleY = body.y + body.height / 2
+    const middleX = centerAt(middleY)
+    const tailY = bookBounds.y + bookBounds.height + 10
+    const tailX = centerAt(tailY)
+    expect(await pixel(middleX, middleY)).toBeGreaterThan(35)
+    await page.getByRole('button', { name: '下一页', exact: true }).click()
+    await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+    await expect(ribbon).toBeHidden()
+    await checkRims()
+    expect(await pixel(middleX, middleY)).toBeLessThan(30)
+    expect(await pixel(tailX, tailY)).toBeGreaterThan(35)
+    await page.keyboard.press('End')
+    await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
+    await checkWrap('back')
+    await checkRims()
+    await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+    await page.getByRole('button', { name: '取下护封', exact: true }).click()
+    await expect(page.getByRole('button', { name: '套上护封', exact: true })).toBeEnabled()
+    await expect(page.locator('[data-book-jacket-wrap]')).toHaveCount(0)
+    await page.getByRole('button', { name: /点击返回.*末页/ }).click()
+    await expect(rearWrap).toHaveCount(0)
+    await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+    await page.getByRole('button', { name: '套上护封', exact: true }).click()
+    await expect(page.getByRole('button', { name: '取下护封', exact: true })).toBeEnabled()
+    await page.getByRole('button', { name: /点击返回.*末页/ }).click()
+    await checkWrap('back')
+    await checkRims()
+  })
+
+  test(`the complete hardcover jacket stays attached to its boards and can be removed in ${mode} mode`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:${mode}`
+    )
+    const book = page.locator('[data-interactive-book]')
+    const mesh = page.locator('[data-book-mesh]')
+    await expect(book).toHaveAttribute('aria-busy', 'false')
+    await expect(mesh).toHaveAttribute('data-book-mesh-ready', 'true')
+    const canvas = (await mesh.locator('canvas').elementHandle())!
+    const stage = (await page.locator('.bookFlipStage').elementHandle())!
+    const sameBook = async () => {
+      expect(await canvas.evaluate((element) => element.isConnected)).toBe(true)
+      expect(await stage.evaluate((element) => element.isConnected)).toBe(true)
+    }
+    await page.getByRole('button', { name: '俯视', exact: true }).click()
+    const frontSnapshot = page.locator('.bookFlipStage [data-book-front-snapshot]')
+    const jacketSnapshot = await frontSnapshot.getAttribute('src')
+    const detach = page.getByRole('button', { name: '取下护封', exact: true })
+    await detach.click()
+    await expect(book).toHaveAttribute('data-book-jacket', 'removed')
+    await expect(page.getByRole('button', { name: '套上护封', exact: true })).toBeEnabled()
+    await expect(frontSnapshot).toHaveAttribute('src', /^data:image/)
+    expect(await frontSnapshot.getAttribute('src')).not.toBe(jacketSnapshot)
+    await expect(page.getByRole('button', { name: '俯视', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await sameBook()
+    await page.getByRole('button', { name: '套上护封', exact: true }).click()
+    await expect(detach).toBeEnabled()
+    await sameBook()
+    await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
+    const front = page.getByRole('region', { name: '前勒口', exact: true })
+    await expect(front).toContainText('行走时记录看见的事')
+    await expect(page.getByRole('heading', { name: '山海书房', exact: true })).toBeVisible()
+    await expectBindingToFit(page)
+    await expect(front.locator('xpath=ancestor::*[@data-density][1]')).toHaveAttribute('data-density', 'hard')
+    if (mode === 'single') {
+      await page.getByRole('button', { name: '下一页', exact: true }).click()
+      await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
+      await expect(front).toBeHidden()
+    }
+    await page.getByRole('button', { name: '进入目录', exact: true }).click()
+    await page.getByRole('button', { name: '跳转至第 1 页：第一章 山行', exact: true }).click()
+    await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/1(?:–2)?\s*\/\s*6/)
+    await sameBook()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('region', { name: '后勒口', exact: true })).toContainText('下一次出发的念头')
+    await expectBindingToFit(page)
+    await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+    await expect(detach).toBeEnabled()
+    await detach.click()
+    await expect(page.getByRole('button', { name: '套上护封', exact: true })).toBeEnabled()
+    await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText('封底')
+    await sameBook()
+    await page.getByRole('button', { name: /点击返回.*末页/ }).click()
+    await expect(page.getByRole('button', { name: '从头阅读', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: '后勒口', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: '从头阅读', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '山海书房', exact: true })).toBeVisible()
+    await sameBook()
+  })
+}
+
+for (const mode of ['double', 'single']) {
+  test(`ribbon colors and gradients survive page occlusion, closing and WebGL fallback in ${mode} mode`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    if (mode === 'single') await page.setViewportSize({ width: 375, height: 900 })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--gradient-ribbon&viewMode=story&args=mode:${mode}`
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    if (mode === 'single') await page.getByRole('button', { name: '下一页', exact: true }).click()
+    const ribbon = page.locator('[data-book-ribbon="page"]')
+    await expect(ribbon).toBeVisible()
+    await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+    const bounds = (await ribbon.boundingBox())!
+    const sampleRow = async (y: number) => {
+      const { data, info } = await sharp(await page.screenshot())
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      let best = [0, 0, 0]
+      for (let x = Math.ceil(bounds.x + 1); x < Math.floor(bounds.x + bounds.width - 1); x++) {
+        const index = (Math.round(y) * info.width + x) * info.channels
+        const pixel = Array.from(data.subarray(index, index + 3))
+        if (Math.max(...pixel) - Math.min(...pixel) > Math.max(...best) - Math.min(...best)) best = pixel
+      }
+      return best
+    }
+    const top = await sampleRow(bounds.y + bounds.height * 0.15)
+    const middle = await sampleRow(bounds.y + bounds.height * 0.5)
+    const bottom = await sampleRow(bounds.y + bounds.height * 0.95)
+    expect(top[0] - top[2], 'the upper cloth should have the first rose color').toBeGreaterThan(35)
+    expect(middle[0] - middle[2], 'the middle cloth should pass through the gold stop').toBeGreaterThan(45)
+    expect(middle[1] - middle[2]).toBeGreaterThan(25)
+    expect(bottom[2] - bottom[0], 'the lower cloth should reach the final blue color').toBeGreaterThan(20)
+    const tailY = bounds.y + bounds.height + 10
+    await page.getByRole('button', { name: '下一页', exact: true }).click()
+    await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+    await expect(ribbon).toBeHidden()
+    const tail = await sampleRow(tailY)
+    expect(tail[2] - tail[0], 'only the blue tail should remain outside the covering page').toBeGreaterThan(35)
+    await page.getByRole('button', { name: '合上书籍', exact: true }).click()
+    const book = page.locator('[data-interactive-book]')
+    const mesh = page.locator('[data-book-mesh]')
+    await expect(book).toHaveAttribute('aria-busy', 'false')
+    await expect(mesh).toHaveAttribute('data-book-mesh-active', 'true')
+    const { data: closedPixels, info: closedImage } = await sharp(await mesh.locator('canvas').screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    let bluePixels = 0
+    for (let index = 0; index < closedPixels.length; index += closedImage.channels) {
+      const [r, g, b] = closedPixels.subarray(index, index + 3)
+      if (b - r > 25 && b - g > 20) bluePixels++
+    }
+    expect(bluePixels, 'the closed 3D ribbon should retain the blue gradient end').toBeGreaterThan(12)
+    await mesh.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+    })
+    await expect(mesh).toHaveAttribute('data-book-mesh-ready', 'false')
+    const fallback = page.locator('[data-book-ribbon="fallback"]:visible')
+    await expect(fallback).toBeVisible()
+    await expect(fallback.locator('linearGradient[id$="-color"] stop')).toHaveCount(3)
+    const updateRibbon = (ribbon: boolean | { color: string }) =>
+      page.evaluate((ribbon) => {
+        const channel = (
+          window as unknown as {
+            __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+          }
+        ).__STORYBOOK_ADDONS_CHANNEL__
+        channel.emit('updateStoryArgs', {
+          storyId: 'components-stateless-interactivebook--gradient-ribbon',
+          updatedArgs: { binding: { ribbon } },
+        })
+      }, ribbon)
+    await updateRibbon(false)
+    await expect(page.locator('[data-book-ribbon]')).toHaveCount(0)
+    await updateRibbon({ color: '#267862' })
+    await expect(fallback).toBeVisible()
+    await expect(fallback.locator('g > g > path').first()).toHaveAttribute('fill', '#267862')
+    await expect(fallback.locator('linearGradient[id$="-color"]')).toHaveCount(0)
+  })
+}
+
+test('the optional jacket remains usable after WebGL failure and the flat case can omit binding decorations', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story')
+  await expect(page.getByRole('button', { name: '取下护封', exact: true })).toBeEnabled()
+  await page.locator('[data-book-mesh] canvas').evaluate((canvas: HTMLCanvasElement) => {
+    canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await expect(page.locator('[data-book-mesh]')).toHaveAttribute('data-book-mesh-ready', 'false')
+  await page.getByRole('button', { name: '取下护封', exact: true }).click()
+  await expect(page.getByRole('button', { name: '套上护封', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
+  await expect(page.getByRole('heading', { name: '山海书房', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '前勒口', exact: true })).toHaveCount(0)
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--flat-spine-hardcover&viewMode=story&args=defaultOpen:true'
+  )
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await expect(page.locator('[data-interactive-book]')).toHaveAttribute('data-book-spine-shape', 'flat')
+  await expect(page.locator('[data-book-binding-detail]')).toHaveCount(0)
+})
+
+test('the CSS case and open pastedown follow the configured joint width after WebGL failure', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const grooves: Array<{ cover: number; inside: string }> = []
+  for (const jointWidth of [3, 16]) {
+    await page.goto(
+      '/iframe.html?id=components-stateless-interactivebook--flat-spine-hardcover&viewMode=story&args=rotation:0;tilt:0'
+    )
+    await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+    // Storybook's inferred named-object type ignores nested URL overrides. Use
+    // its Controls event so this exercises actual public prop changes.
+    await page.evaluate((jointWidth) => {
+      const channel = (
+        window as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__
+      channel.emit('updateStoryArgs', {
+        storyId: 'components-stateless-interactivebook--flat-spine-hardcover',
+        updatedArgs: {
+          binding: { spine: 'flat', boardThickness: 3, overhang: 6, jointWidth, headband: false, ribbon: false },
+        },
+      })
+    }, jointWidth)
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-interactive-book]')
+          .evaluate((book) => (book as HTMLElement).style.getPropertyValue('--book-joint-width'))
+      )
+      .toBe(`${jointWidth}px`)
+    await page.locator('[data-book-mesh] canvas').evaluate((canvas: HTMLCanvasElement) => {
+      canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+    })
+    await expect(page.locator('[data-book-mesh]')).toHaveAttribute('data-book-mesh-ready', 'false')
+    const cover = await page
+      .locator('.bookFlipStage > [aria-hidden="false"] [data-book-cover-finish]')
+      .evaluate((element) => parseFloat(getComputedStyle(element, '::before').width))
+    await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
+    const pastedown = page.getByRole('region', { name: '封面内页', exact: true })
+    await expect(pastedown).toBeVisible()
+    const inside = await pastedown.evaluate((element) => getComputedStyle(element, '::after').backgroundImage)
+    grooves.push({ cover, inside })
+  }
+  expect(grooves[1].cover - grooves[0].cover).toBeGreaterThan(10)
+  expect(grooves[1].inside).not.toBe(grooves[0].inside)
+})
+
+test('the jacket spine remains on the CSS book while turning from back to front after WebGL failure', async ({
+  page,
+}) => {
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story')
+  await expect(page.getByRole('button', { name: '取下护封', exact: true })).toBeEnabled()
+  await page.locator('[data-book-mesh] canvas').evaluate((canvas: HTMLCanvasElement) => {
+    canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
+  })
+  await expect(page.locator('[data-book-mesh]')).toHaveAttribute('data-book-mesh-ready', 'false')
+  await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
+  await expect(page.locator('[data-book-view="pages"]')).toHaveCount(1)
+  await expect(page.locator('[data-book-animating]')).toHaveCount(0)
+  await page.keyboard.press('End')
+  await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+  await expect(page.getByRole('button', { name: '翻到封面', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: '翻到封面', exact: true }).click()
+  const spine = page.locator('[class*="turnoverSpine"] [data-book-jacket-face]')
+  await expect(spine).toBeAttached()
+  await expect(spine).toContainText('山海文库')
+  await expect(page.getByRole('button', { name: /拖动旋转封面或点击打开/ })).toBeVisible()
+})
+
 async function expectBindingToFit(page: Page) {
   await expect(page.locator('[data-book-animating]')).toHaveCount(0)
   const outside = await page
@@ -139,9 +1002,14 @@ for (const mode of ['double', 'single']) {
             book.querySelector<HTMLElement>(`[class*="${name}"]`)!
           )
           const samples: number[][] = []
+          const frames: Array<{ time: number; openness: number }> = []
           let started = false
           const capture = () => {
             const turning = book.hasAttribute('data-cover-turning')
+            frames.push({
+              time: performance.now(),
+              openness: Number((book as HTMLElement).style.getPropertyValue('--book-openness')),
+            })
             samples.push(
               elements.map((element) => {
                 const style = getComputedStyle(element)
@@ -161,7 +1029,7 @@ for (const mode of ['double', 'single']) {
           const observer = new MutationObserver(capture)
           observer.observe(book, { attributes: true })
           capture()
-          return result
+          return result.then((samples) => ({ samples, frames }))
         })
       for (const back of [false, true]) {
         if (back) {
@@ -176,7 +1044,11 @@ for (const mode of ['double', 'single']) {
               exact: closing,
             })
             .click()
-          const samples = await trace
+          const { samples, frames } = await trace
+          await test.info().attach(`decoration-${back ? 'back' : 'front'}-${closing ? 'close' : 'open'}`, {
+            body: JSON.stringify({ samples, frames }),
+            contentType: 'application/json',
+          })
           for (let part = 0; part < 2; part++) {
             const opacity = samples.map((sample) => sample[part])
             expect(opacity.filter((value) => value > 0.01 && value < 0.99).length).toBeGreaterThan(2)
@@ -593,7 +1465,9 @@ test('reading rims and paper layers meet at the binding on the first, middle and
     const edges = await page.evaluate(() => {
       const boards = [...document.querySelectorAll('[class*="spreadBoards"] > div')]
       const stage = document.querySelector('.bookFlipStage')!.getBoundingClientRect()
-      const layers = [...document.querySelectorAll('[class*="readingPageLayers"] span')]
+      const layers = [
+        ...document.querySelectorAll('.bookFlipStage > [aria-hidden="false"] [class*="readingPageLayers"] span'),
+      ]
       return {
         rims: boards.map((board) => {
           const outer = getComputedStyle(board, '::before')
@@ -643,6 +1517,31 @@ test('reading rims and paper layers meet at the binding on the first, middle and
 
 test.describe('InteractiveBook touch reading', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a narrow hardcover keeps the pastedown accessible while long flap copy scrolls independently', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(
+      '/iframe.html?id=components-stateless-interactivebook--hardcover-architecture&viewMode=story&args=mode:single;defaultOpen:true'
+    )
+    const flap = page.getByRole('region', { name: '前勒口', exact: true })
+    await expect(flap).toBeVisible()
+    await expectBindingToFit(page)
+    const copy = flap.locator('[data-book-scroll]')
+    const bounds = (await copy.boundingBox())!
+    const client = await page.context().newCDPSession(page)
+    const x = bounds.x + bounds.width / 2
+    await swipe(client, { x, y: bounds.y + bounds.height - 10 }, { x, y: bounds.y + 10 })
+    await expect.poll(() => copy.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    await expect(page.getByRole('heading', { name: '山海书房', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '进入目录', exact: true }).tap()
+    await expect(page.getByRole('button', { name: '跳转至第 1 页：第一章 山行', exact: true })).toBeVisible()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('region', { name: '后勒口', exact: true })).toBeVisible()
+    await expectBindingToFit(page)
+    await client.detach()
+  })
 
   for (const story of ['custom-book-binding', 'long-book-matter']) {
     test(`${story} keeps all four binding pages within the mobile page`, async ({ page }) => {
