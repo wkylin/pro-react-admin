@@ -5147,7 +5147,7 @@
       "name": "pdfUrl",
       "type": "string",
       "required": false,
-      "sourceDescription": "PDF 模式：传入 PDF 文件的 URL。\n使用 react-pdf 渲染，每两页 PDF 组成一个书页（正面 + 背面）。\n优先级：pdfUrl > pageImages > pages（JSX 内容）。",
+      "sourceDescription": "PDF 模式：传入 PDF 文件的 URL。\n使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。\n优先级：pdfUrl > pageImages > pages（JSX 内容）。",
       "description": "要加载为书页的 PDF 文件地址。"
     },
     {
@@ -5177,6 +5177,21 @@
       "sourceDescription": "合起时的纸张厚度（px），默认 28，范围 6–64",
       "description": "书籍立体展示时的厚度。",
       "defaultValue": "28"
+    },
+    {
+      "name": "binding",
+      "type": "BookBindingOptions",
+      "required": false,
+      "sourceDescription": "精装封壳、飘口、书槽、堵头布和书签带。",
+      "description": "配置精装封壳、飘口、书槽、堵头布与书签带；书签带支持开关、颜色及多色渐变。"
+    },
+    {
+      "name": "dustJacket",
+      "type": "false | BookDustJacketOptions",
+      "required": false,
+      "sourceDescription": "可选的独立纸质护封，含前后勒口；默认不附带。",
+      "description": "配置独立护封与前后勒口的图文、颜色、高度和位置；false 关闭护封。",
+      "defaultValue": "false"
     },
     {
       "name": "coverColor",
@@ -5285,15 +5300,15 @@
       "name": "frontMatter",
       "type": "false | BookFrontMatterOptions",
       "required": false,
-      "sourceDescription": "默认生成环衬、前扉页、扉页、版权与卷首页；false 关闭。",
-      "description": "设置frontmatter；可用类型见右侧。"
+      "sourceDescription": "默认生成封面内页、前环衬、前扉页、扉页、版权与卷首页；insideCover/endpaper 可自定义装帧，false 关闭。",
+      "description": "配置封面内页、前环衬和卷首内容；sections 选择前置页，false 关闭。"
     },
     {
       "name": "backMatter",
       "type": "false | BookBackMatterOptions",
       "required": false,
-      "sourceDescription": "默认生成后记与版本记录；false 使用简略的阅读结束页。",
-      "description": "设置backmatter；可用类型见右侧。"
+      "sourceDescription": "默认生成后记、版本记录、后环衬与封底内页；insideCover/endpaper 可自定义装帧，false 使用简略的阅读结束页。",
+      "description": "配置后记、版本记录、后环衬和封底内页；false 使用简略的阅读结束页。"
     },
     {
       "name": "textured",
@@ -5302,6 +5317,13 @@
       "sourceDescription": "是否显示封面纸纹，默认 false",
       "description": "是否启用纹理效果。",
       "defaultValue": "false"
+    },
+    {
+      "name": "loadingContent",
+      "type": "React.ReactNode",
+      "required": false,
+      "sourceDescription": "分页或封面准备期间的占位内容；自定义内容应包含 role=\"status\" 加载提示。",
+      "description": "分页或封面准备期间显示的占位内容；自定义内容应包含 role=\"status\" 加载提示。"
     },
     {
       "name": "onPageChange",
