@@ -36,3 +36,5 @@ peerDependencyRules:
 
 overrides:
   '@storybook/addon-webpack5-compiler-babel>@babel/core': '^8.0.7'
+minimumReleaseAgeExclude:
+  - lighthouse-kit@0.2.0

@@ -47,6 +47,10 @@ storybook-static-vite
 /packages/wui-react/LICENSE
 /dist-zip
 
+# lighthouse kit
+.lhkit
+
+
 # 一次性报告输出（避免误提交）
 /npm-audit*.json
 /depcheck-full.json
