@@ -1,3 +1,17 @@
+test('restoring a session clears legacy plaintext demo passwords before sign-in is visited', () => {
+  jest.resetModules()
+  localStorage.clear()
+  localStorage.setItem('token', JSON.stringify({ token: 'admin@test.com' }))
+  localStorage.setItem('test_account_passwords', JSON.stringify({ 'admin@test.com': 'legacy-plaintext-password' }))
+  jest.doMock('../api/permission', () => ({ isDemoPermissionMode: () => true }))
+  jest.doMock('./permissionService', () => ({ permissionService: { syncPermissions: jest.fn() } }))
+
+  const { authService } = require('./authService') as typeof import('./authService')
+  expect(authService.isAuthenticated()).toBe(true)
+  expect(localStorage.getItem('test_account_passwords')).toBeNull()
+  localStorage.clear()
+})
+
 test('an invalid enterprise credential never restores a leftover GitHub identity', () => {
   jest.resetModules()
   localStorage.clear()

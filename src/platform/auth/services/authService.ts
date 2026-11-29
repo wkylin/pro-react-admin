@@ -124,6 +124,7 @@ class AuthService {
 
   private loadFromStorage() {
     try {
+      localStorage.removeItem('test_account_passwords')
       localStorage.removeItem('github_token')
       localStorage.removeItem('github_user')
       const enterprise = readEnterpriseSession()

@@ -1,3 +1,5 @@
+import { generatePassword } from '../password'
+
 export const getLocalStorage = <T = unknown,>(key: string): T | string | null => {
   const value = window.localStorage.getItem(key)
   try {
@@ -49,13 +51,7 @@ export const formatTime = (date: Date, format: string): string => {
  * @param {number} len 随机字符串的长度，默认为32
  */
 export const randomString = (len = 32): string => {
-  const $chars = 'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678'
-  const maxPos = $chars.length
-  let pwd = ''
-  for (let i = 0; i < len; i++) {
-    pwd += $chars.charAt(Math.floor(Math.random() * maxPos))
-  }
-  return pwd
+  return generatePassword(len, 'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678')
 }
 
 /**

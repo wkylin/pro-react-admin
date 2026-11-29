@@ -12,6 +12,7 @@ import { useAuth } from '@platform/auth/hooks/useAuth'
 import { authService } from '@platform/auth/services/authService'
 import { permissionService } from '@platform/auth/services/permissionService'
 import { testAccounts } from '@platform/auth/mocks/permission'
+import { createDemoPasswords, type DemoPasswords } from '@platform/auth/mocks/demoPasswords'
 import { isDemoPermissionMode } from '@platform/auth/api/permission'
 import EnterpriseSignIn from '@platform/auth/components/EnterpriseSignIn'
 import { useCredentialAutofillGuard } from '@platform/auth/hooks/useCredentialAutofillGuard'
@@ -30,52 +31,7 @@ interface SignInFormValues {
   password: string
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const generatePassword = () => {
-  try {
-    const arr = new Uint32Array(1)
-    globalThis.crypto?.getRandomValues?.(arr)
-    const value = (arr[0] ?? 0) % 1000000
-    return String(value).padStart(6, '0')
-  } catch {
-    return String(Date.now()).slice(-6).padStart(6, '0')
-  }
-}
-
-const loadOrInitPasswords = (): Record<string, string> => {
-  try {
-    const raw = localStorage.getItem('test_account_passwords')
-    const parsed: unknown = raw ? JSON.parse(raw) : {}
-    const next: Record<string, string> = {}
-    if (isRecord(parsed)) {
-      Object.entries(parsed).forEach(([email, password]) => {
-        if (typeof password === 'string') next[email] = password
-      })
-    }
-
-    let changed = false
-    TEST_ACCOUNT_EMAILS.forEach((email) => {
-      if (typeof next[email] !== 'string' || next[email].length === 0) {
-        next[email] = generatePassword()
-        changed = true
-      }
-    })
-
-    if (changed) {
-      localStorage.setItem('test_account_passwords', JSON.stringify(next))
-    }
-
-    return next
-  } catch {
-    const fallback: Record<string, string> = {}
-    TEST_ACCOUNT_EMAILS.forEach((email) => {
-      fallback[email] = generatePassword()
-    })
-    return fallback
-  }
-}
+const getErrorMessage = (error: unknown) => (error instanceof Error && error.message ? error.message : '未知错误')
 
 const DemoSignIn = () => {
   const { t } = useTranslation()
@@ -88,7 +44,8 @@ const DemoSignIn = () => {
   const [form] = Form.useForm<SignInFormValues>()
   const credentialGuard = useCredentialAutofillGuard<keyof SignInFormValues>()
   const isMobile = useAppStore(selectIsMobile)
-  const [accountPasswords, setAccountPasswords] = useState<Record<string, string>>({})
+  const [demoPasswords, setDemoPasswords] = useState<DemoPasswords | null>(null)
+  const [passwordError, setPasswordError] = useState('')
   const [captchaOpen, setCaptchaOpen] = useState(false)
   const [captchaKey, setCaptchaKey] = useState(() => Date.now())
   const [submitting, setSubmitting] = useState(false)
@@ -107,15 +64,6 @@ const DemoSignIn = () => {
     if (dot === -1 || dot >= value.length - 1) return false
 
     return true
-  }
-
-  const getErrorMessage = (error: unknown) => (error instanceof Error && error.message ? error.message : '未知错误')
-
-  const getExpectedPassword = (email: string) => {
-    if (accountPasswords?.[email]) return accountPasswords[email]
-    // 如果状态中没有，从 localStorage 读取（不触发 setState）
-    const stored = loadOrInitPasswords()
-    return stored[email] || ''
   }
 
   useEffect(() => {
@@ -145,10 +93,14 @@ const DemoSignIn = () => {
 
   useEffect(() => {
     let active = true
-    Promise.resolve().then(() => {
-      if (!active) return
-      setAccountPasswords(loadOrInitPasswords())
-    })
+    void Promise.resolve()
+      .then(() => (active ? createDemoPasswords(TEST_ACCOUNT_EMAILS) : null))
+      .then((passwords) => {
+        if (active && passwords) setDemoPasswords(passwords)
+      })
+      .catch((error: unknown) => {
+        if (active) setPasswordError(getErrorMessage(error))
+      })
     return () => {
       active = false
     }
@@ -190,6 +142,7 @@ const DemoSignIn = () => {
   }, [form])
 
   const onFinish = async (values: SignInFormValues) => {
+    if (!demoPasswords || submitting) return
     const { email, password } = values
 
     if (!captchaVerifiedRef.current) {
@@ -205,11 +158,11 @@ const DemoSignIn = () => {
       setSubmitting(true)
       hideLoading = message.loading('正在登录...', 0)
 
-      if (!testAccounts[email]) {
+      if (!Object.hasOwn(testAccounts, email)) {
         message.error('账号不存在')
         return
       }
-      if (getExpectedPassword(email) !== password) {
+      if (!(await demoPasswords.verify(email, password))) {
         message.error('密码错误')
         return
       }
@@ -236,7 +189,10 @@ const DemoSignIn = () => {
       }
     } catch (error) {
       // A successful identity switch remounts AntdApp, invalidating this page's message instance.
-      if (!authService.isAuthenticated()) message.error(`权限同步失败：${getErrorMessage(error)}`)
+      if (!authService.isAuthenticated()) {
+        message.error(`登录失败：${getErrorMessage(error)}`)
+        return
+      }
       redirectTo('/')
     } finally {
       setSubmitting(false)
@@ -251,15 +207,17 @@ const DemoSignIn = () => {
   const onFinishFailed: NonNullable<FormProps<SignInFormValues>['onFinishFailed']> = () => {}
 
   const fillAccount = (email: string) => {
+    if (!demoPasswords || submitting) return
     form.setFieldsValue({
       email,
-      password: getExpectedPassword(email),
+      password: demoPasswords.passwords[email],
     })
     captchaVerifiedRef.current = false
     setCaptchaKey(Date.now())
   }
 
   const handleLoginClick = async () => {
+    if (!demoPasswords || submitting) return
     try {
       await form.validateFields()
       captchaVerifiedRef.current = false
@@ -294,14 +252,27 @@ const DemoSignIn = () => {
                   <Text strong>测试账号</Text>
                   <Text type="secondary">（点击填充）</Text>
                 </div>
+                {passwordError && (
+                  <Text type="danger" role="alert">
+                    {passwordError}
+                  </Text>
+                )}
                 <div className={styles.quickList}>
                   {Object.entries(testAccounts).map(([email, account]) => (
-                    <button key={email} type="button" className={styles.quickItem} onClick={() => fillAccount(email)}>
+                    <button
+                      key={email}
+                      type="button"
+                      className={styles.quickItem}
+                      disabled={!demoPasswords || submitting}
+                      onClick={() => fillAccount(email)}
+                    >
                       <div className={styles.quickLeft}>
                         <span className={styles.quickTag}>{account.name}</span>
                         <span className={styles.quickMeta}>{email}</span>
                       </div>
-                      <span className={styles.quickPwd}>{accountPasswords[email] || ''}</span>
+                      <span className={styles.quickPwd}>
+                        {demoPasswords?.passwords[email] || (passwordError ? '' : '生成中…')}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -350,7 +321,12 @@ const DemoSignIn = () => {
                 <Form.Item style={{ marginBottom: 8 }}>
                   {isMobile ? (
                     <>
-                      <Button type="primary" block onClick={handleLoginClick} disabled={captchaOpen || submitting}>
+                      <Button
+                        type="primary"
+                        block
+                        onClick={handleLoginClick}
+                        disabled={!demoPasswords || captchaOpen || submitting}
+                      >
                         登录
                       </Button>
                       <Modal
@@ -415,7 +391,12 @@ const DemoSignIn = () => {
                         </div>
                       }
                     >
-                      <Button type="primary" block onClick={handleLoginClick} disabled={captchaOpen || submitting}>
+                      <Button
+                        type="primary"
+                        block
+                        onClick={handleLoginClick}
+                        disabled={!demoPasswords || captchaOpen || submitting}
+                      >
                         登录
                       </Button>
                     </Popover>
