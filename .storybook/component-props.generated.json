@@ -5123,6 +5123,21 @@
       "defaultValue": "'auto'"
     },
     {
+      "name": "spineJointArtwork",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "将书脊纹样延伸到精装书槽，默认关闭。",
+      "description": "是否启用书脊jointartwork。",
+      "defaultValue": "false"
+    },
+    {
+      "name": "foreEdgeImage",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "合书时书口的插画，未提供或加载失败时显示纸页纹理。",
+      "description": "foreedge使用的图片地址。"
+    },
+    {
       "name": "bookAuthor",
       "type": "string",
       "required": false,

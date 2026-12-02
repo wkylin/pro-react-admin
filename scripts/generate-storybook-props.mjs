@@ -16,7 +16,15 @@ function storiesUnder(directory) {
   })
 }
 
-const stories = roots.flatMap(storiesUnder).sort()
+// Additional stories beside a component's primary story share its existing props catalog.
+const stories = roots
+  .flatMap(storiesUnder)
+  .filter((file) => {
+    const directory = path.dirname(file)
+    const primary = path.join(directory, `${path.basename(directory)}.stories.tsx`)
+    return file === primary || !fs.existsSync(primary)
+  })
+  .sort()
 const config = ts.readConfigFile('tsconfig.storybook.json', ts.sys.readFile)
 if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'))
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.')

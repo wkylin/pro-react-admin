@@ -58,7 +58,8 @@ if (missing.length) throw new Error(`Missing component stories:\n${missing.join(
 const autodocs = new Set()
 const storyTitles = new Set()
 for (const directory of directories) {
-  const story = fs.readdirSync(directory).find((file) => /\.stories\.[jt]sx?$/.test(file))
+  const stories = fs.readdirSync(directory).filter((file) => /\.stories\.[jt]sx?$/.test(file))
+  const story = stories.find((file) => file === `${path.basename(directory)}.stories.tsx`) ?? stories[0]
   const source = fs.readFileSync(path.join(directory, story), 'utf8')
   const title = source.match(/(?:\bconst meta[^\n]*=|\bexport default)\s*\{\s*title:\s*['"]([^'"]+)['"]/)?.[1]
   if (!title) throw new Error(`Story has no static title: ${directory}/${story}`)
