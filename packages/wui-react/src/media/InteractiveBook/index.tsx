@@ -169,6 +169,10 @@ export interface InteractiveBookProps {
   spineAccentColor?: string
   /** 书脊装饰：auto 按装帧匹配，也可选光滑、压纹、横带、古典或极简 */
   spineStyle?: BookSpineStyle
+  /** 将书脊纹样延伸到精装书槽，默认关闭。 */
+  spineJointArtwork?: boolean
+  /** 合书时书口的插画，未提供或加载失败时显示纸页纹理。 */
+  foreEdgeImage?: string
   bookAuthor?: string
   pages: BookPage[]
   /**
@@ -697,6 +701,8 @@ export default function InteractiveBook({
   spineTextColor,
   spineAccentColor,
   spineStyle = 'auto',
+  spineJointArtwork = false,
+  foreEdgeImage,
   bookAuthor = '',
   pages = EMPTY_PAGES,
   className,
@@ -1790,6 +1796,21 @@ export default function InteractiveBook({
     }
   }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage])
 
+  const jacketSwitch =
+    hasContent && isClosedCover && !isTurning && !isTurningBook && !isClosing && showViewControls && dustJacket ? (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={jacketAttached}
+        className={styles.jacketControl}
+        disabled={(!meshReady && !meshFailed) || jacketUpdating}
+        onClick={() => setJacketDetached((detached) => !detached)}
+      >
+        护封
+        <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+      </button>
+    ) : null
+
   return (
     <div
       ref={containerRef}
@@ -2003,6 +2024,7 @@ export default function InteractiveBook({
               depth={bookDepth}
               binding={resolvedBinding}
               paperColor={paperColor ?? '#f6f3eb'}
+              foreEdgeImage={foreEdgeImage}
               viewportWidth={effectiveWidth * (isSinglePage ? 1 : 2)}
               front={frontArtwork}
               back={backArtwork}
@@ -2011,6 +2033,7 @@ export default function InteractiveBook({
               coverColor={resolvedCoverColor}
               backCoverColor={resolvedBackCoverColor}
               spineColor={spineColor ?? resolvedCoverColor}
+              spineJointArtwork={spineJointArtwork}
               active={showHardcover}
               pitch={prepareFrontCover || prepareBackCover ? 0 : previewAngles.pitch}
               yaw={
@@ -2148,18 +2171,9 @@ export default function InteractiveBook({
                 </button>
               )
             })}
+            {jacketSwitch}
           </nav>
         )}
-      {hasContent && isClosedCover && !isTurning && !isTurningBook && !isClosing && showViewControls && dustJacket && (
-        <button
-          type="button"
-          className={styles.jacketControl}
-          disabled={(!meshReady && !meshFailed) || jacketUpdating}
-          onClick={() => setJacketDetached((detached) => !detached)}
-        >
-          {jacketAttached ? '取下护封' : '套上护封'}
-        </button>
-      )}
       {hasContent && view === 'front' && !isTurning && !isTurningBook && (meshReady || meshFailed) && (
         <div className={styles.hint}>
           <BookOpen size={15} aria-hidden="true" />

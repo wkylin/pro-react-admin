@@ -68,6 +68,7 @@ interface HardcoverSceneProps {
   depth: number
   binding: ResolvedBookBinding
   paperColor: string
+  foreEdgeImage?: string
   viewportWidth: number
   front: ReactNode
   back: ReactNode
@@ -75,6 +76,7 @@ interface HardcoverSceneProps {
   coverColor: string
   backCoverColor: string
   spineColor: string
+  spineJointArtwork?: boolean
   jacket?: {
     front: ReactNode
     back: ReactNode
@@ -226,17 +228,31 @@ function SceneReady({
   return null
 }
 
-function makePageTexture(vertical: boolean, paperColor: string) {
+export function makePageTexture(vertical: boolean, paperColor: string, artwork?: HTMLImageElement) {
   const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 128
+  canvas.width = artwork && !vertical ? 1024 : 128
+  canvas.height = artwork && vertical ? 1024 : 128
   const context = canvas.getContext('2d')!
   context.fillStyle = paperColor
-  context.fillRect(0, 0, 128, 128)
-  for (let position = 0; position < 128; position += 4) {
-    context.fillStyle = position % 16 === 0 ? '#cfcac0' : '#e1ddd4'
-    if (vertical) context.fillRect(position, 0, 1, 128)
-    else context.fillRect(0, position, 128, 1)
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  if (artwork) {
+    if (!vertical) {
+      context.translate(0, canvas.height)
+      context.rotate(-Math.PI / 2)
+    }
+    context.drawImage(artwork, 0, 0, 128, 1024)
+    if (!vertical) context.setTransform(1, 0, 0, 1, 0, 0)
+    context.globalAlpha = 0.68
+  }
+  for (let position = 0; position < 128; position += artwork ? 8 : 4) {
+    context.fillStyle = artwork ? '#342719' : position % 16 === 0 ? '#cfcac0' : '#e1ddd4'
+    if (vertical) context.fillRect(position, 0, artwork ? 2 : 1, canvas.height)
+    else context.fillRect(0, position, canvas.width, artwork ? 2 : 1)
+    if (artwork) {
+      context.fillStyle = '#fff1d4'
+      if (vertical) context.fillRect(position + 2, 0, 1, canvas.height)
+      else context.fillRect(0, position + 2, canvas.width, 1)
+    }
   }
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
@@ -255,7 +271,7 @@ function useCanvasTexture(canvas: HTMLCanvasElement | null) {
   return texture
 }
 
-function makeCaseGeometry(
+export function makeCaseGeometry(
   width: number,
   height: number,
   depth: number,
@@ -264,7 +280,8 @@ function makeCaseGeometry(
   backCoverColor: string,
   spineColor: string,
   jacketFlapWidth?: number,
-  jacketHeight?: number
+  jacketHeight?: number,
+  spineJointArtwork = false
 ) {
   const jacket = jacketFlapWidth !== undefined
   const { boardThickness, jointWidth, spineBow } = binding
@@ -365,7 +382,37 @@ function makeCaseGeometry(
     const onSpine =
       [0, 1, 2].every((offset) => positions.getX(start + offset) <= shoulder + 0.1) &&
       [0, 1, 2].some((offset) => surfaceNormals.getX(start + offset) < -0.01)
-    const surface = !isSide ? 0 : onPlane('z', outerZ) ? 1 : onPlane('z', -outerZ) ? 2 : onSpine ? 3 : 0
+    // The recessed front/back joint is a separate sloped surface. It can reuse the spine's artwork
+    // without changing the plain board edges or any book that leaves this option off.
+    const onJoint =
+      spineJointArtwork &&
+      !jacket &&
+      isSide &&
+      [0, 1, 2].every(
+        (offset) =>
+          positions.getX(start + offset) >= shoulder - 0.1 &&
+          positions.getX(start + offset) <= shoulder + jointWidth + 1.1
+      ) &&
+      [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) >= depth / 2 - 2) &&
+      [0, 1, 2].some((offset) => Math.abs(surfaceNormals.getZ(start + offset)) > 0.1)
+    // A jacket folds around each board edge, never across the paper block.
+    const onJacketFold =
+      jacket &&
+      isSide &&
+      [0, 1, 2].every((offset) => positions.getX(start + offset) >= right - 0.7) &&
+      [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) >= flapInner - 0.25)
+    const foldSide = onJacketFold ? (positions.getZ(start) >= 0 ? 4 : 5) : 0
+    const surface = !isSide
+      ? 0
+      : onPlane('z', outerZ)
+        ? 1
+        : onPlane('z', -outerZ)
+          ? 2
+          : onSpine
+            ? 3
+            : onJoint
+              ? 4
+              : foldSide
     if (surface !== currentSurface) {
       if (currentSurface >= 0) mesh.addGroup(groupStart, start - groupStart, currentSurface)
       groupStart = start
@@ -382,7 +429,13 @@ function makeCaseGeometry(
           ? (x - left) / (right - left)
           : surface === 2
             ? (right - x) / (right - left)
-            : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
+            : jacket && surface === 4
+              ? 0.99
+              : jacket && surface === 5
+                ? 0.01
+                : surface === 4
+                  ? Math.max(0, Math.min(1, (x - shoulder) / (jointWidth + 1)))
+                  : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
       uvs.setXY(vertex, u, (y + shellHeight / 2) / shellHeight)
     }
   }
@@ -468,9 +521,11 @@ function HardcoverModel({
   depth,
   binding,
   paperColor,
+  foreEdgeImage,
   coverColor,
   backCoverColor,
   spineColor,
+  spineJointArtwork,
   frontCanvas,
   backCanvas,
   spineCanvas,
@@ -488,9 +543,11 @@ function HardcoverModel({
   | 'depth'
   | 'binding'
   | 'paperColor'
+  | 'foreEdgeImage'
   | 'coverColor'
   | 'backCoverColor'
   | 'spineColor'
+  | 'spineJointArtwork'
   | 'pitch'
   | 'yaw'
   | 'dragging'
@@ -522,19 +579,47 @@ function HardcoverModel({
   const backTexture = useCanvasTexture(backCanvas)
   const spineTexture = useCanvasTexture(spineCanvas)
   const { boardThickness, overhang, jointWidth, bindingCurve, paperInset, ribbon } = binding
-  const foreedgeTexture = useMemo(() => makePageTexture(true, paperColor), [paperColor])
-  const headTexture = useMemo(() => makePageTexture(false, paperColor), [paperColor])
-  useEffect(
-    () => () => {
-      foreedgeTexture.dispose()
-      headTexture.dispose()
-    },
-    [foreedgeTexture, headTexture]
-  )
+  const [foreEdgeArtwork, setForeEdgeArtwork] = useState<{ src: string; image: HTMLImageElement } | null>(null)
+  useEffect(() => {
+    if (!foreEdgeImage) return
+    let active = true
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () => {
+      if (active) setForeEdgeArtwork({ src: foreEdgeImage, image })
+    }
+    image.onerror = () => {
+      if (active) setForeEdgeArtwork(null)
+    }
+    image.src = foreEdgeImage
+    return () => {
+      active = false
+      image.onload = null
+      image.onerror = null
+    }
+  }, [foreEdgeImage])
+  const artwork = foreEdgeArtwork?.src === foreEdgeImage ? foreEdgeArtwork.image : undefined
+  const foreedgeTexture = useMemo(() => makePageTexture(true, paperColor, artwork), [paperColor, artwork])
+  const headTexture = useMemo(() => makePageTexture(false, paperColor, artwork), [paperColor, artwork])
+  useEffect(() => () => foreedgeTexture.dispose(), [foreedgeTexture])
+  useEffect(() => () => headTexture.dispose(), [headTexture])
+  useEffect(() => invalidate(), [foreedgeTexture, headTexture, invalidate])
 
   const geometry = useMemo(
-    () => makeCaseGeometry(width, height, depth, binding, coverColor, backCoverColor, spineColor),
-    [width, height, depth, binding, coverColor, backCoverColor, spineColor]
+    () =>
+      makeCaseGeometry(
+        width,
+        height,
+        depth,
+        binding,
+        coverColor,
+        backCoverColor,
+        spineColor,
+        undefined,
+        undefined,
+        spineJointArtwork
+      ),
+    [width, height, depth, binding, coverColor, backCoverColor, spineColor, spineJointArtwork]
   )
   useEffect(() => () => geometry.dispose(), [geometry])
 
@@ -560,8 +645,14 @@ function HardcoverModel({
         metalness: 0,
         side: DoubleSide,
       }),
+      new MeshStandardMaterial({
+        map: spineTexture,
+        color: spineTexture ? '#fff' : spineColor,
+        roughness: 0.92,
+        side: DoubleSide,
+      }),
     ],
-    [coverColor, frontTexture, backTexture, spineTexture]
+    [coverColor, spineColor, frontTexture, backTexture, spineTexture]
   )
   useEffect(() => () => coverMaterials.forEach((material) => material.dispose()), [coverMaterials])
 
@@ -605,6 +696,8 @@ function HardcoverModel({
       new MeshBasicMaterial({ map: jacketFrontTexture, toneMapped: false, side: DoubleSide }),
       new MeshBasicMaterial({ map: jacketBackTexture, toneMapped: false, side: DoubleSide }),
       new MeshStandardMaterial({ map: jacketSpineTexture, roughness: 1, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketFrontTexture, toneMapped: false, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketBackTexture, toneMapped: false, side: DoubleSide }),
     ],
     [jacketFrontTexture, jacketBackTexture, jacketSpineTexture]
   )
@@ -764,6 +857,7 @@ export function HardcoverScene({
   depth,
   binding,
   paperColor,
+  foreEdgeImage,
   viewportWidth,
   front,
   back,
@@ -772,6 +866,7 @@ export function HardcoverScene({
   coverColor,
   backCoverColor,
   spineColor,
+  spineJointArtwork = false,
   active,
   pitch,
   yaw,
@@ -1065,9 +1160,11 @@ export function HardcoverScene({
               depth={depth}
               binding={binding}
               paperColor={paperColor}
+              foreEdgeImage={foreEdgeImage}
               coverColor={coverColor}
               backCoverColor={backCoverColor}
               spineColor={spineColor}
+              spineJointArtwork={spineJointArtwork}
               frontCanvas={canvases?.front ?? null}
               backCanvas={canvases?.back ?? null}
               spineCanvas={canvases?.spine ?? null}
