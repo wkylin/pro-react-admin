@@ -82,6 +82,8 @@ interface HardcoverSceneProps {
     back: ReactNode
     spine: ReactNode
     color: string
+    frontFlapBackground?: string
+    backFlapBackground?: string
     flapWidth: number
     height: number
     top: number
@@ -281,7 +283,8 @@ export function makeCaseGeometry(
   spineColor: string,
   jacketFlapWidth?: number,
   jacketHeight?: number,
-  spineJointArtwork = false
+  spineJointArtwork = false,
+  texturedFlaps: { front: boolean; back: boolean } = { front: false, back: false }
 ) {
   const jacket = jacketFlapWidth !== undefined
   const { boardThickness, jointWidth, spineBow } = binding
@@ -402,17 +405,24 @@ export function makeCaseGeometry(
       [0, 1, 2].every((offset) => positions.getX(start + offset) >= right - 0.7) &&
       [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) >= flapInner - 0.25)
     const foldSide = onJacketFold ? (positions.getZ(start) >= 0 ? 4 : 5) : 0
-    const surface = !isSide
-      ? 0
-      : onPlane('z', outerZ)
-        ? 1
-        : onPlane('z', -outerZ)
-          ? 2
-          : onSpine
-            ? 3
-            : onJoint
-              ? 4
-              : foldSide
+    // The folded-in paper and its cut edge use the corresponding flap artwork.
+    const onFlap =
+      jacket &&
+      [0, 1, 2].every((offset) => positions.getX(start + offset) >= flapLeft - 0.1) &&
+      [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) >= flapInner - 0.25) &&
+      [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) <= flapInner + 0.25)
+    const flapSide = onFlap
+      ? positions.getZ(start) >= 0
+        ? texturedFlaps.front
+          ? 6
+          : 0
+        : texturedFlaps.back
+          ? 7
+          : 0
+      : 0
+    const surface =
+      flapSide ||
+      (!isSide ? 0 : onPlane('z', outerZ) ? 1 : onPlane('z', -outerZ) ? 2 : onSpine ? 3 : onJoint ? 4 : foldSide)
     if (surface !== currentSurface) {
       if (currentSurface >= 0) mesh.addGroup(groupStart, start - groupStart, currentSurface)
       groupStart = start
@@ -429,13 +439,15 @@ export function makeCaseGeometry(
           ? (x - left) / (right - left)
           : surface === 2
             ? (right - x) / (right - left)
-            : jacket && surface === 4
-              ? 0.99
-              : jacket && surface === 5
-                ? 0.01
-                : surface === 4
-                  ? Math.max(0, Math.min(1, (x - shoulder) / (jointWidth + 1)))
-                  : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
+            : surface === 6 || surface === 7
+              ? (surface === 6 ? right - x : x - flapLeft) / (right - flapLeft)
+              : jacket && surface === 4
+                ? 0.99
+                : jacket && surface === 5
+                  ? 0.01
+                  : surface === 4
+                    ? Math.max(0, Math.min(1, (x - shoulder) / (jointWidth + 1)))
+                    : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
       uvs.setXY(vertex, u, (y + shellHeight / 2) / shellHeight)
     }
   }
@@ -563,6 +575,10 @@ function HardcoverModel({
     front: HTMLCanvasElement
     back: HTMLCanvasElement
     spine: HTMLCanvasElement
+    frontFlap: HTMLCanvasElement
+    backFlap: HTMLCanvasElement
+    frontFlapCustom: boolean
+    backFlapCustom: boolean
     color: string
     flapWidth: number
     height: number
@@ -672,6 +688,8 @@ function HardcoverModel({
   const jacketFrontTexture = useCanvasTexture(jacketCanvases?.front ?? null)
   const jacketBackTexture = useCanvasTexture(jacketCanvases?.back ?? null)
   const jacketSpineTexture = useCanvasTexture(jacketCanvases?.spine ?? null)
+  const jacketFrontFlapTexture = useCanvasTexture(jacketCanvases?.frontFlap ?? null)
+  const jacketBackFlapTexture = useCanvasTexture(jacketCanvases?.backFlap ?? null)
   const jacketGeometry = useMemo(
     () =>
       jacketCanvases
@@ -684,7 +702,9 @@ function HardcoverModel({
             jacketCanvases.color,
             jacketCanvases.color,
             jacketCanvases.flapWidth,
-            jacketCanvases.height
+            jacketCanvases.height,
+            false,
+            { front: jacketCanvases.frontFlapCustom, back: jacketCanvases.backFlapCustom }
           )
         : null,
     [width, height, depth, binding, jacketCanvases]
@@ -698,8 +718,10 @@ function HardcoverModel({
       new MeshStandardMaterial({ map: jacketSpineTexture, roughness: 1, side: DoubleSide }),
       new MeshBasicMaterial({ map: jacketFrontTexture, toneMapped: false, side: DoubleSide }),
       new MeshBasicMaterial({ map: jacketBackTexture, toneMapped: false, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketFrontFlapTexture, toneMapped: false, side: DoubleSide }),
+      new MeshBasicMaterial({ map: jacketBackFlapTexture, toneMapped: false, side: DoubleSide }),
     ],
-    [jacketFrontTexture, jacketBackTexture, jacketSpineTexture]
+    [jacketFrontTexture, jacketBackTexture, jacketSpineTexture, jacketFrontFlapTexture, jacketBackFlapTexture]
   )
   useEffect(() => () => jacketMaterials.forEach((material) => material.dispose()), [jacketMaterials])
 
@@ -830,6 +852,22 @@ function HardcoverModel({
           material={jacketMaterials}
         />
       )}
+      {jacketCanvases &&
+        ([1, -1] as const)
+          .filter((side) => (side === 1 ? jacketCanvases.frontFlapCustom : jacketCanvases.backFlapCustom))
+          .map((side) => (
+            <mesh
+              key={side}
+              position={[
+                right + END_BEVEL_SIZE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
+                (height + 2 * overhang - jacketCanvases.height) / 2 - jacketCanvases.top,
+                side * (depth / 2 - 0.38),
+              ]}
+              material={jacketMaterials[side === 1 ? 6 : 7]}
+            >
+              <planeGeometry args={[width * jacketCanvases.flapWidth, jacketCanvases.height]} />
+            </mesh>
+          ))}
       <mesh geometry={paperGeometry} position={[paperCenter, 0, 0]} material={paperMaterials} />
       {headbandGeometry && (
         <mesh geometry={headbandGeometry}>
@@ -888,6 +926,8 @@ export function HardcoverScene({
   const jacketFlapWidth = jacket?.flapWidth
   const jacketHeight = jacket?.height
   const jacketTop = jacket?.top
+  const frontFlapBackground = jacket?.frontFlapBackground
+  const backFlapBackground = jacket?.backFlapBackground
   const sourceId = useId().replaceAll(':', '')
   const frontId = `${sourceId}-front`
   const backId = `${sourceId}-back`
@@ -898,6 +938,8 @@ export function HardcoverScene({
   const jacketFrontRef = useRef<HTMLDivElement>(null)
   const jacketBackRef = useRef<HTMLDivElement>(null)
   const jacketSpineRef = useRef<HTMLDivElement>(null)
+  const jacketFrontFlapRef = useRef<HTMLDivElement>(null)
+  const jacketBackFlapRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<Group>(null)
   const [canRender, setCanRender] = useState(false)
   const [painted, setPainted] = useState(false)
@@ -910,6 +952,10 @@ export function HardcoverScene({
       front: HTMLCanvasElement
       back: HTMLCanvasElement
       spine: HTMLCanvasElement
+      frontFlap: HTMLCanvasElement
+      backFlap: HTMLCanvasElement
+      frontFlapCustom: boolean
+      backFlapCustom: boolean
       color: string
       flapWidth: number
       height: number
@@ -954,6 +1000,8 @@ export function HardcoverScene({
       jacketFrontRef.current,
       jacketBackRef.current,
       jacketSpineRef.current,
+      jacketFrontFlapRef.current,
+      jacketBackFlapRef.current,
     ]) {
       for (const image of node?.querySelectorAll('img') ?? []) image.loading = 'eager'
     }
@@ -965,8 +1013,10 @@ export function HardcoverScene({
         jacketFrontRef.current,
         jacketBackRef.current,
         jacketSpineRef.current,
+        jacketFrontFlapRef.current,
+        jacketBackFlapRef.current,
       ].filter((node): node is HTMLDivElement => Boolean(node))
-      if (nodes.length !== (hasJacket ? 6 : 3)) return
+      if (nodes.length !== (hasJacket ? 8 : 3)) return
       try {
         for (const image of nodes.flatMap((node) => Array.from(node?.querySelectorAll('img') ?? []))) {
           if (image.loading !== 'eager') image.loading = 'eager'
@@ -995,6 +1045,10 @@ export function HardcoverScene({
                 front: result[3],
                 back: result[4],
                 spine: result[5],
+                frontFlap: result[6],
+                backFlap: result[7],
+                frontFlapCustom: !!frontFlapBackground,
+                backFlapCustom: !!backFlapBackground,
                 color: jacketPaperColor!,
                 flapWidth: jacketFlapWidth!,
                 height: jacketHeight!,
@@ -1027,6 +1081,8 @@ export function HardcoverScene({
       jacketFrontRef.current,
       jacketBackRef.current,
       jacketSpineRef.current,
+      jacketFrontFlapRef.current,
+      jacketBackFlapRef.current,
     ]) {
       if (node) observer.observe(node, { childList: true, characterData: true, attributes: true, subtree: true })
     }
@@ -1050,6 +1106,8 @@ export function HardcoverScene({
     jacketFlapWidth,
     jacketHeight,
     jacketTop,
+    frontFlapBackground,
+    backFlapBackground,
   ])
 
   const cameraDistance = CAMERA_DISTANCE
@@ -1116,6 +1174,24 @@ export function HardcoverScene({
             >
               {jacket.spine}
             </div>
+            <div
+              ref={jacketFrontFlapRef}
+              className={styles.textureFace}
+              style={{
+                width: width * jacket.flapWidth,
+                height: jacket.height,
+                background: jacket.frontFlapBackground ?? jacket.color,
+              }}
+            />
+            <div
+              ref={jacketBackFlapRef}
+              className={styles.textureFace}
+              style={{
+                width: width * jacket.flapWidth,
+                height: jacket.height,
+                background: jacket.backFlapBackground ?? jacket.color,
+              }}
+            />
           </>
         )}
       </div>

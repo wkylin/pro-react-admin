@@ -658,18 +658,24 @@ export default function BookLibrary() {
                 ))}
               </div>
               <InteractiveBook
-                coverImage={selectedBook.cover}
-                backCoverContent={<p>{selectedBook.description}</p>}
                 bookTitle={selectedBook.title}
                 bookAuthor={selectedBook.author}
                 pages={selectedBook.pages || []}
                 pageImages={selectedBook.pageImages}
                 width={350}
                 height={500}
-                textured
                 enableSound
                 open={bookOpen}
                 onClose={startClose}
+                design={{
+                  frontCover: {
+                    image: selectedBook.cover,
+                    textured: true,
+                  },
+                  backCover: {
+                    content: <p>{selectedBook.description}</p>,
+                  },
+                }}
               />
             </div>
           </div>,

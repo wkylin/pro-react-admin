@@ -11,12 +11,16 @@ export interface BookJacketFlapOptions {
 }
 
 export interface BookDustJacketOptions {
-  /** 未设置时沿用硬封上的图文；null 显示纯色纸面。 */
+  /** 未设置时沿用硬封图文；提供 artwork 时默认不叠内容。null 不叠内容。 */
   front?: ReactNode
   back?: ReactNode
   spine?: ReactNode
   color?: string
   textColor?: string
+  /** 一张连续的护封插画 URL，自动跨越封底、书脊、封面及前后勒口。 */
+  artwork?: string
+  /** 连续插画上的统一遮色，例如 rgb(11 34 35 / 30%)。 */
+  artworkOverlay?: string
   /** 前后勒口及折回边的共用背景（CSS background）。 */
   flapBackground?: string
   /** 勒口占单页宽度的比例，默认 .34，范围 .24–.46。 */
@@ -27,6 +31,27 @@ export interface BookDustJacketOptions {
   position?: 'top' | 'center' | 'bottom' | number
   frontFlap?: BookJacketFlapOptions
   backFlap?: BookJacketFlapOptions
+}
+
+/** Resolve a continuous printed strip in physical order: back flap, back, spine, front, front flap. */
+export function resolveBookJacketArtwork(options: false | BookDustJacketOptions | undefined) {
+  if (!options || !options.artwork) return undefined
+  const flap = 'var(--book-flap-width) + var(--book-overhang) + 1px'
+  const cover = 'var(--page-width) + var(--book-overhang) + var(--book-joint-width) / 2'
+  const spine = 'var(--book-depth) + 2 * var(--book-board-thickness)'
+  const width = `calc(2 * (${flap}) + 2 * (${cover}) + ${spine})`
+  const overlay = options.artworkOverlay
+    ? `linear-gradient(${options.artworkOverlay}, ${options.artworkOverlay}), `
+    : ''
+  const background = (offset: string) =>
+    `${overlay}url(${JSON.stringify(options.artwork)}) ${offset} 0 / ${width} 100% no-repeat`
+  return {
+    backFlap: background('0px'),
+    back: background(`calc(-1 * (${flap}))`),
+    spine: background(`calc(-1 * (${flap} + ${cover}))`),
+    front: background(`calc(-1 * (${flap} + ${cover} + ${spine}))`),
+    frontFlap: background(`calc(-1 * (${flap} + 2 * (${cover}) + ${spine}))`),
+  }
 }
 
 export function resolveBookJacketPosition(position: BookDustJacketOptions['position']) {
@@ -65,13 +90,15 @@ export function BookJacketSurface({
   children,
   color,
   textColor,
+  background,
 }: {
   children: ReactNode
   color: string
   textColor: string
+  background?: string
 }) {
   return (
-    <div className={styles.surface} style={{ background: color, color: textColor }} data-book-jacket-face>
+    <div className={styles.surface} style={{ background: background ?? color, color: textColor }} data-book-jacket-face>
       {children}
     </div>
   )

@@ -4,4 +4,12 @@ import './pdfWorker'
 export default function InteractiveBook(props: InteractiveBookProps) {
   return <Component pageTurnSound={pageTurnSound} {...props} />
 }
-export type { BookPage, InteractiveBookProps } from '@wui/media/InteractiveBook'
+export type {
+  BookPage,
+  InteractiveBookProps,
+  BookDesignOptions,
+  BookCoverDesign,
+  BookSpineDesign,
+  BookPaperDesign,
+  BookBindingPageDesignDefaults,
+} from '@wui/media/InteractiveBook'

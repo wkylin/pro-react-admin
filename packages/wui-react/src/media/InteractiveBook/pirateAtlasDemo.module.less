@@ -37,9 +37,15 @@
 }
 
 .book {
+  --book-jacket-fold-highlight: rgb(245 218 164 / 18%);
+
   padding-top: 24px;
   padding-bottom: 80px;
   text-align: left;
+
+  :global([class*='sheet']) {
+    border-color: transparent;
+  }
 
   :global([class*='pageSurface'])::before,
   :global([class*='innerContent'])::before {
@@ -68,12 +74,12 @@
 .prose {
   color: #ead9b8;
   font-family: 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
-  font-size: 14px;
+  font-size: clamp(11px, 3.6vw, 14px);
   font-weight: 700;
-  line-height: 1.9;
+  line-height: 1.8;
 
   p + p {
-    margin-top: 16px;
+    margin-top: clamp(8px, 2vw, 16px);
   }
 }
 
@@ -95,8 +101,7 @@
 
 /* A short illustrated band wraps around the lower cover and spine. */
 .jacketFront,
-.jacketBack,
-.jacketSpine {
+.jacketBack {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
@@ -123,16 +128,6 @@
     line-height: 1.4;
   }
 }
-.jacketFront {
-  background-image: linear-gradient(rgb(11 34 35 / 50%), rgb(11 34 35 / 50%)), url('./pirate-black-tide.webp');
-}
-.jacketBack {
-  background-image: linear-gradient(rgb(11 34 35 / 50%), rgb(11 34 35 / 50%)), url('./pirate-homeward.webp');
-}
-.jacketSpine {
-  background-image: url('./pirate-spine.webp');
-}
-
 /* Illustrated pastedowns keep their printed copy readable over the scene. */
 .book :global([data-book-binding='front-inside-cover']) :global([class*='plate']),
 .book :global([data-book-binding='back-inside-cover']) :global([class*='plate']) {

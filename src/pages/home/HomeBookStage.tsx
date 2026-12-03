@@ -224,41 +224,51 @@ export default function HomeBookStage() {
   return (
     <div className={styles.stage}>
       <InteractiveBook
-        coverImage={AiCover}
-        backCoverImage={AiCover}
-        backCoverContent={
-          <>
-            <p>从感知、决策到行动，了解 AI Agent 的工作原理，探索智能体如何改变我们的生活。</p>
-            <p>保持好奇，下一次探索从这里开始。</p>
-          </>
-        }
         bookTitle="AI Agent 完全指南"
-        coverTitle={
-          <>
-            AI Agent
-            <br />
-            完全指南
-          </>
-        }
         bookAuthor="AI 专家"
-        coverStyle="illustrated"
-        coverLayout="standard"
-        coverSubtitle="从感知到行动"
-        coverPublisher="PRO REACT ADMIN"
-        coverColor="#17181d"
-        coverAccentColor="#d8ba68"
-        spineTitle="AI Agent 完全指南"
-        spineSubtitle="从感知到行动"
-        spineAuthor="AI 专家"
         pages={bookPages}
         mode="double"
         width={350}
         height={500}
-        thickness={44}
         tilt={10}
         rotation={38}
         enable3DViewControls
-        textured
+        design={{
+          frontCover: {
+            image: AiCover,
+            title: (
+              <>
+                AI Agent
+                <br />
+                完全指南
+              </>
+            ),
+            style: 'illustrated',
+            layout: 'standard',
+            subtitle: '从感知到行动',
+            publisher: 'PRO REACT ADMIN',
+            color: '#17181d',
+            accentColor: '#d8ba68',
+            textured: true,
+          },
+          backCover: {
+            image: AiCover,
+            content: (
+              <>
+                <p>从感知、决策到行动，了解 AI Agent 的工作原理，探索智能体如何改变我们的生活。</p>
+                <p>保持好奇，下一次探索从这里开始。</p>
+              </>
+            ),
+          },
+          spine: {
+            title: 'AI Agent 完全指南',
+            subtitle: '从感知到行动',
+            author: 'AI 专家',
+          },
+          paper: {
+            thickness: 44,
+          },
+        }}
       />
     </div>
   )

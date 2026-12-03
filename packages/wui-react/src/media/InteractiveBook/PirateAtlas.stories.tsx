@@ -12,12 +12,46 @@ import lighthouse from './pirate-lighthouse.webp'
 import moonPool from './pirate-moon-pool.webp'
 import moonCave from './pirate-moon-cave.webp'
 import homeward from './pirate-homeward.webp'
+import bottleHarbor from './pirate-bottle-harbor.webp'
+import nightPursuit from './pirate-night-pursuit.webp'
+import lighthouseKeys from './pirate-lighthouse-keys.webp'
+import caveReunion from './pirate-cave-reunion.webp'
+import contentsCompass from './pirate-contents-compass.webp'
+import contentsIsland from './pirate-contents-island.webp'
+import afterwordSunset from './pirate-afterword-sunset.webp'
+import colophonJournal from './pirate-colophon-journal.webp'
+import colophonSextant from './pirate-colophon-sextant.webp'
+import shipDeck from './pirate-ship-deck.webp'
+import chartRoom from './pirate-chart-room.webp'
+import blackStorm from './pirate-black-storm.webp'
+import wreckBay from './pirate-wreck-bay.webp'
+import wreckLog from './pirate-wreck-log.webp'
+import lighthouseStairs from './pirate-lighthouse-stairs.webp'
+import lighthouseEscape from './pirate-lighthouse-escape.webp'
+import moonMirror from './pirate-moon-mirror.webp'
+import stoneDoor from './pirate-stone-door.webp'
+import caveTreasure from './pirate-cave-treasure.webp'
+import caveEscape from './pirate-cave-escape.webp'
+import homewardDawn from './pirate-homeward-dawn.webp'
+import newMap from './pirate-new-map.webp'
+import endpaperCoast from './pirate-endpaper-coast.webp'
+import prologueMessage from './pirate-prologue-message.webp'
+import blackTideBell from './pirate-black-tide-bell.webp'
+import lighthouseBell from './pirate-lighthouse-bell.webp'
+import moonKey from './pirate-moon-key.webp'
+import caveRisingWater from './pirate-cave-rising-water.webp'
+import harborReunion from './pirate-harbor-reunion.webp'
+import contentsStars from './pirate-contents-stars.webp'
+import contentsChart from './pirate-contents-chart.webp'
+import contentsLighthouse from './pirate-contents-lighthouse.webp'
+import jacketPanorama from './pirate-jacket-panorama.webp'
 import styles from './pirateAtlasDemo.module.less'
+type Chapter = {
+  title: string
+  paragraphs: string[]
+}
 
-type Chapter = { title: string; paragraphs: string[] }
-
-// Each pair of source faces belongs to one chapter, including its continuation pages.
-// InteractiveBook splits the selectable text into physical pages for the available page size.
+// Each chapter supplies related scenes for both faces and any automatically generated continuation pages.
 const chapters: Chapter[] = [
   {
     title: '序章：瓶中的海图',
@@ -111,11 +145,18 @@ const chapters: Chapter[] = [
     ],
   },
 ]
-
 const pageBackground = (image: string) =>
   `linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url("${image}") center / cover no-repeat`
-const chapterImages = [harbor, map, blackTide, shipwrecks, lighthouse, moonPool, moonCave, homeward]
-
+const chapterImages = [
+  [bottleHarbor, chartRoom, prologueMessage],
+  [nightPursuit, shipDeck, blackTide],
+  [blackStorm, lighthouseEscape, blackTideBell],
+  [shipwrecks, wreckBay, wreckLog],
+  [lighthouse, lighthouseKeys, lighthouseStairs, lighthouseBell],
+  [moonPool, moonMirror, stoneDoor, moonKey],
+  [moonCave, caveReunion, caveTreasure, caveEscape, caveRisingWater],
+  [homewardDawn, newMap, harborReunion],
+]
 const pages: BookPage[] = chapters.map((chapter, index) => {
   const midpoint = Math.ceil(chapter.paragraphs.length / 2)
   const renderText = (paragraphs: string[]) => (
@@ -128,19 +169,19 @@ const pages: BookPage[] = chapters.map((chapter, index) => {
   return {
     pageNumber: index + 1,
     title: chapter.title,
-    background: pageBackground(chapterImages[index]),
+    background: chapterImages[index].map(pageBackground),
     content: renderText(chapter.paragraphs.slice(0, midpoint)),
     backContent: renderText(chapter.paragraphs.slice(midpoint)),
   }
 })
-
 const meta: Meta<typeof InteractiveBook> = {
   title: 'Components/Stateless/InteractiveBook/羊皮卷航海日志',
   component: InteractiveBook,
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+  },
 }
 export default meta
-
 type Story = StoryObj<typeof InteractiveBook>
 export const PirateAtlas: Story = {
   name: '黑潮与失落之岛',
@@ -155,129 +196,147 @@ export const PirateAtlas: Story = {
     </div>
   ),
   args: {
-    coverImage: frontCover,
-    backCoverImage: backCover,
     bookTitle: '黑潮与失落之岛',
-    coverLabel: 'THE LOST ISLAND',
-    coverSubtitle: '一段古老的航海寻宝故事',
-    coverPublisher: '航海者的藏书',
-    backCoverLabel: 'THE VOYAGE BEGINS',
-    backCoverTitle: '让月光照进海的眼睛',
-    backCoverContent: <p>一张海图穿越十年的风浪。艾琳循着父亲留下的线索驶入黑潮，也驶向一座无人归来的岛。</p>,
-    coverStyle: 'illustrated',
-    backCoverStyle: 'illustrated',
-    coverLayout: 'centered',
-    coverColor: '#493025',
-    coverTitleColor: '#fff0c7',
-    coverTextColor: '#fff0c7',
-    coverAccentColor: '#d5af6a',
-    backCoverTitleColor: '#fff0c7',
-    backCoverTextColor: '#fff0c7',
-    backCoverAccentColor: '#d5af6a',
-    spineStyle: 'ornate',
-    spineJointArtwork: true,
-    foreEdgeImage: foreEdge,
-    spineColor: '#493025',
-    spineBackground: `linear-gradient(90deg, rgb(30 18 11 / 38%), transparent 24% 76%, rgb(30 18 11 / 38%)), url("${spine}") center / 100% 100% no-repeat`,
-    spineTextColor: '#ead6a2',
-    paperColor: '#ead9b2',
-    pageBackground: pageBackground(map),
-    textColor: '#ead9b8',
-    mutedColor: '#ead9b8',
-    ruleColor: '#bfa77c',
-    fontFamily: "'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
-    textured: true,
     width: 340,
     height: 500,
-    thickness: 30,
     mode: 'auto',
     enableSound: false,
     enableKeyboard: true,
-    frontMatter: {
-      sections: [],
-      insideCover: {
-        label: 'A VOYAGE INTO THE UNKNOWN',
-        title: '献给每一位航海者',
-        content: <p>愿你在海雾中，也能找到属于自己的航线。</p>,
-        pattern: 'ornamental',
-        backgroundColor: '#e6d1a6',
-        background: pageBackground(harbor),
-        plateBackground: 'transparent',
-        color: '#ead9b8',
-        accentColor: '#967348',
-      },
-      endpaper: {
-        title: '向未知的海出发',
-        pattern: 'ornamental',
-        backgroundColor: '#e6d1a6',
-        background: pageBackground(map),
-        color: '#ead9b8',
-        accentColor: '#967348',
-      },
-    },
-    backMatter: {
-      title: '旅程之后',
-      content: <p>潮水退去，新的航线仍在远方等待。愿每一次翻开这本书，都有一阵来自海上的风。</p>,
-      endpaper: {
-        title: '下一段航程',
-        pattern: 'ornamental',
-        backgroundColor: '#e6d1a6',
-        background: pageBackground(map),
-        color: '#ead9b8',
-        accentColor: '#967348',
-      },
-      insideCover: {
-        label: 'END OF THE VOYAGE',
-        title: '愿风常在你的帆里',
-        pattern: 'ornamental',
-        backgroundColor: '#e6d1a6',
-        background: pageBackground(homeward),
-        plateBackground: 'transparent',
-        color: '#ead9b8',
-        accentColor: '#967348',
-      },
-    },
-    dustJacket: {
-      color: '#493025',
-      textColor: '#ead6a2',
-      flapBackground: `linear-gradient(rgb(35 25 18 / 48%), rgb(35 25 18 / 48%)), url("${spine}") center / cover no-repeat`,
-      height: '35%',
-      position: 'bottom',
-      front: (
-        <div className={styles.jacketFront}>
-          <span>THE LOST ISLAND</span>
-          <strong>循着海图，向未知出发</strong>
-        </div>
-      ),
-      back: (
-        <div className={styles.jacketBack}>
-          <span>一段航海寻宝的故事</span>
-          <strong>让月光照进海的眼睛</strong>
-        </div>
-      ),
-      spine: <div className={styles.jacketSpine} />,
-      frontFlap: {
-        label: '开启航程',
-        title: '失落海图',
-        content: <p>循海图，寻归途。</p>,
-        footer: '航海者的藏书',
-      },
-      backFlap: {
-        label: '旅程之后',
-        title: '扬帆远航',
-        content: <p>愿风常在帆里。</p>,
-        footer: 'THE LOST ISLAND',
-      },
-    },
     showJacketRulers: true,
-    binding: {
-      spine: 'round',
-      boardThickness: 2.5,
-      overhang: 5,
-      jointWidth: 8,
-      headband: { color: '#a37c48', secondaryColor: '#dfc99a' },
-      ribbon: { color: '#7b4433', width: 5 },
-    },
     pages,
+    design: {
+      frontCover: {
+        image: frontCover,
+        label: 'THE LOST ISLAND',
+        subtitle: '一段古老的航海寻宝故事',
+        publisher: '航海者的藏书',
+        style: 'illustrated',
+        layout: 'centered',
+        color: '#493025',
+        titleColor: '#fff0c7',
+        textColor: '#fff0c7',
+        accentColor: '#d5af6a',
+        textured: true,
+      },
+      backCover: {
+        image: backCover,
+        label: 'THE VOYAGE BEGINS',
+        title: '让月光照进海的眼睛',
+        content: <p>一张海图穿越十年的风浪。艾琳循着父亲留下的线索驶入黑潮，也驶向一座无人归来的岛。</p>,
+        style: 'illustrated',
+        titleColor: '#fff0c7',
+        textColor: '#fff0c7',
+        accentColor: '#d5af6a',
+      },
+      spine: {
+        style: 'ornate',
+        jointArtwork: true,
+        color: '#493025',
+        background: `linear-gradient(90deg, rgb(30 18 11 / 38%), transparent 24% 76%, rgb(30 18 11 / 38%)), url("${spine}") center / 100% 100% no-repeat`,
+        textColor: '#ead6a2',
+      },
+      paper: {
+        color: '#ead9b2',
+        background: pageBackground(map),
+        padding: 'clamp(12px, 4vw, 28px)',
+        matterBackgrounds: {
+          contents: [contentsCompass, contentsIsland, contentsStars, contentsChart, contentsLighthouse].map(
+            pageBackground
+          ),
+          contentsEnd: '#243633',
+          textEnd: '#243633',
+          afterword: pageBackground(afterwordSunset),
+          colophon: [colophonJournal, colophonSextant].map(pageBackground),
+        },
+        textColor: '#ead9b8',
+        mutedColor: '#ead9b8',
+        ruleColor: '#bfa77c',
+        fontFamily: "'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
+        thickness: 30,
+        foreEdgeImage: foreEdge,
+      },
+      bindingPages: {
+        defaults: {
+          pattern: 'ornamental',
+          backgroundColor: '#e6d1a6',
+          color: '#ead9b8',
+          accentColor: '#967348',
+        },
+        frontInsideCover: {
+          label: 'A VOYAGE INTO THE UNKNOWN',
+          title: '献给每一位航海者',
+          content: <p>愿你在海雾中，也能找到属于自己的航线。</p>,
+          background: pageBackground(harbor),
+          plateBackground: 'transparent',
+        },
+        frontEndpaper: {
+          title: '向未知的海出发',
+          background: pageBackground(map),
+        },
+        backEndpaper: {
+          title: '下一段航程',
+          background: pageBackground(endpaperCoast),
+        },
+        backInsideCover: {
+          label: 'END OF THE VOYAGE',
+          title: '愿风常在你的帆里',
+          background: pageBackground(homeward),
+          plateBackground: 'transparent',
+        },
+      },
+      jacket: {
+        color: '#493025',
+        textColor: '#ead6a2',
+        artwork: jacketPanorama,
+        artworkOverlay: 'rgb(11 34 35 / 30%)',
+        height: '35%',
+        position: 'bottom',
+        front: (
+          <div className={styles.jacketFront}>
+            <span>THE LOST ISLAND</span>
+            <strong>循着海图，向未知出发</strong>
+          </div>
+        ),
+        back: (
+          <div className={styles.jacketBack}>
+            <span>一段航海寻宝的故事</span>
+            <strong>让月光照进海的眼睛</strong>
+          </div>
+        ),
+        frontFlap: {
+          label: '开启航程',
+          title: '失落海图',
+          content: <p>循海图，寻归途。</p>,
+          footer: '航海者的藏书',
+        },
+        backFlap: {
+          label: '旅程之后',
+          title: '扬帆远航',
+          content: <p>愿风常在帆里。</p>,
+          footer: 'THE LOST ISLAND',
+        },
+      },
+      binding: {
+        spine: 'round',
+        boardThickness: 2.5,
+        overhang: 5,
+        jointWidth: 8,
+        headband: {
+          color: '#a37c48',
+          secondaryColor: '#dfc99a',
+        },
+        ribbon: {
+          color: '#7b4433',
+          width: 5,
+        },
+      },
+      frontMatter: {
+        sections: [],
+      },
+      backMatter: {
+        title: '旅程之后',
+        content: <p>潮水退去，新的航线仍在远方等待。愿每一次翻开这本书，都有一阵来自海上的风。</p>,
+      },
+    },
   },
 }

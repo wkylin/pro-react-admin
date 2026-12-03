@@ -25,22 +25,25 @@ export interface BookPublicationInfo {
 export interface BookFrontMatterOptions {
   /** 选择前置内容，按书籍顺序排列并去重；不影响封面内页及前环衬。省略时保留全部默认内容。 */
   sections?: BookFrontMatterSection[]
-  /** 封面内页的藏书票、短篇内容与外观。 */
-  insideCover?: BookBindingPageOptions
-  /** 前环衬的短篇内容与外观。 */
-  endpaper?: BookBindingPageOptions
   dedication?: ReactNode
   preface?: ReactNode
 }
 
 export interface BookBackMatterOptions {
-  /** 封底内页的出版者印记、短篇内容与外观。 */
-  insideCover?: BookBindingPageOptions
-  /** 后环衬的阅读留记与外观。 */
-  endpaper?: BookBindingPageOptions
   title?: ReactNode
   content?: ReactNode
   acknowledgments?: ReactNode
+}
+
+/** @internal Binding pages are resolved from design.bindingPages. */
+export type BookResolvedFrontMatterOptions = BookFrontMatterOptions & {
+  insideCover?: BookBindingPageOptions
+  endpaper?: BookBindingPageOptions
+}
+/** @internal Binding pages are resolved from design.bindingPages. */
+export type BookResolvedBackMatterOptions = BookBackMatterOptions & {
+  insideCover?: BookBindingPageOptions
+  endpaper?: BookBindingPageOptions
 }
 
 export const frontMatterKinds = ['endpaper', 'half-title', 'frontispiece', 'title', 'copyright', 'preface'] as const
@@ -68,8 +71,8 @@ export interface BookMatterPageProps {
   image?: string
   imagePosition?: string
   publication: BookPublicationInfo
-  front?: BookFrontMatterOptions
-  back?: BookBackMatterOptions
+  front?: BookResolvedFrontMatterOptions
+  back?: BookResolvedBackMatterOptions
   description?: ReactNode
   faceCount: number
   chapterCount: number

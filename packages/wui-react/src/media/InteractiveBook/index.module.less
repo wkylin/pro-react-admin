@@ -640,7 +640,7 @@
         inset: calc(-1 * var(--book-endpaper-overhang)) calc(-0.5 * var(--book-overhang))
           calc(-1 * var(--book-endpaper-overhang)) 0;
         border-radius: 0 2px 2px 0;
-        background: var(--book-right-gutter), var(--reading-paper);
+        background: var(--book-right-gutter), var(--book-page-background, var(--reading-paper));
       }
     }
   }
@@ -694,15 +694,17 @@
 
 .jacketBoardEdge {
   position: absolute;
+  /* Stay above the board's endpaper, but below the actual turning leaves. */
+  z-index: 1;
   top: calc(var(--book-jacket-top) - var(--book-overhang));
   height: var(--book-jacket-height);
   left: calc(-1 * var(--book-overhang));
   width: calc(var(--book-flap-width) + var(--book-overhang) + 1px);
   border-radius: 3px 0 0 3px;
   background:
-    linear-gradient(90deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 45%) 35%, transparent) left /
-      calc(var(--book-board-thickness) + 1px) 100% no-repeat,
-    var(--book-jacket-paper);
+    linear-gradient(90deg, rgb(0 0 0 / 17%), var(--book-jacket-fold-highlight, rgb(255 255 255 / 45%)) 35%, transparent)
+      left / calc(var(--book-board-thickness) + 1px) 100% no-repeat,
+    var(--book-jacket-front-flap-background, var(--book-jacket-paper));
 
   .spreadBoards > div + div & {
     left: auto;
@@ -710,9 +712,14 @@
     width: calc(var(--book-flap-width) + var(--book-overhang) + 1px);
     border-radius: 0 3px 3px 0;
     background:
-      linear-gradient(270deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 45%) 35%, transparent) right /
-        calc(var(--book-board-thickness) + 1px) 100% no-repeat,
-      var(--book-jacket-paper);
+      linear-gradient(
+          270deg,
+          rgb(0 0 0 / 17%),
+          var(--book-jacket-fold-highlight, rgb(255 255 255 / 45%)) 35%,
+          transparent
+        )
+        right / calc(var(--book-board-thickness) + 1px) 100% no-repeat,
+      var(--book-jacket-back-flap-background, var(--book-jacket-paper));
   }
 }
 
@@ -807,7 +814,7 @@
     .pageSurface,
     .innerContent {
       padding: var(--book-left-page-padding, 14px 32px 10px 24px);
-      background: var(--book-left-gutter), var(--reading-paper);
+      background: var(--book-left-gutter), var(--book-page-background, var(--reading-paper));
     }
 
     .pageFooter {
@@ -1135,14 +1142,11 @@
   min-height: 0;
   width: 100%;
   height: 100%;
+}
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: var(--book-binding-gutter, var(--book-right-gutter));
-  }
+.fullMediaPage,
+.sheet:global(.--left) .fullMediaPage {
+  padding: 0;
 }
 
 .endIcon {

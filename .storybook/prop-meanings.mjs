@@ -514,10 +514,7 @@ const componentExact = {
     mode: '书籍展示与翻页模式。',
     open: '受控模式下书籍是否打开。',
     pages: '传入自定义页内容；也可从 pageImages 或 pdfUrl 构建页面。',
-    binding: '配置精装封壳、飘口、书槽、堵头布与书签带；书签带支持开关、颜色及多色渐变。',
-    dustJacket: '配置独立护封与前后勒口的图文、颜色、高度和位置；false 关闭护封。',
-    frontMatter: '配置封面内页、前环衬和卷首内容；sections 选择前置页，false 关闭。',
-    backMatter: '配置后记、版本记录、后环衬和封底内页；false 使用简略的阅读结束页。',
+    design: '按部位统一配置封面、封底、书脊、书芯、内封、环衬、装订、护封和前后内容。',
     loadingContent: '分页或封面准备期间显示的占位内容；自定义内容应包含 role="status" 加载提示。',
   },
   ResponsiveTable: {

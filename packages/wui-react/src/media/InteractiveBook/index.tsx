@@ -25,8 +25,8 @@ import {
   matterLabels,
   type BookMatterKind,
   type BookPublicationInfo,
-  type BookFrontMatterOptions,
-  type BookBackMatterOptions,
+  type BookResolvedFrontMatterOptions,
+  type BookResolvedBackMatterOptions,
 } from './BookMatter'
 export type {
   BookPublicationInfo,
@@ -42,6 +42,7 @@ import {
   BookJacketSurface,
   resolveBookJacketLayout,
   resolveBookJacketPosition,
+  resolveBookJacketArtwork,
   type BookDustJacketOptions,
 } from './BookDustJacket'
 import { BookJacketRulers } from './BookJacketRulers'
@@ -50,6 +51,15 @@ export type { BookDustJacketOptions, BookJacketFlapOptions } from './BookDustJac
 import styles from './index.module.less'
 import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
+import { resolveBookDesign, type BookDesignOptions } from './bookDesign'
+import { resolvePageBackground } from './bookPageBackground'
+export type {
+  BookDesignOptions,
+  BookCoverDesign,
+  BookSpineDesign,
+  BookPaperDesign,
+  BookBindingPageDesignDefaults,
+} from './bookDesign'
 
 const EMPTY_PAGES: BookPage[] = []
 const noop = () => {}
@@ -109,16 +119,84 @@ export interface BookPage {
   content: React.ReactNode
   backContent?: React.ReactNode
   pageNumber: number
-  /** 正、反面纸张背景（CSS background）；续页沿用对应源页面的背景。 */
-  background?: string
-  backBackground?: string
+  /** 正、反面纸张背景（CSS background）；数组优先为实际分页选择尚未用过的背景。 */
+  background?: string | readonly string[]
+  backBackground?: string | readonly string[]
 }
 
 export interface InteractiveBookProps {
   /** 可选的调用方 Worker；默认自动加载与 PDF.js 同版本的 Worker。 */
   pdfWorker?: InstanceType<typeof pdfjs.PDFWorker>
   pageTurnSound?: string
-  coverImage: string
+  /** 按书籍部位统一配置装帧。 */
+  design?: BookDesignOptions
+  bookTitle?: string
+  bookAuthor?: string
+  pages: BookPage[]
+  /**
+   * 图片模式：传入图片 URL 数组，每张图片对应书的一面。
+   * 两张图片组成一个书页（正面 + 背面），即 pageImages[0] 和 pageImages[1] 是第一个书页，以此类推。
+   * 传入后会忽略 pages 中的 content/backContent，改为渲染图片。
+   */
+  pageImages?: string[]
+  /**
+   * PDF 模式：传入 PDF 文件的 URL。
+   * 使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。
+   * 优先级：pdfUrl > pageImages > pages（JSX 内容）。
+   */
+  pdfUrl?: string
+  className?: string
+  width?: number | string
+  height?: number | string
+  /** 合起时显示调整护封位置和高度的刻度尺，默认关闭。 */
+  showJacketRulers?: boolean
+  /** 通过刻度尺调整时通知调用方完整护封配置。 */
+  onDustJacketChange?: (jacket: BookDustJacketOptions) => void
+  /** 合起时的垂直倾斜角（deg），默认 4，范围 0–30 */
+  tilt?: number
+  /** 合起时的水平旋转角（deg），默认 24，范围 0–60 */
+  rotation?: number
+  /** 启用合起时的 3D 拖动与视角快捷按钮，默认 true */
+  enable3DViewControls?: boolean
+  /** 是否显示合起时的视角快捷按钮；隐藏后仍可拖动旋转，默认 true */
+  showViewControls?: boolean
+  /** 每张目录页显示的章节数上限，默认 6；页面较矮时会自动减少 */
+  contentsPerPage?: number
+  /** 出版信息；缺失字段不显示，出版者默认沿用 coverPublisher。 */
+  publication?: BookPublicationInfo
+  /** 分页或封面准备期间的占位内容；自定义内容应包含 role="status" 加载提示。 */
+  loadingContent?: React.ReactNode
+  onPageChange?: (pageIndex: number) => void
+  enableKeyboard?: boolean
+  /** 是否显示底部导航栏，默认 true */
+  showNavigation?: boolean
+  /** 是否启用悬停书角的预卷页效果，默认 true */
+  showCornerFlip?: boolean
+  /** 是否启用翻页音效，默认 true */
+  enableSound?: boolean
+  /** 自定义音效文件 URL；未提供时无音效 */
+  soundSrc?: string
+  /**
+   * 翻页模式：
+   * - 'double': 双页模式（传统书籍展开，左右各一页）
+   * - 'single': 单页模式（每次显示一页，适合移动端）
+   * - 'auto': 窄屏或容器放不下完整双页时使用单页模式
+   * 默认 'auto'
+   */
+  mode?: 'single' | 'double' | 'auto'
+  /** 初始是否打开书籍（直接显示内页），默认 false */
+  defaultOpen?: boolean
+  /** 外部请求打开内页或合回封面；整书翻到封面后可再次点击封面阅读 */
+  open?: boolean
+  /** 可选：接管封面点击以在独立阅读层中打开；设置后预览保持合起。 */
+  onOpenRequest?: () => void
+  /** 书籍关闭时的回调（用户点击关闭按钮时触发） */
+  onClose?: () => void
+}
+
+/** @internal Values resolved from design for rendering. */
+export interface InteractiveBookRenderProps extends InteractiveBookProps {
+  coverImage?: string
   /** 封面图片裁切位置，CSS object-position 值 */
   coverImagePosition?: string
   /** 封面标签、主标题下方简介、作者与出版信息 */
@@ -148,7 +226,6 @@ export interface InteractiveBookProps {
   backCoverTitleStyle?: React.CSSProperties
   /** 是否单独显示封底纸纹；未设置时沿用 textured */
   backCoverTextured?: boolean
-  bookTitle?: string
   /** 自定义封面标题排版；书脊、内封和无障碍名称仍使用 bookTitle */
   coverTitle?: React.ReactNode
   /** 封面标题下方的副标题与出版信息 */
@@ -180,43 +257,14 @@ export interface InteractiveBookProps {
   spineJointArtwork?: boolean
   /** 合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。 */
   foreEdgeImage?: string
-  bookAuthor?: string
-  pages: BookPage[]
-  /**
-   * 图片模式：传入图片 URL 数组，每张图片对应书的一面。
-   * 两张图片组成一个书页（正面 + 背面），即 pageImages[0] 和 pageImages[1] 是第一个书页，以此类推。
-   * 传入后会忽略 pages 中的 content/backContent，改为渲染图片。
-   */
-  pageImages?: string[]
-  /**
-   * PDF 模式：传入 PDF 文件的 URL。
-   * 使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。
-   * 优先级：pdfUrl > pageImages > pages（JSX 内容）。
-   */
-  pdfUrl?: string
-  className?: string
-  width?: number | string
-  height?: number | string
   /** 合起时的纸张厚度（px），默认 28，范围 6–64 */
   thickness?: number
   /** 精装封壳、飘口、书槽、堵头布和书签带。 */
   binding?: BookBindingOptions
   /** 可选的独立纸质护封，含前后勒口；默认不附带。 */
   dustJacket?: false | BookDustJacketOptions
-  /** 合起时显示调整护封位置和高度的刻度尺，默认关闭。 */
-  showJacketRulers?: boolean
-  /** 通过刻度尺调整时通知调用方完整护封配置。 */
-  onDustJacketChange?: (jacket: BookDustJacketOptions) => void
   /** 封面、书脊与封底的基础装帧颜色；未设置时按 coverStyle 选择 */
   coverColor?: string
-  /** 合起时的垂直倾斜角（deg），默认 4，范围 0–30 */
-  tilt?: number
-  /** 合起时的水平旋转角（deg），默认 24，范围 0–60 */
-  rotation?: number
-  /** 启用合起时的 3D 拖动与视角快捷按钮，默认 true */
-  enable3DViewControls?: boolean
-  /** 是否显示合起时的视角快捷按钮；隐藏后仍可拖动旋转，默认 true */
-  showViewControls?: boolean
   /** 内页边距，接受 CSS padding 简写或 px 数值；默认值随书页宽度按比例缩放 */
   pagePadding?: string | number
   /** 内页水平边距；外侧与书脊侧可分别设置，支持 px 数值或 CSS 长度。pagePadding 设置后优先使用 pagePadding */
@@ -233,44 +281,12 @@ export interface InteractiveBookProps {
   mutedColor?: string
   /** 内页分隔线和纸张边缘颜色 */
   ruleColor?: string
-  /** 每张目录页显示的章节数上限，默认 6；页面较矮时会自动减少 */
-  contentsPerPage?: number
-  /** 出版信息；缺失字段不显示，出版者默认沿用 coverPublisher。 */
-  publication?: BookPublicationInfo
   /** 默认生成封面内页、前环衬、前扉页、扉页、版权与卷首页；insideCover/endpaper 可自定义装帧，false 关闭。 */
-  frontMatter?: false | BookFrontMatterOptions
+  frontMatter?: false | BookResolvedFrontMatterOptions
   /** 默认生成后记、版本记录、后环衬与封底内页；insideCover/endpaper 可自定义装帧，false 使用简略的阅读结束页。 */
-  backMatter?: false | BookBackMatterOptions
+  backMatter?: false | BookResolvedBackMatterOptions
   /** 是否显示封面纸纹，默认 false */
   textured?: boolean
-  /** 分页或封面准备期间的占位内容；自定义内容应包含 role="status" 加载提示。 */
-  loadingContent?: React.ReactNode
-  onPageChange?: (pageIndex: number) => void
-  enableKeyboard?: boolean
-  /** 是否显示底部导航栏，默认 true */
-  showNavigation?: boolean
-  /** 是否启用悬停书角的预卷页效果，默认 true */
-  showCornerFlip?: boolean
-  /** 是否启用翻页音效，默认 true */
-  enableSound?: boolean
-  /** 自定义音效文件 URL；未提供时无音效 */
-  soundSrc?: string
-  /**
-   * 翻页模式：
-   * - 'double': 双页模式（传统书籍展开，左右各一页）
-   * - 'single': 单页模式（每次显示一页，适合移动端）
-   * - 'auto': 窄屏或容器放不下完整双页时使用单页模式
-   * 默认 'auto'
-   */
-  mode?: 'single' | 'double' | 'auto'
-  /** 初始是否打开书籍（直接显示内页），默认 false */
-  defaultOpen?: boolean
-  /** 外部请求打开内页或合回封面；整书翻到封面后可再次点击封面阅读 */
-  open?: boolean
-  /** 可选：接管封面点击以在独立阅读层中打开；设置后预览保持合起。 */
-  onOpenRequest?: () => void
-  /** 书籍关闭时的回调（用户点击关闭按钮时触发） */
-  onClose?: () => void
 }
 
 // ─── 图片懒加载组件 ────────────────────────────────
@@ -283,7 +299,8 @@ const LazyPageImage: React.FC<{
   alt?: string
   loadingText?: string
   failureMessage?: string
-}> = ({ src, shouldLoad, alt = '', loadingText = '加载中...', failureMessage }) => {
+  fit?: 'contain' | 'cover'
+}> = ({ src, shouldLoad, alt = '', loadingText = '加载中...', failureMessage, fit = 'contain' }) => {
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState(false)
 
@@ -352,7 +369,7 @@ const LazyPageImage: React.FC<{
           style={{
             width: '100%',
             height: '100%',
-            objectFit: 'contain',
+            objectFit: fit,
             opacity: loaded ? 1 : 0,
             transition: 'opacity 0.3s ease',
           }}
@@ -670,98 +687,103 @@ function useImagePreloader(images: string[] | undefined, currentPageIndex: numbe
   }, [images, currentPageIndex, singlePage])
 }
 
-export default function InteractiveBook({
-  coverImage = '',
-  coverImagePosition,
-  coverLabel,
-  coverContent,
-  coverAuthor,
-  backCoverImage,
-  backCoverImagePosition,
-  backCoverLabel,
-  backCoverTitle,
-  backCoverSubtitle,
-  backCoverContent,
-  backCoverAuthor,
-  backCoverPublisher,
-  backCoverStyle,
-  backCoverLayout,
-  backCoverColor,
-  backCoverFontFamily,
-  backCoverTitleColor,
-  backCoverTextColor,
-  backCoverAccentColor,
-  backCoverTextAlign,
-  backCoverTitleStyle,
-  backCoverTextured,
-  bookTitle = '',
-  coverTitle,
-  coverSubtitle,
-  coverPublisher,
-  coverStyle = 'illustrated',
-  coverLayout = 'standard',
-  coverFontFamily,
-  coverTitleSize,
-  coverTitleColor,
-  coverTextColor,
-  coverAccentColor,
-  coverTextAlign,
-  coverTitleStyle,
-  spineTitle,
-  spineSubtitle,
-  spineAuthor,
-  spineColor,
-  spineBackground,
-  spineTextColor,
-  spineAccentColor,
-  spineStyle = 'auto',
-  spineJointArtwork = false,
-  foreEdgeImage,
-  bookAuthor = '',
-  pages = EMPTY_PAGES,
-  className,
-  width = 350,
-  height = 500,
-  thickness = 28,
-  binding,
-  dustJacket: dustJacketProp = false,
-  showJacketRulers = false,
-  onDustJacketChange,
-  coverColor,
-  tilt = 4,
-  rotation = 24,
-  enable3DViewControls = true,
-  showViewControls = true,
-  pagePadding,
-  pageSidePadding,
-  fontFamily,
-  paperColor,
-  pageBackground,
-  textColor,
-  mutedColor,
-  ruleColor,
-  contentsPerPage = 6,
-  publication,
-  frontMatter,
-  backMatter,
-  textured = false,
-  loadingContent,
-  pageImages,
-  pdfUrl,
-  onPageChange,
-  enableKeyboard = true,
-  showNavigation = true,
-  showCornerFlip = true,
-  enableSound = true,
-  soundSrc,
-  pageTurnSound,
-  pdfWorker,
-  mode = 'auto',
-  defaultOpen = false,
-  open: controlledOpen,
-  onOpenRequest,
-  onClose,
-}: InteractiveBookProps) {
+export default function InteractiveBook(props: InteractiveBookProps) {
+  const resolvedProps = useMemo(() => resolveBookDesign(props), [props])
+  const mediaLayout = props.design?.paper?.mediaLayout ?? 'inset'
+  const mediaFit = props.design?.paper?.mediaFit ?? (mediaLayout === 'full' ? 'cover' : 'contain')
+  const matterBackgrounds = props.design?.paper?.matterBackgrounds
+  const {
+    coverImage = '',
+    coverImagePosition,
+    coverLabel,
+    coverContent,
+    coverAuthor,
+    backCoverImage,
+    backCoverImagePosition,
+    backCoverLabel,
+    backCoverTitle,
+    backCoverSubtitle,
+    backCoverContent,
+    backCoverAuthor,
+    backCoverPublisher,
+    backCoverStyle,
+    backCoverLayout,
+    backCoverColor,
+    backCoverFontFamily,
+    backCoverTitleColor,
+    backCoverTextColor,
+    backCoverAccentColor,
+    backCoverTextAlign,
+    backCoverTitleStyle,
+    backCoverTextured,
+    bookTitle = '',
+    coverTitle,
+    coverSubtitle,
+    coverPublisher,
+    coverStyle = 'illustrated',
+    coverLayout = 'standard',
+    coverFontFamily,
+    coverTitleSize,
+    coverTitleColor,
+    coverTextColor,
+    coverAccentColor,
+    coverTextAlign,
+    coverTitleStyle,
+    spineTitle,
+    spineSubtitle,
+    spineAuthor,
+    spineColor,
+    spineBackground,
+    spineTextColor,
+    spineAccentColor,
+    spineStyle = 'auto',
+    spineJointArtwork = false,
+    foreEdgeImage,
+    bookAuthor = '',
+    pages = EMPTY_PAGES,
+    className,
+    width = 350,
+    height = 500,
+    thickness = 28,
+    binding,
+    dustJacket: dustJacketProp = false,
+    showJacketRulers = false,
+    onDustJacketChange,
+    coverColor,
+    tilt = 4,
+    rotation = 24,
+    enable3DViewControls = true,
+    showViewControls = true,
+    pagePadding,
+    pageSidePadding,
+    fontFamily,
+    paperColor,
+    pageBackground,
+    textColor,
+    mutedColor,
+    ruleColor,
+    contentsPerPage = 6,
+    publication,
+    frontMatter,
+    backMatter,
+    textured = false,
+    loadingContent,
+    pageImages,
+    pdfUrl,
+    onPageChange,
+    enableKeyboard = true,
+    showNavigation = true,
+    showCornerFlip = true,
+    enableSound = true,
+    soundSrc,
+    pageTurnSound,
+    pdfWorker,
+    mode = 'auto',
+    defaultOpen = false,
+    open: controlledOpen,
+    onOpenRequest,
+    onClose,
+  } = resolvedProps
   const reducedMotion = !!useReducedMotion()
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
@@ -1011,7 +1033,7 @@ export default function InteractiveBook({
             pageNumber: index + 1,
             content: null,
             title: undefined as string | undefined,
-            background: undefined as string | undefined,
+            background: undefined as string | readonly string[] | undefined,
           }))
         : pages.flatMap((page, index) => [
             { title: page.title, content: page.content, pageNumber: index * 2 + 1, background: page.background },
@@ -1059,7 +1081,11 @@ export default function InteractiveBook({
         className={styles.pageSurface}
         data-book-source-face={face.pageNumber}
         data-book-source-offset={face.start ?? 0}
-        style={face.background ? ({ '--book-page-background': face.background } as React.CSSProperties) : undefined}
+        style={
+          face.background
+            ? ({ '--book-page-background': resolvePageBackground(face.background, 0) } as React.CSSProperties)
+            : undefined
+        }
       >
         <div className={styles.pageLayout}>
           <div className={styles.runningHead}>{bookTitleParts(bookTitle).short}</div>
@@ -1131,15 +1157,24 @@ export default function InteractiveBook({
   )
   const slices = (key: string, content: React.ReactNode): PageSlice[] =>
     pageParts[key] ?? [{ start: 0, end: 0, content, scale: 1 }]
-  const faces = rawFaces.flatMap((face, sourceIndex) =>
-    slices(`body-${sourceIndex}`, face.content).map((part, partIndex) => ({
-      ...face,
-      ...part,
-      sourceIndex,
-      sourceKey: `body-${sourceIndex}`,
-      chapterTitle: partIndex === 0 ? face.title : undefined,
-    }))
-  )
+  let previousFaceBackground: string | undefined
+  const usedFaceBackgrounds = new Set<string>()
+  const faces = rawFaces
+    .flatMap((face, sourceIndex) =>
+      slices(`body-${sourceIndex}`, face.content).map((part, partIndex) => ({
+        ...face,
+        ...part,
+        sourceIndex,
+        sourceKey: `body-${sourceIndex}`,
+        chapterTitle: partIndex === 0 ? face.title : undefined,
+      }))
+    )
+    .map((face, index) => {
+      const background = resolvePageBackground(face.background, index, previousFaceBackground, usedFaceBackgrounds)
+      previousFaceBackground = background
+      if (background) usedFaceBackgrounds.add(background)
+      return { ...face, background }
+    })
   const frontEntries = selectedFrontKinds.flatMap((kind) =>
     slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
   )
@@ -1453,7 +1488,17 @@ export default function InteractiveBook({
   }, [enableKeyboard, isOpen, hasContent, enableSound, bookAudio])
 
   const renderContentsPage = (pageChapters: typeof chapters, contentsIndex: number) => (
-    <div className={styles.innerContent}>
+    <div
+      className={styles.innerContent}
+      data-book-contents-page={contentsIndex}
+      style={
+        matterBackgrounds?.contents
+          ? ({
+              '--book-page-background': resolvePageBackground(matterBackgrounds.contents, contentsIndex),
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
       <div className={styles.frontMatterHeader}>
         {chapters.length ? (contentsIndex === 0 ? '目录' : `目录（续 ${contentsIndex + 1}）`) : '扉页'}
       </div>
@@ -1497,8 +1542,28 @@ export default function InteractiveBook({
     </div>
   )
   const contentsPageElements = contentsPages.map((pageChapters, index) => renderContentsPage(pageChapters, index))
+  const getMatterBackground = (kind: BookMatterKind, partIndex: number) => {
+    const background =
+      kind === 'contents-end'
+        ? matterBackgrounds?.contentsEnd
+        : kind === 'text-end'
+          ? matterBackgrounds?.textEnd
+          : kind === 'afterword'
+            ? matterBackgrounds?.afterword
+            : kind === 'colophon'
+              ? matterBackgrounds?.colophon
+              : undefined
+    return resolvePageBackground(background, partIndex)
+  }
   const renderMatterPage = (kind: BookMatterKind, part?: PageSlice, partIndex = 0, partCount = 1) => (
-    <div className={styles.pageSurface}>
+    <div
+      className={styles.pageSurface}
+      style={
+        getMatterBackground(kind, partIndex)
+          ? ({ '--book-page-background': getMatterBackground(kind, partIndex) } as React.CSSProperties)
+          : undefined
+      }
+    >
       <BookMatterPage
         {...matterProps}
         kind={kind}
@@ -1523,7 +1588,7 @@ export default function InteractiveBook({
               publisher={publication?.publisher ?? coverPublisher}
               color={jacketColor}
               textColor={jacketTextColor}
-              background={dustJacket.flapBackground}
+              background={kind === 'front-inside-cover' ? frontFlapBackground : backFlapBackground}
             />
           ) : undefined
         }
@@ -1600,6 +1665,13 @@ export default function InteractiveBook({
     [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
   )
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
+  const jacketArtwork = resolveBookJacketArtwork(dustJacket)
+  const frontFlapBackground = dustJacket
+    ? (dustJacket.frontFlap?.background ?? dustJacket.flapBackground ?? jacketArtwork?.frontFlap)
+    : undefined
+  const backFlapBackground = dustJacket
+    ? (dustJacket.backFlap?.background ?? dustJacket.flapBackground ?? jacketArtwork?.backFlap)
+    : undefined
   const updateJacketFromRuler = (change: Pick<BookDustJacketOptions, 'height' | 'position'>) => {
     if (!dustJacketProp || !dustJacket) return
     const next = { ...dustJacket, ...change }
@@ -1616,21 +1688,23 @@ export default function InteractiveBook({
     jacketAttached && dustJacket
       ? {
           front: (
-            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
-              {dustJacket.front === undefined ? frontArtwork : dustJacket.front}
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor} background={jacketArtwork?.front}>
+              {dustJacket.front === undefined ? (jacketArtwork ? null : frontArtwork) : dustJacket.front}
             </BookJacketSurface>
           ),
           back: (
-            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
-              {dustJacket.back === undefined ? backArtwork : dustJacket.back}
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor} background={jacketArtwork?.back}>
+              {dustJacket.back === undefined ? (jacketArtwork ? null : backArtwork) : dustJacket.back}
             </BookJacketSurface>
           ),
           spine: (
-            <BookJacketSurface color={jacketColor} textColor={jacketTextColor}>
-              {dustJacket.spine === undefined ? spineArtwork : dustJacket.spine}
+            <BookJacketSurface color={jacketColor} textColor={jacketTextColor} background={jacketArtwork?.spine}>
+              {dustJacket.spine === undefined ? (jacketArtwork ? null : spineArtwork) : dustJacket.spine}
             </BookJacketSurface>
           ),
           color: jacketColor,
+          frontFlapBackground,
+          backFlapBackground,
           flapWidth,
           height: jacketLayout.height,
           top: jacketLayout.top,
@@ -1703,9 +1777,12 @@ export default function InteractiveBook({
       ) : isPdfMode && (index < pdfPageRenderStart || index >= pdfPageRenderEnd) ? (
         <div className={styles.pageSurface} />
       ) : (
-        <div className={styles.pageSurface}>
+        <div
+          className={cn(styles.pageSurface, mediaLayout === 'full' && styles.fullMediaPage)}
+          data-book-media-layout={mediaLayout}
+        >
           <div className={styles.pageLayout}>
-            <div className={styles.runningHead}>{bookTitle}</div>
+            {mediaLayout === 'inset' && <div className={styles.runningHead}>{bookTitle}</div>}
             <div className={styles.pageContent}>
               {isImageMode ? (
                 <div className={styles.pageImage}>
@@ -1716,6 +1793,7 @@ export default function InteractiveBook({
                     alt={`第 ${index + 1} 页`}
                     loadingText={isPdfMode ? 'PDF 页面渲染中…' : '加载中...'}
                     failureMessage={isPdfMode ? pdfPageErrors[index] : undefined}
+                    fit={mediaFit}
                   />
                 </div>
               ) : (
@@ -1727,10 +1805,12 @@ export default function InteractiveBook({
                 </>
               )}
             </div>
-            <div className={styles.pageFooter}>
-              <span>{bookAuthor}</span>
-              <span className={styles.pageNumber}>{String(index + 1).padStart(2, '0')}</span>
-            </div>
+            {mediaLayout === 'inset' && (
+              <div className={styles.pageFooter}>
+                <span>{bookAuthor}</span>
+                <span className={styles.pageNumber}>{String(index + 1).padStart(2, '0')}</span>
+              </div>
+            )}
           </div>
         </div>
       ),
@@ -1999,6 +2079,8 @@ export default function InteractiveBook({
               width: effectiveWidth * (isSinglePage ? 1 : 2),
               height: effectiveHeight,
               '--page-width': `${effectiveWidth}px`,
+              '--book-jacket-front-flap-background': frontFlapBackground || jacketColor,
+              '--book-jacket-back-flap-background': backFlapBackground || jacketColor,
             } as React.CSSProperties
           }
         >

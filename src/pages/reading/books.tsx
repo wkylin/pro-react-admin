@@ -105,26 +105,28 @@ export function createReadingPages(book: ReadingText): BookPage[] {
 /** Shared by the shelf preview and reader so artwork and binding always agree. */
 export function getReadingBookAppearance(book: ReadingBook) {
   return {
-    coverImage: book.cover,
-    coverColor: book.coverColor,
-    coverTitleColor: book.titleColor,
-    coverTextColor: book.titleColor,
-    spineColor: book.coverColor,
-    spineTextColor: book.titleColor,
-    spineAuthor: book.author,
-    coverStyle: 'illustrated',
     bookTitle: book.title,
     bookAuthor: book.author,
-    backCoverContent: <p>{book.description}</p>,
-    thickness: book.sectionCount > 20 ? 32 : 18,
-    binding: {
-      spine: book.sectionCount > 20 ? 'round' : 'flat',
-      boardThickness: 2.3,
-      overhang: 4,
-      jointWidth: 7,
-      headband: { color: book.titleColor, secondaryColor: '#f6f0e2' },
-      ribbon: { color: '#9c4c40', width: 4 },
+    design: {
+      frontCover: {
+        image: book.cover,
+        color: book.coverColor,
+        titleColor: book.titleColor,
+        textColor: book.titleColor,
+        style: 'illustrated',
+        textured: true,
+      },
+      backCover: { content: <p>{book.description}</p> },
+      spine: { color: book.coverColor, textColor: book.titleColor, author: book.author },
+      paper: { thickness: book.sectionCount > 20 ? 32 : 18 },
+      binding: {
+        spine: book.sectionCount > 20 ? 'round' : 'flat',
+        boardThickness: 2.3,
+        overhang: 4,
+        jointWidth: 7,
+        headband: { color: book.titleColor, secondaryColor: '#f6f0e2' },
+        ribbon: { color: '#9c4c40', width: 4 },
+      },
     },
-    textured: true,
   } satisfies Partial<InteractiveBookProps>
 }

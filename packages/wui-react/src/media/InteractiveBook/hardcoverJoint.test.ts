@@ -36,11 +36,19 @@ test.each(['round', 'flat'] as const)(
       undefined,
       true
     )
-    const jacket = makeCaseGeometry(340, 500, 30, binding, '#493025', '#493025', '#493025', 0.34, 175, true)
+    const jacket = makeCaseGeometry(340, 500, 30, binding, '#493025', '#493025', '#493025', 0.34, 175, true, {
+      front: true,
+      back: true,
+    })
+    const plainJacket = makeCaseGeometry(340, 500, 30, binding, '#d8b884', '#d8b884', '#d8b884', 0.34, 175)
+    expect(plainJacket.groups.some((group) => group.materialIndex === 6 || group.materialIndex === 7)).toBe(false)
     expect(plain.groups.some((group) => group.materialIndex === 4)).toBe(false)
     const joints = illustrated.groups.filter((group) => group.materialIndex === 4)
     expect(joints.length).toBeGreaterThan(0)
     const jacketPositions = jacket.getAttribute('position')
+    for (const material of [6, 7]) {
+      expect(jacket.groups.some((group) => group.materialIndex === material)).toBe(true)
+    }
     for (const [material, direction] of [
       [4, 1],
       [5, -1],
@@ -70,6 +78,7 @@ test.each(['round', 'flat'] as const)(
     plain.dispose()
     illustrated.dispose()
     jacket.dispose()
+    plainJacket.dispose()
   }
 )
 

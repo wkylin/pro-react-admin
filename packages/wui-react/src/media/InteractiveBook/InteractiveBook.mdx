@@ -128,46 +128,91 @@ import * as Stories from './InteractiveBook.stories'
 
 精装结构由封壳、书芯和装订细节组成。硬封板在天头、地脚和书口处略大于内页，形成飘口；书槽连接封板与书脊，书芯与书背之间保留空隙。前后各有一张贴在硬封上的内封和可翻动的自由环衬，堵头布位于装订端的上下两端。书签带从书头延伸到书脚，沿纸面轻缓弯曲，尾端自然折下，保留织纹、柔光与燕尾裁口。默认夹在前环衬；翻到其他页面时，正文段由纸页遮住，仅露出连续的头尾。关闭自动前置页时，书签带夹在首张正文页。
 
-打开后，左右外侧的细线是书芯的叠页截面，最外侧露出的硬封板是飘口；中央是纸面在装订处隆起后下落形成的书沟，通过肩部高光和沟底接触阴影表现弧度。叠页在纸张外缘的内侧呈现，随翻页从右侧转移到左侧：第一页左薄右厚，末页相反；正文宽度、封板和护封外缘保持稳定。截面的最大宽度由 `thickness` 决定，限制为 3.5–14px；纸纹保持固定间距，剩页少时只呈现一两条细线，不会挤成粗条。纸纹由真实软页承载，随纸页一同旋转、裁切，并由硬封内页和护封勒口自然遮挡，翻页途中也不会突然显隐。叠页上下边缘与正文裁口齐平。正文保持平展，单页模式只呈现当前一侧的书芯。
+打开后，左右外侧的细线是书芯的叠页截面，最外侧露出的硬封板是飘口；中央是纸面在装订处隆起后下落形成的书沟，通过肩部高光和沟底接触阴影表现弧度。叠页在纸张外缘的内侧呈现，随翻页从右侧转移到左侧：第一页左薄右厚，末页相反；正文宽度、封板和护封外缘保持稳定。截面的最大宽度由 `design.paper.thickness` 决定，限制为 3.5–14px；纸纹保持固定间距，剩页少时只呈现一两条细线，不会挤成粗条。纸纹由真实软页承载，随纸页一同旋转、裁切，并由硬封内页和护封勒口自然遮挡，翻页途中也不会突然显隐。叠页上下边缘与正文裁口齐平。正文保持平展，单页模式只呈现当前一侧的书芯。
 
-`foreEdgeImage` 可为合书时的前口、上书口和下书口添加插画，并保留纸页纹理；未提供或图片加载失败时使用默认纸张。
+`design.paper.foreEdgeImage` 可为合书时的前口、上书口和下书口添加插画，并保留纸页纹理；未提供或图片加载失败时使用默认纸张。
 
-`binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`spineJointArtwork` 可将书脊纹样延伸到 3D 书槽，默认关闭。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度随 `thickness` 在 12–28px 之间变化；单页模式呈现相应一侧，宽度为 6–14px。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭。丝带默认显示，`true` 恢复默认样式。
+`design.binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`design.spine.jointArtwork` 可将书脊纹样延伸到 3D 书槽，默认关闭。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度随 `design.paper.thickness` 在 12–28px 之间变化；单页模式呈现相应一侧，宽度为 6–14px。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭。丝带默认显示，`true` 恢复默认样式。
 
 丝带的 `gradient.colors` 接受两个或更多颜色，按顺序等距过渡；空白颜色会被忽略，不足两个时使用 `color` 纯色。`gradient.angle` 沿用 CSS 角度：0 向上、90 向右、180 向下（默认），支持任意有限角度。渐变贯穿完整丝带，展开、合书与 WebGL 降级预览共用颜色和方向。尾端只露出约 18px，在书口轻折后向下垂落，翻到其他页面后仍由纸页遮挡中段。
 
 ```tsx
 // 隐藏 / 默认显示
-<InteractiveBook {...book} binding={{ ribbon: false }} />
-<InteractiveBook {...book} binding={{ ribbon: true }} />
+<InteractiveBook {...book} design={{ ...book.design, binding: { ribbon: false } }} />
+<InteractiveBook {...book} design={{ ...book.design, binding: { ribbon: true } }} />
 
 // 自定义纯色
-<InteractiveBook {...book} binding={{ ribbon: { color: '#29567d', width: 6 } }} />
+<InteractiveBook {...book} design={{ ...book.design, binding: { ribbon: { color: '#29567d', width: 6 } } }} />
 
 // 从上到下的多色渐变
 <InteractiveBook
   {...book}
-  binding={{
-    ribbon: {
-      color: '#92483f',
-      width: 8,
-      gradient: { colors: ['#b82c57', '#e0b969', '#29567d'], angle: 180 },
+  design={{
+    ...book.design,
+    binding: {
+      ribbon: {
+        color: '#92483f',
+        width: 8,
+        gradient: { colors: ['#b82c57', '#e0b969', '#29567d'], angle: 180 },
+      },
     },
   }}
 />
 ```
 
-`BookRibbonOptions` 可从组件库导入，用于独立声明丝带配置。Storybook 的“多色渐变书签带”示例可通过 `binding` 控件调整这些值。
+`BookRibbonOptions` 可从组件库导入，用于独立声明丝带配置。Storybook 的“多色渐变书签带”示例可通过 `design.binding` 控件调整这些值。
 
-`dustJacket` 默认关闭，配置后在封壳外增加独立纸质护封。`front`、`back`、`spine` 支持 ReactNode，省略时沿用原硬封图文，`null` 显示纯色纸面；`color` 和 `textColor` 控制纸色与文字。前后勒口分别通过 `frontFlap` 和 `backFlap` 设置 `label`、`title`、`content`、`footer`，只沿用真实传入的书名、作者、简介和出版信息。`flapWidth` 默认为单页宽度的 .34，范围 .24–.46。
+#### 统一装帧配置与部位名称
 
-所有 `coverStyle` 均可组合独立护封；`golden-jacket` 是硬封的视觉样式，不会自动启用护封。`flapBackground` 设置前后勒口与折回边的 CSS 背景，`frontFlap.background`、`backFlap.background` 可分别覆盖。省略护封的 `front`、`back`、`spine` 时会继承硬封图文，因此硬封样式改变也会影响护封；设置为 `null` 可保留纯色护封纸面。
+`design` 将书的装帧按部位集中配置，不需要为每个部位另写一套渲染逻辑。`BookDesignOptions`、`BookCoverDesign`、`BookSpineDesign`、`BookPaperDesign` 和 `BookBindingPageDesignDefaults` 均可从 `@w.ui/wui-react/media` 导入。
 
-`pageBackground` 设置正文、目录及装帧页的默认 CSS 背景；`pages` 中每项的 `background` 和 `backBackground` 可分别覆盖正反面，未设置反面时沿用正面。长内容分成续页后继续使用源页面的背景。`frontMatter.insideCover` 等装帧页的 `background` 或 `backgroundColor` 可覆盖全书默认背景，`plateBackground` 可以调整内封文字框背景。`spineBackground` 同时应用于 3D 书脊和 CSS 降级预览。这些选项可以与任何封面样式组合；它们接受 CSS `background` 值，例如 `url('/paper.jpg') center / cover no-repeat`。
+| 部位 | 配置 | 说明 |
+| --- | --- | --- |
+| 封面、封底 | `frontCover`、`backCover` | 外侧图、文案、装帧、排版与颜色，字段使用相同名称；封面额外支持 `titleSize`。 |
+| 书脊 | `spine` | 书脊文字、背景、颜色、装饰样式及书槽纹样。 |
+| 书芯与裁口 | `paper` | 纸色、页面背景、文字、边距、厚度和 `design.paper.foreEdgeImage` 书口插画。 |
+| 封面内页、前环衬 | `bindingPages.frontInsideCover`、`bindingPages.frontEndpaper` | 分别是固定在前封板上的内页和可翻动的前环衬。 |
+| 后环衬、封底内页 | `bindingPages.backEndpaper`、`bindingPages.backInsideCover` | 分别是可翻动的后环衬和固定在后封板上的内页。 |
+| 装帧页共用外观 | `bindingPages.defaults` | 四个内页与环衬共用背景、纸色、文字、纹样等；不包含各页文案。 |
+| 前置与卷末内容 | `frontMatter`、`backMatter` | 前扉页、版权页、卷首、后记和版本记录；内封与环衬统一使用 `bindingPages`。 |
+| 装订 | `binding` | 圆脊或方脊、封板厚度、飘口、书槽、堵头布和书签带。 |
+| 护封与腰封 | `jacket` | 同一套护封：全高为护封，调低 `height` 可作为腰封；包含前后勒口。 |
+
+单部位字段覆盖 `bindingPages.defaults`，未配置时使用组件默认值。前置内容和后记分别使用 `design.frontMatter` 与 `design.backMatter`；设置为 `false` 可关闭对应内容。`design.jacket` 为 `false` 或省略时不附带护封。装帧只从 `design` 读取。
+
+```tsx
+<InteractiveBook
+  bookTitle="山海之间"
+  pages={pages}
+  design={{
+    frontCover: { image: '/cover.jpg', style: 'illustrated' },
+    backCover: { image: '/back.jpg' },
+    spine: { background: 'url(/spine.jpg) center / cover' },
+    paper: { background: 'url(/paper.jpg) center / cover', thickness: 30 },
+    bindingPages: {
+      defaults: { color: '#463727', pattern: 'ornamental' },
+      frontInsideCover: { title: '藏书票' },
+      frontEndpaper: { background: 'url(/endpaper.jpg) center / cover' },
+      backEndpaper: { background: 'url(/endpaper.jpg) center / cover' },
+      backInsideCover: { title: '出版者印记' },
+    },
+    binding: { spine: 'round', overhang: 5 },
+    jacket: { artwork: '/jacket-panorama.jpg', height: '35%', position: 'bottom' },
+  }}
+/>
+```
+
+`design.jacket` 默认关闭，配置后在封壳外增加独立纸质护封。`front`、`back`、`spine` 支持 ReactNode；未配置 `artwork` 时省略这些字段会沿用原硬封图文，`null` 不叠加图文。`color` 和 `textColor` 控制纸色与文字。前后勒口分别通过 `frontFlap` 和 `backFlap` 设置 `label`、`title`、`content`、`footer`，只沿用真实传入的书名、作者、简介和出版信息。`flapWidth` 默认为单页宽度的 .34，范围 .24–.46。
+
+`jacket.artwork` 接受一张横向插画 URL，按后勒口、封底、书脊、封面、前勒口的顺序自动分配，并随尺寸和护封高度调整；`artworkOverlay` 可设置统一遮色。提供插画时，未指定的 `front`、`back`、`spine` 不再继承硬封图文；可传入内容叠在插画上。勒口的 `background`、共用 `flapBackground` 仍可覆盖对应部位的插画。
+
+所有 `design.frontCover.style` 均可组合独立护封；`golden-jacket` 是硬封的视觉样式，不会自动启用护封。`flapBackground` 设置前后勒口与折回边的 CSS 背景，`frontFlap.background`、`backFlap.background` 可分别覆盖。未配置 `artwork` 时，省略护封的 `front`、`back`、`spine` 会继承硬封图文；设置为 `null` 可保留纯色护封纸面。
+
+`design.paper.background` 设置正文、目录及装帧页的默认 CSS 背景；`pages` 中每项的 `background` 和 `backBackground` 可分别覆盖正反面，未设置反面时沿用正面。背景可以是单个 CSS 字符串，也可以是字符串数组：实际分页时优先使用正文中尚未使用的候选背景；候选图片用尽时才会重复，并尽量避免相邻页相同。长内容生成的续页同样参与选择，因此需要为可能产生的页数提供足够多的图片。`design.paper.matterBackgrounds` 可分别配置目录（`contents`）、目录后的引导页（`contentsEnd`）、正文结束页（`textEnd`）、后记（`afterword`）与版本记录（`colophon`）的背景，支持用数组为续页指定不同图片。`design.bindingPages.frontInsideCover` 等装帧页的 `background` 或 `backgroundColor` 可覆盖全书默认背景，`plateBackground` 可以调整内封文字框背景。`design.spine.background` 同时应用于 3D 书脊和 CSS 降级预览。这些选项可以与任何封面样式组合；它们接受 CSS `background` 值，例如 `url('/paper.jpg') center / cover no-repeat`。
 
 <Canvas of={Stories.SharedSurfaceConfiguration} />
 
-在“跨封面样式的共用配置”示例中，可以通过 Controls 同时切换 `coverStyle` 并编辑 `dustJacket`，验证相同配置在不同封面样式下的表现。含有自定义 React 节点的护封示例仍直接在代码中配置，以保留图文内容。
+在“跨封面样式的共用配置”示例中，可以通过 Controls 同时切换 `design.frontCover.style` 并编辑 `design.jacket`，验证相同配置在不同封面样式下的表现。含有自定义 React 节点的护封示例仍直接在代码中配置，以保留图文内容。
 
 护封绕过封板外侧厚度，再折回对应硬封的内侧：前勒口位于“封面内页”的外缘，后勒口位于“封底内页”的外缘，随硬封一起翻动。封面内页与封底内页始终保留完整单页的版心、字号、图文尺寸和位置，勒口叠在纸面上自然遮挡，不为护封缩小或挤压内容；全高护封与腰封遵循相同规则。旁边可翻动的前、后环衬是书芯的软页，不承载勒口。勒口文字采用固定印刷排版，超出纸面会裁切，不显示滚动条，也不增加正文页码。短护封建议搭配简短图文。
 
@@ -175,27 +220,29 @@ import * as Stories from './InteractiveBook.stories'
 
 高度与位置同时作用于封面、书脊、封底及前后勒口，打开、合起和旋转时保持一致。即使勒口被纸页遮住，底层封板仍保留相同的折回范围。护封覆盖处使用护封纸色；未覆盖处保留原封面、封底和书脊的颜色与图文。
 
-合起时可用视角栏右侧的“护封”开关展示或取下护封，当前视角、阅读位置和画布会保留。`showViewControls={false}` 或 `enable3DViewControls={false}` 会隐藏视角栏及护封开关；`dustJacket={false}` 可由调用方直接取下护封。隐藏前后附加内容时，也会隐藏对应勒口，不额外插入纸页。
+合起时可用视角栏右侧的“护封”开关展示或取下护封，当前视角、阅读位置和画布会保留。`showViewControls={false}` 或 `enable3DViewControls={false}` 会隐藏视角栏及护封开关；`design.jacket: false` 可由调用方直接取下护封。隐藏前后附加内容时，也会隐藏对应勒口，不额外插入纸页。
 
 ```tsx
 <InteractiveBook
-  coverImage="/cloth-cover.jpg"
   bookTitle="山海之间"
   pages={pages}
-  binding={{
-    spine: 'round',
-    boardThickness: 2.5,
-    overhang: 5,
-    jointWidth: 8,
-    headband: { color: '#b49b64', secondaryColor: '#f3efdf' },
-    ribbon: { color: '#92483f', width: 6 },
+  design={{
+    frontCover: { image: '/cloth-cover.jpg' },
+    binding: {
+      spine: 'round',
+      boardThickness: 2.5,
+      overhang: 5,
+      jointWidth: 8,
+      headband: { color: '#b49b64', secondaryColor: '#f3efdf' },
+      ribbon: { color: '#92483f', width: 6 },
+    },
+    jacket: {
+      front: <img src="/paper-jacket.jpg" alt="" />,
+      frontFlap: { title: '关于本书', content: <p>本书简介……</p> },
+      backFlap: { title: '编者的话', content: <p>留给重读的一页。</p> },
+    },
+    frontMatter: { sections: ['title', 'copyright', 'preface'] },
   }}
-  dustJacket={{
-    front: <img src="/paper-jacket.jpg" alt="" />,
-    frontFlap: { title: '关于本书', content: <p>本书简介……</p> },
-    backFlap: { title: '编者的话', content: <p>留给重读的一页。</p> },
-  }}
-  frontMatter={{ sections: ['title', 'copyright', 'preface'] }}
 />
 ```
 
@@ -204,22 +251,24 @@ import * as Stories from './InteractiveBook.stories'
 ```tsx
 <InteractiveBook
   pages={pages}
-  dustJacket={{
-    height: '35%',
-    position: 'bottom',
-    color: '#d8b884',
-    front: <p>山海有信，纸上相逢。</p>,
-    back: <p>留给每一次开卷。</p>,
-    spine: <span>山海之间</span>,
-    frontFlap: { title: '关于本书', content: <p>向山海之间，慢慢读去。</p> },
-    backFlap: { title: '重读', content: <p>仍有新的风景。</p> },
+  design={{
+    jacket: {
+      height: '35%',
+      position: 'bottom',
+      color: '#d8b884',
+      front: <p>山海有信，纸上相逢。</p>,
+      back: <p>留给每一次开卷。</p>,
+      spine: <span>山海之间</span>,
+      frontFlap: { title: '关于本书', content: <p>向山海之间，慢慢读去。</p> },
+      backFlap: { title: '重读', content: <p>仍有新的风景。</p> },
+    },
   }}
 />
 ```
 
 <Canvas of={Stories.AdjustableJacket} />
 
-启用 `showJacketRulers` 后，合书且护封套上时，护封开关下方的横向刻度控制护封从顶部到底部的位置，右侧的竖向刻度控制护封占封板的高度；支持拖动和键盘方向键。`onDustJacketChange` 接收调整后的完整护封配置，调用方也可通过更新 `dustJacket.height` 和 `dustJacket.position` 覆盖当前值。取下护封或开始阅读时刻度尺隐藏。
+启用 `showJacketRulers` 后，合书且护封套上时，护封开关下方的横向刻度控制护封从顶部到底部的位置，右侧的竖向刻度控制护封占封板的高度；支持拖动和键盘方向键。`onDustJacketChange` 接收调整后的完整护封配置，调用方也可通过更新 `design.jacket.height` 和 `design.jacket.position` 覆盖当前值。取下护封或开始阅读时刻度尺隐藏。
 
 <Canvas of={Stories.JacketRulers} />
 
@@ -233,25 +282,25 @@ import * as Stories from './InteractiveBook.stories'
 
 封面内页默认呈现藏书票、书名、作者及藏书人留白；前环衬使用配套纹样。后环衬留出阅读札记，封底内页显示实际传入的出版者、版本和日期。双页模式下，前后各形成一组完整跨页；单页模式依次呈现四个装帧页面。
 
-通过 `frontMatter.insideCover`、`frontMatter.endpaper`、`backMatter.endpaper` 和 `backMatter.insideCover` 独立定制。四处均接受 `BookBindingPageOptions`：`label`、`title`、`content`、`footer` 支持 ReactNode；`image` / `imageAlt` 设置藏书印、出版标识或插图；`pattern` 可选 `ornamental`（纹样）、`grid`（方格）或 `plain`（素纸），`backgroundColor`、`color`、`accentColor` 分别控制纸色、文字和装饰色。未设置的内容沿用默认值，文字字段传 `null` 可隐藏对应内容。
+通过 `design.bindingPages.frontInsideCover`、`design.bindingPages.frontEndpaper`、`design.bindingPages.backEndpaper` 和 `design.bindingPages.backInsideCover` 独立定制。四处均接受 `BookBindingPageOptions`：`label`、`title`、`content`、`footer` 支持 ReactNode；`image` / `imageAlt` 设置藏书印、出版标识或插图；`pattern` 可选 `ornamental`（纹样）、`grid`（方格）或 `plain`（素纸），`backgroundColor`、`color`、`accentColor` 分别控制纸色、文字和装饰色。未设置的内容沿用默认值，文字字段传 `null` 可隐藏对应内容。
 
 ```tsx
 <InteractiveBook
-  coverImage="/cover.jpg"
   bookTitle="从感知到行动"
   pages={pages}
-  frontMatter={{
-    insideCover: { label: '私人藏书', content: <p>藏书人：林舟</p> },
-    endpaper: { title: '带着问题，翻开这一页', pattern: 'ornamental' },
-  }}
-  backMatter={{
-    endpaper: { title: '留给下一次思考', pattern: 'grid' },
-    insideCover: { title: '技术阅读文库', footer: '阅读有记，常读常新。' },
+  design={{
+    frontCover: { image: '/cover.jpg' },
+    bindingPages: {
+      frontInsideCover: { label: '私人藏书', content: <p>藏书人：林舟</p> },
+      frontEndpaper: { title: '带着问题，翻开这一页', pattern: 'ornamental' },
+      backEndpaper: { title: '留给下一次思考', pattern: 'grid' },
+      backInsideCover: { title: '技术阅读文库', footer: '阅读有记，常读常新。' },
+    },
   }}
 />
 ```
 
-内封和环衬是固定装帧页，适合短文、藏书信息与标识；长篇文字请放入自动分页的 `frontMatter.preface` 或 `backMatter.content`。
+内封和环衬是固定装帧页，适合短文、藏书信息与标识；长篇文字请放入自动分页的 `design.frontMatter.preface` 或 `design.backMatter.content`。
 
 <Canvas of={Stories.CustomBookBinding} />
 
@@ -288,17 +337,17 @@ import * as Stories from './InteractiveBook.stories'
 
 #### 组件概览
 
-应用内部翻页书组件。必需 coverImage 与 pages，可选 bookTitle/bookAuthor、pdfUrl 和 pageImages。显示优先级为 PDF > 图片 > pages JSX，每两面组成一个书页。目录从 pages 的 title 自动生成；contentsPerPage 控制每张目录页的章节数上限（默认 6，页面较矮时会自动减少），目录超出后会分页，点击目录条目会逐页翻至对应正文页。
+应用内部翻页书组件。可传 design.frontCover.image 与 pages，可选 bookTitle/bookAuthor、pdfUrl 和 pageImages。显示优先级为 PDF > 图片 > pages JSX，每两面组成一个书页。目录从 pages 的 title 自动生成；contentsPerPage 控制每张目录页的章节数上限（默认 6，页面较矮时会自动减少），目录超出后会分页，点击目录条目会逐页翻至对应正文页。
 
-frontMatter 默认启用封面内页、前环衬、前扉页、插画衬页、正式扉页、版权信息及献词或卷首语，可传 `{ dedication, preface }` 设置献词或卷首语；有献词时优先展示献词，卷首语未设置时沿用封底简介。书名、作者、副标题和出版者沿用封面配置。publication 可设置 `publisher`、`date`、`edition`、`isbn`、`copyright` 及 `details: [{ label, value }]`，只显示实际传入的信息，不生成 ISBN 或版权声明。
+design.frontMatter 默认启用封面内页、前环衬、前扉页、插画衬页、正式扉页、版权信息及献词或卷首语，可传 `{ dedication, preface }` 设置献词或卷首语；有献词时优先展示献词，卷首语未设置时沿用封底简介。书名、作者、副标题和出版者沿用封面配置。publication 可设置 `publisher`、`date`、`edition`、`isbn`、`copyright` 及 `details: [{ label, value }]`，只显示实际传入的信息，不生成 ISBN 或版权声明。
 
-`frontMatter.sections` 可从 `half-title`、`frontispiece`、`title`、`copyright`、`preface` 选择前置内容，按上述顺序排列并去重。省略时保留全部默认内容，空数组只保留内封和环衬；选择范围不改变正文源内容与章节链接。正文末尾需要对齐跨页时使用带书名和目录入口的“全书完”页。
+`design.frontMatter.sections` 可从 `half-title`、`frontispiece`、`title`、`copyright`、`preface` 选择前置内容，按上述顺序排列并去重。省略时保留全部默认内容，空数组只保留内封和环衬；选择范围不改变正文源内容与章节链接。正文末尾需要对齐跨页时使用带书名和目录入口的“全书完”页。
 
-backMatter 默认在正文后增加后记、版本记录、后环衬和封底内页，可传 `{ title, content, acknowledgments }` 配置后记标题、正文与致谢；版本记录显示书籍信息和正文页数，并保留“从头阅读”“返回目录”。Home 与“从头阅读”返回封面内页，End 打开封底内页，双页时同时展示后环衬；封底内页同样提供重读和目录入口。“进入目录”、章节跳转、“返回目录”和“从头阅读”均连续翻过中间页到达目标；远距离翻页会适当加快，最后一页放缓落定，系统减少动态效果时直接切换。目录仍按正文页码定位。已有完整前置页的 PDF 可设置 `frontMatter={false}`；`backMatter={false}` 可恢复简略结束页。版权信息、卷首语、正文、后记与版本记录按实际页面尺寸和字体自动续页，保留文字、格式与链接，不显示页内滚动条。分页优先在段落、词语或标点处分开；图片、SVG 和自定义组件保持完整，超出一页时等比缩放。窗口尺寸或字体加载变化时重新分页，并尽量保留当前阅读位置。
+design.backMatter 默认在正文后增加后记、版本记录、后环衬和封底内页，可传 `{ title, content, acknowledgments }` 配置后记标题、正文与致谢；版本记录显示书籍信息和正文页数，并保留“从头阅读”“返回目录”。Home 与“从头阅读”返回封面内页，End 打开封底内页，双页时同时展示后环衬；封底内页同样提供重读和目录入口。“进入目录”、章节跳转、“返回目录”和“从头阅读”均连续翻过中间页到达目标；远距离翻页会适当加快，最后一页放缓落定，系统减少动态效果时直接切换。目录仍按正文页码定位。已有完整前置页的 PDF 可设置 `design.frontMatter: false`；`design.backMatter: false` 可恢复简略结束页。版权信息、卷首语、正文、后记与版本记录按实际页面尺寸和字体自动续页，保留文字、格式与链接，不显示页内滚动条。分页优先在段落、词语或标点处分开；图片、SVG 和自定义组件保持完整，超出一页时等比缩放。窗口尺寸或字体加载变化时重新分页，并尽量保留当前阅读位置。
 
 <Canvas of={Stories.BookMatterDesign} />
 
-长标题的主标题与副标题共用流式排版，换行后保持间距。可通过 coverTitle 设置短主标题、coverSubtitle 设置说明性副标题，bookTitle 保留完整书名。未指定副标题时，带冒号的长书名会自动拆分主副标题；显式副标题优先。页眉、页脚使用简短书名，完整书名保留在出版信息中。
+长标题的主标题与副标题共用流式排版，换行后保持间距。可通过 design.frontCover.title 设置短主标题、design.frontCover.subtitle 设置说明性副标题，bookTitle 保留完整书名。未指定副标题时，带冒号的长书名会自动拆分主副标题；显式副标题优先。页眉、页脚使用简短书名，完整书名保留在出版信息中。
 
 <Canvas of={Stories.LongBookMatter} />
 
@@ -306,19 +355,29 @@ mode 支持 single/double/auto；auto 在窄屏或容器放不下完整双页时
 
 书架预览可设置 `open={false}` 并传入 `onOpenRequest`：点击封面时交给调用方打开独立阅读层，预览保持合起；拖动旋转仍由组件处理。`showViewControls={false}` 只隐藏视角快捷按钮，保留拖动交互；`tilt` 和 `rotation` 设置预览的初始角度。阅读层不设置该回调即可使用默认的开书行为。
 
-合起的书由独立封壳和内缩书芯组成，封板、书槽与书脊共用一套装订尺寸。圆脊曲率随厚度增加，方脊保持平直；天头与地脚可见真实编织堵头布，书背与书芯之间留出空隙。护封使用单独的薄纸几何，封壳与护封的六个表面在同一轮准备后一起呈现；取下护封保留原封壳图文。书脊过薄时不显示文字。无法使用 WebGL 时保留 CSS 封壳、纸边与装订细节。合起时可水平或垂直拖动封面或封底查看角度，也可用视角快捷按钮切换正面、3/4、书脊、封底和俯视；enable3DViewControls 默认 true，可关闭该交互。tilt 和 rotation 配置初始俯仰与侧转角，默认分别为 4° 和 24°。coverStyle 支持插画、黑金精装、酒红皮革、金色插画书衣和橙白编辑风五种装帧；coverLayout 支持标准、居中和出版物排版。coverImagePosition 可调整封面图片裁切位置；coverLabel、coverTitle、coverSubtitle、coverContent、coverAuthor 和 coverPublisher 可分别设置封面标签、标题、副标题、简介、作者与出版信息。coverFontFamily、coverTitleSize、coverTitleColor、coverTextColor、coverAccentColor、coverTextAlign 和 coverTitleStyle 可继续微调字体、颜色、对齐方式与标题位置。spineTitle 默认使用 bookTitle，可单独设置 spineSubtitle、spineAuthor、spineColor、spineTextColor 和 spineAccentColor；spineStyle 可选 auto、smooth、ribbed、banded、ornate 或 minimal，设置书脊的光滑、压纹、横带、古典装饰或极简效果。textured 可启用封面纸纹（默认 false），复用本地噪点资源。
+合起的书由独立封壳和内缩书芯组成，封板、书槽与书脊共用一套装订尺寸。圆脊曲率随厚度增加，方脊保持平直；天头与地脚可见真实编织堵头布，书背与书芯之间留出空隙。护封使用单独的薄纸几何，封壳与护封的六个表面在同一轮准备后一起呈现；取下护封保留原封壳图文。书脊过薄时不显示文字。无法使用 WebGL 时保留 CSS 封壳、纸边与装订细节。合起时可水平或垂直拖动封面或封底查看角度，也可用视角快捷按钮切换正面、3/4、书脊、封底和俯视；enable3DViewControls 默认 true，可关闭该交互。tilt 和 rotation 配置初始俯仰与侧转角，默认分别为 4° 和 24°。design.frontCover.style 支持插画、黑金精装、酒红皮革、金色插画书衣和橙白编辑风五种装帧；design.frontCover.layout 支持标准、居中和出版物排版。design.frontCover.imagePosition 可调整封面图片裁切位置；design.frontCover.label、design.frontCover.title、design.frontCover.subtitle、design.frontCover.content、design.frontCover.author 和 design.frontCover.publisher 可分别设置封面标签、标题、副标题、简介、作者与出版信息。design.frontCover.fontFamily、design.frontCover.titleSize、design.frontCover.titleColor、design.frontCover.textColor、design.frontCover.accentColor、design.frontCover.textAlign 和 design.frontCover.titleStyle 可继续微调字体、颜色、对齐方式与标题位置。design.spine.title 默认使用 bookTitle，可单独设置 design.spine.subtitle、design.spine.author、design.spine.color、design.spine.textColor 和 design.spine.accentColor；design.spine.style 可选 auto、smooth、ribbed、banded、ornate 或 minimal，设置书脊的光滑、压纹、横带、古典装饰或极简效果。design.frontCover.textured 可启用封面纸纹（默认 false），复用本地噪点资源。
 
-内页使用项目内的翻页引擎：封面与封底按硬板翻动，内页按软纸折叠，书角跟随鼠标或手指移动，折线与投影实时变化，未越过书槽的拖拽会回弹。开合时装帧底板与居中位置跟随引擎的封面翻转进度，拖拽回弹时同步复位；展开后左右纸层与底边保持平齐。thickness 设置纸张厚度（默认 28px，范围 6–64px），书脊曲率与默认订口留白会随厚度增加；coverColor 设置封面、书脊和封底的基础装帧颜色（未设置时随 coverStyle 变化）。pagePadding 接受数字 px 值或 CSS padding 简写，可一次设置完整边距；未设置时，上下边距均约为书页宽度的 5.5%、外侧边距约 8%、装订侧约 10%，上下边距统一限制在 20–30px、外侧边距为 28–42px，订口在普通厚度为 34–50px、厚书至多 60px。pageSidePadding 可分别设置水平外侧与书脊侧边距，例如 `{ outer: 28, gutter: 40 }`；数字按 px 处理，也可传入 CSS 长度。显式设置 pagePadding 时优先使用 pagePadding。fontFamily 设置内页字体；paperColor、textColor、mutedColor 和 ruleColor 分别设置纸张、正文、辅助文字和分隔线颜色。正文使用独立字号，避免嵌套样式连续缩小。触屏与减少动态效果模式使用静态透视，系统启用减少动态效果时关闭旋转过渡、卷角预览与翻页动画。
+内页使用项目内的翻页引擎：封面与封底按硬板翻动，内页按软纸折叠，书角跟随鼠标或手指移动，折线与投影实时变化，未越过书槽的拖拽会回弹。开合时装帧底板与居中位置跟随引擎的封面翻转进度，拖拽回弹时同步复位；展开后左右纸层与底边保持平齐。design.paper.thickness 设置纸张厚度（默认 28px，范围 6–64px），书脊曲率与默认订口留白会随厚度增加；design.frontCover.color 设置封面、书脊和封底的基础装帧颜色（未设置时随 design.frontCover.style 变化）。design.paper.padding 接受数字 px 值或 CSS padding 简写，可一次设置完整边距；未设置时，上下边距均约为书页宽度的 5.5%、外侧边距约 8%、装订侧约 10%，上下边距统一限制在 20–30px、外侧边距为 28–42px，订口在普通厚度为 34–50px、厚书至多 60px。design.paper.sidePadding 可分别设置水平外侧与书脊侧边距，例如 `{ outer: 28, gutter: 40 }`；数字按 px 处理，也可传入 CSS 长度。显式设置 design.paper.padding 时优先使用 design.paper.padding。design.paper.fontFamily 设置内页字体；design.paper.color、design.paper.textColor、design.paper.mutedColor 和 design.paper.ruleColor 分别设置纸张、正文、辅助文字和分隔线颜色。正文使用独立字号，避免嵌套样式连续缩小。触屏与减少动态效果模式使用静态透视，系统启用减少动态效果时关闭旋转过渡、卷角预览与翻页动画。
 
 展开后参考[云展网示例](https://book.yunzhan365.com/cjrcv/rvbr/mobile/index.html)保持平展双页，中缝渐变、外侧纸叠和细纸纹表现装订层次。纸叠在左右纸张外缘内侧以固定间距的细线呈现，最大宽度为 3.5–14px，中缝上下端点保持对齐，细边线随纸色混合；厚度随书本厚度缩放，并随翻页进度在左右连续转移，少量剩页不会挤成粗条，不绘制书本投地阴影。纸页、左右封板与护封的外缘保持固定，叠页上下与纸面齐平，露出的硬封内页和勒口遮住对应侧的纸纹；按飘口和封板厚度保留连续包边与衬纸余量；内封与正文使用一致的纸边尺寸，中缝渐变延续到衬纸，避免端点出现缺口或台阶。合书时阅读外框随进度淡出，避免从封面上下露出多余边线；自适应布局为纸叠预留空间，正文默认增加天头、地脚和外侧留白，自定义边距仍优先。默认开卷依次显示封面内页／前环衬、前扉页／插画衬页、正式扉页／版权信息、献词或卷首语，再展示目录。卷首与目录连续排版，不为目录另起跨页插入空白页；目录结束后如需对齐正文起始跨页，使用带“开始阅读”入口的正文引导页。图片与 PDF 的原始页码保持不变。目录与扉页在相邻软页之间翻动时，左侧页角悬停会向右卷起；悬停卷角限制为页边内的小幅提示；拖动时才展开完整折页，阴影随实际折线长短变化，两端柔和渐隐。移开鼠标后页角回弹，回弹途中再次悬停会从当前姿态继续。前环衬朝硬封面及封底内页朝硬封底的页角不显示预卷，仍可点击、拖动或用导航合上硬质封面。单页模式合上封面时封面内页留在原位，硬封面从左侧盖住内页。悬停预览仅在展开的内页启用。左右外侧各约三分之一页宽的整高区域支持点击或轻点翻页，页角仍可抓取拖动。触屏从正文也能左右横滑，达到 36–64px（随页宽变化）即可翻页，快速轻扫的阈值为 35px；纵向手势不触发翻页。前后内封和环衬使用配套纸色与纹样，保留书槽渐变及左右装订边衔接。内页统一页眉、正文和外侧页码，长正文通过连续翻页阅读，正文页码和目录目的页随分页结果更新；按钮、链接和鼠标文字选择不会触发翻页。导航在开卷、目录、正文、卷末显示对应阶段；正文页码与 onPageChange 不包含新增前置和收尾页。
 
-点击关闭会取消当前翻页，从当前阅读位置直接合上封面，不逐页倒翻。合书前准备正面姿态的 3D 书壳，将同一画面用于翻动中的封面，对齐投影尺寸与明暗；合书完成后停留在正面，不自动旋转到 3/4 视角；视角控制区保留固定空间，避免工具栏切换推动书本。首次加载仍直接显示默认视角。末页继续翻动会合到封底并停留，不触发 onClose；进入末页时提前准备封底的 3D 书壳，并将其平视画面用于翻动中的封底；书脊侧渐变、明暗和文字沿用同一画面，避免合上瞬间更换阴影。画面完成解码后才启用封底操作，重新打开时继续沿用；无法使用 WebGL 时保留原有封底视图。合上后以正面姿态接续翻页画面，点击封底返回阅读时立即交还画面给翻页引擎。backCoverImage 设置满幅封底图片，backCoverImagePosition 可调整裁切；backCoverLabel、backCoverTitle、backCoverSubtitle、backCoverContent、backCoverAuthor 和 backCoverPublisher 分别设置封底标签、标题、副标题、简介、作者和出版信息。backCoverStyle 与 backCoverLayout 可独立选择封底装帧和排版，backCoverColor、backCoverFontFamily、backCoverTitleColor、backCoverTextColor、backCoverAccentColor、backCoverTextAlign 和 backCoverTitleStyle 可进一步调整外观；未设置的封底标题和作者沿用书名与作者，装帧和布局沿用封面。backCoverTextured 可单独控制封底纸纹。封底可拖动旋转、使用视角快捷按钮，点击封底可返回末页；点击“翻到封面”则将整本书从当前角度旋转到封面正面并停留，随后可重新打开阅读；隐藏导航时也保留此按钮。整书翻转不会触发 onClose，显式关闭仍触发该回调。系统启用减少动态效果时直接切换到封面。
+点击关闭会取消当前翻页，从当前阅读位置直接合上封面，不逐页倒翻。合书前准备正面姿态的 3D 书壳，将同一画面用于翻动中的封面，对齐投影尺寸与明暗；合书完成后停留在正面，不自动旋转到 3/4 视角；视角控制区保留固定空间，避免工具栏切换推动书本。首次加载仍直接显示默认视角。末页继续翻动会合到封底并停留，不触发 onClose；进入末页时提前准备封底的 3D 书壳，并将其平视画面用于翻动中的封底；书脊侧渐变、明暗和文字沿用同一画面，避免合上瞬间更换阴影。画面完成解码后才启用封底操作，重新打开时继续沿用；无法使用 WebGL 时保留原有封底视图。合上后以正面姿态接续翻页画面，点击封底返回阅读时立即交还画面给翻页引擎。design.backCover.image 设置满幅封底图片，design.backCover.imagePosition 可调整裁切；design.backCover.label、design.backCover.title、design.backCover.subtitle、design.backCover.content、design.backCover.author 和 design.backCover.publisher 分别设置封底标签、标题、副标题、简介、作者和出版信息。design.backCover.style 与 design.backCover.layout 可独立选择封底装帧和排版，design.backCover.color、design.backCover.fontFamily、design.backCover.titleColor、design.backCover.textColor、design.backCover.accentColor、design.backCover.textAlign 和 design.backCover.titleStyle 可进一步调整外观；未设置的封底标题和作者沿用书名与作者，装帧和布局沿用封面。design.backCover.textured 可单独控制封底纸纹。封底可拖动旋转、使用视角快捷按钮，点击封底可返回末页；点击“翻到封面”则将整本书从当前角度旋转到封面正面并停留，随后可重新打开阅读；隐藏导航时也保留此按钮。整书翻转不会触发 onClose，显式关闭仍触发该回调。系统启用减少动态效果时直接切换到封面。
 
 单次翻页可以通过 pageTurnSound 或 soundSrc 使用自定义音效；多页跳转使用连续纸张摩擦声，随每次实际翻页起伏，结束或取消时短暂淡出。关闭使用较低沉的纸板合拢声；enableSound=false 会停止当前声音并关闭后续音效。
 
 翻页交互与几何实现参考 [StPageFlip](https://github.com/Nodlik/StPageFlip) 的公开源码。悬停动效和装帧参考 [Spell UI Perspective Book](https://spell.sh/docs/perspective-book)。
 
 PDF 先读取文档信息，再按需渲染当前可见页，并预加载后续两页；相邻页面保留在有限缓存中，降低翻页等待和内存占用。组件在加载 PDF.js API 后自行配置本地 Worker，无需在实例页面额外初始化。默认 Worker 随构建输出，使用项目中匹配版本的 pdfjs-dist；宿主显式设置的 workerSrc、workerPort 或传入的 pdfWorker 会保留，组件不会销毁外部传入的 Worker。跨域 PDF 地址仍需文件服务器允许访问。
+
+图片和 PDF 页共用 `design.paper.mediaLayout`：默认 `inset` 保留边距、页眉和页脚；设置 `full` 后媒体占满书页，不再显示页眉和页脚。`design.paper.mediaFit` 可选 `contain`（完整显示，比例不同时留空）或 `cover`（填满，可能裁切边缘）；默认边距布局使用 `contain`，整页布局使用 `cover`。需要完整显示 PDF 内容时可设置 `mediaFit: 'contain'`。
+
+```tsx
+<InteractiveBook
+  pages={[]}
+  pageImages={imageUrls}
+  design={{ paper: { mediaLayout: 'full', mediaFit: 'cover' } }}
+/>
+```
 
 </details>
 

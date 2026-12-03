@@ -4847,316 +4847,29 @@
       "description": "翻页音效资源地址。"
     },
     {
-      "name": "coverImage",
-      "type": "string",
-      "required": true,
-      "description": "书籍封面的背景图片地址。",
-      "defaultValue": "''"
-    },
-    {
-      "name": "coverImagePosition",
-      "type": "string",
+      "name": "design",
+      "type": "BookDesignOptions",
       "required": false,
-      "sourceDescription": "封面图片裁切位置，CSS object-position 值",
-      "description": "封面图片的位置配置。"
-    },
-    {
-      "name": "coverLabel",
-      "type": "React.ReactNode",
-      "required": false,
-      "sourceDescription": "封面标签、主标题下方简介、作者与出版信息",
-      "description": "封面控件显示的文案。"
-    },
-    {
-      "name": "coverContent",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封面自定义内容。"
-    },
-    {
-      "name": "coverAuthor",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封面显示的作者内容。"
-    },
-    {
-      "name": "backCoverImage",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "封底图片 URL，铺满整个封底",
-      "description": "书籍封底的背景图片地址。"
-    },
-    {
-      "name": "backCoverImagePosition",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "封底图片裁切位置，CSS object-position 值",
-      "description": "封底图片的位置配置。"
-    },
-    {
-      "name": "backCoverLabel",
-      "type": "React.ReactNode",
-      "required": false,
-      "sourceDescription": "封底标签、标题、副标题、简介、作者与出版信息",
-      "description": "封底控件显示的文案。"
-    },
-    {
-      "name": "backCoverTitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封底显示的标题内容。"
-    },
-    {
-      "name": "backCoverSubtitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封底显示的副标题内容。"
-    },
-    {
-      "name": "backCoverContent",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封底自定义内容。"
-    },
-    {
-      "name": "backCoverAuthor",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封底显示的作者内容。"
-    },
-    {
-      "name": "backCoverPublisher",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封底显示的出版方内容。"
-    },
-    {
-      "name": "backCoverStyle",
-      "type": "BookCoverStyle",
-      "required": false,
-      "sourceDescription": "封底可独立设置装帧、排版与颜色；未设置时沿用封面",
-      "description": "封底区域的样式配置。"
-    },
-    {
-      "name": "backCoverLayout",
-      "type": "BookCoverLayout",
-      "required": false,
-      "description": "封底使用的版式。"
-    },
-    {
-      "name": "backCoverColor",
-      "type": "string",
-      "required": false,
-      "description": "封底使用的颜色。"
-    },
-    {
-      "name": "backCoverFontFamily",
-      "type": "string",
-      "required": false,
-      "description": "设置封底字体字体族文字或取值。"
-    },
-    {
-      "name": "backCoverTitleColor",
-      "type": "string",
-      "required": false,
-      "description": "封底标题使用的颜色。"
-    },
-    {
-      "name": "backCoverTextColor",
-      "type": "string",
-      "required": false,
-      "description": "封底文字使用的颜色。"
-    },
-    {
-      "name": "backCoverAccentColor",
-      "type": "string",
-      "required": false,
-      "description": "封底强调使用的颜色。"
-    },
-    {
-      "name": "backCoverTextAlign",
-      "type": "'left' | 'center' | 'right'",
-      "required": false,
-      "description": "封底文字左对齐、居中或右对齐。"
-    },
-    {
-      "name": "backCoverTitleStyle",
-      "type": "React.CSSProperties",
-      "required": false,
-      "description": "封底标题区域的样式配置。"
-    },
-    {
-      "name": "backCoverTextured",
-      "type": "boolean",
-      "required": false,
-      "sourceDescription": "是否单独显示封底纸纹；未设置时沿用 textured",
-      "description": "是否启用封底纹理效果。"
+      "sourceDescription": "按书籍部位统一配置装帧。",
+      "description": "按部位统一配置封面、封底、书脊、书芯、内封、环衬、装订、护封和前后内容。"
     },
     {
       "name": "bookTitle",
       "type": "string",
       "required": false,
-      "description": "书籍显示的标题内容。",
-      "defaultValue": "''"
-    },
-    {
-      "name": "coverTitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "sourceDescription": "自定义封面标题排版；书脊、内封和无障碍名称仍使用 bookTitle",
-      "description": "封面显示的标题内容。"
-    },
-    {
-      "name": "coverSubtitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "sourceDescription": "封面标题下方的副标题与出版信息",
-      "description": "封面显示的副标题内容。"
-    },
-    {
-      "name": "coverPublisher",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "封面显示的出版方内容。"
-    },
-    {
-      "name": "coverStyle",
-      "type": "BookCoverStyle",
-      "required": false,
-      "sourceDescription": "封面装帧：插画、黑金精装、酒红皮革、金色书衣或橙白编辑风",
-      "description": "封面区域的样式配置。",
-      "defaultValue": "'illustrated'"
-    },
-    {
-      "name": "coverLayout",
-      "type": "BookCoverLayout",
-      "required": false,
-      "sourceDescription": "封面排版布局；titleStyle 可进一步覆盖标题字体与位置",
-      "description": "封面使用的版式。",
-      "defaultValue": "'standard'"
-    },
-    {
-      "name": "coverFontFamily",
-      "type": "string",
-      "required": false,
-      "description": "设置封面字体字体族文字或取值。"
-    },
-    {
-      "name": "coverTitleSize",
-      "type": "number | string",
-      "required": false,
-      "description": "封面标题的尺寸。"
-    },
-    {
-      "name": "coverTitleColor",
-      "type": "string",
-      "required": false,
-      "description": "封面标题使用的颜色。"
-    },
-    {
-      "name": "coverTextColor",
-      "type": "string",
-      "required": false,
-      "description": "封面文字使用的颜色。"
-    },
-    {
-      "name": "coverAccentColor",
-      "type": "string",
-      "required": false,
-      "description": "封面强调使用的颜色。"
-    },
-    {
-      "name": "coverTextAlign",
-      "type": "'left' | 'center' | 'right'",
-      "required": false,
-      "description": "封面文字左对齐、居中或右对齐。"
-    },
-    {
-      "name": "coverTitleStyle",
-      "type": "React.CSSProperties",
-      "required": false,
-      "description": "封面标题区域的样式配置。"
-    },
-    {
-      "name": "spineTitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "sourceDescription": "书脊文案默认使用 bookTitle，可单独添加副标题和作者",
-      "description": "书脊显示的标题内容。"
-    },
-    {
-      "name": "spineSubtitle",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "书脊显示的副标题内容。"
-    },
-    {
-      "name": "spineAuthor",
-      "type": "React.ReactNode",
-      "required": false,
-      "description": "书脊显示的作者内容。"
-    },
-    {
-      "name": "spineColor",
-      "type": "string",
-      "required": false,
-      "description": "书脊使用的颜色。"
-    },
-    {
-      "name": "spineBackground",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "书脊背景，接受 CSS background；作用于 3D 与 CSS 预览。",
-      "description": "设置书脊背景文字或取值。"
-    },
-    {
-      "name": "spineTextColor",
-      "type": "string",
-      "required": false,
-      "description": "书脊文字使用的颜色。"
-    },
-    {
-      "name": "spineAccentColor",
-      "type": "string",
-      "required": false,
-      "description": "书脊强调使用的颜色。"
-    },
-    {
-      "name": "spineStyle",
-      "type": "BookSpineStyle",
-      "required": false,
-      "sourceDescription": "书脊装饰：auto 按装帧匹配，也可选光滑、压纹、横带、古典或极简",
-      "description": "书脊区域的样式配置。",
-      "defaultValue": "'auto'"
-    },
-    {
-      "name": "spineJointArtwork",
-      "type": "boolean",
-      "required": false,
-      "sourceDescription": "将书脊纹样延伸到精装书槽，默认关闭。",
-      "description": "是否启用书脊jointartwork。",
-      "defaultValue": "false"
-    },
-    {
-      "name": "foreEdgeImage",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。",
-      "description": "foreedge使用的图片地址。"
+      "description": "书籍显示的标题内容。"
     },
     {
       "name": "bookAuthor",
       "type": "string",
       "required": false,
-      "description": "书籍显示的作者内容。",
-      "defaultValue": "''"
+      "description": "书籍显示的作者内容。"
     },
     {
       "name": "pages",
       "type": "BookPage[]",
       "required": true,
-      "description": "传入自定义页内容；也可从 pageImages 或 pdfUrl 构建页面。",
-      "defaultValue": "EMPTY_PAGES"
+      "description": "传入自定义页内容；也可从 pageImages 或 pdfUrl 构建页面。"
     },
     {
       "name": "pageImages",
@@ -5182,45 +4895,20 @@
       "name": "width",
       "type": "number | string",
       "required": false,
-      "description": "组件或绘制区域的宽度。",
-      "defaultValue": "350"
+      "description": "组件或绘制区域的宽度。"
     },
     {
       "name": "height",
       "type": "number | string",
       "required": false,
-      "description": "组件或绘制区域的高度。",
-      "defaultValue": "500"
-    },
-    {
-      "name": "thickness",
-      "type": "number",
-      "required": false,
-      "sourceDescription": "合起时的纸张厚度（px），默认 28，范围 6–64",
-      "description": "书籍立体展示时的厚度。",
-      "defaultValue": "28"
-    },
-    {
-      "name": "binding",
-      "type": "BookBindingOptions",
-      "required": false,
-      "sourceDescription": "精装封壳、飘口、书槽、堵头布和书签带。",
-      "description": "配置精装封壳、飘口、书槽、堵头布与书签带；书签带支持开关、颜色及多色渐变。"
-    },
-    {
-      "name": "dustJacket",
-      "type": "false | BookDustJacketOptions",
-      "required": false,
-      "sourceDescription": "可选的独立纸质护封，含前后勒口；默认不附带。",
-      "description": "配置独立护封与前后勒口的图文、颜色、高度和位置；false 关闭护封。"
+      "description": "组件或绘制区域的高度。"
     },
     {
       "name": "showJacketRulers",
       "type": "boolean",
       "required": false,
       "sourceDescription": "合起时显示调整护封位置和高度的刻度尺，默认关闭。",
-      "description": "是否显示jacketrulers。",
-      "defaultValue": "false"
+      "description": "是否显示jacketrulers。"
     },
     {
       "name": "onDustJacketChange",
@@ -5230,107 +4918,39 @@
       "description": "dustjacket变化时调用的回调；参数见类型列。"
     },
     {
-      "name": "coverColor",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "封面、书脊与封底的基础装帧颜色；未设置时按 coverStyle 选择",
-      "description": "封面使用的颜色。"
-    },
-    {
       "name": "tilt",
       "type": "number",
       "required": false,
       "sourceDescription": "合起时的垂直倾斜角（deg），默认 4，范围 0–30",
-      "description": "书籍立体展示时的倾斜角度。",
-      "defaultValue": "4"
+      "description": "书籍立体展示时的倾斜角度。"
     },
     {
       "name": "rotation",
       "type": "number",
       "required": false,
       "sourceDescription": "合起时的水平旋转角（deg），默认 24，范围 0–60",
-      "description": "初始或当前旋转角度。",
-      "defaultValue": "24"
+      "description": "初始或当前旋转角度。"
     },
     {
       "name": "enable3DViewControls",
       "type": "boolean",
       "required": false,
       "sourceDescription": "启用合起时的 3D 拖动与视角快捷按钮，默认 true",
-      "description": "是否显示三维视角控制。",
-      "defaultValue": "true"
+      "description": "是否显示三维视角控制。"
     },
     {
       "name": "showViewControls",
       "type": "boolean",
       "required": false,
       "sourceDescription": "是否显示合起时的视角快捷按钮；隐藏后仍可拖动旋转，默认 true",
-      "description": "是否显示viewcontrols。",
-      "defaultValue": "true"
-    },
-    {
-      "name": "pagePadding",
-      "type": "string | number",
-      "required": false,
-      "sourceDescription": "内页边距，接受 CSS padding 简写或 px 数值；默认值随书页宽度按比例缩放",
-      "description": "书页内容四周的内边距。"
-    },
-    {
-      "name": "pageSidePadding",
-      "type": "{ outer?: string | number; gutter?: string | number }",
-      "required": false,
-      "sourceDescription": "内页水平边距；外侧与书脊侧可分别设置，支持 px 数值或 CSS 长度。pagePadding 设置后优先使用 pagePadding",
-      "description": "书页外侧和装订侧的内边距。"
-    },
-    {
-      "name": "fontFamily",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "内页字体，可传 CSS font-family 字体栈",
-      "description": "文字使用的字体族。"
-    },
-    {
-      "name": "paperColor",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "内页纸张颜色",
-      "description": "纸张使用的颜色。"
-    },
-    {
-      "name": "pageBackground",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "正文、目录和装帧页的默认背景，接受 CSS background。",
-      "description": "设置页面背景文字或取值。"
-    },
-    {
-      "name": "textColor",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "内页文字颜色",
-      "description": "文字使用的颜色。"
-    },
-    {
-      "name": "mutedColor",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "页眉、页码等次要文字颜色",
-      "description": "弱化使用的颜色。"
-    },
-    {
-      "name": "ruleColor",
-      "type": "string",
-      "required": false,
-      "sourceDescription": "内页分隔线和纸张边缘颜色",
-      "description": "分隔线使用的颜色。"
+      "description": "是否显示viewcontrols。"
     },
     {
       "name": "contentsPerPage",
       "type": "number",
       "required": false,
       "sourceDescription": "每张目录页显示的章节数上限，默认 6；页面较矮时会自动减少",
-      "description": "目录页中每页显示的目录项数。",
-      "defaultValue": "6"
+      "description": "目录页中每页显示的目录项数。"
     },
     {
       "name": "publication",
@@ -5338,28 +4958,6 @@
       "required": false,
       "sourceDescription": "出版信息；缺失字段不显示，出版者默认沿用 coverPublisher。",
       "description": "设置publication；可用类型见右侧。"
-    },
-    {
-      "name": "frontMatter",
-      "type": "false | BookFrontMatterOptions",
-      "required": false,
-      "sourceDescription": "默认生成封面内页、前环衬、前扉页、扉页、版权与卷首页；insideCover/endpaper 可自定义装帧，false 关闭。",
-      "description": "配置封面内页、前环衬和卷首内容；sections 选择前置页，false 关闭。"
-    },
-    {
-      "name": "backMatter",
-      "type": "false | BookBackMatterOptions",
-      "required": false,
-      "sourceDescription": "默认生成后记、版本记录、后环衬与封底内页；insideCover/endpaper 可自定义装帧，false 使用简略的阅读结束页。",
-      "description": "配置后记、版本记录、后环衬和封底内页；false 使用简略的阅读结束页。"
-    },
-    {
-      "name": "textured",
-      "type": "boolean",
-      "required": false,
-      "sourceDescription": "是否显示封面纸纹，默认 false",
-      "description": "是否启用纹理效果。",
-      "defaultValue": "false"
     },
     {
       "name": "loadingContent",
@@ -5378,32 +4976,28 @@
       "name": "enableKeyboard",
       "type": "boolean",
       "required": false,
-      "description": "是否允许使用键盘翻页。",
-      "defaultValue": "true"
+      "description": "是否允许使用键盘翻页。"
     },
     {
       "name": "showNavigation",
       "type": "boolean",
       "required": false,
       "sourceDescription": "是否显示底部导航栏，默认 true",
-      "description": "是否显示页面导航控件。",
-      "defaultValue": "true"
+      "description": "是否显示页面导航控件。"
     },
     {
       "name": "showCornerFlip",
       "type": "boolean",
       "required": false,
       "sourceDescription": "是否启用悬停书角的预卷页效果，默认 true",
-      "description": "是否允许从页面角落触发翻页。",
-      "defaultValue": "true"
+      "description": "是否允许从页面角落触发翻页。"
     },
     {
       "name": "enableSound",
       "type": "boolean",
       "required": false,
       "sourceDescription": "是否启用翻页音效，默认 true",
-      "description": "是否启用声音。",
-      "defaultValue": "true"
+      "description": "是否启用声音。"
     },
     {
       "name": "soundSrc",
@@ -5417,16 +5011,14 @@
       "type": "'single' | 'double' | 'auto'",
       "required": false,
       "sourceDescription": "翻页模式：\n- 'double': 双页模式（传统书籍展开，左右各一页）\n- 'single': 单页模式（每次显示一页，适合移动端）\n- 'auto': 窄屏或容器放不下完整双页时使用单页模式\n默认 'auto'",
-      "description": "书籍展示与翻页模式。",
-      "defaultValue": "'auto'"
+      "description": "书籍展示与翻页模式。"
     },
     {
       "name": "defaultOpen",
       "type": "boolean",
       "required": false,
       "sourceDescription": "初始是否打开书籍（直接显示内页），默认 false",
-      "description": "非受控模式下的初始打开状态。",
-      "defaultValue": "false"
+      "description": "非受控模式下的初始打开状态。"
     },
     {
       "name": "open",

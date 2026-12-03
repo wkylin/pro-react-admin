@@ -27,6 +27,11 @@ export type {
   BookRibbonOptions,
   BookDustJacketOptions,
   BookJacketFlapOptions,
+  BookDesignOptions,
+  BookCoverDesign,
+  BookSpineDesign,
+  BookPaperDesign,
+  BookBindingPageDesignDefaults,
 } from './InteractiveBook'
 export { default as SoundBar } from './SoundBar'
 export type { SoundBarProps } from './SoundBar'

@@ -58,8 +58,7 @@ function BookPreview({ book, onOpen }: { book: ReadingBook; onOpen: () => void }
       rotation={32}
       mode="single"
       onOpenRequest={onOpen}
-      frontMatter={false}
-      backMatter={false}
+      design={{ ...appearance.design, frontMatter: false, backMatter: false }}
       enableKeyboard={false}
       enableSound={false}
       showNavigation={false}
@@ -85,7 +84,7 @@ export default function ReadingRoom() {
   const pages = useMemo(() => (readerText ? createReadingPages(readerText) : []), [readerText])
   const readerAppearance = useMemo(() => (selectedBook ? getReadingBookAppearance(selectedBook) : null), [selectedBook])
 
-  const readerMatter = useMemo<Pick<InteractiveBookProps, 'publication' | 'frontMatter' | 'backMatter'>>(
+  const readerMatter = useMemo<Pick<InteractiveBookProps, 'publication' | 'design'>>(
     () =>
       selectedBook
         ? {
@@ -102,12 +101,14 @@ export default function ReadingRoom() {
                 },
               ],
             },
-            frontMatter: {
-              sections: ['title', 'copyright', 'preface'],
-              dedication: selectedBook.quote,
-              preface: selectedBook.description,
+            design: {
+              frontMatter: {
+                sections: ['title', 'copyright', 'preface'],
+                dedication: selectedBook.quote,
+                preface: selectedBook.description,
+              },
+              backMatter: { content: <p>{t('readingRoom.closingNote', { title: selectedBook.title })}</p> },
             },
-            backMatter: { content: <p>{t('readingRoom.closingNote', { title: selectedBook.title })}</p> },
           }
         : {},
     [selectedBook, t]
@@ -384,12 +385,18 @@ export default function ReadingRoom() {
                     height={bookSize.height}
                     mode="auto"
                     open={bookOpen}
-                    textured
-                    fontFamily="'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif"
-                    paperColor={resolvedTheme === 'dark' ? '#222a31' : '#fbfaf6'}
-                    textColor={resolvedTheme === 'dark' ? '#ece8de' : '#24302d'}
-                    mutedColor={resolvedTheme === 'dark' ? '#a9b3b5' : '#6e7c76'}
-                    ruleColor={resolvedTheme === 'dark' ? '#46545b' : '#d9ded7'}
+                    design={{
+                      ...readerAppearance.design,
+                      ...readerMatter.design,
+                      paper: {
+                        ...readerAppearance.design.paper,
+                        fontFamily: "'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif",
+                        color: resolvedTheme === 'dark' ? '#222a31' : '#fbfaf6',
+                        textColor: resolvedTheme === 'dark' ? '#ece8de' : '#24302d',
+                        mutedColor: resolvedTheme === 'dark' ? '#a9b3b5' : '#6e7c76',
+                        ruleColor: resolvedTheme === 'dark' ? '#46545b' : '#d9ded7',
+                      },
+                    }}
                     onClose={dismissReader}
                   />
                 ) : (

@@ -29,9 +29,9 @@ test.each(['journey', 'three-kingdoms', 'liaozhai', 'art-of-war'])(
 test('the shelf and reader share each book’s artwork, title and binding colors', () => {
   for (const book of readingBooks) {
     const appearance = getReadingBookAppearance(book)
-    expect(appearance.coverImage).toBe(book.cover)
+    expect(appearance.design.frontCover.image).toBe(book.cover)
     expect(appearance.bookTitle).toBe(book.title)
-    expect(appearance.spineColor).toBe(appearance.coverColor)
-    expect(appearance.spineTextColor).toBe(book.titleColor)
+    expect(appearance.design.spine.color).toBe(appearance.design.frontCover.color)
+    expect(appearance.design.spine.textColor).toBe(book.titleColor)
   }
 })
