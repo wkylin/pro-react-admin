@@ -15,6 +15,10 @@ export interface BookBindingPageOptions {
   imageAlt?: string
   pattern?: 'ornamental' | 'grid' | 'plain'
   backgroundColor?: string
+  /** 装帧页背景（CSS background），覆盖全书默认纸张背景。 */
+  background?: string
+  /** 内封文字框背景，设置 transparent 可显示完整底图。 */
+  plateBackground?: string
   color?: string
   accentColor?: string
 }
@@ -127,6 +131,10 @@ export function BookBindingPage({
       style={
         {
           ...(options.backgroundColor ? { '--binding-paper': options.backgroundColor } : {}),
+          ...(options.background || options.backgroundColor
+            ? { '--binding-background': options.background ?? options.backgroundColor }
+            : {}),
+          ...(options.plateBackground ? { '--binding-plate-background': options.plateBackground } : {}),
           ...(options.color ? { '--binding-ink': options.color } : {}),
           ...(options.accentColor ? { '--binding-accent': options.accentColor } : {}),
         } as CSSProperties

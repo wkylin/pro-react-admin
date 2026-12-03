@@ -41,8 +41,10 @@ import {
   BookJacketFlap,
   BookJacketSurface,
   resolveBookJacketLayout,
+  resolveBookJacketPosition,
   type BookDustJacketOptions,
 } from './BookDustJacket'
+import { BookJacketRulers } from './BookJacketRulers'
 import { BookRibbon } from './BookRibbonView'
 export type { BookDustJacketOptions, BookJacketFlapOptions } from './BookDustJacket'
 import styles from './index.module.less'
@@ -107,6 +109,9 @@ export interface BookPage {
   content: React.ReactNode
   backContent?: React.ReactNode
   pageNumber: number
+  /** 正、反面纸张背景（CSS background）；续页沿用对应源页面的背景。 */
+  background?: string
+  backBackground?: string
 }
 
 export interface InteractiveBookProps {
@@ -165,13 +170,15 @@ export interface InteractiveBookProps {
   spineSubtitle?: React.ReactNode
   spineAuthor?: React.ReactNode
   spineColor?: string
+  /** 书脊背景，接受 CSS background；作用于 3D 与 CSS 预览。 */
+  spineBackground?: string
   spineTextColor?: string
   spineAccentColor?: string
   /** 书脊装饰：auto 按装帧匹配，也可选光滑、压纹、横带、古典或极简 */
   spineStyle?: BookSpineStyle
   /** 将书脊纹样延伸到精装书槽，默认关闭。 */
   spineJointArtwork?: boolean
-  /** 合书时书口的插画，未提供或加载失败时显示纸页纹理。 */
+  /** 合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。 */
   foreEdgeImage?: string
   bookAuthor?: string
   pages: BookPage[]
@@ -196,6 +203,10 @@ export interface InteractiveBookProps {
   binding?: BookBindingOptions
   /** 可选的独立纸质护封，含前后勒口；默认不附带。 */
   dustJacket?: false | BookDustJacketOptions
+  /** 合起时显示调整护封位置和高度的刻度尺，默认关闭。 */
+  showJacketRulers?: boolean
+  /** 通过刻度尺调整时通知调用方完整护封配置。 */
+  onDustJacketChange?: (jacket: BookDustJacketOptions) => void
   /** 封面、书脊与封底的基础装帧颜色；未设置时按 coverStyle 选择 */
   coverColor?: string
   /** 合起时的垂直倾斜角（deg），默认 4，范围 0–30 */
@@ -214,6 +225,8 @@ export interface InteractiveBookProps {
   fontFamily?: string
   /** 内页纸张颜色 */
   paperColor?: string
+  /** 正文、目录和装帧页的默认背景，接受 CSS background。 */
+  pageBackground?: string
   /** 内页文字颜色 */
   textColor?: string
   /** 页眉、页码等次要文字颜色 */
@@ -698,6 +711,7 @@ export default function InteractiveBook({
   spineSubtitle,
   spineAuthor,
   spineColor,
+  spineBackground,
   spineTextColor,
   spineAccentColor,
   spineStyle = 'auto',
@@ -710,7 +724,9 @@ export default function InteractiveBook({
   height = 500,
   thickness = 28,
   binding,
-  dustJacket = false,
+  dustJacket: dustJacketProp = false,
+  showJacketRulers = false,
+  onDustJacketChange,
   coverColor,
   tilt = 4,
   rotation = 24,
@@ -720,6 +736,7 @@ export default function InteractiveBook({
   pageSidePadding,
   fontFamily,
   paperColor,
+  pageBackground,
   textColor,
   mutedColor,
   ruleColor,
@@ -774,6 +791,21 @@ export default function InteractiveBook({
     rawCoverTitleSize && /^\d+(?:\.\d+)?$/.test(rawCoverTitleSize) ? `${rawCoverTitleSize}px` : rawCoverTitleSize
   const bookTilt = Number.isFinite(tilt) ? Math.min(30, Math.max(0, tilt)) : 4
   const bookRotation = Number.isFinite(rotation) ? Math.min(60, Math.max(0, rotation)) : 24
+  const [jacketEdits, setJacketEdits] = useState<{
+    sourceHeight: BookDustJacketOptions['height']
+    sourcePosition: BookDustJacketOptions['position']
+    height: BookDustJacketOptions['height']
+    position: BookDustJacketOptions['position']
+  } | null>(null)
+  const [jacketRulerUsed, setJacketRulerUsed] = useState(false)
+  const jacketEditsMatch =
+    !!dustJacketProp &&
+    !!jacketEdits &&
+    Object.is(jacketEdits.sourceHeight, dustJacketProp.height) &&
+    Object.is(jacketEdits.sourcePosition, dustJacketProp.position)
+  const dustJacket = dustJacketProp
+    ? { ...dustJacketProp, ...(jacketEditsMatch ? { height: jacketEdits.height, position: jacketEdits.position } : {}) }
+    : false
   const [previewAngles, setPreviewAngles] = useState(() => ({ pitch: bookTilt, yaw: -bookRotation }))
   const [meshReady, setMeshReady] = useState(false)
   const [meshFailed, setMeshFailed] = useState(false)
@@ -783,8 +815,15 @@ export default function InteractiveBook({
   const preparedMeshRef = useRef(false)
   const previousJacketRef = useRef(jacketAttached)
   useEffect(() => {
-    if (!dustJacket) setJacketDetached(false)
-  }, [dustJacket])
+    if (!dustJacketProp) {
+      setJacketDetached(false)
+      setJacketEdits(null)
+      setJacketRulerUsed(false)
+    }
+  }, [dustJacketProp])
+  useEffect(() => {
+    if (jacketEdits && !jacketEditsMatch) setJacketEdits(null)
+  }, [jacketEdits, jacketEditsMatch])
   const [backCoverSnapshot, setBackCoverSnapshot] = useState<HardcoverSnapshot | null>(null)
   const [frontCoverSnapshot, setFrontCoverSnapshot] = useState<HardcoverSnapshot | null>(null)
   const [snapshotRequest, setSnapshotRequest] = useState(0)
@@ -972,10 +1011,16 @@ export default function InteractiveBook({
             pageNumber: index + 1,
             content: null,
             title: undefined as string | undefined,
+            background: undefined as string | undefined,
           }))
         : pages.flatMap((page, index) => [
-            { title: page.title, content: page.content, pageNumber: index * 2 + 1 },
-            { title: undefined, content: page.backContent, pageNumber: index * 2 + 2 },
+            { title: page.title, content: page.content, pageNumber: index * 2 + 1, background: page.background },
+            {
+              title: undefined,
+              content: page.backContent,
+              pageNumber: index * 2 + 2,
+              background: page.backBackground ?? page.background,
+            },
           ]),
     [isImageMode, imageCount, pages]
   )
@@ -1014,6 +1059,7 @@ export default function InteractiveBook({
         className={styles.pageSurface}
         data-book-source-face={face.pageNumber}
         data-book-source-offset={face.start ?? 0}
+        style={face.background ? ({ '--book-page-background': face.background } as React.CSSProperties) : undefined}
       >
         <div className={styles.pageLayout}>
           <div className={styles.runningHead}>{bookTitleParts(bookTitle).short}</div>
@@ -1105,7 +1151,9 @@ export default function InteractiveBook({
         )
   const hasContent = faces.length > 0 && (!isPdfMode || isImageMode) && paginationReady
   const preparingPagination = faces.length > 0 && (!isPdfMode || isImageMode) && !paginationReady
-  const preparingClosedPreview = hasContent && view === 'front' && !meshReady && !meshFailed && !jacketUpdating
+  const keepRulerPreview = showJacketRulers && jacketAttached && jacketRulerUsed && preparedMeshRef.current
+  const preparingClosedPreview =
+    hasContent && view === 'front' && !meshReady && !meshFailed && !jacketUpdating && !keepRulerPreview
   const preparingBook = preparingPagination || preparingClosedPreview
   const faceCount = faces.length
   const chapters = isImageMode
@@ -1475,6 +1523,7 @@ export default function InteractiveBook({
               publisher={publication?.publisher ?? coverPublisher}
               color={jacketColor}
               textColor={jacketTextColor}
+              background={dustJacket.flapBackground}
             />
           ) : undefined
         }
@@ -1488,7 +1537,14 @@ export default function InteractiveBook({
       className={styles.bindingSpine}
       data-cover-style={coverStyle}
       data-spine-style={spineStyle}
-      style={{ top: 0, left: 0, width: '100%', height: '100%', transform: 'none' }}
+      style={{
+        top: 0,
+        left: 0,
+        width: '100%',
+        height: '100%',
+        transform: 'none',
+        ...(spineBackground ? { background: spineBackground } : {}),
+      }}
     >
       <BookSpineCopy title={resolvedSpineTitle} subtitle={spineSubtitle} author={spineAuthor} spineStyle={spineStyle} />
     </div>
@@ -1544,6 +1600,18 @@ export default function InteractiveBook({
     [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
   )
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
+  const updateJacketFromRuler = (change: Pick<BookDustJacketOptions, 'height' | 'position'>) => {
+    if (!dustJacketProp || !dustJacket) return
+    const next = { ...dustJacket, ...change }
+    setJacketRulerUsed(true)
+    setJacketEdits({
+      sourceHeight: dustJacketProp.height,
+      sourcePosition: dustJacketProp.position,
+      height: next.height,
+      position: next.position,
+    })
+    onDustJacketChange?.(next)
+  }
   const jacket =
     jacketAttached && dustJacket
       ? {
@@ -1797,7 +1865,13 @@ export default function InteractiveBook({
   }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage])
 
   const jacketSwitch =
-    hasContent && isClosedCover && !isTurning && !isTurningBook && !isClosing && showViewControls && dustJacket ? (
+    hasContent &&
+    isClosedCover &&
+    !isTurning &&
+    !isTurningBook &&
+    !isClosing &&
+    (showViewControls || showJacketRulers) &&
+    dustJacket ? (
       <button
         type="button"
         role="switch"
@@ -1818,6 +1892,7 @@ export default function InteractiveBook({
       data-interactive-book
       data-book-spine-shape={resolvedBinding.spine}
       data-book-jacket={dustJacket ? (jacketAttached ? 'attached' : 'removed') : undefined}
+      data-book-jacket-rulers={showJacketRulers && jacketAttached && isClosedCover ? 'true' : undefined}
       data-book-pagination-ready={paginationReady}
       data-book-view={view}
       data-book-preview-pending={preparingClosedPreview || undefined}
@@ -1862,7 +1937,13 @@ export default function InteractiveBook({
             coverFontFamily ?? fontFamily ?? "'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
           '--book-edge-space': `${paperEdgeSpace}px`,
           '--book-color': resolvedCoverColor,
+          ...(foreEdgeImage
+            ? {
+                '--book-fore-edge-artwork': `url(${JSON.stringify(foreEdgeImage)})`,
+              }
+            : {}),
           '--spine-color': spineColor ?? resolvedCoverColor,
+          ...(pageBackground ? { '--book-page-background': pageBackground } : {}),
           '--spine-text-override': resolvedSpineTextColor,
           '--spine-accent-override': resolvedSpineAccentColor,
           ...(coverFontFamily ? { '--cover-font-family': coverFontFamily } : {}),
@@ -1938,7 +2019,7 @@ export default function InteractiveBook({
               !meshFailed &&
               !isTurning &&
               !isTurningBook &&
-              (meshReady || jacketUpdating)
+              (meshReady || jacketUpdating || keepRulerPreview)
                 ? 'true'
                 : undefined
             }
@@ -1987,7 +2068,12 @@ export default function InteractiveBook({
                   {atBackCover ? visibleFrontArtwork : visibleBackArtwork}
                 </div>
               </div>
-              <div className={styles.bindingSpine} data-cover-style={coverStyle} data-spine-style={spineStyle}>
+              <div
+                className={styles.bindingSpine}
+                data-cover-style={coverStyle}
+                data-spine-style={spineStyle}
+                style={spineBackground ? { background: spineBackground } : undefined}
+              >
                 {visibleSpineArtwork ?? (
                   <BookSpineCopy
                     title={resolvedSpineTitle}
@@ -2053,6 +2139,7 @@ export default function InteractiveBook({
                 resolvedCoverColor,
                 resolvedBackCoverColor,
                 spineColor,
+                spineBackground,
                 spineTextColor,
                 spineAccentColor,
                 coverStyle,
@@ -2138,6 +2225,7 @@ export default function InteractiveBook({
               spineSubtitle={spineSubtitle}
               spineAuthor={spineAuthor}
               spineStyle={spineStyle}
+              spineBackground={spineBackground}
               coverStyle={coverStyle}
               tilt={previewAngles.pitch}
               rotation={-previewAngles.yaw}
@@ -2151,27 +2239,43 @@ export default function InteractiveBook({
         isClosedCover &&
         !isTurning &&
         !isTurningBook &&
-        enable3DViewControls &&
-        showViewControls &&
-        (meshReady || meshFailed || jacketUpdating) && (
+        ((enable3DViewControls && showViewControls) || (showJacketRulers && jacketAttached)) &&
+        (meshReady || meshFailed || jacketUpdating || keepRulerPreview) && (
           <nav className={styles.angleControls} aria-label="书本 3D 视角">
-            {anglePresets.map((preset) => {
-              const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
-              const isSelected = Math.abs(yawDifference) < 2 && Math.abs(previewAngles.pitch - preset.pitch) < 2
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
-                  aria-pressed={isSelected}
-                  disabled={jacketUpdating}
-                  onClick={() => setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })}
-                >
-                  {preset.label}
-                </button>
-              )
-            })}
-            {jacketSwitch}
+            {enable3DViewControls &&
+              showViewControls &&
+              anglePresets.map((preset) => {
+                const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
+                const isSelected = Math.abs(yawDifference) < 2 && Math.abs(previewAngles.pitch - preset.pitch) < 2
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
+                    aria-pressed={isSelected}
+                    disabled={jacketUpdating}
+                    onClick={() => setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })}
+                  >
+                    {preset.label}
+                  </button>
+                )
+              })}
+            {jacketSwitch && (
+              <div
+                className={cn(styles.jacketTools, showJacketRulers && jacketAttached && styles.jacketToolsWithRulers)}
+              >
+                {jacketSwitch}
+                {showJacketRulers && jacketAttached && (
+                  <BookJacketRulers
+                    disabled={!meshReady && !meshFailed && !keepRulerPreview}
+                    height={jacketLayout.height / jacketLayout.fullHeight}
+                    position={resolveBookJacketPosition(dustJacket ? dustJacket.position : undefined)}
+                    onHeightChange={(height) => updateJacketFromRuler({ height: `${Math.round(height * 1000) / 10}%` })}
+                    onPositionChange={(position) => updateJacketFromRuler({ position })}
+                  />
+                )}
+              </div>
+            )}
           </nav>
         )}
       {hasContent && view === 'front' && !isTurning && !isTurningBook && (meshReady || meshFailed) && (

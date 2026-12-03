@@ -248,6 +248,7 @@ export function BookTurnover3D({
   spineSubtitle,
   spineAuthor,
   spineStyle = 'auto',
+  spineBackground,
   coverStyle = 'illustrated',
   tilt = 4,
   rotation = 24,
@@ -262,6 +263,7 @@ export function BookTurnover3D({
   spineSubtitle?: ReactNode
   spineAuthor?: ReactNode
   spineStyle?: BookSpineStyle
+  spineBackground?: string
   coverStyle?: BookCoverStyle
   tilt?: number
   rotation?: number
@@ -284,7 +286,12 @@ export function BookTurnover3D({
       <div className={styles.turnoverForeEdge} />
       <div className={styles.turnoverTopEdge} />
       <div className={styles.turnoverBottomEdge} />
-      <div className={styles.turnoverSpine} data-cover-style={coverStyle} data-spine-style={spineStyle}>
+      <div
+        className={styles.turnoverSpine}
+        data-cover-style={coverStyle}
+        data-spine-style={spineStyle}
+        style={spineBackground ? { background: spineBackground } : undefined}
+      >
         {spine ?? (
           <BookSpineCopy
             title={spineTitle ?? title}

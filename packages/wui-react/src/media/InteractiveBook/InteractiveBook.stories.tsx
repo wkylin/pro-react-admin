@@ -229,6 +229,8 @@ const meta: Meta<typeof InteractiveBook> = {
   argTypes: {
     binding: { control: 'object', description: '精装结构：书脊、封板、飘口、书槽、堵头布和书签带' },
     dustJacket: { control: false, description: '独立纸质护封与前后勒口，支持取下和套上' },
+    showJacketRulers: { control: 'boolean', description: '显示护封位置与高度刻度尺' },
+    onDustJacketChange: { control: false, description: '刻度尺调整后返回完整护封配置' },
     coverImage: { control: 'text', description: '封面图片 URL' },
     coverImagePosition: { control: 'text', description: '封面图片裁切位置，如 50% 40%' },
     coverLabel: { control: 'text', description: '封面标签文案' },
@@ -285,6 +287,10 @@ const meta: Meta<typeof InteractiveBook> = {
     spineSubtitle: { control: 'text', description: '书脊副标题' },
     spineAuthor: { control: 'text', description: '书脊作者或出版信息' },
     spineColor: { control: 'color', description: '书脊颜色' },
+    spineBackground: { control: 'text', description: '书脊 CSS 背景，应用于 3D 和 CSS 预览' },
+    spineJointArtwork: { control: 'boolean', description: '将书脊纹样延伸到封面与封底书槽' },
+    foreEdgeImage: { control: 'text', description: '3D 和 CSS 预览共用的书口插画 URL' },
+    pageBackground: { control: 'text', description: '阅读纸面的默认 CSS 背景，可被单个源页和装帧页覆盖' },
     spineTextColor: { control: 'color', description: '书脊主文案颜色' },
     spineAccentColor: { control: 'color', description: '书脊副标题与烫金线颜色' },
     spineStyle: {
@@ -300,6 +306,7 @@ const meta: Meta<typeof InteractiveBook> = {
     tilt: { control: { type: 'range', min: 0, max: 30, step: 1 }, description: '合起时的垂直倾斜角（deg）' },
     rotation: { control: { type: 'range', min: 0, max: 60, step: 1 }, description: '合起时的水平旋转角（deg）' },
     enable3DViewControls: { control: 'boolean', description: '启用合起时的 3D 拖动与视角快捷按钮' },
+    showViewControls: { control: 'boolean', description: '显示视角快捷按钮和护封开关；隐藏后仍可拖动旋转' },
     pagePadding: {
       control: 'text',
       description: '内页完整边距，CSS padding 简写或 px 数值；优先级高于 pageSidePadding',
@@ -894,6 +901,41 @@ export const CoverAndSpineStyles: Story = {
     spineSubtitle: '从感知到行动',
     spineAuthor: 'AI 专家',
   },
+}
+
+export const SharedSurfaceConfiguration: Story = {
+  ...Default,
+  name: '跨封面样式的共用配置',
+  argTypes: {
+    dustJacket: { control: 'object', description: '编辑护封纸色、高度、位置及勒口背景' },
+  },
+  args: {
+    ...Default.args,
+    coverStyle: 'classic',
+    pageBackground: 'linear-gradient(135deg, #f6efdf, #e5d4b2)',
+    spineBackground: 'linear-gradient(90deg, #172b31, #45616a, #172b31)',
+    pages: bookPages.map((page, index) => ({
+      ...page,
+      ...(index === 0 ? { background: 'linear-gradient(135deg, #e8eee8, #c3d5c9)' } : {}),
+    })),
+    frontMatter: { insideCover: { background: '#e3e9dc', plateBackground: 'transparent' } },
+    dustJacket: {
+      color: '#e3e9dc',
+      textColor: '#263a35',
+      height: '35%',
+      position: 'bottom',
+      front: null,
+      back: null,
+      spine: null,
+      flapBackground: 'linear-gradient(135deg, #d8e5d5, #a9c3b4)',
+    },
+  },
+}
+
+export const JacketRulers: Story = {
+  ...SharedSurfaceConfiguration,
+  name: '护封位置与高度刻度尺',
+  args: { ...SharedSurfaceConfiguration.args, showJacketRulers: true },
 }
 
 export const MultiAngle3D: Story = {

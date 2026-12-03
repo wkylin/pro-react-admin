@@ -591,6 +591,114 @@ test('a removable jacket wraps the existing hard boards without adding leaves or
   expect(within(contents.container).queryByRole('region', { name: '前勒口' })).not.toBeInTheDocument()
 })
 
+test('optional jacket rulers update the shared layout and report the full configuration', async () => {
+  const onDustJacketChange = jest.fn()
+  const jacket = { height: '35%', position: 'bottom', color: '#bba080', frontFlap: { title: '开卷' } } as const
+  const book = render(
+    <InteractiveBook pages={pages} dustJacket={jacket} showJacketRulers onDustJacketChange={onDustJacketChange} />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  const position = screen.getByRole('slider', { name: '护封位置' })
+  const height = screen.getByRole('slider', { name: '护封高度' })
+  const toolbar = screen.getByRole('navigation', { name: '书本 3D 视角' })
+  expect(toolbar).toContainElement(position)
+  expect(toolbar).toContainElement(height)
+  expect(position).toHaveValue('100')
+  expect(height).toHaveValue('35')
+  fireEvent.change(height, { target: { value: '50' } })
+  expect(onDustJacketChange).toHaveBeenLastCalledWith({ ...jacket, height: '50%' })
+  fireEvent.change(position, { target: { value: '20' } })
+  expect(onDustJacketChange).toHaveBeenLastCalledWith({ ...jacket, height: '50%', position: 0.2 })
+  const root = book.container.querySelector<HTMLElement>('[data-interactive-book]')!
+  expect(Number(root.style.getPropertyValue('--book-jacket-height-ratio'))).toBeCloseTo(0.5)
+  expect(Number(root.style.getPropertyValue('--book-jacket-top-ratio'))).toBeCloseTo(0.1)
+  act(() => meshProps.onPending?.())
+  expect(screen.getByRole('slider', { name: '护封高度' })).toBeEnabled()
+  expect(root).not.toHaveAttribute('data-book-preview-pending')
+  act(() => meshProps.onReady?.())
+  fireEvent.click(screen.getByRole('switch', { name: '护封' }))
+  expect(screen.queryByRole('slider', { name: '护封位置' })).toBeNull()
+})
+
+test('external jacket dimensions replace ruler edits while unrelated changes preserve them', async () => {
+  const initial = { height: '35%', position: 'bottom', color: '#123456' } as const
+  const book = render(<InteractiveBook pages={pages} dustJacket={initial} showJacketRulers />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  fireEvent.change(screen.getByRole('slider', { name: '护封高度' }), { target: { value: '50' } })
+  book.rerender(<InteractiveBook pages={pages} dustJacket={{ ...initial, color: '#abcdef' }} showJacketRulers />)
+  expect(screen.getByRole('slider', { name: '护封高度' })).toHaveValue('50')
+  book.rerender(
+    <InteractiveBook pages={pages} dustJacket={{ ...initial, height: '80%', position: 'top' }} showJacketRulers />
+  )
+  expect(screen.getByRole('slider', { name: '护封高度' })).toHaveValue('80')
+  expect(screen.getByRole('slider', { name: '护封位置' })).toHaveValue('0')
+  book.rerender(<InteractiveBook pages={pages} dustJacket={false} showJacketRulers />)
+  expect(screen.queryByRole('slider', { name: '护封高度' })).toBeNull()
+  book.rerender(<InteractiveBook pages={pages} dustJacket={initial} showJacketRulers />)
+  expect(screen.getByRole('slider', { name: '护封高度' })).toHaveValue('35')
+})
+
+test.each(['illustrated', 'classic', 'leather', 'golden-jacket', 'editorial-orange'] as const)(
+  'surface settings are shared by the %s cover style and update without replacing the book',
+  async (coverStyle) => {
+    const props = {
+      coverStyle,
+      coverImage: '',
+      pages: [
+        {
+          pageNumber: 1,
+          content: 'front',
+          backContent: 'back',
+          background: 'url(front.png)',
+          backBackground: 'url(back.png)',
+        },
+      ],
+      pageBackground: 'url(paper.png)',
+      spineBackground: 'url(spine.png)',
+      frontMatter: { insideCover: { background: 'url(inside.png)', plateBackground: 'transparent' } },
+      dustJacket: { flapBackground: 'url(flap.png)', backFlap: { background: 'url(rear.png)' } },
+    }
+    const book = render(<InteractiveBook {...props} />)
+    await screen.findByTestId('hardcover')
+    const root = book.container.querySelector<HTMLElement>('[data-interactive-book]')!
+    expect(root.style.getPropertyValue('--book-page-background')).toBe('url(paper.png)')
+    const front = render(flipProps.pages.find((page) => page.key === 'page-0')!.content)
+    const back = render(flipProps.pages.find((page) => page.key === 'page-1')!.content)
+    expect(front.container.firstElementChild).toHaveStyle('--book-page-background: url(front.png)')
+    expect(back.container.firstElementChild).toHaveStyle('--book-page-background: url(back.png)')
+    const inside = render(flipProps.pages.find((page) => page.key === 'inner-cover')!.content)
+    expect(inside.container.querySelector('[data-book-binding]')).toHaveStyle('--binding-background: url(inside.png)')
+    expect(inside.container.querySelector('[data-book-binding]')).toHaveStyle('--binding-plate-background: transparent')
+    expect(inside.container.querySelector('[data-book-jacket-flap]')).toHaveStyle(
+      '--jacket-flap-background: url(flap.png)'
+    )
+    const rear = render(flipProps.pages.at(-2)!.content)
+    expect(rear.container.querySelector('[data-book-jacket-flap]')).toHaveStyle(
+      '--jacket-flap-background: url(rear.png)'
+    )
+    const spine = render(meshProps.spine)
+    expect(spine.container.firstElementChild).toHaveStyle('background: url(spine.png)')
+    book.rerender(
+      <InteractiveBook {...props} pageBackground="url(updated.png)" spineBackground="url(updated-spine.png)" />
+    )
+    expect(root.style.getPropertyValue('--book-page-background')).toBe('url(updated.png)')
+    expect(render(meshProps.spine).container.firstElementChild).toHaveStyle('background: url(updated-spine.png)')
+  }
+)
+
+test('a source face background falls back on its reverse side and can be removed', async () => {
+  const props = { pages: [{ pageNumber: 1, content: 'front', backContent: 'back', background: 'url(front.png)' }] }
+  const book = render(<InteractiveBook {...props} />)
+  await screen.findByTestId('hardcover')
+  const back = render(flipProps.pages.find((page) => page.key === 'page-1')!.content)
+  expect(back.container.firstElementChild).toHaveStyle('--book-page-background: url(front.png)')
+  book.rerender(<InteractiveBook pages={[{ pageNumber: 1, content: 'front', backContent: 'back' }]} />)
+  back.rerender(flipProps.pages.find((page) => page.key === 'page-1')!.content)
+  expect((back.container.firstElementChild as HTMLElement).style.getPropertyValue('--book-page-background')).toBe('')
+})
+
 test('a jacket keeps its own spine during the CSS whole-book turnover after WebGL failure', async () => {
   const book = render(
     <InteractiveBook
@@ -815,8 +923,18 @@ test('fore-edge artwork is passed to the hardcover and can be changed', async ()
   expect(meshProps.foreEdgeImage).toBeUndefined()
   rerender(<InteractiveBook coverImage="/cover.png" pages={pages} foreEdgeImage="/edge.png" />)
   await waitFor(() => expect(meshProps.foreEdgeImage).toBe('/edge.png'))
+  expect(
+    document.querySelector<HTMLElement>('[data-interactive-book]')!.style.getPropertyValue('--book-fore-edge-artwork')
+  ).toBe('url("/edge.png")')
   rerender(<InteractiveBook coverImage="/cover.png" pages={pages} foreEdgeImage="/other-edge.png" />)
   await waitFor(() => expect(meshProps.foreEdgeImage).toBe('/other-edge.png'))
+  expect(
+    document.querySelector<HTMLElement>('[data-interactive-book]')!.style.getPropertyValue('--book-fore-edge-artwork')
+  ).toBe('url("/other-edge.png")')
+  rerender(<InteractiveBook coverImage="/cover.png" pages={pages} />)
+  expect(
+    document.querySelector<HTMLElement>('[data-interactive-book]')!.style.getPropertyValue('--book-fore-edge-artwork')
+  ).toBe('')
 })
 
 test('the jacket switch is hidden along with the 3D view controls', async () => {

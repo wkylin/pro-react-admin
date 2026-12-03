@@ -1,5 +1,5 @@
 import { render, fireEvent } from '@testing-library/react'
-import { createContentTree, paginateContent, sliceContent } from './bookPagination'
+import { createContentTree, paginateContent, sliceContent, useBookPagination } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
 import { getMatterContent } from './BookMatter'
 
@@ -44,6 +44,34 @@ test('indivisible content still advances and empty content keeps one page', () =
   const tree = createContentTree(<img src="/art.png" alt="插图" />)
   expect(paginateContent(tree, () => false)).toEqual([[0, 1]])
   expect(paginateContent(createContentTree(null), () => true)).toEqual([[0, 0]])
+})
+
+test('pagination measurement is reused for unrelated renders and refreshed for layout changes', () => {
+  const renderSource = jest.fn((content) => <div data-book-flow>{content}</div>)
+  const sources = [{ key: 'body', content: <p>一页内容</p>, render: renderSource }]
+  function BookProbe({ width, label }: { width: number; label: string }) {
+    const { measurement } = useBookPagination(sources, width, 500, 'default')
+    return <div aria-label={label}>{measurement}</div>
+  }
+  const book = render(<BookProbe width={320} label="before" />)
+  const initialCalls = renderSource.mock.calls.length
+  book.rerender(<BookProbe width={320} label="after" />)
+  expect(renderSource).toHaveBeenCalledTimes(initialCalls)
+  book.rerender(<BookProbe width={360} label="resized" />)
+  expect(renderSource).toHaveBeenCalledTimes(initialCalls + 1)
+})
+
+test('pagination measurement updates when the source content changes', () => {
+  const first = [{ key: 'body', content: <p>原内容</p>, render: (content: React.ReactNode) => <div>{content}</div> }]
+  const second = [{ key: 'body', content: <p>新内容</p>, render: first[0].render }]
+  function BookProbe({ sources }: { sources: typeof first }) {
+    return useBookPagination(sources, 320, 500, 'default').measurement
+  }
+  const book = render(<BookProbe sources={first} />)
+  expect(book.container).toHaveTextContent('原内容')
+  book.rerender(<BookProbe sources={second} />)
+  expect(book.container).toHaveTextContent('新内容')
+  expect(book.container).not.toHaveTextContent('原内容')
 })
 
 test('SVG paths remain one illustration even when artwork exceeds a page', () => {

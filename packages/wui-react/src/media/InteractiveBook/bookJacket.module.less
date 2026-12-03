@@ -27,7 +27,7 @@
   padding: var(--jacket-padding-block) var(--jacket-padding-x) var(--jacket-padding-block)
     calc(var(--jacket-padding-x) + var(--jacket-return-width));
   color: var(--jacket-ink);
-  background: var(--jacket-paper);
+  background: var(--jacket-flap-background, var(--jacket-paper));
   border-right: 1px solid rgb(0 0 0 / 14%);
   border-radius: 3px 0 0 3px;
   box-shadow:
@@ -60,7 +60,8 @@
   width: calc(var(--jacket-return-width) + 1px);
   border-radius: 3px 0 0 3px;
   background:
-    linear-gradient(90deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 55%) 30%, transparent 85%), var(--jacket-paper);
+    linear-gradient(90deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 55%) 30%, transparent 85%),
+    var(--jacket-flap-background, var(--jacket-paper));
   box-shadow: inset 0 0.5px rgb(255 255 255 / 35%);
   pointer-events: none;
 
@@ -69,7 +70,8 @@
     right: 0;
     border-radius: 0 3px 3px 0;
     background:
-      linear-gradient(270deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 55%) 30%, transparent 85%), var(--jacket-paper);
+      linear-gradient(270deg, rgb(0 0 0 / 17%), rgb(255 255 255 / 55%) 30%, transparent 85%),
+      var(--jacket-flap-background, var(--jacket-paper));
   }
 }
 

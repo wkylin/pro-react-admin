@@ -10,7 +10,7 @@
   flex-direction: column;
   padding: inherit;
   box-sizing: border-box;
-  background: var(--binding-paper);
+  background: var(--binding-background, var(--book-page-background, var(--binding-paper)));
   color: var(--binding-ink);
   font-size: 12px;
   line-height: 1.8;
@@ -75,7 +75,7 @@
   padding: clamp(4px, calc((var(--page-width) - 180px) * 0.12), 28px) clamp(12px, calc(var(--page-width) * 0.05), 20px);
   border: 3px double color-mix(in srgb, var(--binding-accent) 55%, transparent);
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--binding-paper) 45%, var(--reading-paper));
+  background: var(--binding-plate-background, color-mix(in srgb, var(--binding-paper) 45%, var(--reading-paper)));
 }
 
 .label {

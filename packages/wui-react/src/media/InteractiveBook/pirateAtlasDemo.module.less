@@ -41,16 +41,6 @@
   padding-bottom: 80px;
   text-align: left;
 
-  /* Full-bleed artwork is part of the paper surface, not a content image. */
-  :global([class*='pageSurface']),
-  :global([class*='innerContent']),
-  :global([data-book-binding]) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-treasure-map.webp') !important;
-    background-position: center;
-    background-size: cover;
-  }
-
   :global([class*='pageSurface'])::before,
   :global([class*='innerContent'])::before {
     display: none;
@@ -72,49 +62,6 @@
     text-shadow:
       0 1px 1px rgb(33 25 17 / 80%),
       0 0 2px rgb(33 25 17 / 65%);
-  }
-}
-
-/* A source-face identifier stays the same when a long passage continues onto more pages. */
-.book {
-  :global([data-book-source-face='1']),
-  :global([data-book-source-face='2']) {
-    background-image: linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-harbor.webp') !important;
-  }
-  :global([data-book-source-face='3']),
-  :global([data-book-source-face='4']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-treasure-map.webp') !important;
-  }
-  :global([data-book-source-face='5']),
-  :global([data-book-source-face='6']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-black-tide.webp') !important;
-  }
-  :global([data-book-source-face='7']),
-  :global([data-book-source-face='8']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-shipwrecks.webp') !important;
-  }
-  :global([data-book-source-face='9']),
-  :global([data-book-source-face='10']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-lighthouse.webp') !important;
-  }
-  :global([data-book-source-face='11']),
-  :global([data-book-source-face='12']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-moon-pool.webp') !important;
-  }
-  :global([data-book-source-face='13']),
-  :global([data-book-source-face='14']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-moon-cave.webp') !important;
-  }
-  :global([data-book-source-face='15']),
-  :global([data-book-source-face='16']) {
-    background-image:
-      linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-homeward.webp') !important;
   }
 }
 
@@ -140,24 +87,10 @@
   }
 }
 
-/* The same illustration is captured as the WebGL spine and used by the CSS fallback. */
-.book :global([class*='bindingSpine']) {
-  background:
-    linear-gradient(90deg, rgb(30 18 11 / 38%), transparent 24% 76%, rgb(30 18 11 / 38%)),
-    url('./pirate-spine.webp') center / 100% 100% no-repeat !important;
-}
 .book :global([data-book-spine-copy]) {
   text-shadow:
     0 1px 3px #27190f,
     0 0 5px #27190f;
-}
-
-/* The wraparound artwork continues onto the inside flaps and their folded edges. */
-.book :global([data-book-jacket-flap]),
-.book :global([data-book-jacket-wrap]) {
-  background:
-    linear-gradient(rgb(35 25 18 / 48%), rgb(35 25 18 / 48%)),
-    url('./pirate-spine.webp') center / cover no-repeat !important;
 }
 
 /* A short illustrated band wraps around the lower cover and spine. */
@@ -200,16 +133,9 @@
   background-image: url('./pirate-spine.webp');
 }
 
-/* Illustrated pastedowns: the decorative plate remains transparent over the scene. */
-.book :global([data-book-binding='front-inside-cover']) {
-  background-image: linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-harbor.webp') !important;
-}
-.book :global([data-book-binding='back-inside-cover']) {
-  background-image: linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url('./pirate-homeward.webp') !important;
-}
+/* Illustrated pastedowns keep their printed copy readable over the scene. */
 .book :global([data-book-binding='front-inside-cover']) :global([class*='plate']),
 .book :global([data-book-binding='back-inside-cover']) :global([class*='plate']) {
-  background: transparent;
   text-shadow:
     0 1px 2px #211911,
     0 0 3px #211911;
@@ -286,13 +212,6 @@
 }
 
 /* Illustrated page edges keep visible paper layers in the non-WebGL book view. */
-.book :global([class*='closedVolume']) :global([class*='foreEdge']),
-.book :global([class*='turnoverForeEdge']) {
-  background:
-    repeating-linear-gradient(90deg, rgb(38 28 19 / 45%) 0 1px, rgb(255 242 208 / 42%) 1px 2px, transparent 2px 4px),
-    url('./pirate-fore-edge.webp') center / 100% 100% no-repeat !important;
-}
-
 .book :global([class*='closedVolume']) :global([class*='topEdge']),
 .book :global([class*='closedVolume']) :global([class*='bottomEdge']),
 .book :global([class*='turnoverTopEdge']),

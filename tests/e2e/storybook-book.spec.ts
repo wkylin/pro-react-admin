@@ -1,6 +1,75 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+for (const viewport of [
+  { width: 1400, height: 1000 },
+  { width: 390, height: 844 },
+]) {
+  test(`jacket rulers stay in the view toolbar and update the jacket at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/iframe.html?id=components-stateless-interactivebook--jacket-rulers&viewMode=story')
+    const book = page.locator('[data-interactive-book]')
+    const toolbar = page.getByRole('navigation', { name: '书本 3D 视角' })
+    const jacketSwitch = toolbar.getByRole('switch', { name: '护封' })
+    const position = toolbar.getByRole('slider', { name: '护封位置' })
+    const height = toolbar.getByRole('slider', { name: '护封高度' })
+    await expect(position).toBeEnabled()
+    await expect(height).toBeEnabled()
+    const [toolbarBox, positionBox, heightBox, switchBox] = await Promise.all([
+      toolbar.boundingBox(),
+      position.boundingBox(),
+      height.boundingBox(),
+      jacketSwitch.boundingBox(),
+    ])
+    expect(toolbarBox).not.toBeNull()
+    expect(positionBox).not.toBeNull()
+    expect(heightBox).not.toBeNull()
+    expect(switchBox).not.toBeNull()
+    expect(positionBox!.y).toBeGreaterThanOrEqual(switchBox!.y + switchBox!.height - 2)
+    expect(positionBox!.y).toBeLessThanOrEqual(switchBox!.y + switchBox!.height + 2)
+    expect(heightBox!.x).toBeGreaterThanOrEqual(switchBox!.x + switchBox!.width - 2)
+    expect(heightBox!.x).toBeLessThanOrEqual(switchBox!.x + switchBox!.width + 2)
+    expect(positionBox!.y).toBeGreaterThanOrEqual(toolbarBox!.y)
+    expect(positionBox!.y + positionBox!.height).toBeLessThanOrEqual(toolbarBox!.y + toolbarBox!.height)
+    expect(heightBox!.y).toBeGreaterThanOrEqual(toolbarBox!.y)
+    expect(heightBox!.y + heightBox!.height).toBeLessThanOrEqual(toolbarBox!.y + toolbarBox!.height)
+    expect(toolbarBox!.x).toBeGreaterThanOrEqual(0)
+    expect(toolbarBox!.x + toolbarBox!.width).toBeLessThanOrEqual(viewport.width)
+    await page.mouse.click(positionBox!.x + positionBox!.width * 0.25, positionBox!.y + positionBox!.height / 2)
+    await expect(position).not.toHaveValue('100')
+    await page.mouse.click(heightBox!.x + heightBox!.width / 2, heightBox!.y + heightBox!.height * 0.2)
+    await expect(height).not.toHaveValue('35')
+    await position.fill('25')
+    await height.fill('50')
+    await expect
+      .poll(() =>
+        book.evaluate((element) =>
+          Number((element as HTMLElement).style.getPropertyValue('--book-jacket-height-ratio'))
+        )
+      )
+      .toBeCloseTo(0.5)
+    await expect
+      .poll(() =>
+        book.evaluate((element) => Number((element as HTMLElement).style.getPropertyValue('--book-jacket-top-ratio')))
+      )
+      .toBeCloseTo(0.125)
+    await height.focus()
+    await page.keyboard.press('End')
+    await expect(height).toHaveValue('100')
+    await expect
+      .poll(() =>
+        book.evaluate((element) =>
+          Number((element as HTMLElement).style.getPropertyValue('--book-jacket-height-ratio'))
+        )
+      )
+      .toBe(1)
+    await expect(jacketSwitch).toBeEnabled()
+    await jacketSwitch.click()
+    await expect(position).toHaveCount(0)
+    await expect(height).toHaveCount(0)
+  })
+}
+
 for (const mode of ['double', 'single']) {
   test(`jacket flaps cover full-size inner-board artwork without reflow in ${mode} mode`, async ({ page }) => {
     test.setTimeout(60_000)
@@ -1872,6 +1941,9 @@ test('reflow preserves the source chapter and updates its contents destination',
   await expect(page.locator('[data-book-pagination-ready="true"]')).toHaveCount(1)
   await page.keyboard.press('Home')
   await page.getByRole('button', { name: '进入目录', exact: true }).click()
+  // The narrow viewport splits the table of contents into one chapter per page.
+  await expect(page.getByRole('list', { name: '章节目录，第 1 页' })).toBeVisible()
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
   await page.getByRole('button', { name: /跳转至第 .*第二章：AI Agent 的工作原理/ }).click()
   await expect(source).toHaveAttribute('data-book-source-face', '3')
 })

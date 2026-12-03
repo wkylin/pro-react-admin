@@ -63,6 +63,7 @@
   transform: translateZ(var(--block-depth)) rotateY(90deg);
   background:
     linear-gradient(0deg, rgb(58 61 69 / 12%), transparent 18%, rgb(255 255 255 / 35%) 70%),
+    var(--book-fore-edge-artwork, none) center / 100% 100% no-repeat,
     repeating-linear-gradient(90deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
 }
 
@@ -74,6 +75,7 @@
   height: var(--block-depth);
   background:
     linear-gradient(90deg, rgb(47 53 66 / 14%), transparent 4%),
+    var(--book-fore-edge-artwork, none) center / 100% 100% no-repeat,
     repeating-linear-gradient(0deg, #f6f4ee 0 1px, #e3dfd5 1px 1.35px, #faf9f4 1.35px 2.5px);
 }
 
@@ -88,7 +90,7 @@
   transform-origin: bottom center;
   transform: rotateX(-90deg);
   background-image:
-    linear-gradient(rgb(58 61 69 / 10%), rgb(58 61 69 / 10%)),
+    linear-gradient(rgb(58 61 69 / 10%), rgb(58 61 69 / 10%)), var(--book-fore-edge-artwork, none),
     repeating-linear-gradient(0deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
 }
 
@@ -843,7 +845,9 @@
   left: 0;
   transform-origin: left center;
   transform: translateZ(calc(-1 * var(--book-depth))) rotateY(-90deg);
-  background: repeating-linear-gradient(90deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
+  background:
+    var(--book-fore-edge-artwork, none) center / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
 }
 
 .turnoverSpine {
@@ -947,7 +951,9 @@
   width: calc(100% + 2px);
   height: var(--book-depth);
   backface-visibility: hidden;
-  background: repeating-linear-gradient(0deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
+  background:
+    var(--book-fore-edge-artwork, none) center / 100% 100% no-repeat,
+    repeating-linear-gradient(0deg, #f6f4ee 0 1px, #dedbd2 1px 1.35px, #faf9f4 1.35px 2.5px);
 }
 
 .turnoverTopEdge {

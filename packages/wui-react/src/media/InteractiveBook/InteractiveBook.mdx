@@ -161,6 +161,14 @@ import * as Stories from './InteractiveBook.stories'
 
 `dustJacket` 默认关闭，配置后在封壳外增加独立纸质护封。`front`、`back`、`spine` 支持 ReactNode，省略时沿用原硬封图文，`null` 显示纯色纸面；`color` 和 `textColor` 控制纸色与文字。前后勒口分别通过 `frontFlap` 和 `backFlap` 设置 `label`、`title`、`content`、`footer`，只沿用真实传入的书名、作者、简介和出版信息。`flapWidth` 默认为单页宽度的 .34，范围 .24–.46。
 
+所有 `coverStyle` 均可组合独立护封；`golden-jacket` 是硬封的视觉样式，不会自动启用护封。`flapBackground` 设置前后勒口与折回边的 CSS 背景，`frontFlap.background`、`backFlap.background` 可分别覆盖。省略护封的 `front`、`back`、`spine` 时会继承硬封图文，因此硬封样式改变也会影响护封；设置为 `null` 可保留纯色护封纸面。
+
+`pageBackground` 设置正文、目录及装帧页的默认 CSS 背景；`pages` 中每项的 `background` 和 `backBackground` 可分别覆盖正反面，未设置反面时沿用正面。长内容分成续页后继续使用源页面的背景。`frontMatter.insideCover` 等装帧页的 `background` 或 `backgroundColor` 可覆盖全书默认背景，`plateBackground` 可以调整内封文字框背景。`spineBackground` 同时应用于 3D 书脊和 CSS 降级预览。这些选项可以与任何封面样式组合；它们接受 CSS `background` 值，例如 `url('/paper.jpg') center / cover no-repeat`。
+
+<Canvas of={Stories.SharedSurfaceConfiguration} />
+
+在“跨封面样式的共用配置”示例中，可以通过 Controls 同时切换 `coverStyle` 并编辑 `dustJacket`，验证相同配置在不同封面样式下的表现。含有自定义 React 节点的护封示例仍直接在代码中配置，以保留图文内容。
+
 护封绕过封板外侧厚度，再折回对应硬封的内侧：前勒口位于“封面内页”的外缘，后勒口位于“封底内页”的外缘，随硬封一起翻动。封面内页与封底内页始终保留完整单页的版心、字号、图文尺寸和位置，勒口叠在纸面上自然遮挡，不为护封缩小或挤压内容；全高护封与腰封遵循相同规则。旁边可翻动的前、后环衬是书芯的软页，不承载勒口。勒口文字采用固定印刷排版，超出纸面会裁切，不显示滚动条，也不增加正文页码。短护封建议搭配简短图文。
 
 `height` 设置护封高度：数字表示像素，百分比字符串表示占完整封板高度（含上下飘口）的比例，默认铺满封板。高度限制在 1px 至完整封板高度，非法或非有限数值回落到全高。`position` 可设为 `'top'`、`'center'`、`'bottom'`，默认居中；也可传入 0–1 的数字，表示剩余可移动空间内从顶部到底部的位置，越界会限制到此范围，非法值回落居中。例如高度 `'35%'`、位置 `'bottom'` 会形成位于书籍下方的腰封。
@@ -210,6 +218,10 @@ import * as Stories from './InteractiveBook.stories'
 ```
 
 <Canvas of={Stories.AdjustableJacket} />
+
+启用 `showJacketRulers` 后，合书且护封套上时，护封开关下方的横向刻度控制护封从顶部到底部的位置，右侧的竖向刻度控制护封占封板的高度；支持拖动和键盘方向键。`onDustJacketChange` 接收调整后的完整护封配置，调用方也可通过更新 `dustJacket.height` 和 `dustJacket.position` 覆盖当前值。取下护封或开始阅读时刻度尺隐藏。
+
+<Canvas of={Stories.JacketRulers} />
 
 <Canvas of={Stories.FlatSpineHardcover} />
 

@@ -598,7 +598,7 @@ function HardcoverModel({
       image.onerror = null
     }
   }, [foreEdgeImage])
-  const artwork = foreEdgeArtwork?.src === foreEdgeImage ? foreEdgeArtwork.image : undefined
+  const artwork = foreEdgeArtwork && foreEdgeArtwork.src === foreEdgeImage ? foreEdgeArtwork.image : undefined
   const foreedgeTexture = useMemo(() => makePageTexture(true, paperColor, artwork), [paperColor, artwork])
   const headTexture = useMemo(() => makePageTexture(false, paperColor, artwork), [paperColor, artwork])
   useEffect(() => () => foreedgeTexture.dispose(), [foreedgeTexture])

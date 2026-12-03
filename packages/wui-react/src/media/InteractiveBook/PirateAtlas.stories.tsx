@@ -3,11 +3,20 @@ import InteractiveBook, { type BookPage } from './index'
 import frontCover from './pirate-cover.webp'
 import backCover from './pirate-back-cover.webp'
 import foreEdge from './pirate-fore-edge.webp'
+import spine from './pirate-spine.webp'
+import harbor from './pirate-harbor.webp'
+import map from './pirate-treasure-map.webp'
+import blackTide from './pirate-black-tide.webp'
+import shipwrecks from './pirate-shipwrecks.webp'
+import lighthouse from './pirate-lighthouse.webp'
+import moonPool from './pirate-moon-pool.webp'
+import moonCave from './pirate-moon-cave.webp'
+import homeward from './pirate-homeward.webp'
 import styles from './pirateAtlasDemo.module.less'
 
 type Chapter = { title: string; paragraphs: string[] }
 
-// Each pair of source faces belongs to one chapter; CSS gives all continuation pages the same scene.
+// Each pair of source faces belongs to one chapter, including its continuation pages.
 // InteractiveBook splits the selectable text into physical pages for the available page size.
 const chapters: Chapter[] = [
   {
@@ -103,6 +112,10 @@ const chapters: Chapter[] = [
   },
 ]
 
+const pageBackground = (image: string) =>
+  `linear-gradient(rgb(28 24 20 / 38%), rgb(28 24 20 / 38%)), url("${image}") center / cover no-repeat`
+const chapterImages = [harbor, map, blackTide, shipwrecks, lighthouse, moonPool, moonCave, homeward]
+
 const pages: BookPage[] = chapters.map((chapter, index) => {
   const midpoint = Math.ceil(chapter.paragraphs.length / 2)
   const renderText = (paragraphs: string[]) => (
@@ -115,6 +128,7 @@ const pages: BookPage[] = chapters.map((chapter, index) => {
   return {
     pageNumber: index + 1,
     title: chapter.title,
+    background: pageBackground(chapterImages[index]),
     content: renderText(chapter.paragraphs.slice(0, midpoint)),
     backContent: renderText(chapter.paragraphs.slice(midpoint)),
   }
@@ -164,8 +178,10 @@ export const PirateAtlas: Story = {
     spineJointArtwork: true,
     foreEdgeImage: foreEdge,
     spineColor: '#493025',
+    spineBackground: `linear-gradient(90deg, rgb(30 18 11 / 38%), transparent 24% 76%, rgb(30 18 11 / 38%)), url("${spine}") center / 100% 100% no-repeat`,
     spineTextColor: '#ead6a2',
     paperColor: '#ead9b2',
+    pageBackground: pageBackground(map),
     textColor: '#ead9b8',
     mutedColor: '#ead9b8',
     ruleColor: '#bfa77c',
@@ -185,6 +201,8 @@ export const PirateAtlas: Story = {
         content: <p>愿你在海雾中，也能找到属于自己的航线。</p>,
         pattern: 'ornamental',
         backgroundColor: '#e6d1a6',
+        background: pageBackground(harbor),
+        plateBackground: 'transparent',
         color: '#ead9b8',
         accentColor: '#967348',
       },
@@ -192,6 +210,7 @@ export const PirateAtlas: Story = {
         title: '向未知的海出发',
         pattern: 'ornamental',
         backgroundColor: '#e6d1a6',
+        background: pageBackground(map),
         color: '#ead9b8',
         accentColor: '#967348',
       },
@@ -203,6 +222,7 @@ export const PirateAtlas: Story = {
         title: '下一段航程',
         pattern: 'ornamental',
         backgroundColor: '#e6d1a6',
+        background: pageBackground(map),
         color: '#ead9b8',
         accentColor: '#967348',
       },
@@ -211,6 +231,8 @@ export const PirateAtlas: Story = {
         title: '愿风常在你的帆里',
         pattern: 'ornamental',
         backgroundColor: '#e6d1a6',
+        background: pageBackground(homeward),
+        plateBackground: 'transparent',
         color: '#ead9b8',
         accentColor: '#967348',
       },
@@ -218,6 +240,7 @@ export const PirateAtlas: Story = {
     dustJacket: {
       color: '#493025',
       textColor: '#ead6a2',
+      flapBackground: `linear-gradient(rgb(35 25 18 / 48%), rgb(35 25 18 / 48%)), url("${spine}") center / cover no-repeat`,
       height: '35%',
       position: 'bottom',
       front: (
@@ -246,6 +269,7 @@ export const PirateAtlas: Story = {
         footer: 'THE LOST ISLAND',
       },
     },
+    showJacketRulers: true,
     binding: {
       spine: 'round',
       boardThickness: 2.5,

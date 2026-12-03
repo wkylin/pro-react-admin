@@ -5103,6 +5103,13 @@
       "description": "书脊使用的颜色。"
     },
     {
+      "name": "spineBackground",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "书脊背景，接受 CSS background；作用于 3D 与 CSS 预览。",
+      "description": "设置书脊背景文字或取值。"
+    },
+    {
       "name": "spineTextColor",
       "type": "string",
       "required": false,
@@ -5134,7 +5141,7 @@
       "name": "foreEdgeImage",
       "type": "string",
       "required": false,
-      "sourceDescription": "合书时书口的插画，未提供或加载失败时显示纸页纹理。",
+      "sourceDescription": "合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。",
       "description": "foreedge使用的图片地址。"
     },
     {
@@ -5205,8 +5212,22 @@
       "type": "false | BookDustJacketOptions",
       "required": false,
       "sourceDescription": "可选的独立纸质护封，含前后勒口；默认不附带。",
-      "description": "配置独立护封与前后勒口的图文、颜色、高度和位置；false 关闭护封。",
+      "description": "配置独立护封与前后勒口的图文、颜色、高度和位置；false 关闭护封。"
+    },
+    {
+      "name": "showJacketRulers",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "合起时显示调整护封位置和高度的刻度尺，默认关闭。",
+      "description": "是否显示jacketrulers。",
       "defaultValue": "false"
+    },
+    {
+      "name": "onDustJacketChange",
+      "type": "(jacket: BookDustJacketOptions) => void",
+      "required": false,
+      "sourceDescription": "通过刻度尺调整时通知调用方完整护封配置。",
+      "description": "dustjacket变化时调用的回调；参数见类型列。"
     },
     {
       "name": "coverColor",
@@ -5274,6 +5295,13 @@
       "required": false,
       "sourceDescription": "内页纸张颜色",
       "description": "纸张使用的颜色。"
+    },
+    {
+      "name": "pageBackground",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "正文、目录和装帧页的默认背景，接受 CSS background。",
+      "description": "设置页面背景文字或取值。"
     },
     {
       "name": "textColor",

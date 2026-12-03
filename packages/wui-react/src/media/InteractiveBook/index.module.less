@@ -467,6 +467,24 @@
   bottom: 76px;
 }
 
+.container[data-book-jacket-rulers='true'] .angleControls {
+  flex-wrap: nowrap;
+  gap: 1px;
+  padding-right: 12px;
+}
+
+.jacketTools {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.jacketToolsWithRulers {
+  padding-right: 14px;
+  padding-bottom: 10px;
+}
+
 .angleControl {
   min-width: 42px;
   min-height: 28px;
@@ -604,7 +622,7 @@
       inset: calc(-1 * var(--book-endpaper-overhang)) 0 calc(-1 * var(--book-endpaper-overhang))
         calc(-0.5 * var(--book-overhang));
       border-radius: 2px 0 0 2px;
-      background: var(--book-left-gutter), var(--reading-paper);
+      background: var(--book-left-gutter), var(--book-page-background, var(--reading-paper));
     }
 
     + div {
@@ -811,7 +829,7 @@
   box-sizing: border-box;
   color: var(--reading-ink);
   font-family: var(--book-font-family, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif);
-  background: var(--book-right-gutter), var(--reading-paper);
+  background: var(--book-right-gutter), var(--book-page-background, var(--reading-paper));
 }
 
 .pageSurface::before,
@@ -1481,6 +1499,18 @@
 }
 
 @media (width <= 400px) {
+  .container[data-book-jacket-rulers='true'] .angleControl {
+    min-width: 28px;
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+
+  .container[data-book-jacket-rulers='true'] .jacketControl {
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+
   .pageSurface,
   .innerContent {
     padding: var(--book-page-padding, 14px 24px 10px 32px);

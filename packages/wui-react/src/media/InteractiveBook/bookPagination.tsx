@@ -247,34 +247,37 @@ export function useBookPagination(sources: PaginationSource[], width: number, he
       root.removeEventListener('load', measure, true)
     }
   }, [sources, trees, width, height, layoutKey])
-  const measurement = (
-    <div
-      ref={probe}
-      aria-hidden="true"
-      inert
-      style={
-        {
-          position: 'absolute',
-          left: -100000,
-          top: 0,
-          visibility: 'hidden',
-          height,
-          overflow: 'hidden',
-          pointerEvents: 'none',
-          width,
-          '--page-width': `${width}px`,
-        } as React.CSSProperties
-      }
-    >
-      {sources.map((source, index) => (
-        <div
-          key={source.key}
-          style={{ width, height, border: '1px solid transparent', borderRight: 0, boxSizing: 'border-box' }}
-        >
-          {source.render(sliceContent(trees[index], 0, trees[index].end, true))}
-        </div>
-      ))}
-    </div>
+  const measurement = useMemo(
+    () => (
+      <div
+        ref={probe}
+        aria-hidden="true"
+        inert
+        style={
+          {
+            position: 'absolute',
+            left: -100000,
+            top: 0,
+            visibility: 'hidden',
+            height,
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            width,
+            '--page-width': `${width}px`,
+          } as React.CSSProperties
+        }
+      >
+        {sources.map((source, index) => (
+          <div
+            key={source.key}
+            style={{ width, height, border: '1px solid transparent', borderRight: 0, boxSizing: 'border-box' }}
+          >
+            {source.render(sliceContent(trees[index], 0, trees[index].end, true))}
+          </div>
+        ))}
+      </div>
+    ),
+    [sources, trees, width, height]
   )
   return { parts: result.parts, ready: result.sources === sources, measurement }
 }
