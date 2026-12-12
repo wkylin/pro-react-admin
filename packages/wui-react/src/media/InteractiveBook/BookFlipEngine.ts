@@ -55,6 +55,8 @@ interface Turn {
   temporaryFace: HTMLElement | null
   hard: boolean
   slide: boolean
+  /** Straight vertical crease spanning the full page height. */
+  straight?: boolean
 }
 
 /** Height of the leaf's free corner at mid-turn, as a fraction of the page. */
@@ -287,7 +289,8 @@ export class BookFlipEngine {
     preview: boolean,
     target?: number,
     whole = false,
-    slide = false
+    slide = false,
+    straight = false
   ): Turn | null {
     const toSpread = target ?? this.spread + (direction === 'forward' ? 1 : -1)
     if (toSpread < 0 || toSpread >= this.spreads.length) return null
@@ -322,6 +325,7 @@ export class BookFlipEngine {
       hard,
       /* Covers always swing on their hinge; page styles never override them. */
       slide: slide && !hard,
+      straight: straight && !hard && !preview,
     }
     this.turn = turn
     this.prepareTurn(turn)
@@ -420,6 +424,8 @@ export class BookFlipEngine {
       this.shadow.style.transform = ''
       const slideShade = 0.14 * Math.sin(Math.PI * p) ** 0.6
       this.shadow.style.background = `linear-gradient(to right, transparent, rgb(30 27 22 / ${slideShade}) 45%, transparent)`
+    } else if (turn.straight) {
+      hasShadow = this.paintStraightFold(turn)
     } else if (turn.hard) {
       const angle = 180 * p
       const closingBackCover =
@@ -489,6 +495,44 @@ export class BookFlipEngine {
     })
   }
 
+  /**
+   * Straight flexible fold: a vertical crease across the whole page height.
+   * The lifted half reflects onto the spine side and gets a cylindrical shade,
+   * so it reads as bent paper rather than a translated sheet.
+   */
+  private paintStraightFold(turn: Turn): boolean {
+    const { width, height, single } = this.options
+    const p = clamp(turn.progress, 0, 1)
+    const forward = turn.direction === 'forward'
+    const crease = forward ? width * (1 - 2 * p) : 2 * p * width
+    const c = Math.min(width, Math.max(0, crease))
+
+    turn.front.style.clipPath = forward
+      ? `polygon(0px 0px, ${c}px 0px, ${c}px ${height}px, 0px ${height}px)`
+      : `polygon(${c}px 0px, ${width}px 0px, ${width}px ${height}px, ${c}px ${height}px)`
+
+    const fold = turn.temporaryFace ?? turn.back
+    fold.style.clipPath = forward
+      ? `polygon(${c}px 0px, ${width}px 0px, ${width}px ${height}px, ${c}px ${height}px)`
+      : `polygon(0px 0px, ${c}px 0px, ${c}px ${height}px, 0px ${height}px)`
+    fold.style.transformOrigin = '0 0'
+    fold.style.transform = `matrix(-1, 0, 0, 1, ${Math.round(2 * crease * 1000) / 1000}, 0)`
+    fold.style.backfaceVisibility = 'visible'
+    fold.classList.add('bookFlipRoll')
+    turn.back.style.zIndex = '2'
+
+    const shade = 0.16 * Math.sin(Math.PI * p) ** 0.5
+    this.shadow.style.left = `${(single ? 0 : forward ? width : 0) + crease - width * 0.06}px`
+    this.shadow.style.top = '0'
+    this.shadow.style.width = `${Math.max(20, width * 0.12)}px`
+    this.shadow.style.height = `${height}px`
+    this.shadow.style.filter = 'blur(5px)'
+    this.shadow.style.maskImage = 'linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent)'
+    this.shadow.style.transform = ''
+    this.shadow.style.background = `linear-gradient(to right, transparent, rgb(30 27 22 / ${shade}) 55%, transparent)`
+    return true
+  }
+
   private paintSoftTurn(turn: Turn): boolean {
     const { width, height, single } = this.options
     const localX = width * (1 - 2 * turn.progress)
@@ -536,7 +580,7 @@ export class BookFlipEngine {
       page.style.clipPath = ''
       page.style.backfaceVisibility = ''
       page.style.willChange = ''
-      page.classList.remove('--left', '--right', '--simple', 'bookFlipMirrorContent', 'bookFlipTurning')
+      page.classList.remove('--left', '--right', '--simple', 'bookFlipMirrorContent', 'bookFlipTurning', 'bookFlipRoll')
       page.inert = !visible
       page.setAttribute('aria-hidden', String(!visible))
       if (visible) return
