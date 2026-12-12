@@ -7,9 +7,17 @@ const PermissionsPage = lazy(() => import('./pages/PermissionsPage'))
 const TenantsPage = lazy(() => import('./pages/TenantsPage'))
 const AuditPage = lazy(() => import('./pages/AuditPage'))
 const AccessRequestsPage = lazy(() => import('./pages/AccessRequestsPage'))
+const ControlPlanePage = lazy(() => import('./pages/ControlPlanePage'))
 const AuthenticatorPage = lazy(() => import('@platform/auth/components/AuthenticatorPage'))
 
 export const administrationRoutes: RouteNode[] = [
+  {
+    path: 'architecture/control-plane',
+    name: '控制面',
+    i18nKey: 'menu.controlPlane',
+    auth: true,
+    element: <ControlPlanePage />,
+  },
   { path: 'administration/users', name: '用户管理', auth: true, element: <UsersPage /> },
   { path: 'administration/roles', name: '角色管理', auth: true, element: <RolesPage /> },
   { path: 'administration/permissions', name: '权限管理', auth: true, element: <PermissionsPage /> },

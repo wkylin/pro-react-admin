@@ -63,7 +63,6 @@ export const lazyComponents = {
   Cinema: lazyLoad(() => import('@pages/movies')),
   MyVideo: lazyLoad(() => import('@pages/video')),
   MyCrypto: lazyLoad(() => import('@pages/crypto')),
-  ChatRoom: lazyLoad(() => import('@pages/chat')),
 
   // 图表相关
   Echarts: lazyLoad(() => import('@pages/echarts')),
@@ -75,8 +74,6 @@ export const lazyComponents = {
   // 工具类页面
   QrCode: lazyLoad(() => import('@pages/qrGenerate')),
   PrismRender: lazyLoad(() => import('@pages/prism')),
-  ChatGpt: lazyLoad(() => import('@pages/chatgpt')),
-  AiWorkbench: lazyLoad(() => import('@pages/aiWorkbench')),
   Mermaid: lazyLoad(() => import('@pages/mermaid')),
   PostMessage: lazyLoad(() => import('@pages/postmessage')),
   MyIframe: lazyLoad(() => import('@pages/postmessage/myIframe')),

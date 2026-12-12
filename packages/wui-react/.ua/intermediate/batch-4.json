@@ -1,0 +1,1177 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/SafeHtml/SafeHtml.stories.tsx",
+      "type": "file",
+      "name": "SafeHtml.stories.tsx",
+      "filePath": "src/SafeHtml/SafeHtml.stories.tsx",
+      "summary": "SafeHtml 的 Storybook 示例，对比带脚本和事件属性的危险 HTML 与普通富文本在净化后的展示效果。",
+      "tags": ["storybook", "组件", "安全", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/SafeHtml/index.test.tsx",
+      "type": "file",
+      "name": "index.test.tsx",
+      "filePath": "src/SafeHtml/index.test.tsx",
+      "summary": "用 Testing Library 验证 SafeHtml 会移除 script、事件处理器和 javascript: URI，并覆盖空内容回退、自定义标签和 data URI 图片。",
+      "tags": ["测试", "安全", "组件", "html"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/SafeHtml/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/SafeHtml/index.tsx",
+      "summary": "用 DOMPurify 按白名单净化 HTML，再通过可配置标签渲染，供代码高亮等场景安全插入富文本。",
+      "tags": ["组件", "安全", "html", "sanitize"],
+      "complexity": "moderate",
+      "languageNotes": "ALLOWED_ATTR 混用字符串与正则，放行 href、src 以及 data-*、aria-*，并显式禁止 script、iframe、form 等标签。"
+    },
+    {
+      "id": "file:src/data-display/CopyToClipboard/CopyToClipboard.stories.tsx",
+      "type": "file",
+      "name": "CopyToClipboard.stories.tsx",
+      "filePath": "src/data-display/CopyToClipboard/CopyToClipboard.stories.tsx",
+      "summary": "CopyToClipboard 的 Storybook 示例，用一条安装命令演示复制按钮的默认文案与复制反馈。",
+      "tags": ["storybook", "组件", "剪贴板", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/CopyToClipboard/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/CopyToClipboard/index.tsx",
+      "summary": "复制按钮组件，调用 useCopyToClipboard 写入给定文本，并在成功后切换图标与无障碍标签；同时再导出剪贴板 hook 的类型。",
+      "tags": ["组件", "剪贴板", "按钮", "无障碍"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "type": "function",
+      "name": "CopyToClipboard",
+      "filePath": "src/data-display/CopyToClipboard/index.tsx",
+      "lineRange": [13, 41],
+      "summary": "渲染复制按钮，在点击且事件未被阻止时把 code 写入剪贴板，成功后触发 onCopy 并切换已复制图标。",
+      "tags": ["组件", "剪贴板", "按钮"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "file",
+      "name": "useCopyed.tsx",
+      "filePath": "src/data-display/CopyToClipboard/useCopyed.tsx",
+      "summary": "提供 useCopyToClipboard，封装 Clipboard API、复制成功倒计时，以及组件卸载或请求被取代后的状态保护。",
+      "tags": ["hook", "剪贴板", "工具函数", "react"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "function",
+      "name": "useCopyToClipboard",
+      "filePath": "src/data-display/CopyToClipboard/useCopyed.tsx",
+      "lineRange": [8, 57],
+      "summary": "返回最近复制的文本、copy 函数和是否处于已复制状态；Clipboard 不可用或写入失败时回调 onError。",
+      "tags": ["hook", "剪贴板", "状态"],
+      "complexity": "moderate",
+      "languageNotes": "copy 用递增请求 id 与 mounted ref 忽略卸载后或被新请求取代的 clipboard 结果，并用 setTimeout 在 isCopiedDelay 后复位已复制状态。"
+    },
+    {
+      "id": "file:src/data-display/StaticStepper/StaticStepper.stories.tsx",
+      "type": "file",
+      "name": "StaticStepper.stories.tsx",
+      "filePath": "src/data-display/StaticStepper/StaticStepper.stories.tsx",
+      "summary": "StaticStep 的 Storybook 示例，用「安装依赖」步骤演示序号、标题和内容槽。",
+      "tags": ["storybook", "组件", "步骤", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/StaticStepper/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/StaticStepper/index.tsx",
+      "summary": "导出静态步骤 StaticStep 和带复制按钮的 CodeContainer，并作为复合对象默认导出。",
+      "tags": ["组件", "步骤", "代码块", "复合组件"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/data-display/StaticStepper/index.tsx:StaticStep",
+      "type": "function",
+      "name": "StaticStep",
+      "filePath": "src/data-display/StaticStepper/index.tsx",
+      "lineRange": [16, 27],
+      "summary": "渲染带序号轨道的静态步骤，展示标题和子内容，不包含交互状态。",
+      "tags": ["组件", "步骤", "展示"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/data-display/StaticStepper/index.tsx:CodeContainer",
+      "type": "function",
+      "name": "CodeContainer",
+      "filePath": "src/data-display/StaticStepper/index.tsx",
+      "lineRange": [28, 33],
+      "summary": "把字符串代码放进 code 元素，并附上 CopyToClipboard，用于步骤说明里的可复制命令。",
+      "tags": ["组件", "代码块", "剪贴板"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/AdvancedCodeBlock/AdvancedCodeBlock.stories.tsx",
+      "type": "file",
+      "name": "AdvancedCodeBlock.stories.tsx",
+      "filePath": "src/editor/AdvancedCodeBlock/AdvancedCodeBlock.stories.tsx",
+      "summary": "AdvancedCodeBlock 的 Storybook 示例，用 TypeScript 片段演示带文件名和复制按钮的代码块。",
+      "tags": ["storybook", "组件", "代码块", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/AdvancedCodeBlock/index.tsx",
+      "summary": "组合文件名标题、CopyToClipboard 和 CodeHighlighter，渲染可复制的高亮代码块。",
+      "tags": ["组件", "代码块", "代码高亮", "剪贴板"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/AdvancedCodeBlock/index.tsx:AdvancedCodeBlock",
+      "type": "function",
+      "name": "AdvancedCodeBlock",
+      "filePath": "src/editor/AdvancedCodeBlock/index.tsx",
+      "lineRange": [12, 30],
+      "summary": "以 figure 呈现代码块：标题栏显示文件名和复制按钮，主体交给 CodeHighlighter 按语言和主题高亮。",
+      "tags": ["组件", "代码块", "代码高亮"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/CodeHighlighter/CodeHighlighter.stories.tsx",
+      "type": "file",
+      "name": "CodeHighlighter.stories.tsx",
+      "filePath": "src/editor/CodeHighlighter/CodeHighlighter.stories.tsx",
+      "summary": "CodeHighlighter 的 Storybook 示例，用 github-light 主题展示一段 TypeScript 代码。",
+      "tags": ["storybook", "组件", "代码高亮", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/CodeHighlighter/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/CodeHighlighter/index.tsx",
+      "summary": "用 shiki 把代码转成 HTML，再经 SafeHtml 渲染；请求过期或失败时回退到纯文本并回调 onError。",
+      "tags": ["组件", "代码高亮", "shiki", "安全"],
+      "complexity": "simple",
+      "languageNotes": "effect 用 active 闭包丢弃过期的高亮结果；失败时清空 HTML，把原始代码放进 pre/code，避免直接插入未确认的标记。"
+    },
+    {
+      "id": "function:src/editor/CodeHighlighter/index.tsx:CodeHighlighter",
+      "type": "function",
+      "name": "CodeHighlighter",
+      "filePath": "src/editor/CodeHighlighter/index.tsx",
+      "lineRange": [10, 46],
+      "summary": "按 code、lang、theme 异步调用 codeToHtml，仅在结果仍对应当前输入时用 SafeHtml 渲染，否则显示原始代码。",
+      "tags": ["组件", "代码高亮", "shiki"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/MdxEditor.stories.tsx",
+      "type": "file",
+      "name": "MdxEditor.stories.tsx",
+      "filePath": "src/editor/MdxEditor/MdxEditor.stories.tsx",
+      "summary": "MdxEditor 的 Storybook 故事，用示例 MDX 展示默认编辑器、从文件加载以及可调参数的 Playground。",
+      "tags": ["storybook", "编辑器", "markdown", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "summary": "挂载 Tiptap 编辑区，在选区或文档变化时上报光标行列与字数词数，并在点击底部空白时补空段落。",
+      "tags": ["组件", "编辑器", "tiptap", "统计"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/components/EditorCore/index.tsx:EditorCore",
+      "type": "function",
+      "name": "EditorCore",
+      "filePath": "src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "lineRange": [14, 79],
+      "summary": "渲染 EditorContent，监听 selectionUpdate 与 update 计算统计信息，并在可编辑状态下点击内容区下方时插入空段落。",
+      "tags": ["组件", "编辑器", "tiptap"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/components/Footer/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/components/Footer/index.tsx",
+      "summary": "编辑器页脚，展示光标位置和字数统计两段状态文本。",
+      "tags": ["组件", "编辑器", "页脚", "状态"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/components/Footer/index.tsx:Footer",
+      "type": "function",
+      "name": "Footer",
+      "filePath": "src/editor/MdxEditor/components/Footer/index.tsx",
+      "lineRange": [4, 11],
+      "summary": "以 footer 展示父组件传入的光标位置和统计文案，本身不维护编辑状态。",
+      "tags": ["组件", "页脚", "状态"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/components/Header/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/components/Header/index.tsx",
+      "summary": "编辑器顶栏，展示标题，并提供主题切换、下载 Markdown 和复制按钮。",
+      "tags": ["组件", "编辑器", "顶栏", "无障碍"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/components/Header/index.tsx:Header",
+      "type": "function",
+      "name": "Header",
+      "filePath": "src/editor/MdxEditor/components/Header/index.tsx",
+      "lineRange": [5, 57],
+      "summary": "渲染品牌标题和三个图标按钮，把主题、下载、复制动作交给父组件，并附带 aria-label。",
+      "tags": ["组件", "顶栏", "无障碍"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/components/SourceView/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/components/SourceView/index.tsx",
+      "summary": "Markdown 源码视图，用受控 textarea 显示当前 markdown，并把输入与滚动交给父组件。",
+      "tags": ["组件", "编辑器", "markdown", "源码"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/components/SourceView/index.tsx:SourceView",
+      "type": "function",
+      "name": "SourceView",
+      "filePath": "src/editor/MdxEditor/components/SourceView/index.tsx",
+      "lineRange": [14, 28],
+      "summary": "渲染只读可切换的 Markdown 文本区，onChange 回传全文，滚动容器可交给外部 ref 做分栏同步。",
+      "tags": ["组件", "markdown", "源码"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "summary": "Tiptap 格式工具栏，覆盖撤销重做、标题、行内样式、对齐、列表、引用、代码块、图片、链接和表格，并切换 normal、split、code 视图。",
+      "tags": ["组件", "工具栏", "编辑器", "tiptap"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/components/Toolbar/index.tsx:Toolbar",
+      "type": "function",
+      "name": "Toolbar",
+      "filePath": "src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "lineRange": [57, 348],
+      "summary": "根据 editor 的激活状态高亮按钮，把格式命令交给 Tiptap chain，并处理链接弹层和本地图片读取。",
+      "tags": ["组件", "工具栏", "tiptap"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/MdxEditor/index.tsx",
+      "summary": "ProMdxEditor 组装 Tiptap 富文本编辑器，支持主题、只读、分栏源码视图，以及 Markdown 的复制与下载。",
+      "tags": ["组件", "编辑器", "markdown", "tiptap"],
+      "complexity": "complex",
+      "languageNotes": "视图模式为 normal、split、code；富文本变更经 htmlToMarkdown 回写，外部 value 再经 markdownToHtml 写回 Tiptap。"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "type": "function",
+      "name": "ProMdxEditor",
+      "filePath": "src/editor/MdxEditor/index.tsx",
+      "lineRange": [49, 272],
+      "summary": "创建带表格、任务列表和代码高亮扩展的 Tiptap 编辑器，协调顶栏、工具栏、编辑区、源码视图和页脚，并处理复制与下载。",
+      "tags": ["组件", "编辑器", "markdown"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "type": "file",
+      "name": "markdownHelper.ts",
+      "filePath": "src/editor/MdxEditor/utils/markdownHelper.ts",
+      "summary": "在 HTML 与 Markdown 之间转换：Turndown 处理 Tiptap 表格和任务列表，marked 解析后再用 DOMPurify 净化。",
+      "tags": ["工具函数", "markdown", "html", "安全"],
+      "complexity": "moderate",
+      "languageNotes": "Turndown 运行时没有类型声明，文件用小型适配器描述 addRule 与 turndown；表格规则按 tr、th、td 生成 GFM 表格。"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/utils/markdownHelper.ts:htmlToMarkdown",
+      "type": "function",
+      "name": "htmlToMarkdown",
+      "filePath": "src/editor/MdxEditor/utils/markdownHelper.ts",
+      "lineRange": [85, 87],
+      "summary": "用预先配置的 Turndown 实例把编辑器 HTML 转成 Markdown，包括自定义表格和任务列表规则。",
+      "tags": ["工具函数", "markdown", "html"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/MdxEditor/utils/markdownHelper.ts:markdownToHtml",
+      "type": "function",
+      "name": "markdownToHtml",
+      "filePath": "src/editor/MdxEditor/utils/markdownHelper.ts",
+      "lineRange": [89, 91],
+      "summary": "用 marked 同步解析 Markdown，再用 DOMPurify 净化后返回可交给编辑器的 HTML。",
+      "tags": ["工具函数", "markdown", "安全"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/ReMarkdown/ReMarkdown.stories.tsx",
+      "type": "file",
+      "name": "ReMarkdown.stories.tsx",
+      "filePath": "src/editor/ReMarkdown/ReMarkdown.stories.tsx",
+      "summary": "ReMarkdown 的 Storybook 示例，用一份中文 Markdown 演示标题和列表的默认渲染。",
+      "tags": ["storybook", "markdown", "组件", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/ReMarkdown/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/ReMarkdown/index.tsx",
+      "summary": "用 react-markdown 渲染 Markdown，启用 GFM、数学公式和代码高亮，并为代码块提供复制按钮；原始 HTML 始终跳过。",
+      "tags": ["组件", "markdown", "渲染", "代码块"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/editor/ReMarkdown/index.tsx:PreCode",
+      "type": "function",
+      "name": "PreCode",
+      "filePath": "src/editor/ReMarkdown/index.tsx",
+      "lineRange": [21, 46],
+      "summary": "包裹 pre 代码块并提供复制按钮，通过 useCopyToClipboard 复制当前文本内容。",
+      "tags": ["组件", "代码块", "剪贴板"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/ReMarkdown/index.tsx:ReMarkdown",
+      "type": "function",
+      "name": "ReMarkdown",
+      "filePath": "src/editor/ReMarkdown/index.tsx",
+      "lineRange": [47, 83],
+      "summary": "在加载占位之外渲染 Markdown，替换 pre 为可复制代码块，并把非站内锚点链接设为新窗口打开。",
+      "tags": ["组件", "markdown", "渲染"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/editor/ScriptView/ScriptView.stories.tsx",
+      "type": "file",
+      "name": "ScriptView.stories.tsx",
+      "filePath": "src/editor/ScriptView/ScriptView.stories.tsx",
+      "summary": "ScriptView 的 Storybook 示例，用 npm 与 pnpm 安装命令演示包管理器切换和复制。",
+      "tags": ["storybook", "组件", "命令", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/ScriptView/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/ScriptView/index.tsx",
+      "summary": "按 commandMap 切换包管理器命令，用 prism-react-renderer 高亮，并通过剪贴板 hook 复制当前命令。",
+      "tags": ["组件", "命令", "代码高亮", "剪贴板"],
+      "complexity": "moderate",
+      "languageNotes": "文件以 use client 开头，声明该组件依赖 useState 等浏览器能力，适合在服务端组件边界按客户端组件引入。"
+    },
+    {
+      "id": "function:src/editor/ScriptView/index.tsx:ScriptView",
+      "type": "function",
+      "name": "ScriptView",
+      "filePath": "src/editor/ScriptView/index.tsx",
+      "lineRange": [20, 107],
+      "summary": "渲染包管理器标签和高亮命令，当前选项从 commandMap 的键中选取，复制按钮写入对应命令。",
+      "tags": ["组件", "命令", "剪贴板"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/editor/ShiCode/ShiCode.stories.tsx",
+      "type": "file",
+      "name": "ShiCode.stories.tsx",
+      "filePath": "src/editor/ShiCode/ShiCode.stories.tsx",
+      "summary": "ShiCode 的 Storybook 示例，用一段短代码演示文件名标题和复制按钮。",
+      "tags": ["storybook", "组件", "代码块", "示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/ShiCode/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/editor/ShiCode/index.tsx",
+      "summary": "带行号的代码块，用 prism-react-renderer 按 Dracula 主题高亮，并支持复制整段代码。",
+      "tags": ["组件", "代码块", "代码高亮", "剪贴板"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/editor/ShiCode/index.tsx:ShiCode",
+      "type": "function",
+      "name": "ShiCode",
+      "filePath": "src/editor/ShiCode/index.tsx",
+      "lineRange": [15, 49],
+      "summary": "渲染文件名标题、复制按钮和带行号的高亮代码，复制内容为传入的 preCode。",
+      "tags": ["组件", "代码块", "行号"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/editor/editor.test.tsx",
+      "type": "file",
+      "name": "editor.test.tsx",
+      "filePath": "src/editor/editor.test.tsx",
+      "summary": "覆盖代码高亮的过期请求与卸载、Markdown 净化及表格转换，以及 ScriptView、ShiCode 的交互渲染。",
+      "tags": ["测试", "编辑器", "代码高亮", "markdown"],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/SafeHtml/SafeHtml.stories.tsx",
+      "target": "file:src/SafeHtml/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SafeHtml/index.test.tsx",
+      "target": "file:src/SafeHtml/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SafeHtml/index.tsx",
+      "target": "file:src/SafeHtml/index.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/CopyToClipboard.stories.tsx",
+      "target": "file:src/data-display/CopyToClipboard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "file:src/data-display/display.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/index.tsx",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/StaticStepper.stories.tsx",
+      "target": "file:src/data-display/StaticStepper/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "file:src/data-display/display.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "function:src/data-display/StaticStepper/index.tsx:StaticStep",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "function:src/data-display/StaticStepper/index.tsx:CodeContainer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "function:src/data-display/StaticStepper/index.tsx:StaticStep",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/StaticStepper/index.tsx",
+      "target": "function:src/data-display/StaticStepper/index.tsx:CodeContainer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/data-display/StaticStepper/index.tsx:CodeContainer",
+      "target": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/AdvancedCodeBlock.stories.tsx",
+      "target": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "target": "file:src/editor/CodeHighlighter/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "target": "file:src/editor/editor.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "target": "function:src/editor/AdvancedCodeBlock/index.tsx:AdvancedCodeBlock",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/AdvancedCodeBlock/index.tsx",
+      "target": "function:src/editor/AdvancedCodeBlock/index.tsx:AdvancedCodeBlock",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/AdvancedCodeBlock/index.tsx:AdvancedCodeBlock",
+      "target": "function:src/data-display/CopyToClipboard/index.tsx:CopyToClipboard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/AdvancedCodeBlock/index.tsx:AdvancedCodeBlock",
+      "target": "function:src/editor/CodeHighlighter/index.tsx:CodeHighlighter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/CodeHighlighter/CodeHighlighter.stories.tsx",
+      "target": "file:src/editor/CodeHighlighter/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/CodeHighlighter/index.tsx",
+      "target": "file:src/SafeHtml/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/CodeHighlighter/index.tsx",
+      "target": "function:src/editor/CodeHighlighter/index.tsx:CodeHighlighter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/CodeHighlighter/index.tsx",
+      "target": "function:src/editor/CodeHighlighter/index.tsx:CodeHighlighter",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/CodeHighlighter/index.tsx:CodeHighlighter",
+      "target": "file:src/SafeHtml/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/CodeHighlighter/index.tsx",
+      "target": "file:src/editor/editor.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/editor/MdxEditor/MdxEditor.stories.tsx",
+      "target": "file:src/editor/MdxEditor/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/EditorCore/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/EditorCore/index.tsx:EditorCore",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/EditorCore/index.tsx:EditorCore",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Footer/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Footer/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Footer/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Footer/index.tsx:Footer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Footer/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Footer/index.tsx:Footer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Header/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Header/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Header/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Header/index.tsx:Header",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Header/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Header/index.tsx:Header",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/SourceView/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/SourceView/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/SourceView/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/SourceView/index.tsx:SourceView",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/SourceView/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/SourceView/index.tsx:SourceView",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Toolbar/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Toolbar/index.tsx:Toolbar",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "target": "function:src/editor/MdxEditor/components/Toolbar/index.tsx:Toolbar",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Footer/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Header/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/SourceView/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/index.tsx",
+      "target": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/components/Header/index.tsx:Header",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/components/Toolbar/index.tsx:Toolbar",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/components/EditorCore/index.tsx:EditorCore",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/components/SourceView/index.tsx:SourceView",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/components/Footer/index.tsx:Footer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:htmlToMarkdown",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/MdxEditor/index.tsx:ProMdxEditor",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:markdownToHtml",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:htmlToMarkdown",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:markdownToHtml",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:htmlToMarkdown",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "target": "function:src/editor/MdxEditor/utils/markdownHelper.ts:markdownToHtml",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "target": "file:src/editor/editor.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/ReMarkdown.stories.tsx",
+      "target": "file:src/editor/ReMarkdown/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "file:src/editor/ReMarkdown/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "function:src/editor/ReMarkdown/index.tsx:PreCode",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "function:src/editor/ReMarkdown/index.tsx:ReMarkdown",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ReMarkdown/index.tsx",
+      "target": "function:src/editor/ReMarkdown/index.tsx:ReMarkdown",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/ReMarkdown/index.tsx:ReMarkdown",
+      "target": "function:src/editor/ReMarkdown/index.tsx:PreCode",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/editor/ReMarkdown/index.tsx:PreCode",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/editor/ScriptView/ScriptView.stories.tsx",
+      "target": "file:src/editor/ScriptView/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "file:src/editor/ScriptView/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "function:src/editor/ScriptView/index.tsx:ScriptView",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "function:src/editor/ScriptView/index.tsx:ScriptView",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/ScriptView/index.tsx:ScriptView",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/ScriptView/index.tsx:ScriptView",
+      "target": "function:src/AnimatedIcon/index.ts:default",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ScriptView/index.tsx",
+      "target": "file:src/editor/editor.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/editor/ShiCode/ShiCode.stories.tsx",
+      "target": "file:src/editor/ShiCode/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/editor/ShiCode/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/editor/editor.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/data-display/CopyToClipboard/useCopyed.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "function:src/editor/ShiCode/index.tsx:ShiCode",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "function:src/editor/ShiCode/index.tsx:ShiCode",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/ShiCode/index.tsx:ShiCode",
+      "target": "function:src/data-display/CopyToClipboard/useCopyed.tsx:useCopyToClipboard",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/editor/ShiCode/index.tsx:ShiCode",
+      "target": "function:src/AnimatedIcon/index.ts:default",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/editor/ShiCode/index.tsx",
+      "target": "file:src/editor/editor.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/editor/editor.test.tsx",
+      "target": "file:src/editor/CodeHighlighter/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/editor.test.tsx",
+      "target": "file:src/editor/MdxEditor/utils/markdownHelper.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/editor.test.tsx",
+      "target": "file:src/editor/ScriptView/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/editor/editor.test.tsx",
+      "target": "file:src/editor/ShiCode/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    }
+  ]
+}

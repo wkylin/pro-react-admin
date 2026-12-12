@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, Button, Card, Skeleton, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -70,7 +70,7 @@ function ResourceTotalCard({ resource, revision }: { resource: 'users' | 'roles'
   )
 }
 
-export default function AdministrationHome() {
+export default function AdministrationHome({ preface }: { preface?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { current } = usePermission()
@@ -152,6 +152,7 @@ export default function AdministrationHome() {
       }
       notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
     >
+      {preface}
       {(canReadUsers || canReadRoles) && (
         <div className={styles.summaryGrid}>
           {canReadUsers && <ResourceTotalCard resource="users" revision={revision} />}

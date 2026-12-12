@@ -1,6 +1,6 @@
 import { Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import TavilyPlayground from './playground/TavilyPlayground'
 import ChatToolsWorkspace from './workspace/ChatToolsWorkspace'
 import styles from './index.module.less'
@@ -22,6 +22,7 @@ export default function AiWorkbench() {
       activeKey={view}
       animated={false}
       onChange={changeView}
+      tabBarExtraContent={<Link to="/chatgpt">{t('menu.chatgpt')}</Link>}
       items={[
         { key: 'playground', label: t('aiWorkbench.playgroundView'), children: <TavilyPlayground /> },
         {

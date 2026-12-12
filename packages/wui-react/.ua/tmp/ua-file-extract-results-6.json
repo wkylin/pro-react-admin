@@ -1,0 +1,79 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [
+    "src/media/InteractiveBook/pirate-afterword-sunset.webp",
+    "src/media/InteractiveBook/pirate-back-cover.webp",
+    "src/media/InteractiveBook/pirate-black-storm.webp",
+    "src/media/InteractiveBook/pirate-black-tide-bell.webp",
+    "src/media/InteractiveBook/pirate-black-tide.webp",
+    "src/media/InteractiveBook/pirate-bottle-harbor.webp",
+    "src/media/InteractiveBook/pirate-cave-escape.webp",
+    "src/media/InteractiveBook/pirate-cave-reunion.webp",
+    "src/media/InteractiveBook/pirate-cave-rising-water.webp",
+    "src/media/InteractiveBook/pirate-cave-treasure.webp",
+    "src/media/InteractiveBook/pirate-chart-room.webp",
+    "src/media/InteractiveBook/pirate-colophon-journal.webp",
+    "src/media/InteractiveBook/pirate-colophon-sextant.webp",
+    "src/media/InteractiveBook/pirate-contents-chart.webp",
+    "src/media/InteractiveBook/pirate-contents-compass.webp",
+    "src/media/InteractiveBook/pirate-contents-island.webp",
+    "src/media/InteractiveBook/pirate-contents-lighthouse.webp",
+    "src/media/InteractiveBook/pirate-contents-stars.webp",
+    "src/media/InteractiveBook/pirate-cover.webp",
+    "src/media/InteractiveBook/pirate-endpaper-coast.webp",
+    "src/media/InteractiveBook/pirate-fore-edge.webp",
+    "src/media/InteractiveBook/pirate-harbor-reunion.webp"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/media/InteractiveBook/PirateAtlas.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 342,
+      "nonEmptyLines": 341,
+      "functions": [
+        {
+          "name": "pageBackground",
+          "startLine": 148,
+          "endLine": 149,
+          "params": [
+            "image"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "PirateAtlas",
+          "line": 186,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "renderText",
+          "callee": "paragraphs.map",
+          "lineNumber": 164
+        }
+      ],
+      "metrics": {
+        "importCount": 47,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

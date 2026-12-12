@@ -1,0 +1,1375 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "type": "file",
+      "name": "bookCurlGeometry.ts",
+      "filePath": "src/media/InteractiveBook/bookCurlGeometry.ts",
+      "summary": "由拖动的外角计算平面卷页，给出折面裁剪、仍平放的正面裁剪，以及背面文字用的 CSS 反射矩阵。",
+      "tags": [
+        "几何",
+        "卷页",
+        "css",
+        "工具函数"
+      ],
+      "complexity": "complex",
+      "languageNotes": "输入始终用右页坐标；direction 为 back 时，输出镜像到书脊在右侧的左页。"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookCurlGeometry.ts:clipPolygon",
+      "type": "function",
+      "name": "clipPolygon",
+      "filePath": "src/media/InteractiveBook/bookCurlGeometry.ts",
+      "lineRange": [
+        69,
+        98
+      ],
+      "summary": "用有符号距离把多边形裁到折痕一侧，并去掉落在同一位置的重复顶点。",
+      "tags": [
+        "几何",
+        "裁剪",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookCurlGeometry.ts:creaseShadow",
+      "type": "function",
+      "name": "creaseShadow",
+      "filePath": "src/media/InteractiveBook/bookCurlGeometry.ts",
+      "lineRange": [
+        100,
+        158
+      ],
+      "summary": "沿折痕中点和法线求出阴影线段的端点、长度和 CSS 旋转角。",
+      "tags": [
+        "几何",
+        "阴影",
+        "卷页"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookCurlGeometry.ts:calculateBookCurl",
+      "type": "function",
+      "name": "calculateBookCurl",
+      "filePath": "src/media/InteractiveBook/bookCurlGeometry.ts",
+      "lineRange": [
+        169,
+        251
+      ],
+      "summary": "约束拖动角相对书脊的半径，返回翻页进度、裁剪路径、折面矩阵和阴影。",
+      "tags": [
+        "几何",
+        "卷页",
+        "css",
+        "工具函数"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "type": "file",
+      "name": "bookDesign.test.tsx",
+      "filePath": "src/media/InteractiveBook/bookDesign.test.tsx",
+      "summary": "确认外观只从统一 design 解析，装帧页可覆盖默认值，单张护封图会分到五个面。",
+      "tags": [
+        "测试",
+        "装帧",
+        "配置"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookDesign.ts",
+      "type": "file",
+      "name": "bookDesign.ts",
+      "filePath": "src/media/InteractiveBook/bookDesign.ts",
+      "summary": "把 design 中的封面、书脊、纸张、护封和装帧页默认值展开成渲染器使用的内部字段。",
+      "tags": [
+        "装帧",
+        "配置",
+        "工具函数"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookDesign.ts:resolveBookDesign",
+      "type": "function",
+      "name": "resolveBookDesign",
+      "filePath": "src/media/InteractiveBook/bookDesign.ts",
+      "lineRange": [
+        94,
+        193
+      ],
+      "summary": "合并部位配置与共用默认值；文前、文后或护封被显式关闭时保留 false。",
+      "tags": [
+        "装帧",
+        "配置",
+        "工具函数"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookPageBackground.test.ts",
+      "type": "file",
+      "name": "bookPageBackground.test.ts",
+      "filePath": "src/media/InteractiveBook/bookPageBackground.test.ts",
+      "summary": "检查插图在物理页和章节边界上的轮换，以及候选用尽后避开上一页。",
+      "tags": [
+        "测试",
+        "背景",
+        "分页"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "type": "file",
+      "name": "bookPageBackground.ts",
+      "filePath": "src/media/InteractiveBook/bookPageBackground.ts",
+      "summary": "为每一页挑选尚未用过的插图背景，候选耗尽后再避开紧邻的上一页。",
+      "tags": [
+        "背景",
+        "分页",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPageBackground.ts:resolvePageBackground",
+      "type": "function",
+      "name": "resolvePageBackground",
+      "filePath": "src/media/InteractiveBook/bookPageBackground.ts",
+      "lineRange": [
+        2,
+        22
+      ],
+      "summary": "优先返回本轮未使用的背景，否则在与上一页不同的候选项中循环。",
+      "tags": [
+        "背景",
+        "分页",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "type": "file",
+      "name": "bookPagination.test.tsx",
+      "filePath": "src/media/InteractiveBook/bookPagination.test.tsx",
+      "summary": "验证长文按 Unicode 切页不丢字，拆开的 React 元素仍保留格式和点击处理。",
+      "tags": [
+        "测试",
+        "分页",
+        "react"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "type": "file",
+      "name": "bookPagination.tsx",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "summary": "测量正文在页框中的实际高度，把 React 树切成多页，同时保留链接和事件处理。",
+      "tags": [
+        "分页",
+        "hook",
+        "react",
+        "排版"
+      ],
+      "complexity": "complex",
+      "languageNotes": "用二分查找每页能容纳的字符终点，并尽量收在段落或标点边界上。"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPagination.tsx:createContentTree",
+      "type": "function",
+      "name": "createContentTree",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "lineRange": [
+        39,
+        63
+      ],
+      "summary": "把 React 子树编成带字符区间的树，svg 等原子节点不拆开内部 DOM。",
+      "tags": [
+        "分页",
+        "react",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPagination.tsx:sliceContent",
+      "type": "function",
+      "name": "sliceContent",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "lineRange": [
+        65,
+        95
+      ],
+      "summary": "按字符区间克隆子树，只切分文本子节点，元素和事件处理保持原样。",
+      "tags": [
+        "分页",
+        "react",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPagination.tsx:paginateContent",
+      "type": "function",
+      "name": "paginateContent",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "lineRange": [
+        104,
+        149
+      ],
+      "summary": "二分查找每页能容纳的终点，并尽量落在段落或标点边界。",
+      "tags": [
+        "分页",
+        "排版",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPagination.tsx:useBookPagination",
+      "type": "function",
+      "name": "useBookPagination",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "lineRange": [
+        157,
+        283
+      ],
+      "summary": "在隐藏探针里测量各内容源，布局或正文变化时重新分页。",
+      "tags": [
+        "hook",
+        "分页",
+        "排版",
+        "react"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookPagination.tsx:PageFlow",
+      "type": "function",
+      "name": "PageFlow",
+      "filePath": "src/media/InteractiveBook/bookPagination.tsx",
+      "lineRange": [
+        285,
+        297
+      ],
+      "summary": "用 flow-root 承载已切片内容，空间不足时从左上角缩放。",
+      "tags": [
+        "组件",
+        "分页",
+        "排版"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookStructure.ts",
+      "type": "file",
+      "name": "bookStructure.ts",
+      "filePath": "src/media/InteractiveBook/bookStructure.ts",
+      "summary": "解析精装的板厚、飘口、圆脊和丝带，并计算文前、目录、正文和文后在翻页引擎中的页序。",
+      "tags": [
+        "装帧",
+        "布局",
+        "工具函数",
+        "分页"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookStructure.ts:resolveBookBinding",
+      "type": "function",
+      "name": "resolveBookBinding",
+      "filePath": "src/media/InteractiveBook/bookStructure.ts",
+      "lineRange": [
+        49,
+        92
+      ],
+      "summary": "把装帧选项夹到安全范围，并补齐堵头布与丝带的默认颜色和宽度。",
+      "tags": [
+        "装帧",
+        "书脊",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookStructure.ts:createBookLayout",
+      "type": "function",
+      "name": "createBookLayout",
+      "filePath": "src/media/InteractiveBook/bookStructure.ts",
+      "lineRange": [
+        95,
+        137
+      ],
+      "summary": "按单双页和文前页数计算目录、正文、后记和封底在翻页引擎中的页码。",
+      "tags": [
+        "分页",
+        "布局",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/bookTitle.ts",
+      "type": "file",
+      "name": "bookTitle.ts",
+      "filePath": "src/media/InteractiveBook/bookTitle.ts",
+      "summary": "从较长的纯文本书名里拆出冒号后的说明性副标题；调用方传入的副标题优先。",
+      "tags": [
+        "书名",
+        "工具函数",
+        "排版"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/bookTitle.ts:bookTitleParts",
+      "type": "function",
+      "name": "bookTitleParts",
+      "filePath": "src/media/InteractiveBook/bookTitle.ts",
+      "lineRange": [
+        4,
+        12
+      ],
+      "summary": "仅当标题超过 18 字且含中英文冒号时拆出短标题，非字符串标题原样返回。",
+      "tags": [
+        "书名",
+        "工具函数",
+        "排版"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/hardcoverEngine.ts",
+      "type": "file",
+      "name": "hardcoverEngine.ts",
+      "filePath": "src/media/InteractiveBook/hardcoverEngine.ts",
+      "summary": "把精装 WebGL 场景延迟到需要时再加载，避免进入阅读器首包。",
+      "tags": [
+        "代码分割",
+        "webgl",
+        "动态导入"
+      ],
+      "complexity": "simple",
+      "languageNotes": "动态 import 把 Three.js 场景排除在阅读器的初始包之外。"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/hardcoverEngine.ts:loadHardcoverEngine",
+      "type": "function",
+      "name": "loadHardcoverEngine",
+      "filePath": "src/media/InteractiveBook/hardcoverEngine.ts",
+      "lineRange": [
+        2,
+        4
+      ],
+      "summary": "动态导入 HardcoverScene，返回其模块命名空间。",
+      "tags": [
+        "代码分割",
+        "webgl",
+        "动态导入"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/hardcoverJoint.test.ts",
+      "type": "file",
+      "name": "hardcoverJoint.test.ts",
+      "filePath": "src/media/InteractiveBook/hardcoverJoint.test.ts",
+      "summary": "在 Node 环境用打包后的 Three.js 断言书脊接缝贴图只在开启时覆盖斜面。",
+      "tags": [
+        "测试",
+        "webgl",
+        "书脊",
+        "几何"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "summary": "InteractiveBook 入口，统一正文、图片和 PDF 三种书页，并编排文前、目录、翻页、护封和精装预览。",
+      "tags": [
+        "入口",
+        "组件",
+        "翻页",
+        "装帧"
+      ],
+      "complexity": "complex",
+      "languageNotes": "正文、图片和 PDF 共用同一套翻页引擎与装帧状态，PDF 与精装场景都按需加载。"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/index.tsx:getVerticalPagePadding",
+      "type": "function",
+      "name": "getVerticalPagePadding",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "lineRange": [
+        86,
+        106
+      ],
+      "summary": "把 CSS 上下内边距解析成像素，供分页测量扣除页眉页脚所占高度。",
+      "tags": [
+        "排版",
+        "分页",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/index.tsx:LazyPageImage",
+      "type": "function",
+      "name": "LazyPageImage",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "lineRange": [
+        296,
+        381
+      ],
+      "summary": "只在接近当前页时请求图片，并显示加载中或失败文案。",
+      "tags": [
+        "组件",
+        "图片",
+        "懒加载"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/index.tsx:usePdfToImages",
+      "type": "function",
+      "name": "usePdfToImages",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "lineRange": [
+        396,
+        667
+      ],
+      "summary": "加载 PDF 后只栅格化可见页及随后两页，并用对象 URL 缓存结果。",
+      "tags": [
+        "hook",
+        "pdf",
+        "懒加载"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/index.tsx:useImagePreloader",
+      "type": "function",
+      "name": "useImagePreloader",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "lineRange": [
+        670,
+        688
+      ],
+      "summary": "把当前页附近的图片预先放进浏览器缓存。",
+      "tags": [
+        "hook",
+        "图片",
+        "预加载"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "type": "function",
+      "name": "InteractiveBook",
+      "filePath": "src/media/InteractiveBook/index.tsx",
+      "lineRange": [
+        690,
+        2481
+      ],
+      "summary": "组装阅读器的开合、分页、导航、音效和 3D 封面，并向外报告当前页码。",
+      "tags": [
+        "组件",
+        "入口",
+        "翻页",
+        "装帧"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/pdfEngine.test.ts",
+      "type": "file",
+      "name": "pdfEngine.test.ts",
+      "filePath": "src/media/InteractiveBook/pdfEngine.test.ts",
+      "summary": "确认默认 PDF worker 在加载 API 后被填上，调用方已设置的 URL 或端口保持不变。",
+      "tags": [
+        "测试",
+        "pdf",
+        "worker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "type": "file",
+      "name": "pdfEngine.ts",
+      "filePath": "src/media/InteractiveBook/pdfEngine.ts",
+      "summary": "按需加载 pdfjs-dist，并只在实例仍使用占位 worker 时写入同包 worker 地址。",
+      "tags": [
+        "pdf",
+        "worker",
+        "动态导入"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Worker 地址必须来自创建文档的同一 pdfjs-dist 实例，避免主线程与 worker 协议不一致。"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/pdfEngine.ts:configurePdfWorker",
+      "type": "function",
+      "name": "configurePdfWorker",
+      "filePath": "src/media/InteractiveBook/pdfEngine.ts",
+      "lineRange": [
+        3,
+        9
+      ],
+      "summary": "仅当 workerPort 为空且 workerSrc 仍是默认占位时才改写 worker 地址。",
+      "tags": [
+        "pdf",
+        "worker",
+        "配置"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/pdfEngine.ts:loadPdfEngine",
+      "type": "function",
+      "name": "loadPdfEngine",
+      "filePath": "src/media/InteractiveBook/pdfEngine.ts",
+      "lineRange": [
+        12,
+        18
+      ],
+      "summary": "动态导入 pdfjs-dist，配置同源 worker 后返回该 API 实例。",
+      "tags": [
+        "pdf",
+        "worker",
+        "动态导入"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/InteractiveBook/ribbonGeometry.ts",
+      "type": "file",
+      "name": "ribbonGeometry.ts",
+      "filePath": "src/media/InteractiveBook/ribbonGeometry.ts",
+      "summary": "提供丝带的 SVG 轮廓和渐变起止点，让书页、书口和合上的书共用同一条布带。",
+      "tags": [
+        "几何",
+        "书签带",
+        "svg"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/ribbonGeometry.ts:getRibbonGradientLine",
+      "type": "function",
+      "name": "getRibbonGradientLine",
+      "filePath": "src/media/InteractiveBook/ribbonGeometry.ts",
+      "lineRange": [
+        5,
+        20
+      ],
+      "summary": "按角度计算贯穿丝带画布的渐变线段，使纹理在纸边处连续。",
+      "tags": [
+        "几何",
+        "书签带",
+        "渐变"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/InteractiveBook/ribbonGeometry.ts:createRibbonOutline",
+      "type": "function",
+      "name": "createRibbonOutline",
+      "filePath": "src/media/InteractiveBook/ribbonGeometry.ts",
+      "lineRange": [
+        26,
+        48
+      ],
+      "summary": "生成带燕尾的丝带贝塞尔轮廓，坐标原点落在纸面内。",
+      "tags": [
+        "几何",
+        "书签带",
+        "svg"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "target": "function:src/media/InteractiveBook/bookCurlGeometry.ts:clipPolygon",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "target": "function:src/media/InteractiveBook/bookCurlGeometry.ts:creaseShadow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "target": "function:src/media/InteractiveBook/bookCurlGeometry.ts:calculateBookCurl",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "target": "function:src/media/InteractiveBook/bookCurlGeometry.ts:calculateBookCurl",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "function:src/media/InteractiveBook/bookDesign.ts:resolveBookDesign",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "function:src/media/InteractiveBook/bookDesign.ts:resolveBookDesign",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "target": "function:src/media/InteractiveBook/bookPageBackground.ts:resolvePageBackground",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "target": "function:src/media/InteractiveBook/bookPageBackground.ts:resolvePageBackground",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:createContentTree",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:createContentTree",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:sliceContent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:sliceContent",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:paginateContent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:paginateContent",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:useBookPagination",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:useBookPagination",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:PageFlow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:PageFlow",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookStructure.ts",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:resolveBookBinding",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookStructure.ts",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:resolveBookBinding",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookStructure.ts",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:createBookLayout",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookStructure.ts",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:createBookLayout",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookTitle.ts",
+      "target": "function:src/media/InteractiveBook/bookTitle.ts:bookTitleParts",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookTitle.ts",
+      "target": "function:src/media/InteractiveBook/bookTitle.ts:bookTitleParts",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/hardcoverEngine.ts",
+      "target": "function:src/media/InteractiveBook/hardcoverEngine.ts:loadHardcoverEngine",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/hardcoverEngine.ts",
+      "target": "function:src/media/InteractiveBook/hardcoverEngine.ts:loadHardcoverEngine",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:getVerticalPagePadding",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:LazyPageImage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:usePdfToImages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:useImagePreloader",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "target": "function:src/media/InteractiveBook/pdfEngine.ts:configurePdfWorker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "target": "function:src/media/InteractiveBook/pdfEngine.ts:configurePdfWorker",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "target": "function:src/media/InteractiveBook/pdfEngine.ts:loadPdfEngine",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "target": "function:src/media/InteractiveBook/pdfEngine.ts:loadPdfEngine",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/ribbonGeometry.ts",
+      "target": "function:src/media/InteractiveBook/ribbonGeometry.ts:getRibbonGradientLine",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/ribbonGeometry.ts",
+      "target": "function:src/media/InteractiveBook/ribbonGeometry.ts:getRibbonGradientLine",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/ribbonGeometry.ts",
+      "target": "function:src/media/InteractiveBook/ribbonGeometry.ts:createRibbonOutline",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/ribbonGeometry.ts",
+      "target": "function:src/media/InteractiveBook/ribbonGeometry.ts:createRibbonOutline",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "target": "file:src/media/InteractiveBook/BookDustJacket.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "target": "file:src/media/InteractiveBook/bookDesign.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "target": "file:src/media/InteractiveBook/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/BookBindingPage.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/BookDustJacket.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/BookMatter.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/BookVolume.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/bookStructure.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPageBackground.test.ts",
+      "target": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "target": "file:src/media/InteractiveBook/BookMatter.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "target": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "target": "file:src/media/InteractiveBook/bookTitle.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/hardcoverJoint.test.ts",
+      "target": "file:src/media/InteractiveBook/HardcoverScene.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/hardcoverJoint.test.ts",
+      "target": "file:src/media/InteractiveBook/bookStructure.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookDustJacket.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookJacketRulers.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookMatter.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookRibbonView.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookTurnAudio.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/BookVolume.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/HardcoverScene.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/PageFlipRenderer.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookDesign.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookStructure.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookTitle.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/hardcoverEngine.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.test.ts",
+      "target": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookDesign.ts:resolveBookDesign",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/hardcoverEngine.ts:loadHardcoverEngine",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookTitle.ts:bookTitleParts",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookMatter.tsx:getMatterContent",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:useBookPagination",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:createBookLayout",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookPageBackground.ts:resolvePageBackground",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookStructure.ts:resolveBookBinding",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookDustJacket.tsx:resolveBookJacketLayout",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookDustJacket.tsx:resolveBookJacketArtwork",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookDustJacket.tsx:resolveBookJacketPosition",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "class:src/media/InteractiveBook/BookTurnAudio.ts:BookTurnAudio",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:usePdfToImages",
+      "target": "function:src/media/InteractiveBook/pdfEngine.ts:loadPdfEngine",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/bookPagination.tsx:PageFlow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookMatter.tsx:BookMatterPage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookDustJacket.tsx:BookJacketFlap",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookVolume.tsx:BookSpineCopy",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookVolume.tsx:BookCoverArtwork",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookVolume.tsx:BookBackCoverArtwork",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookDustJacket.tsx:BookJacketSurface",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/index.tsx:LazyPageImage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookRibbonView.tsx:BookRibbon",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookVolume.tsx:BookPageBlock",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/PageFlipRenderer.tsx:PageFlipRenderer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookVolume.tsx:BookTurnover3D",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "function:src/media/InteractiveBook/BookJacketRulers.tsx:BookJacketRulers",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/InteractiveBook.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookCurlGeometry.ts",
+      "target": "file:src/media/InteractiveBook/bookCurlGeometry.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookDesign.ts",
+      "target": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/InteractiveBook/bookDesign.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPageBackground.ts",
+      "target": "file:src/media/InteractiveBook/bookPageBackground.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "target": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookTitle.ts",
+      "target": "file:src/media/InteractiveBook/bookPagination.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/bookStructure.ts",
+      "target": "file:src/media/InteractiveBook/hardcoverJoint.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/pdfEngine.ts",
+      "target": "file:src/media/InteractiveBook/pdfEngine.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/InteractiveBook/index.tsx",
+      "target": "file:src/media/review-regressions.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "function:src/media/InteractiveBook/index.tsx:InteractiveBook",
+      "target": "file:src/media/InteractiveBook/bookPagination.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/media/InteractiveBook/hardcoverEngine.ts",
+      "target": "file:src/media/InteractiveBook/HardcoverScene.tsx",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 import { lazy } from 'react'
 import Layout from '@layouts'
 import { ProtectedRoute } from '@platform/auth/components/ProtectedRoute'
+import SignIn from '@platform/auth/components/EnterpriseSignIn'
 import { normalizeRouteTree, annotateRoutesWithPermissions, type RouteNode } from '@platform/navigation/routes'
 import { ApplicationModules } from '@platform/modules'
 import { enterpriseModules } from '../modules'
-import SignIn from '@pages/signin'
 import { errorRoutes } from '@app/routing/modules/error.routes'
 
-const Home = lazy(() => import('@features/administration/pages/HomePage'))
+const Home = lazy(() => import('../ControlPlaneHome'))
 const Terms = lazy(() => import('@pages/terms'))
 const Privacy = lazy(() => import('@pages/privacy'))
 const enterpriseAuthRoutes: RouteNode[] = [

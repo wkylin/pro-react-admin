@@ -1,6 +1,6 @@
 # 对话与提示词工具
 
-入口为 /#/ai-workbench?view=workspace，或在 AI 工作台切换到「聊天与提示词工具」。
+侧栏只在「功能」下保留一个「AI」，地址仍是 /#/ai-workbench。默认是联网搜索；`?view=workspace` 或在工作台切换到「聊天与提示词工具」。ChatGPT 导图从该页进入，直接打开 /#/chatgpt 仍然可用，侧栏不再单列。
 
 ## 日常流程
 

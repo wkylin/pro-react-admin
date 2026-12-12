@@ -26,7 +26,7 @@
     "availability": "enterprise",
     "access": "authenticated",
     "menu": {
-      "order": 12,
+      "order": 5,
       "icon": "SafetyCertificateOutlined"
     }
   },
@@ -43,8 +43,9 @@
     "i18nKey": "admin.administration",
     "menuGroup": true,
     "menu": {
-      "order": 3,
-      "icon": "SafetyCertificateOutlined"
+      "order": 0,
+      "icon": "SafetyCertificateOutlined",
+      "parent": "/functions"
     }
   },
   "/administration/users": {
@@ -108,73 +109,32 @@
       "icon": "SafetyCertificateOutlined"
     }
   },
-  "/patterns": {
-    "title": "业务页面模板",
-    "i18nKey": "patterns.menu",
+  "/architecture": {
+    "title": "架构",
+    "i18nKey": "menu.architecture",
+    "menuGroup": true,
+    "menu": {
+      "order": 1,
+      "icon": "ApartmentOutlined"
+    }
+  },
+  "/architecture/control-plane": {
+    "title": "控制面",
+    "i18nKey": "menu.controlPlane",
+    "permission": "home:read",
+    "menu": {
+      "parent": "/architecture",
+      "order": 0,
+      "icon": "SafetyCertificateOutlined"
+    }
+  },
+  "/functions": {
+    "title": "功能",
+    "i18nKey": "menu.functions",
     "menuGroup": true,
     "menu": {
       "order": 2,
-      "icon": "AppstoreOutlined"
+      "icon": "ThunderboltOutlined"
     }
-  },
-  "/patterns/requests": {
-    "permission": "home:read",
-    "title": "查询表格",
-    "i18nKey": "patterns.listTitle",
-    "menu": {
-      "parent": "/patterns",
-      "order": 0,
-      "icon": "FileTextOutlined"
-    }
-  },
-  "/patterns/basic-form": {
-    "permission": "home:read",
-    "title": "基础表单",
-    "i18nKey": "patterns.basicForm",
-    "menu": {
-      "parent": "/patterns",
-      "order": 1,
-      "icon": "FileTextOutlined"
-    }
-  },
-  "/patterns/step-form": {
-    "permission": "home:read",
-    "title": "分步表单",
-    "i18nKey": "patterns.stepForm",
-    "menu": {
-      "parent": "/patterns",
-      "order": 2,
-      "icon": "ProjectOutlined"
-    }
-  },
-  "/patterns/requests/:id": {
-    "permission": "home:read",
-    "title": "申请详情",
-    "i18nKey": "patterns.detailTitle"
-  },
-  "/patterns/result/:id": {
-    "permission": "home:read",
-    "title": "提交结果",
-    "i18nKey": "patterns.resultTitle"
-  },
-  "/patterns/crm": {
-    "permission": "home:read",
-    "title": "CRM 演示",
-    "i18nKey": "crm.menu",
-    "menu": {
-      "parent": "/patterns",
-      "order": 3,
-      "icon": "ContactsOutlined"
-    }
-  },
-  "/patterns/crm/customers/:id": {
-    "permission": "home:read",
-    "title": "客户详情",
-    "i18nKey": "crm.customerDetailTitle"
-  },
-  "/patterns/crm/opportunities": {
-    "permission": "home:read",
-    "title": "商机工作区",
-    "i18nKey": "crm.opportunitiesTitle"
   }
 }

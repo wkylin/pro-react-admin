@@ -57,12 +57,12 @@ JSON 返回 `query`、`answer`、`results`、`images` 与可选 `responseTime`�
 
 ## 实现与验证
 
-界面位于 `src/pages/aiWorkbench/playground/`；`model.ts` 负责纯参数/响应/代码生成，`client.ts` 负责会话和请求生命周期。后端位于 `server/enterprise/tavily-search.cjs` 与 `router.cjs`。
+界面位于 `src/features/ai/workbench/playground/`；`model.ts` 负责纯参数/响应/代码生成，`client.ts` 负责会话和请求生命周期。后端位于 `server/enterprise/tavily-search.cjs` 与 `router.cjs`。
 
 相关验证命令：
 
 ```bash
-pnpm run test:jest --runInBand src/pages/aiWorkbench/playground/model.test.ts src/pages/aiWorkbench/playground/client.test.ts src/pages/aiWorkbench/playground/connection.test.ts
+pnpm run test:jest --runInBand src/features/ai/workbench/playground/model.test.ts src/features/ai/workbench/playground/client.test.ts src/features/ai/workbench/playground/connection.test.ts
 node --test server/enterprise/tavily-search.test.mjs server/enterprise/tavily-router.test.mjs
 node --test scripts/dev-proxy.test.mjs
 pnpm run test:e2e tests/e2e/tavily-playground.spec.ts tests/e2e/search-connect.spec.ts

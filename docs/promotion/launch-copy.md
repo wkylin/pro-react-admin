@@ -49,7 +49,7 @@
 提纲：
 
 1. **先看到结果**：截图展示“列表 → 基础表单 → 结果 → 详情 → 回到列表”，说明使用同一组申请记录。引用[业务页面模板指南](../development/PAGE_PATTERNS.md)。
-2. **运行这组页面**：使用下面的命令启动既有 Enterprise 入口，记录实际运行环境和终端输出。登录后打开“业务页面模板”，依次提交和查找申请。
+2. **运行这组页面**：使用下面的命令启动默认展示应用，记录实际运行环境和终端输出。登录后打开“业务页面模板”，依次提交和查找申请。Enterprise 入口不装配这组页面。
 3. **找到页面与数据的连接处**：从 `src/features/pagePatterns/module.ts` 进入，查看 `pages/RequestsPage.tsx`、`pages/BasicFormPage.tsx` 与 `model/requests.ts`；解释共享 Provider 为什么让提交结果能回到列表。
 4. **新增一个业务字段**：说明类型与解析器、表单、详情、列表、双语文案分别要改什么。提供实际 diff 后再发布这一节，不用伪代码冒充已验证实现。
 5. **把演示数据换成 API**：复制为自己的业务模块，定义列表、单条、创建与状态变更的契约；服务端处理租户范围、输入校验和权限。区分菜单隐藏与服务端授权。
@@ -62,7 +62,7 @@
 git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
-pnpm run start:enterprise
+pnpm start
 ```
 
 完成页面体验后，停止服务，再创建独立项目：

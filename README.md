@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-面向 React 团队的管理后台脚手架，提供租户权限、审计与可复用的业务页面模板。
+面向 React 团队的组织控制面：会话锁定租户，权限变更要另一人批准，写入和审计同一事务提交。页面模板留在默认展示应用。
 
 **[立即体验：免登录只读预览 →](https://pro-react-admin.vercel.app/#/preview/access)**
 
@@ -34,7 +34,7 @@
 
 基于 React 19、Ant Design 6、React Router 7、Zustand 5 和 TypeScript 6。[线上项目概览](https://pro-react-admin.vercel.app/#/overview)和[工程导览](./docs/architecture/ENGINEERING_OVERVIEW.md)展示源码、验证命令与交付边界。
 
-要体验常见管理页，登录后打开“业务页面模板”：查询表格、基础表单、分步表单、详情和提交结果在默认应用与 Enterprise 入口均可运行。按[业务页面模板指南](./docs/development/PAGE_PATTERNS.md)可从页面走到源码、数据 Provider、权限策略和验证命令。模板记录只属于当前工作区会话。
+要体验查询表格、表单、详情和提交结果，用默认应用登录后打开“业务页面模板”。这些页面不在 Enterprise 入口里。按[业务页面模板指南](./docs/development/PAGE_PATTERNS.md)可从页面走到源码、数据 Provider、权限策略和验证命令。模板记录只属于当前工作区会话。
 
 同一菜单下的 [CRM 演示](./docs/development/CRM_DEMO.md)串起客户、跟进与商机：新建客户、记录沟通、创建商机、推进阶段，赢单后自动更新客户状态。数据仅在演示会话内保留，刷新后重置。
 
@@ -127,7 +127,7 @@ node --input-type=module -e "import fs from 'node:fs'; if (!fs.existsSync('.env.
 
 本地 `demo` 管理员还可使用左侧“租户管理”查看租户 ID 和管理租户，“权限管理”按角色分配权限。自建数据库的平台管理员须由运维人员显式授权，普通租户管理员不能跨租户操作；删除租户采用可恢复的停用方式。配置和权限边界见[企业资源指南](./docs/operations/ENTERPRISE.md#平台租户与权限管理)。
 
-Enterprise 入口若显式开启 Mock，则使用浏览器演示账号。企业入口包含工作台、用户、角色、审计管理及业务页面模板；浏览器演示完整体验使用 `admin@test.com`。其它账号为 `manager@test.com`、`business@test.com`、`user@test.com`，可退出登录后切换，对比权限。点击登录页账号会填入该浏览器生成的密码，没有统一固定密码。页面模板的申请记录只在浏览器会话内，不写企业 API。
+Enterprise 入口若显式开启 Mock，则使用浏览器演示账号。企业入口是组织控制面：工作台、用户、角色、访问审批和审计；不包含业务页面模板。侧栏根是首页、架构、功能和登录验证器，组织管理在功能下面。浏览器演示完整体验使用 `admin@test.com`。其它账号为 `manager@test.com`、`business@test.com`、`user@test.com`，可退出登录后切换，对比权限。点击登录页账号会填入该浏览器生成的密码，没有统一固定密码。
 
 ```bash
 # 企业浏览器演示：同时启动前端和 Node API，企业登录使用 Mock

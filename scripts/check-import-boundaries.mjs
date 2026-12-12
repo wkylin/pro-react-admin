@@ -42,6 +42,13 @@ const layerRules = [
     directory: packageSourceRoot,
     forbiddenTargetPrefixes: ['src/'],
   },
+  {
+    name: 'enterprise',
+    directory: path.join(sourceRoot, 'projects/enterprise'),
+    forbiddenTargetPrefixes: ['src/components/', 'src/features/', 'src/pages/'],
+    allowedTargetPrefixes: ['src/features/administration/'],
+    allowedSpecifiers: ['@pages/terms', '@pages/privacy'],
+  },
 ]
 const importPattern =
   /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
@@ -85,6 +92,8 @@ for (const rule of layerRules) {
       if (!targetPath) continue
 
       const relativeTarget = `${path.relative(root, targetPath).split(path.sep).join('/')}/`
+      if (rule.allowedSpecifiers?.includes(specifier)) continue
+      if (rule.allowedTargetPrefixes?.some((prefix) => relativeTarget.startsWith(prefix))) continue
       const forbiddenPrefix = rule.forbiddenTargetPrefixes.find((prefix) => relativeTarget.startsWith(prefix))
       if (forbiddenPrefix) {
         violations.push({ importerPath, specifier, forbiddenPrefix, layer: rule.name })

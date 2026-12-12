@@ -1,0 +1,202 @@
+{
+  "projectRoot": "/Users/ningzheng/dev/pro-react-admin/packages/wui-react",
+  "batchFiles": [
+    {
+      "path": "src/animation/AlternatingText/AlternatingText.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AlternatingText/index.tsx",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimBackground/AnimBackground.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimBackground/index.tsx",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimText/AnimText.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimText/index.tsx",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimateOnScreen/AnimateOnScreen.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimateOnScreen/index.tsx",
+      "language": "typescript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimateRipple/AnimateRipple.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimateRipple/index.tsx",
+      "language": "typescript",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimatedList/AnimatedList.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/AnimatedList/index.tsx",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/BackgroundBeams/BackgroundBeams.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/BackgroundBeams/index.tsx",
+      "language": "typescript",
+      "sizeLines": 159,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/ColorfulText/ColorfulText.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/ColorfulText/index.tsx",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/DynamicBackground/DynamicBackground.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/DynamicBackground/index.tsx",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/DynamicBackground/story-icons.tsx",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/FlipLink/FlipLink.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/FlipLink/index.tsx",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/index.test.tsx",
+      "language": "typescript",
+      "sizeLines": 226,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "src/animation/AlternatingText/AlternatingText.stories.tsx": [
+      "src/animation/AlternatingText/index.tsx"
+    ],
+    "src/animation/AlternatingText/index.tsx": [
+      "src/animation/AlternatingText/index.module.less"
+    ],
+    "src/animation/AnimBackground/AnimBackground.stories.tsx": [
+      "src/animation/AnimBackground/index.tsx"
+    ],
+    "src/animation/AnimBackground/index.tsx": [],
+    "src/animation/AnimText/AnimText.stories.tsx": [
+      "src/animation/AnimText/index.tsx"
+    ],
+    "src/animation/AnimText/index.tsx": [
+      "src/animation/AnimText/index.module.less"
+    ],
+    "src/animation/AnimateOnScreen/AnimateOnScreen.stories.tsx": [
+      "src/animation/AnimateOnScreen/index.tsx"
+    ],
+    "src/animation/AnimateOnScreen/index.tsx": [],
+    "src/animation/AnimateRipple/AnimateRipple.stories.tsx": [
+      "src/animation/AnimateRipple/index.tsx"
+    ],
+    "src/animation/AnimateRipple/index.tsx": [
+      "src/animation/AnimateRipple/index.module.less"
+    ],
+    "src/animation/AnimatedList/AnimatedList.stories.tsx": [
+      "src/animation/AnimatedList/index.tsx"
+    ],
+    "src/animation/AnimatedList/index.tsx": [],
+    "src/animation/BackgroundBeams/BackgroundBeams.stories.tsx": [
+      "src/animation/BackgroundBeams/index.tsx"
+    ],
+    "src/animation/BackgroundBeams/index.tsx": [],
+    "src/animation/ColorfulText/ColorfulText.stories.tsx": [
+      "src/animation/ColorfulText/index.tsx"
+    ],
+    "src/animation/ColorfulText/index.tsx": [],
+    "src/animation/DynamicBackground/DynamicBackground.stories.tsx": [
+      "src/animation/DynamicBackground/index.tsx",
+      "src/animation/DynamicBackground/story-icons.tsx"
+    ],
+    "src/animation/DynamicBackground/index.tsx": [
+      "src/animation/DynamicBackground/index.module.less"
+    ],
+    "src/animation/DynamicBackground/story-icons.tsx": [],
+    "src/animation/FlipLink/FlipLink.stories.tsx": [
+      "src/animation/FlipLink/index.tsx"
+    ],
+    "src/animation/FlipLink/index.tsx": [],
+    "src/animation/index.test.tsx": [
+      "src/animation/AlternatingText/index.tsx",
+      "src/animation/AnimBackground/index.tsx",
+      "src/animation/AnimText/index.tsx",
+      "src/animation/AnimateOnScreen/index.tsx",
+      "src/animation/AnimateRipple/index.tsx",
+      "src/animation/AnimatedList/index.tsx",
+      "src/animation/BackgroundBeams/index.tsx",
+      "src/animation/ColorfulText/index.tsx",
+      "src/animation/DynamicBackground/index.tsx",
+      "src/animation/FlipLink/FlipLink.stories.tsx",
+      "src/animation/FlipLink/index.tsx"
+    ]
+  }
+}

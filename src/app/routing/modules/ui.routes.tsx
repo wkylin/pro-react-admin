@@ -44,23 +44,6 @@ export const uiRoutes = [
     element: <lazyComponents.MyCrypto />,
   },
   {
-    path: 'chat',
-    name: 'Chat',
-    i18nKey: 'chatRoom.title',
-    element: <lazyComponents.ChatRoom />,
-  },
-  {
-    path: 'chatgpt',
-    name: 'ChatGPT Markmap',
-    element: <lazyComponents.ChatGpt />,
-  },
-  {
-    path: 'ai-workbench',
-    name: 'AI Workbench',
-    i18nKey: 'menu.aiWorkbench',
-    element: <lazyComponents.AiWorkbench />,
-  },
-  {
     path: 'prism',
     name: 'Prism Render',
     element: <lazyComponents.PrismRender />,

@@ -1,0 +1,4226 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/AnimatedIcon/AnimatedIcon.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 56,
+      "exports": [
+        {
+          "name": "Playground",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "Variants",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "AutoMode",
+          "line": 46,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/AnimatedIcon/index.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 18,
+      "nonEmptyLines": 16,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/AnimatedIcon/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "exports": [
+        {
+          "name": "default",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "AnimatedIconProps",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "AnimatedIconVariant",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "AnimatedIconMode",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/MoveChecker/MoveChecker.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 12,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "CustomText",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/MoveChecker/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 330,
+      "nonEmptyLines": 294,
+      "callGraph": [
+        {
+          "caller": "handlePointerDown",
+          "callee": "e.preventDefault",
+          "lineNumber": 102
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "dragCleanupRef.current",
+          "lineNumber": 103
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "e.currentTarget.setPointerCapture",
+          "lineNumber": 106
+        },
+        {
+          "caller": "handlePointerMove",
+          "callee": "getOffsetX",
+          "lineNumber": 120
+        },
+        {
+          "caller": "handlePointerMove",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 122
+        },
+        {
+          "caller": "handlePointerMove",
+          "callee": "handleSuccess",
+          "lineNumber": 125
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "setBgWidth",
+          "lineNumber": 133
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "setSliderLeft",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "setBgWidth",
+          "lineNumber": 136
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "setSliderLeft",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 141
+        },
+        {
+          "caller": "handlePointerUp",
+          "callee": "dragCleanupRef.current",
+          "lineNumber": 144
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.removeEventListener",
+          "lineNumber": 148
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.removeEventListener",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.removeEventListener",
+          "lineNumber": 150
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.addEventListener",
+          "lineNumber": 152
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.addEventListener",
+          "lineNumber": 153
+        },
+        {
+          "caller": "handlePointerDown",
+          "callee": "document.addEventListener",
+          "lineNumber": 154
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setIsSuccess",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setIsShow",
+          "lineNumber": 160
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setTxt",
+          "lineNumber": 161
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setTxtColor",
+          "lineNumber": 162
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "clearTimeout",
+          "lineNumber": 163
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setTimeout",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setIsShow",
+          "lineNumber": 165
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setBgWidth",
+          "lineNumber": 168
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "setSliderLeft",
+          "lineNumber": 169
+        },
+        {
+          "caller": "handleSuccess",
+          "callee": "onResult",
+          "lineNumber": 170
+        },
+        {
+          "caller": "reset",
+          "callee": "clearTimeout",
+          "lineNumber": 175
+        },
+        {
+          "caller": "reset",
+          "callee": "setIsSuccess",
+          "lineNumber": 178
+        },
+        {
+          "caller": "reset",
+          "callee": "setIsShow",
+          "lineNumber": 179
+        },
+        {
+          "caller": "reset",
+          "callee": "setBgWidth",
+          "lineNumber": 180
+        },
+        {
+          "caller": "reset",
+          "callee": "setSliderLeft",
+          "lineNumber": 181
+        },
+        {
+          "caller": "reset",
+          "callee": "setTxt",
+          "lineNumber": 183
+        },
+        {
+          "caller": "reset",
+          "callee": "setTxtColor",
+          "lineNumber": 184
+        },
+        {
+          "caller": "reset",
+          "callee": "onResult",
+          "lineNumber": 185
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "Math.max",
+          "lineNumber": 191
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "Math.max",
+          "lineNumber": 192
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "Math.round",
+          "lineNumber": 192
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "Math.min",
+          "lineNumber": 195
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "Math.max",
+          "lineNumber": 196
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "event.preventDefault",
+          "lineNumber": 201
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "setSliderLeft",
+          "lineNumber": 202
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "setBgWidth",
+          "lineNumber": 203
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "handleSuccess",
+          "lineNumber": 204
+        },
+        {
+          "caller": "resolveColorProp",
+          "callee": "Array.isArray",
+          "lineNumber": 214
+        },
+        {
+          "caller": "resolveColorProp",
+          "callee": "bg.colors.join",
+          "lineNumber": 216
+        },
+        {
+          "caller": "parseColorsFromString",
+          "callee": "hexRe.exec",
+          "lineNumber": 236
+        },
+        {
+          "caller": "parseColorsFromString",
+          "callee": "results.push",
+          "lineNumber": 237
+        },
+        {
+          "caller": "parseColorsFromString",
+          "callee": "rgbRe.exec",
+          "lineNumber": 240
+        },
+        {
+          "caller": "parseColorsFromString",
+          "callee": "results.push",
+          "lineNumber": 241
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color.startsWith",
+          "lineNumber": 248
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color.slice",
+          "lineNumber": 249
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h\n            .split('')\n            .map((c) => c + c)\n            .join",
+          "lineNumber": 251
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h\n            .split('')\n            .map",
+          "lineNumber": 251
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h\n            .split",
+          "lineNumber": 251
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "parseInt",
+          "lineNumber": 255
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h.substr",
+          "lineNumber": 255
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "parseInt",
+          "lineNumber": 256
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h.substr",
+          "lineNumber": 256
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "parseInt",
+          "lineNumber": 257
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "h.substr",
+          "lineNumber": 257
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color.startsWith",
+          "lineNumber": 260
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color\n          .replace(/rgba?\\(|\\)/g, '')\n          .split(',')\n          .map",
+          "lineNumber": 261
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color\n          .replace(/rgba?\\(|\\)/g, '')\n          .split",
+          "lineNumber": 261
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "color\n          .replace",
+          "lineNumber": 261
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "parseFloat",
+          "lineNumber": 264
+        },
+        {
+          "caller": "colorStringToRgb",
+          "callee": "s.trim",
+          "lineNumber": 264
+        },
+        {
+          "caller": "extractRgbList",
+          "callee": "parseColorsFromString",
+          "lineNumber": 276
+        },
+        {
+          "caller": "extractRgbList",
+          "callee": "Array.isArray",
+          "lineNumber": 277
+        },
+        {
+          "caller": "extractRgbList",
+          "callee": "colorStrs.map(colorStringToRgb).filter",
+          "lineNumber": 280
+        },
+        {
+          "caller": "extractRgbList",
+          "callee": "colorStrs.map",
+          "lineNumber": 280
+        },
+        {
+          "caller": "deriveIconColor",
+          "callee": "extractRgbList",
+          "lineNumber": 285
+        },
+        {
+          "caller": "deriveIconColor",
+          "callee": "rgbs.map",
+          "lineNumber": 287
+        },
+        {
+          "caller": "deriveIconColor",
+          "callee": "lums.reduce",
+          "lineNumber": 288
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/ResponsiveTable/ResponsiveTable.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 169,
+      "nonEmptyLines": 159,
+      "functions": [
+        {
+          "name": "Demo",
+          "startLine": 13,
+          "endLine": 17,
+          "params": [
+            "props"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Index",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "MultipleRows",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "ServerMode",
+          "line": 86,
+          "isDefault": false
+        },
+        {
+          "name": "SelectionAndActions",
+          "line": 113,
+          "isDefault": false
+        },
+        {
+          "name": "ToolbarSearch",
+          "line": 132,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/ResponsiveTable/ResponsiveTable.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1016,
+      "nonEmptyLines": 963,
+      "functions": [
+        {
+          "name": "ScrollbarHeaderCell",
+          "startLine": 30,
+          "endLine": 41,
+          "params": [
+            "cellProps"
+          ]
+        },
+        {
+          "name": "ResponsiveTable",
+          "startLine": 116,
+          "endLine": 1014,
+          "params": [
+            "props"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ScrollbarHeaderCell",
+          "callee": "className.includes",
+          "lineNumber": 32
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useCallback",
+          "lineNumber": 173
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "params.entries",
+          "lineNumber": 177
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useMemo",
+          "lineNumber": 188
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Array.isArray",
+          "lineNumber": 191
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "f.transform",
+          "lineNumber": 194
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "queryConfig.transformValues",
+          "lineNumber": 199
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "useTable",
+          "lineNumber": 221
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "parseLocationSearch",
+          "lineNumber": 244
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Form.useForm",
+          "lineNumber": 249
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useState",
+          "lineNumber": 250
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useState",
+          "lineNumber": 251
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useState",
+          "lineNumber": 252
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "theme.useToken",
+          "lineNumber": 254
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Array.isArray",
+          "lineNumber": 256
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useMemo",
+          "lineNumber": 262
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Array.isArray",
+          "lineNumber": 264
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fetchPage",
+          "lineNumber": 267
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.error",
+          "lineNumber": 269
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "parseLocationSearch",
+          "lineNumber": 276
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "parseLocationSearch",
+          "lineNumber": 286
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fetchPage",
+          "lineNumber": 288
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.error",
+          "lineNumber": 290
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useEffect",
+          "lineNumber": 304
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useRef",
+          "lineNumber": 310
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useEffect",
+          "lineNumber": 311
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "onToolbarReady",
+          "lineNumber": 316
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.error",
+          "lineNumber": 319
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useEffect",
+          "lineNumber": 325
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "form.setFieldsValue",
+          "lineNumber": 327
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "form.validateFields",
+          "lineNumber": 333
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "Array.isArray",
+          "lineNumber": 335
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "f.transform",
+          "lineNumber": 338
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "queryConfig.transformValues",
+          "lineNumber": 343
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "setPagination",
+          "lineNumber": 345
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "hasMergedInitialSearch",
+          "lineNumber": 347
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "parseLocationSearch",
+          "lineNumber": 348
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "queryConfig.onSearch",
+          "lineNumber": 350
+        },
+        {
+          "caller": "handleSearch",
+          "callee": "fetchPage",
+          "lineNumber": 357
+        },
+        {
+          "caller": "handleReset",
+          "callee": "form.resetFields",
+          "lineNumber": 365
+        },
+        {
+          "caller": "handleReset",
+          "callee": "setPagination",
+          "lineNumber": 366
+        },
+        {
+          "caller": "handleReset",
+          "callee": "queryConfig.onReset",
+          "lineNumber": 368
+        },
+        {
+          "caller": "handleReset",
+          "callee": "hasMergedInitialSearch",
+          "lineNumber": 371
+        },
+        {
+          "caller": "handleReset",
+          "callee": "parseLocationSearch",
+          "lineNumber": 372
+        },
+        {
+          "caller": "handleReset",
+          "callee": "fetchPage",
+          "lineNumber": 373
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useState",
+          "lineNumber": 377
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).map((c) => (c as any).dataIndex || (c as any).key).filter",
+          "lineNumber": 378
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).map",
+          "lineNumber": 378
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useEffect",
+          "lineNumber": 381
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setVisibleKeys",
+          "lineNumber": 382
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).map((c) => (c as any).dataIndex || (c as any).key).filter",
+          "lineNumber": 382
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).map",
+          "lineNumber": 382
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useMemo",
+          "lineNumber": 386
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "columns.filter",
+          "lineNumber": 388
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "keys.has",
+          "lineNumber": 388
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useMemo",
+          "lineNumber": 391
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "columns.find",
+          "lineNumber": 392
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "calcIndex",
+          "lineNumber": 402
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "React.useMemo",
+          "lineNumber": 407
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "currentColumns.filter",
+          "lineNumber": 410
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "columns\n    .map((c) => ({\n      label: (c as any).title || (c as any).dataIndex || (c as any).key,\n      value: (c as any).dataIndex || (c as any).key,\n    }))\n    .filter",
+          "lineNumber": 413
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "columns\n    .map",
+          "lineNumber": 413
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setVisibleKeys",
+          "lineNumber": 424
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "columnOptions.map",
+          "lineNumber": 427
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setVisibleKeys",
+          "lineNumber": 436
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).map",
+          "lineNumber": 436
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setVisibleKeys",
+          "lineNumber": 443
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).slice(0, 3).map",
+          "lineNumber": 443
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(columns || []).slice",
+          "lineNumber": 443
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(actions || []).map",
+          "lineNumber": 457
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "actionsConfig.map",
+          "lineNumber": 495
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "permissionChecker",
+          "lineNumber": 497
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "handleDelete",
+          "lineNumber": 505
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Promise.resolve",
+          "lineNumber": 505
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "act.onClick",
+          "lineNumber": 505
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "act.onClick",
+          "lineNumber": 517
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "customIndexRender",
+          "lineNumber": 539
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "calcIndex",
+          "lineNumber": 540
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "handleSelectionChange",
+          "lineNumber": 554
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "isRowSelectable",
+          "lineNumber": 556
+        },
+        {
+          "caller": "onTableChange",
+          "callee": "setPagination",
+          "lineNumber": 563
+        },
+        {
+          "caller": "onTableChange",
+          "callee": "setSortState",
+          "lineNumber": 567
+        },
+        {
+          "caller": "onTableChange",
+          "callee": "fetchPage",
+          "lineNumber": 569
+        },
+        {
+          "caller": "onTableChange",
+          "callee": "console.warn",
+          "lineNumber": 571
+        },
+        {
+          "caller": "onTableChange",
+          "callee": "onChange",
+          "lineNumber": 575
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "hasMergedInitialSearch",
+          "lineNumber": 590
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "leftActions.map",
+          "lineNumber": 608
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "act.onClick",
+          "lineNumber": 615
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.error",
+          "lineNumber": 617
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(() => {\n                const fields = queryConfig.fields || []\n                const threshold = queryConfig.advancedThreshold || 3\n                const baseFields = fields.slice(0, threshold)\n                const advFields = fields.slice(threshold)\n                const advancedPlacement = queryConfig.advancedPlacement || 'drawer'\n\n                const renderField = (f: any) => (\n                  <Form.Item key={f.name} name={f.name} label={f.label} rules={f.rules || []}>\n                    {f.render\n                      ? f.render()\n                      : (() => {\n                          const t = f.type || 'input'\n                          switch (t) {\n                            case 'select':\n                              return (\n                                <Select\n                                  style={{ minWidth: f.width || 160 }}\n                                  placeholder={f.placeholder}\n                                  options={f.options}\n                                />\n                              )\n                            case 'date':\n                              return <DatePicker {...(f.props || {})} />\n                            case 'dateRange':\n                              return <DatePicker.RangePicker {...(f.props || {})} />\n                            case 'number':\n                              return <InputNumber style={{ minWidth: f.width || 120 }} {...(f.props || {})} />\n                            case 'switch':\n                              return <Switch {...(f.props || {})} />\n                            case 'cascader':\n                              return <Cascader options={f.options} {...(f.props || {})} />\n                            case 'treeSelect':\n                              return <TreeSelect treeData={f.options} {...(f.props || {})} />\n                            case 'custom':\n                              return f.render ? f.render() : null\n                            default:\n                              return <Input placeholder={f.placeholder} {...(f.props || {})} />\n                          }\n                        })()}\n                  </Form.Item>\n                )\n\n                if (advancedPlacement === 'inline') {\n                  return (\n                    <Form\n                      form={form}\n                      {...(queryConfig.formProps || {})}\n                      layout={queryConfig.layout || 'inline'}\n                      style={{ display: 'flex', alignItems: 'center' }}\n                    >\n                      <Space wrap>\n                        {baseFields.map((f: any) => renderField(f))}\n                        {showAdvanced && advFields.map((f: any) => renderField(f))}\n                        {advFields.length > 0 && (\n                          <Button type=\"link\" onClick={() => setShowAdvanced((s) => !s)}>\n                            {showAdvanced ? '收起' : '高级筛选'}\n                          </Button>\n                        )}\n                        <Form.Item>\n                          <Space>\n                            <Button type=\"primary\" onClick={handleSearch}>\n                              {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                            </Button>\n                            <Button onClick={handleReset}>\n                              {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                            </Button>\n                          </Space>\n                        </Form.Item>\n                      </Space>\n                    </Form>\n                  )\n                }\n\n                if (advancedPlacement === 'popover') {\n                  return (\n                    <div style={{ display: 'flex', alignItems: 'center' }}>\n                      <Form form={form} {...(queryConfig.formProps || {})} layout={queryConfig.layout || 'inline'}>\n                        <Space wrap>\n                          {baseFields.map((f: any) => renderField(f))}\n                          <Form.Item>\n                            <Space>\n                              <Button type=\"primary\" onClick={handleSearch}>\n                                {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                              </Button>\n                              <Button onClick={handleReset}>\n                                {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                              </Button>\n                            </Space>\n                          </Form.Item>\n                        </Space>\n                      </Form>\n\n                      {advFields.length > 0 && (\n                        <Popover\n                          placement={queryConfig.advancedPlacementPos || 'bottomRight'}\n                          trigger=\"click\"\n                          open={popoverVisible}\n                          onOpenChange={(open) => setPopoverVisible(open)}\n                          getPopupContainer={() => document.body}\n                          content={\n                            <div\n                              style={{\n                                minWidth: 320,\n                                maxWidth: 420,\n                                display: 'flex',\n                                flexDirection: 'column',\n                              }}\n                            >\n                              <div\n                                style={{\n                                  padding: '12px 16px',\n                                  borderBottom: `1px solid ${token.colorBorder}`,\n                                }}\n                              >\n                                高级筛选\n                              </div>\n\n                              <div\n                                style={{\n                                  maxHeight: 360,\n                                  overflowY: 'auto',\n                                  padding: 16,\n                                }}\n                              >\n                                <Form form={form} layout=\"vertical\">\n                                  {advFields.map((f: any) => (\n                                    <Form.Item key={f.name} name={f.name} label={f.label} rules={f.rules || []}>\n                                      {f.render ? f.render() : renderField(f).props.children}\n                                    </Form.Item>\n                                  ))}\n                                </Form>\n                              </div>\n\n                              <div\n                                style={{\n                                  borderTop: `1px solid ${token.colorBorder}`,\n                                  padding: 12,\n                                  textAlign: 'right',\n                                }}\n                              >\n                                <Space>\n                                  <Button onClick={handleReset}>\n                                    {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                                  </Button>\n                                  <Button\n                                    type=\"primary\"\n                                    onClick={async () => {\n                                      await handleSearch()\n                                      setPopoverVisible(false)\n                                    }}\n                                  >\n                                    {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                                  </Button>\n                                </Space>\n                              </div>\n                            </div>\n                          }\n                        >\n                          <Button type=\"link\">高级筛选</Button>\n                        </Popover>\n                      )}\n                    </div>\n                  )\n                }\n\n                if (advancedPlacement === 'drawer') {\n                  return (\n                    <div style={{ display: 'flex', alignItems: 'center' }}>\n                      <Form form={form} {...(queryConfig.formProps || {})} layout={queryConfig.layout || 'inline'}>\n                        <Space wrap>\n                          {baseFields.map((f: any) => renderField(f))}\n                          <Form.Item>\n                            <Space>\n                              <Button type=\"primary\" onClick={handleSearch}>\n                                {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                              </Button>\n                              <Button onClick={handleReset}>\n                                {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                              </Button>\n                            </Space>\n                          </Form.Item>\n                        </Space>\n                      </Form>\n                      {advFields.length > 0 && (\n                        <>\n                          <Button type=\"link\" onClick={() => setDrawerVisible(true)}>\n                            高级筛选\n                          </Button>\n                          <Drawer\n                            title={'高级筛选'}\n                            placement=\"right\"\n                            onClose={() => setDrawerVisible(false)}\n                            open={drawerVisible}\n                            size={420}\n                            styles={{ body: { padding: 0 } }}\n                          >\n                            <div\n                              style={{\n                                height: '100%',\n                                display: 'flex',\n                                flexDirection: 'column',\n                              }}\n                            >\n                              <div\n                                style={{\n                                  flex: 1,\n                                  overflowY: 'auto',\n                                  padding: 16,\n                                }}\n                              >\n                                <Form form={form} layout=\"vertical\">\n                                  {advFields.map((f: any) => (\n                                    <Form.Item key={f.name} name={f.name} label={f.label} rules={f.rules || []}>\n                                      {f.render ? f.render() : renderField(f).props.children}\n                                    </Form.Item>\n                                  ))}\n                                </Form>\n                              </div>\n\n                              <div\n                                style={{\n                                  borderTop: `1px solid ${token.colorBorder}`,\n                                  padding: 12,\n                                  textAlign: 'right',\n                                }}\n                              >\n                                <Space>\n                                  <Button onClick={handleReset}>\n                                    {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                                  </Button>\n                                  <Button\n                                    type=\"primary\"\n                                    onClick={() => {\n                                      handleSearch()\n                                      setDrawerVisible(false)\n                                    }}\n                                  >\n                                    {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                                  </Button>\n                                </Space>\n                              </div>\n                            </div>\n                          </Drawer>\n                        </>\n                      )}\n                    </div>\n                  )\n                }\n\n                return (\n                  <Form\n                    form={form}\n                    {...(queryConfig.formProps || {})}\n                    layout={queryConfig.layout || 'inline'}\n                    style={{ display: 'flex', alignItems: 'center' }}\n                  >\n                    <Space wrap>\n                      {baseFields.map((f: any) => renderField(f))}\n                      {showAdvanced && advFields.map((f: any) => renderField(f))}\n                      {advFields.length > 0 && (\n                        <Button type=\"link\" onClick={() => setShowAdvanced((s) => !s)}>\n                          {showAdvanced ? '收起' : '高级筛选'}\n                        </Button>\n                      )}\n                      <Form.Item>\n                        <Space>\n                          <Button type=\"primary\" onClick={handleSearch}>\n                            {(queryConfig.buttons && queryConfig.buttons.searchText) || '查询'}\n                          </Button>\n                          <Button onClick={handleReset}>\n                            {(queryConfig.buttons && queryConfig.buttons.resetText) || '重置'}\n                          </Button>\n                        </Space>\n                      </Form.Item>\n                    </Space>\n                  </Form>\n                )\n              })",
+          "lineNumber": 631
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fields.slice",
+          "lineNumber": 634
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fields.slice",
+          "lineNumber": 635
+        },
+        {
+          "caller": "renderField",
+          "callee": "f.render",
+          "lineNumber": 641
+        },
+        {
+          "caller": "renderField",
+          "callee": "(() => {\n                          const t = f.type || 'input'\n                          switch (t) {\n                            case 'select':\n                              return (\n                                <Select\n                                  style={{ minWidth: f.width || 160 }}\n                                  placeholder={f.placeholder}\n                                  options={f.options}\n                                />\n                              )\n                            case 'date':\n                              return <DatePicker {...(f.props || {})} />\n                            case 'dateRange':\n                              return <DatePicker.RangePicker {...(f.props || {})} />\n                            case 'number':\n                              return <InputNumber style={{ minWidth: f.width || 120 }} {...(f.props || {})} />\n                            case 'switch':\n                              return <Switch {...(f.props || {})} />\n                            case 'cascader':\n                              return <Cascader options={f.options} {...(f.props || {})} />\n                            case 'treeSelect':\n                              return <TreeSelect treeData={f.options} {...(f.props || {})} />\n                            case 'custom':\n                              return f.render ? f.render() : null\n                            default:\n                              return <Input placeholder={f.placeholder} {...(f.props || {})} />\n                          }\n                        })",
+          "lineNumber": 642
+        },
+        {
+          "caller": "renderField",
+          "callee": "f.render",
+          "lineNumber": 666
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "baseFields.map",
+          "lineNumber": 683
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 683
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "advFields.map",
+          "lineNumber": 684
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 684
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setShowAdvanced",
+          "lineNumber": 686
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "baseFields.map",
+          "lineNumber": 710
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 710
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setPopoverVisible",
+          "lineNumber": 729
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "advFields.map",
+          "lineNumber": 757
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "f.render",
+          "lineNumber": 759
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 759
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "handleSearch",
+          "lineNumber": 779
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setPopoverVisible",
+          "lineNumber": 780
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "baseFields.map",
+          "lineNumber": 802
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 802
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setDrawerVisible",
+          "lineNumber": 817
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setDrawerVisible",
+          "lineNumber": 823
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "advFields.map",
+          "lineNumber": 843
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "f.render",
+          "lineNumber": 845
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 845
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "handleSearch",
+          "lineNumber": 865
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setDrawerVisible",
+          "lineNumber": 866
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "baseFields.map",
+          "lineNumber": 889
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 889
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "advFields.map",
+          "lineNumber": 890
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "renderField",
+          "lineNumber": 890
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setShowAdvanced",
+          "lineNumber": 892
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "(() => {\n          const computed = { x: tableScroll.x, y: tableScroll.y }\n          const tablePropsAny = tableProps as any\n          const tableScrollFromProps = tablePropsAny?.scroll || {}\n          const finalScroll = {\n            ...(typeof computed === 'object' ? computed : {}),\n            ...(tableScrollFromProps || {}),\n            ...(scrollProp || {}),\n          }\n\n          const restTableProps: any = { ...tableProps }\n          if (restTableProps && restTableProps.scroll) delete restTableProps.scroll\n\n          // AntD/rc-table sometimes renders a scrollbar placeholder header cell:\n          // <th class=\"ant-table-cell ant-table-cell-scrollbar\" />\n          // This can trigger a11y rules like \"th-has-data-cells\".\n          // Convert it to a presentational <td> to keep semantics valid.\n          const componentsFromProps = restTableProps?.components\n          if (restTableProps && restTableProps.components) delete restTableProps.components\n\n          const mergedComponents = componentsFromProps\n            ? {\n                ...componentsFromProps,\n                header: {\n                  ...(componentsFromProps?.header || {}),\n                  cell: componentsFromProps?.header?.cell || ScrollbarHeaderCell,\n                },\n              }\n            : {\n                header: {\n                  cell: ScrollbarHeaderCell,\n                },\n              }\n\n          return (\n            <Table\n              rowKey={rowKey}\n              columns={columnsWithActions}\n              dataSource={pagedData}\n              rowSelection={rowSelectionConfig as any}\n              pagination={false}\n              scroll={finalScroll}\n              virtual={typeof tableProps.virtual !== 'undefined' ? tableProps.virtual : virtualized}\n              components={mergedComponents}\n              style={{ width: '100%' }}\n              onChange={onTableChange}\n              {...restTableProps}\n            />\n          )\n        })",
+          "lineNumber": 923
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "Math.ceil",
+          "lineNumber": 983
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "uiLabels.total",
+          "lineNumber": 984
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setPagination",
+          "lineNumber": 986
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "hasMergedInitialSearch",
+          "lineNumber": 989
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "parseLocationSearch",
+          "lineNumber": 990
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fetchPage",
+          "lineNumber": 991
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.warn",
+          "lineNumber": 993
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "setPagination",
+          "lineNumber": 998
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "hasMergedInitialSearch",
+          "lineNumber": 1001
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "parseLocationSearch",
+          "lineNumber": 1002
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "fetchPage",
+          "lineNumber": 1003
+        },
+        {
+          "caller": "ResponsiveTable",
+          "callee": "console.warn",
+          "lineNumber": 1005
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/ResponsiveTable/httpRequest.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "appendQuery",
+          "startLine": 3,
+          "endLine": 20,
+          "params": [
+            "url",
+            "params"
+          ]
+        },
+        {
+          "name": "requestJson",
+          "startLine": 22,
+          "endLine": 39,
+          "params": [
+            "url",
+            "method",
+            "params"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "httpRequest",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "appendQuery",
+          "callee": "/^[a-z][a-z\\d+.-]*:/i.test",
+          "lineNumber": 4
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "Object.entries(params).forEach",
+          "lineNumber": 8
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "Object.entries",
+          "lineNumber": 8
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "Array.isArray",
+          "lineNumber": 10
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "value.forEach",
+          "lineNumber": 11
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "parsed.searchParams.append",
+          "lineNumber": 11
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "String",
+          "lineNumber": 11
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "parsed.searchParams.set",
+          "lineNumber": 13
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "JSON.stringify",
+          "lineNumber": 13
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "parsed.searchParams.set",
+          "lineNumber": 15
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "String",
+          "lineNumber": 15
+        },
+        {
+          "caller": "appendQuery",
+          "callee": "parsed.toString",
+          "lineNumber": 19
+        },
+        {
+          "caller": "requestJson",
+          "callee": "['GET', 'HEAD'].includes",
+          "lineNumber": 23
+        },
+        {
+          "caller": "requestJson",
+          "callee": "fetch",
+          "lineNumber": 24
+        },
+        {
+          "caller": "requestJson",
+          "callee": "appendQuery",
+          "lineNumber": 24
+        },
+        {
+          "caller": "requestJson",
+          "callee": "JSON.stringify",
+          "lineNumber": 29
+        },
+        {
+          "caller": "requestJson",
+          "callee": "response.headers.get",
+          "lineNumber": 37
+        },
+        {
+          "caller": "requestJson",
+          "callee": "contentType.includes",
+          "lineNumber": 38
+        },
+        {
+          "caller": "requestJson",
+          "callee": "response.json",
+          "lineNumber": 38
+        },
+        {
+          "caller": "requestJson",
+          "callee": "response.text",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/ResponsiveTable/useTable.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 494,
+      "nonEmptyLines": 448,
+      "functions": [
+        {
+          "name": "useTable",
+          "startLine": 72,
+          "endLine": 494,
+          "params": [
+            "opts"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useTable",
+          "line": 72,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useTable",
+          "callee": "useRef",
+          "lineNumber": 104
+        },
+        {
+          "caller": "useTable",
+          "callee": "useRef",
+          "lineNumber": 105
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 114
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 116
+        },
+        {
+          "caller": "useTable",
+          "callee": "setPagination",
+          "lineNumber": 117
+        },
+        {
+          "caller": "useTable",
+          "callee": "Number",
+          "lineNumber": 118
+        },
+        {
+          "caller": "useTable",
+          "callee": "Number",
+          "lineNumber": 119
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 125
+        },
+        {
+          "caller": "useTable",
+          "callee": "Math.max",
+          "lineNumber": 126
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 131
+        },
+        {
+          "caller": "useTable",
+          "callee": "params.get",
+          "lineNumber": 134
+        },
+        {
+          "caller": "useTable",
+          "callee": "parseInt",
+          "lineNumber": 135
+        },
+        {
+          "caller": "useTable",
+          "callee": "params.get",
+          "lineNumber": 136
+        },
+        {
+          "caller": "useTable",
+          "callee": "parseInt",
+          "lineNumber": 137
+        },
+        {
+          "caller": "useTable",
+          "callee": "setPagination",
+          "lineNumber": 139
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 147
+        },
+        {
+          "caller": "useTable",
+          "callee": "onPaginationChange",
+          "lineNumber": 149
+        },
+        {
+          "caller": "useTable",
+          "callee": "params.set",
+          "lineNumber": 152
+        },
+        {
+          "caller": "useTable",
+          "callee": "String",
+          "lineNumber": 152
+        },
+        {
+          "caller": "useTable",
+          "callee": "params.set",
+          "lineNumber": 153
+        },
+        {
+          "caller": "useTable",
+          "callee": "String",
+          "lineNumber": 153
+        },
+        {
+          "caller": "useTable",
+          "callee": "params.toString",
+          "lineNumber": 154
+        },
+        {
+          "caller": "useTable",
+          "callee": "window.history.replaceState",
+          "lineNumber": 155
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 160
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 161
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 161
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 162
+        },
+        {
+          "caller": "useTable",
+          "callee": "useMemo",
+          "lineNumber": 164
+        },
+        {
+          "caller": "useTable",
+          "callee": "Number",
+          "lineNumber": 171
+        },
+        {
+          "caller": "useTable",
+          "callee": "Number",
+          "lineNumber": 173
+        },
+        {
+          "caller": "useTable",
+          "callee": "(internalData || dataSource || []).slice",
+          "lineNumber": 174
+        },
+        {
+          "caller": "getByPath",
+          "callee": "path.split",
+          "lineNumber": 180
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 190
+        },
+        {
+          "caller": "useTable",
+          "callee": "node.querySelector",
+          "lineNumber": 193
+        },
+        {
+          "caller": "calc",
+          "callee": "node.getBoundingClientRect",
+          "lineNumber": 196
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.floor",
+          "lineNumber": 201
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.floor",
+          "lineNumber": 203
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.max",
+          "lineNumber": 206
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.floor",
+          "lineNumber": 206
+        },
+        {
+          "caller": "calc",
+          "callee": "node.querySelector",
+          "lineNumber": 210
+        },
+        {
+          "caller": "calc",
+          "callee": "node.querySelector",
+          "lineNumber": 210
+        },
+        {
+          "caller": "calc",
+          "callee": "node.querySelector",
+          "lineNumber": 214
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.max",
+          "lineNumber": 229
+        },
+        {
+          "caller": "calc",
+          "callee": "setTableScroll",
+          "lineNumber": 231
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.max",
+          "lineNumber": 232
+        },
+        {
+          "caller": "calc",
+          "callee": "Math.max",
+          "lineNumber": 233
+        },
+        {
+          "caller": "useTable",
+          "callee": "calc",
+          "lineNumber": 237
+        },
+        {
+          "caller": "useTable",
+          "callee": "ro.observe",
+          "lineNumber": 240
+        },
+        {
+          "caller": "useTable",
+          "callee": "ro.observe",
+          "lineNumber": 241
+        },
+        {
+          "caller": "useTable",
+          "callee": "ro.disconnect",
+          "lineNumber": 242
+        },
+        {
+          "caller": "useTable",
+          "callee": "window.addEventListener",
+          "lineNumber": 245
+        },
+        {
+          "caller": "useTable",
+          "callee": "window.removeEventListener",
+          "lineNumber": 246
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "Promise.resolve",
+          "lineNumber": 253
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "deleteFn",
+          "lineNumber": 253
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setPagination",
+          "lineNumber": 260
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "fetchPage",
+          "lineNumber": 266
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "fetchPage",
+          "lineNumber": 275
+        },
+        {
+          "caller": "useTable",
+          "callee": "useState",
+          "lineNumber": 283
+        },
+        {
+          "caller": "handleSelectionChange",
+          "callee": "setSelectedRowKeys",
+          "lineNumber": 286
+        },
+        {
+          "caller": "isRowSelectable",
+          "callee": "rowSelectable",
+          "lineNumber": 298
+        },
+        {
+          "caller": "useTable",
+          "callee": "useCallback",
+          "lineNumber": 306
+        },
+        {
+          "caller": "useTable",
+          "callee": "fetcher",
+          "lineNumber": 313
+        },
+        {
+          "caller": "useTable",
+          "callee": "Object.assign",
+          "lineNumber": 321
+        },
+        {
+          "caller": "useTable",
+          "callee": "Object.keys",
+          "lineNumber": 328
+        },
+        {
+          "caller": "useTable",
+          "callee": "sp.delete",
+          "lineNumber": 331
+        },
+        {
+          "caller": "useTable",
+          "callee": "sp.toString",
+          "lineNumber": 332
+        },
+        {
+          "caller": "useTable",
+          "callee": "window.history.replaceState",
+          "lineNumber": 334
+        },
+        {
+          "caller": "useTable",
+          "callee": "Object.assign",
+          "lineNumber": 343
+        },
+        {
+          "caller": "useTable",
+          "callee": "(requestMethod || 'get').toLowerCase",
+          "lineNumber": 350
+        },
+        {
+          "caller": "useTable",
+          "callee": "requestLib.get",
+          "lineNumber": 354
+        },
+        {
+          "caller": "useTable",
+          "callee": "methodRequest",
+          "lineNumber": 357
+        },
+        {
+          "caller": "useTable",
+          "callee": "requestLib.get",
+          "lineNumber": 360
+        },
+        {
+          "caller": "useTable",
+          "callee": "console.error",
+          "lineNumber": 363
+        },
+        {
+          "caller": "useTable",
+          "callee": "Promise.resolve",
+          "lineNumber": 367
+        },
+        {
+          "caller": "useTable",
+          "callee": "Promise.resolve",
+          "lineNumber": 369
+        },
+        {
+          "caller": "useTable",
+          "callee": "getByPath",
+          "lineNumber": 374
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 380
+        },
+        {
+          "caller": "useTable",
+          "callee": "listCandidates.push",
+          "lineNumber": 382
+        },
+        {
+          "caller": "useTable",
+          "callee": "listCandidates.push",
+          "lineNumber": 384
+        },
+        {
+          "caller": "useTable",
+          "callee": "getByPath",
+          "lineNumber": 387
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 388
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 395
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 395
+        },
+        {
+          "caller": "useTable",
+          "callee": "Array.isArray",
+          "lineNumber": 398
+        },
+        {
+          "caller": "useTable",
+          "callee": "Promise.resolve",
+          "lineNumber": 399
+        },
+        {
+          "caller": "useTable",
+          "callee": "setInternalData",
+          "lineNumber": 400
+        },
+        {
+          "caller": "useTable",
+          "callee": "totalCandidates.push",
+          "lineNumber": 404
+        },
+        {
+          "caller": "useTable",
+          "callee": "totalCandidates.push",
+          "lineNumber": 405
+        },
+        {
+          "caller": "useTable",
+          "callee": "getByPath",
+          "lineNumber": 409
+        },
+        {
+          "caller": "useTable",
+          "callee": "setTotal",
+          "lineNumber": 416
+        },
+        {
+          "caller": "useTable",
+          "callee": "setTotal",
+          "lineNumber": 417
+        },
+        {
+          "caller": "useTable",
+          "callee": "Promise.resolve",
+          "lineNumber": 419
+        },
+        {
+          "caller": "useTable",
+          "callee": "console.error",
+          "lineNumber": 421
+        },
+        {
+          "caller": "useTable",
+          "callee": "Promise.reject",
+          "lineNumber": 422
+        },
+        {
+          "caller": "useTable",
+          "callee": "useRef",
+          "lineNumber": 443
+        },
+        {
+          "caller": "useTable",
+          "callee": "useRef",
+          "lineNumber": 444
+        },
+        {
+          "caller": "useTable",
+          "callee": "useRef",
+          "lineNumber": 445
+        },
+        {
+          "caller": "useTable",
+          "callee": "useEffect",
+          "lineNumber": 447
+        },
+        {
+          "caller": "doFetch",
+          "callee": "fetchPage",
+          "lineNumber": 461
+        },
+        {
+          "caller": "doFetch",
+          "callee": "console.error",
+          "lineNumber": 463
+        },
+        {
+          "caller": "useTable",
+          "callee": "doFetch",
+          "lineNumber": 469
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/SliderCaptcha/SliderCaptcha.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 12,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "Hard",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/SliderCaptcha/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 380,
+      "nonEmptyLines": 335,
+      "functions": [
+        {
+          "name": "SliderCaptcha",
+          "startLine": 18,
+          "endLine": 377,
+          "params": [
+            "{ onSuccess, onFail, onRefresh, difficulty = 'medium' }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SliderCaptchaDifficulty",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "SliderCaptcha",
+          "line": 379,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useMemo",
+          "lineNumber": 23
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 34
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 35
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 36
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 37
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 38
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 39
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 40
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 41
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 43
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 44
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 45
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 46
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 47
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 48
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 49
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useEffect",
+          "lineNumber": 51
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useEffect",
+          "lineNumber": 55
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "clearTimeout",
+          "lineNumber": 60
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 65
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useRef",
+          "lineNumber": 66
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useState",
+          "lineNumber": 67
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useEffect",
+          "lineNumber": 69
+        },
+        {
+          "caller": "measure",
+          "callee": "setDisplayScale",
+          "lineNumber": 77
+        },
+        {
+          "caller": "measure",
+          "callee": "Math.abs",
+          "lineNumber": 77
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "measure",
+          "lineNumber": 80
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "ro.observe",
+          "lineNumber": 83
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "ro.disconnect",
+          "lineNumber": 84
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.addEventListener",
+          "lineNumber": 87
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.removeEventListener",
+          "lineNumber": 88
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 91
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "clearTimeout",
+          "lineNumber": 94
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setIsRefreshing",
+          "lineNumber": 98
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setStatus",
+          "lineNumber": 99
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setSliderX",
+          "lineNumber": 100
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.generateBgCanvas",
+          "lineNumber": 103
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.random",
+          "lineNumber": 104
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.random",
+          "lineNumber": 105
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setTargetX",
+          "lineNumber": 106
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setTargetY",
+          "lineNumber": 107
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.random",
+          "lineNumber": 109
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Promise.all",
+          "lineNumber": 112
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.cutHole",
+          "lineNumber": 113
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "CaptchaUtils.generatePiece",
+          "lineNumber": 114
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setBgUrl",
+          "lineNumber": 118
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setPieceUrl",
+          "lineNumber": 119
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "callbacksRef.current.onRefresh",
+          "lineNumber": 120
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setBgUrl",
+          "lineNumber": 123
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setPieceUrl",
+          "lineNumber": 124
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setIsRefreshing",
+          "lineNumber": 127
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useEffect",
+          "lineNumber": 132
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Promise.resolve().then",
+          "lineNumber": 134
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Promise.resolve",
+          "lineNumber": 134
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "refresh",
+          "lineNumber": 135
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 142
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setIsDragging",
+          "lineNumber": 145
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setStatus",
+          "lineNumber": 146
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "callbacksRef.current.onSuccess",
+          "lineNumber": 147
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 150
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setIsDragging",
+          "lineNumber": 153
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 159
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.abs",
+          "lineNumber": 167
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setSliderX",
+          "lineNumber": 174
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "completeSuccess",
+          "lineNumber": 177
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 183
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setIsDragging",
+          "lineNumber": 185
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.abs",
+          "lineNumber": 189
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "completeSuccess",
+          "lineNumber": 190
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setStatus",
+          "lineNumber": 192
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "callbacksRef.current.onFail",
+          "lineNumber": 193
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "clearTimeout",
+          "lineNumber": 194
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setTimeout",
+          "lineNumber": 195
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setStatus",
+          "lineNumber": 197
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setSliderX",
+          "lineNumber": 198
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useCallback",
+          "lineNumber": 205
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.max",
+          "lineNumber": 210
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.round",
+          "lineNumber": 210
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.min",
+          "lineNumber": 213
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.max",
+          "lineNumber": 214
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "event.preventDefault",
+          "lineNumber": 219
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.abs",
+          "lineNumber": 220
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "setSliderX",
+          "lineNumber": 222
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "completeSuccess",
+          "lineNumber": 223
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "useEffect",
+          "lineNumber": 228
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "handleMove",
+          "lineNumber": 229
+        },
+        {
+          "caller": "handleMouseUp",
+          "callee": "handleEnd",
+          "lineNumber": 230
+        },
+        {
+          "caller": "handleTouchMove",
+          "callee": "e.preventDefault",
+          "lineNumber": 232
+        },
+        {
+          "caller": "handleTouchMove",
+          "callee": "handleMove",
+          "lineNumber": 234
+        },
+        {
+          "caller": "handleTouchEnd",
+          "callee": "handleEnd",
+          "lineNumber": 236
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.addEventListener",
+          "lineNumber": 239
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.addEventListener",
+          "lineNumber": 240
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.addEventListener",
+          "lineNumber": 241
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.addEventListener",
+          "lineNumber": 242
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.removeEventListener",
+          "lineNumber": 245
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.removeEventListener",
+          "lineNumber": 246
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.removeEventListener",
+          "lineNumber": 247
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "window.removeEventListener",
+          "lineNumber": 248
+        },
+        {
+          "caller": "getDifficultyLabel",
+          "callee": "difficulty.charAt(0).toUpperCase",
+          "lineNumber": 276
+        },
+        {
+          "caller": "getDifficultyLabel",
+          "callee": "difficulty.charAt",
+          "lineNumber": 276
+        },
+        {
+          "caller": "getDifficultyLabel",
+          "callee": "difficulty.slice",
+          "lineNumber": 276
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "getDifficultyLabel",
+          "lineNumber": 288
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "e.preventDefault",
+          "lineNumber": 325
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "handleStart",
+          "lineNumber": 326
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "e.preventDefault",
+          "lineNumber": 330
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "handleStart",
+          "lineNumber": 332
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "getTrackClassName",
+          "lineNumber": 339
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "getSliderClassName",
+          "lineNumber": 345
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "e.preventDefault",
+          "lineNumber": 354
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "handleStart",
+          "lineNumber": 355
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "e.preventDefault",
+          "lineNumber": 359
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "handleStart",
+          "lineNumber": 361
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.round",
+          "lineNumber": 369
+        },
+        {
+          "caller": "SliderCaptcha",
+          "callee": "Math.round",
+          "lineNumber": 370
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/SliderCaptcha/utils.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 216,
+      "nonEmptyLines": 190,
+      "exports": [
+        {
+          "name": "CaptchaUtils",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/FloatingIcon/FloatingIcon.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/FloatingIcon/index.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 37,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/FloatingIcon/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 84,
+      "nonEmptyLines": 72,
+      "functions": [
+        {
+          "name": "FloatingIcon",
+          "startLine": 11,
+          "endLine": 64,
+          "params": [
+            "{ children, initialX = 0 }"
+          ]
+        },
+        {
+          "name": "SocialIcon",
+          "startLine": 71,
+          "endLine": 83,
+          "params": [
+            "{ icon: Icon, color, label, className = '', style, ...props }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SocialIcon",
+          "line": 71,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "FloatingIcon",
+          "callee": "useState",
+          "lineNumber": 12
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "useAnimation",
+          "lineNumber": 13
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "useRef",
+          "lineNumber": 14
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "useEffect",
+          "lineNumber": 16
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "setTimeout",
+          "lineNumber": 18
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "setIsClient",
+          "lineNumber": 18
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "clearTimeout",
+          "lineNumber": 22
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "controls.stop",
+          "lineNumber": 24
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "useEffect",
+          "lineNumber": 28
+        },
+        {
+          "caller": "run",
+          "callee": "Math.random",
+          "lineNumber": 35
+        },
+        {
+          "caller": "run",
+          "callee": "Math.random",
+          "lineNumber": 36
+        },
+        {
+          "caller": "run",
+          "callee": "controls.start",
+          "lineNumber": 38
+        },
+        {
+          "caller": "run",
+          "callee": "run",
+          "lineNumber": 48
+        },
+        {
+          "caller": "FloatingIcon",
+          "callee": "run",
+          "lineNumber": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/PDFExport/PDFExport.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 81,
+      "functions": [
+        {
+          "name": "SalesReport",
+          "startLine": 18,
+          "endLine": 73,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Default",
+          "line": 81,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SalesReport",
+          "callee": "sales.reduce",
+          "lineNumber": 19
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "(total / sales.length).toFixed",
+          "lineNumber": 31
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "Math.max",
+          "lineNumber": 35
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "sales.map",
+          "lineNumber": 35
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "sales.map",
+          "lineNumber": 44
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "sales.map",
+          "lineNumber": 56
+        },
+        {
+          "caller": "SalesReport",
+          "callee": "products.map",
+          "lineNumber": 64
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/PDFExport/index.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 77,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/PDFExport/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 113,
+      "nonEmptyLines": 113,
+      "functions": [
+        {
+          "name": "PDFExport",
+          "startLine": 35,
+          "endLine": 113,
+          "params": [
+            "{\n  children,\n  contentRef,\n  fileName = 'document.pdf',\n  pdfOptions,\n  scale = 2,\n  label = 'Export PDF',\n  onError,\n  onComplete,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "PDFExport",
+          "line": 35,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "PDFExport",
+          "callee": "useRef",
+          "lineNumber": 45
+        },
+        {
+          "caller": "PDFExport",
+          "callee": "useRef",
+          "lineNumber": 46
+        },
+        {
+          "caller": "PDFExport",
+          "callee": "useRef",
+          "lineNumber": 47
+        },
+        {
+          "caller": "PDFExport",
+          "callee": "useState",
+          "lineNumber": 48
+        },
+        {
+          "caller": "PDFExport",
+          "callee": "useEffect",
+          "lineNumber": 49
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "onError",
+          "lineNumber": 59
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "setExporting",
+          "lineNumber": 63
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "loadPdfTools",
+          "lineNumber": 66
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "html2canvas",
+          "lineNumber": 68
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "Number.isFinite",
+          "lineNumber": 69
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "Math.min",
+          "lineNumber": 69
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "Math.max",
+          "lineNumber": 69
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED'].includes",
+          "lineNumber": 74
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "/^(data:|blob:)/i.test",
+          "lineNumber": 75
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "node.getAttribute",
+          "lineNumber": 75
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "pdf.internal.pageSize.getWidth",
+          "lineNumber": 80
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "pdf.internal.pageSize.getHeight",
+          "lineNumber": 81
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "Number.isFinite",
+          "lineNumber": 83
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "canvas.toDataURL",
+          "lineNumber": 84
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "pdf.addPage",
+          "lineNumber": 86
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "pdf.addImage",
+          "lineNumber": 87
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "pdf.save",
+          "lineNumber": 89
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "onComplete",
+          "lineNumber": 90
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "onError",
+          "lineNumber": 92
+        },
+        {
+          "caller": "exportPdf",
+          "callee": "setExporting",
+          "lineNumber": 99
+        },
+        {
+          "caller": "PDFExport",
+          "callee": "exportPdf",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/PDFExport/load.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "functions": [
+        {
+          "name": "loadPdfTools",
+          "startLine": 2,
+          "endLine": 2,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "loadPdfTools",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "loadPdfTools",
+          "callee": "Promise.all",
+          "lineNumber": 2
+        },
+        {
+          "caller": "loadPdfTools",
+          "callee": "import",
+          "lineNumber": 2
+        },
+        {
+          "caller": "loadPdfTools",
+          "callee": "import",
+          "lineNumber": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/StatisticCard/StatisticCard.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/StatisticCard/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 64,
+      "nonEmptyLines": 58,
+      "functions": [
+        {
+          "name": "StatisticCard",
+          "startLine": 27,
+          "endLine": 62,
+          "params": [
+            "{ items = [] }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "StatisticCard",
+          "callee": "items.map",
+          "lineNumber": 39
+        },
+        {
+          "caller": "StatisticCard",
+          "callee": "getIcon",
+          "lineNumber": 43
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/TagCard/TagCard.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 24,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/TagCard/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 192,
+      "nonEmptyLines": 179,
+      "functions": [
+        {
+          "name": "TagCard",
+          "startLine": 54,
+          "endLine": 190,
+          "params": [
+            "{\n  tagCardList = [],\n  showMax = Infinity,\n  theme = 'light',\n  expandLabel = 'Show all tags',\n  collapseLabel = 'Show fewer tags',\n  tokens,\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TagCard",
+          "callee": "useState",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TagCard",
+          "callee": "React.useMemo",
+          "lineNumber": 71
+        },
+        {
+          "caller": "TagCard",
+          "callee": "tagCardList.slice",
+          "lineNumber": 71
+        },
+        {
+          "caller": "TagCard",
+          "callee": "useMemo",
+          "lineNumber": 73
+        },
+        {
+          "caller": "showAll",
+          "callee": "setIsExpanded",
+          "lineNumber": 80
+        },
+        {
+          "caller": "showPortion",
+          "callee": "setIsExpanded",
+          "lineNumber": 81
+        },
+        {
+          "caller": "getCardKey",
+          "callee": "String",
+          "lineNumber": 86
+        },
+        {
+          "caller": "getCardKey",
+          "callee": "JSON.stringify",
+          "lineNumber": 88
+        },
+        {
+          "caller": "getTagKey",
+          "callee": "String",
+          "lineNumber": 92
+        },
+        {
+          "caller": "getTagKey",
+          "callee": "JSON.stringify",
+          "lineNumber": 94
+        },
+        {
+          "caller": "TagCard",
+          "callee": "displayList.map",
+          "lineNumber": 133
+        },
+        {
+          "caller": "TagCard",
+          "callee": "getCardKey",
+          "lineNumber": 135
+        },
+        {
+          "caller": "TagCard",
+          "callee": "card.tags.map",
+          "lineNumber": 160
+        },
+        {
+          "caller": "TagCard",
+          "callee": "getTagKey",
+          "lineNumber": 162
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/layout/Footer/Footer.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 43,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 46,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/layout/Footer/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 94,
+      "nonEmptyLines": 94,
+      "functions": [
+        {
+          "name": "Footer",
+          "startLine": 24,
+          "endLine": 94,
+          "params": [
+            "{\n  brand,\n  description,\n  navigation = [],\n  socialLinks = [],\n  socialLabel = 'Social links',\n  legalItems = [],\n  copyright,\n  children,\n  className = '',\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Footer",
+          "line": 24,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "Footer",
+          "callee": "navigation.map",
+          "lineNumber": 61
+        },
+        {
+          "caller": "Footer",
+          "callee": "group.links.map",
+          "lineNumber": 65
+        },
+        {
+          "caller": "Footer",
+          "callee": "link",
+          "lineNumber": 66
+        },
+        {
+          "caller": "Footer",
+          "callee": "socialLinks.map",
+          "lineNumber": 74
+        },
+        {
+          "caller": "Footer",
+          "callee": "link",
+          "lineNumber": 75
+        },
+        {
+          "caller": "Footer",
+          "callee": "legalItems.map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "Footer",
+          "callee": "link",
+          "lineNumber": 87
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 33,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/layout/MarketingHero/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "MarketingHero",
+          "startLine": 8,
+          "endLine": 26,
+          "params": [
+            "{\n  title,\n  description,\n  decoration,\n  children,\n  className = '',\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MarketingHero",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 169,
+      "nonEmptyLines": 146,
+      "exports": [
+        {
+          "name": "Html5Mp4",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "Html5Hls",
+          "line": 144,
+          "isDefault": false
+        },
+        {
+          "name": "YouTube",
+          "line": 154,
+          "isDefault": false
+        },
+        {
+          "name": "Embed",
+          "line": 162,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2145,
+      "nonEmptyLines": 1887,
+      "functions": [
+        {
+          "name": "getErrorDetails",
+          "startLine": 95,
+          "endLine": 98,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "unwrapCssModule",
+          "startLine": 100,
+          "endLine": 125,
+          "params": [
+            "mod"
+          ]
+        },
+        {
+          "name": "isSameConfig",
+          "startLine": 144,
+          "endLine": 155,
+          "params": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "name": "getScrollParent",
+          "startLine": 215,
+          "endLine": 227,
+          "params": [
+            "node"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "unwrapCssModule",
+          "callee": "candidates.push",
+          "lineNumber": 107
+        },
+        {
+          "caller": "unwrapCssModule",
+          "callee": "candidates.push",
+          "lineNumber": 108
+        },
+        {
+          "caller": "unwrapCssModule",
+          "callee": "candidates.push",
+          "lineNumber": 111
+        },
+        {
+          "caller": "unwrapCssModule",
+          "callee": "Array.isArray",
+          "lineNumber": 121
+        },
+        {
+          "caller": "isSameConfig",
+          "callee": "Number",
+          "lineNumber": 152
+        },
+        {
+          "caller": "isSameConfig",
+          "callee": "Number",
+          "lineNumber": 152
+        },
+        {
+          "caller": "getScrollParent",
+          "callee": "window.getComputedStyle",
+          "lineNumber": 218
+        },
+        {
+          "caller": "getScrollParent",
+          "callee": "/(auto|scroll|overlay)/.test",
+          "lineNumber": 220
+        },
+        {
+          "caller": "destroyHls",
+          "callee": "hls.destroy",
+          "lineNumber": 581
+        },
+        {
+          "caller": "onLoadStart",
+          "callee": "setMediaLoadingText",
+          "lineNumber": 740
+        },
+        {
+          "caller": "onLoadStart",
+          "callee": "t",
+          "lineNumber": 740
+        },
+        {
+          "caller": "onLoadStart",
+          "callee": "t",
+          "lineNumber": 740
+        },
+        {
+          "caller": "onLoadStart",
+          "callee": "setMediaLoading",
+          "lineNumber": 741
+        },
+        {
+          "caller": "onCanPlay",
+          "callee": "setMediaLoading",
+          "lineNumber": 743
+        },
+        {
+          "caller": "onPlaying",
+          "callee": "setMediaLoading",
+          "lineNumber": 744
+        },
+        {
+          "caller": "onError",
+          "callee": "setMediaLoading",
+          "lineNumber": 745
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "next.push",
+          "lineNumber": 772
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "t",
+          "lineNumber": 774
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "setCaptionTracks",
+          "lineNumber": 780
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "setCaptionsEnabled",
+          "lineNumber": 782
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "setCaptionTrackIndex",
+          "lineNumber": 783
+        },
+        {
+          "caller": "syncTracks",
+          "callee": "setCaptionTrackIndex",
+          "lineNumber": 785
+        },
+        {
+          "caller": "onMeta",
+          "callee": "window.setTimeout",
+          "lineNumber": 791
+        },
+        {
+          "caller": "onPlaying",
+          "callee": "setPlayError",
+          "lineNumber": 833
+        },
+        {
+          "caller": "onError",
+          "callee": "t",
+          "lineNumber": 841
+        },
+        {
+          "caller": "onError",
+          "callee": "t",
+          "lineNumber": 843
+        },
+        {
+          "caller": "onError",
+          "callee": "t",
+          "lineNumber": 845
+        },
+        {
+          "caller": "onError",
+          "callee": "t",
+          "lineNumber": 847
+        },
+        {
+          "caller": "onError",
+          "callee": "t",
+          "lineNumber": 848
+        },
+        {
+          "caller": "onError",
+          "callee": "reportError",
+          "lineNumber": 849
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "Number.isFinite",
+          "lineNumber": 868
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "setBufferedEnd",
+          "lineNumber": 870
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "Number",
+          "lineNumber": 876
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "videoEl.buffered.end",
+          "lineNumber": 876
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "Number.isFinite",
+          "lineNumber": 877
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "Math.max",
+          "lineNumber": 877
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "setBufferedEnd",
+          "lineNumber": 879
+        },
+        {
+          "caller": "updateBuffered",
+          "callee": "Math.min",
+          "lineNumber": 879
+        },
+        {
+          "caller": "onProgress",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 884
+        },
+        {
+          "caller": "maybeAutoPlayOnReady",
+          "callee": "safePlay",
+          "lineNumber": 1004
+        },
+        {
+          "caller": "handleLoadedMeta",
+          "callee": "Number.isFinite",
+          "lineNumber": 1008
+        },
+        {
+          "caller": "handleLoadedMeta",
+          "callee": "setDuration",
+          "lineNumber": 1009
+        },
+        {
+          "caller": "handleLoadedMeta",
+          "callee": "maybeAutoPlayOnReady",
+          "lineNumber": 1010
+        },
+        {
+          "caller": "onPointerDown",
+          "callee": "buttonWrapEl?.contains",
+          "lineNumber": 1072
+        },
+        {
+          "caller": "onPointerDown",
+          "callee": "panelEl?.contains",
+          "lineNumber": 1073
+        },
+        {
+          "caller": "onPointerDown",
+          "callee": "setSettingsOpen",
+          "lineNumber": 1074
+        },
+        {
+          "caller": "onEnter",
+          "callee": "setIsPiP",
+          "lineNumber": 1135
+        },
+        {
+          "caller": "onEnter",
+          "callee": "emitEvent",
+          "lineNumber": 1136
+        },
+        {
+          "caller": "onLeave",
+          "callee": "setIsPiP",
+          "lineNumber": 1140
+        },
+        {
+          "caller": "onLeave",
+          "callee": "emitEvent",
+          "lineNumber": 1141
+        },
+        {
+          "caller": "formatTime",
+          "callee": "Math.max",
+          "lineNumber": 1415
+        },
+        {
+          "caller": "formatTime",
+          "callee": "Math.floor",
+          "lineNumber": 1415
+        },
+        {
+          "caller": "formatTime",
+          "callee": "Number",
+          "lineNumber": 1415
+        },
+        {
+          "caller": "formatTime",
+          "callee": "Math.floor",
+          "lineNumber": 1416
+        },
+        {
+          "caller": "formatTime",
+          "callee": "Math.floor",
+          "lineNumber": 1417
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String(h).padStart",
+          "lineNumber": 1419
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String",
+          "lineNumber": 1419
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String(m).padStart",
+          "lineNumber": 1420
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String",
+          "lineNumber": 1420
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String(sec).padStart",
+          "lineNumber": 1421
+        },
+        {
+          "caller": "formatTime",
+          "callee": "String",
+          "lineNumber": 1421
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 51,
+      "functions": [
+        {
+          "name": "normalizeLang",
+          "startLine": 9,
+          "endLine": 18,
+          "params": [
+            "lang"
+          ]
+        },
+        {
+          "name": "getStoredSvpUiLanguage",
+          "startLine": 20,
+          "endLine": 28,
+          "params": []
+        },
+        {
+          "name": "setStoredSvpUiLanguage",
+          "startLine": 30,
+          "endLine": 37,
+          "params": [
+            "lang"
+          ]
+        },
+        {
+          "name": "createSvpI18n",
+          "startLine": 42,
+          "endLine": 59,
+          "params": [
+            "initialLanguage",
+            "labels"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SVP_UI_LANGUAGE_STORAGE_KEY",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "getStoredSvpUiLanguage",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "setStoredSvpUiLanguage",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "createSvpI18n",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "normalizeLang",
+          "callee": "(lang || '').toString().toLowerCase",
+          "lineNumber": 10
+        },
+        {
+          "caller": "normalizeLang",
+          "callee": "(lang || '').toString",
+          "lineNumber": 10
+        },
+        {
+          "caller": "normalizeLang",
+          "callee": "v.startsWith",
+          "lineNumber": 12
+        },
+        {
+          "caller": "normalizeLang",
+          "callee": "v.startsWith",
+          "lineNumber": 14
+        },
+        {
+          "caller": "getStoredSvpUiLanguage",
+          "callee": "window.localStorage?.getItem",
+          "lineNumber": 23
+        },
+        {
+          "caller": "getStoredSvpUiLanguage",
+          "callee": "normalizeLang",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setStoredSvpUiLanguage",
+          "callee": "normalizeLang",
+          "lineNumber": 31
+        },
+        {
+          "caller": "setStoredSvpUiLanguage",
+          "callee": "window.localStorage?.setItem",
+          "lineNumber": 35
+        },
+        {
+          "caller": "createSvpI18n",
+          "callee": "createInstance",
+          "lineNumber": 43
+        },
+        {
+          "caller": "createSvpI18n",
+          "callee": "instance.use(initReactI18next).init",
+          "lineNumber": 45
+        },
+        {
+          "caller": "createSvpI18n",
+          "callee": "instance.use",
+          "lineNumber": 45
+        },
+        {
+          "caller": "createSvpI18n",
+          "callee": "normalizeLang",
+          "lineNumber": 46
+        },
+        {
+          "caller": "createSvpI18n",
+          "callee": "getStoredSvpUiLanguage",
+          "lineNumber": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 20,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/useVideo.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 260,
+      "nonEmptyLines": 224,
+      "functions": [
+        {
+          "name": "useVideo",
+          "startLine": 7,
+          "endLine": 258,
+          "params": [
+            "ref",
+            "options"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useVideo",
+          "callee": "useState",
+          "lineNumber": 9
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useEffect",
+          "lineNumber": 17
+        },
+        {
+          "caller": "useVideo",
+          "callee": "setVideoState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 30
+        },
+        {
+          "caller": "useVideo",
+          "callee": "video.play",
+          "lineNumber": 33
+        },
+        {
+          "caller": "useVideo",
+          "callee": "Promise.resolve(p).catch",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useVideo",
+          "callee": "Promise.resolve",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 39
+        },
+        {
+          "caller": "useVideo",
+          "callee": "video?.pause",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 44
+        },
+        {
+          "caller": "useVideo",
+          "callee": "setVideoState",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 52
+        },
+        {
+          "caller": "useVideo",
+          "callee": "play",
+          "lineNumber": 55
+        },
+        {
+          "caller": "useVideo",
+          "callee": "pause",
+          "lineNumber": 55
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 58
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 78
+        },
+        {
+          "caller": "useVideo",
+          "callee": "setVideoState",
+          "lineNumber": 80
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 87
+        },
+        {
+          "caller": "useVideo",
+          "callee": "setVideoState",
+          "lineNumber": 92
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 100
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useRef",
+          "lineNumber": 118
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 120
+        },
+        {
+          "caller": "useVideo",
+          "callee": "performance.now",
+          "lineNumber": 125
+        },
+        {
+          "caller": "useVideo",
+          "callee": "Date.now",
+          "lineNumber": 125
+        },
+        {
+          "caller": "useVideo",
+          "callee": "setVideoState",
+          "lineNumber": 130
+        },
+        {
+          "caller": "useVideo",
+          "callee": "Math.abs",
+          "lineNumber": 131
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 139
+        },
+        {
+          "caller": "useVideo",
+          "callee": "document.exitFullscreen",
+          "lineNumber": 141
+        },
+        {
+          "caller": "useVideo",
+          "callee": "video?.requestFullscreen().catch",
+          "lineNumber": 144
+        },
+        {
+          "caller": "useVideo",
+          "callee": "video?.requestFullscreen",
+          "lineNumber": 144
+        },
+        {
+          "caller": "useVideo",
+          "callee": "console.log",
+          "lineNumber": 145
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useEffect",
+          "lineNumber": 150
+        },
+        {
+          "caller": "useVideo",
+          "callee": "pause",
+          "lineNumber": 153
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useEffect",
+          "lineNumber": 157
+        },
+        {
+          "caller": "schedule",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 166
+        },
+        {
+          "caller": "schedule",
+          "callee": "setTimeout",
+          "lineNumber": 169
+        },
+        {
+          "caller": "schedule",
+          "callee": "cb",
+          "lineNumber": 169
+        },
+        {
+          "caller": "schedule",
+          "callee": "performance.now",
+          "lineNumber": 169
+        },
+        {
+          "caller": "attach",
+          "callee": "schedule",
+          "lineNumber": 178
+        },
+        {
+          "caller": "attach",
+          "callee": "video.addEventListener",
+          "lineNumber": 183
+        },
+        {
+          "caller": "attach",
+          "callee": "video.addEventListener",
+          "lineNumber": 184
+        },
+        {
+          "caller": "attach",
+          "callee": "video.addEventListener",
+          "lineNumber": 185
+        },
+        {
+          "caller": "attach",
+          "callee": "video.addEventListener",
+          "lineNumber": 186
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attach",
+          "lineNumber": 189
+        },
+        {
+          "caller": "useVideo",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 193
+        },
+        {
+          "caller": "useVideo",
+          "callee": "clearTimeout",
+          "lineNumber": 194
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attachedTo?.pause",
+          "lineNumber": 195
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attachedTo.removeEventListener",
+          "lineNumber": 197
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attachedTo.removeEventListener",
+          "lineNumber": 198
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attachedTo.removeEventListener",
+          "lineNumber": 199
+        },
+        {
+          "caller": "useVideo",
+          "callee": "attachedTo.removeEventListener",
+          "lineNumber": 200
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 204
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleVolume",
+          "lineNumber": 206
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 211
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleVolume",
+          "lineNumber": 213
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 218
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleMute",
+          "lineNumber": 219
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 222
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleMute",
+          "lineNumber": 223
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 226
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleMute",
+          "lineNumber": 227
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 230
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleTime",
+          "lineNumber": 232
+        },
+        {
+          "caller": "useVideo",
+          "callee": "useCallback",
+          "lineNumber": 237
+        },
+        {
+          "caller": "useVideo",
+          "callee": "handleTime",
+          "lineNumber": 239
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

@@ -17,7 +17,7 @@
 
 **两种构建器，一份业务实现。** Webpack 和 Vite 共用项目注册、源码入口、浏览器变量白名单与业务代码。应用、Storybook 和 UI 包均有各自的构建器命令；输出目录、插件和统计格式仍按构建器区分。[构建指南](../development/BUILD.md)列出命令、产物和分析图。默认发布脚本仍按其目标选择构建方式，切换发布构建器需要核对目标产物。
 
-**从演示到真实业务有明确边界。** 默认展示应用提供浏览器演示账号与内存演示数据；企业入口可连接单实例 SQLite API，或独立的 Vercel + Neon PostgreSQL API，获得租户身份、服务端授权、持久化和事务审计。两个入口都提供[业务页面模板](../development/PAGE_PATTERNS.md)，其申请记录只在当前模块实例的内存中，不写企业 API 或审计。演示角色编辑不会改变测试账号的登录权限。SQLite 方案面向单实例；PostgreSQL 路径有跨实例事件通知及轮询回退，OIDC/SSO 和完整账号运营仍待实现。参见[企业资源](../operations/ENTERPRISE.md)与[当前能力和边界](./ARCHITECTURE.md#当前能力与边界)。
+**从演示到真实业务有明确边界。** 默认展示应用提供浏览器演示账号、内存演示数据，以及[业务页面模板](../development/PAGE_PATTERNS.md)和 CRM 演示。企业入口可连接单实例 SQLite API，或独立的 Vercel + Neon PostgreSQL API，只提供租户身份、服务端授权、持久化和事务审计，不装配那些内存示例。演示角色编辑不会改变测试账号的登录权限。SQLite 方案面向单实例；PostgreSQL 路径有跨实例事件通知及轮询回退，OIDC/SSO 和完整账号运营仍待实现。参见[企业资源](../operations/ENTERPRISE.md)与[当前能力和边界](./ARCHITECTURE.md#当前能力与边界)。
 
 **扩展点与检查同处一条开发路径。** 新业务通常先建 `src/features/<领域>/`，声明模块路由、资源和 Provider，再由目标应用选择模块；菜单、标题和权限元数据进入 `config/route-policy.json`。`check:import-boundaries`、`check:route-contract`、类型检查与对应测试约束依赖方向和访问策略。完整步骤分别见[源码职责](../development/SRC_DIRECTORY_GUIDE.md)、[模块契约](./MODULES.md)和[质量门禁](../development/QUALITY.md)。
 

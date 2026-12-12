@@ -12,6 +12,14 @@ const manifest: Record<string, RoutePolicy> = {
   '/': { title: 'Home', menu: { order: 1 } },
 }
 const member: UserPermission = { userId: '1', username: 'viewer', roles: [], permissions: ['user:read'], routes: ['*'] }
+const findItem = (nodes: readonly NavigationItem[], path: string): NavigationItem | undefined => {
+  for (const node of nodes) {
+    if (node.path === path) return node
+    const child = node.children ? findItem(node.children, path) : undefined
+    if (child) return child
+  }
+  return undefined
+}
 test('sidebar and search trees expose only authorized leaves in the selected project', () => {
   const tree = createNavigationTree(manifest)
   expect(tree[0].children?.map((item) => item.path)).toEqual(['/administration/roles', '/administration/users'])
@@ -41,34 +49,49 @@ test('rejects missing parents and parent cycles before rendering navigation', ()
 })
 test('Enterprise navigation has valid parents and excludes the shared error menu', () => {
   const tree = createNavigationTree(enterprisePolicies as unknown as Readonly<Record<string, RoutePolicy>>)
+  expect(tree.map((item) => item.path)).toEqual(['/', '/architecture', '/functions', '/account/security'])
+  expect(findItem(tree, '/architecture')?.children?.map((item) => item.path)).toEqual(['/architecture/control-plane'])
+  expect(findItem(tree, '/functions')?.children?.map((item) => item.path)).toEqual(['/administration'])
+  expect(findItem(tree, '/administration')?.children?.length).toBeGreaterThan(0)
   expect(tree.some((item) => item.path === '/error')).toBe(false)
-  expect(tree.find((item) => item.path === '/administration')?.children?.length).toBeGreaterThan(0)
+  expect(JSON.stringify(tree)).not.toContain('/ai-workbench')
 })
 
 const canonical = canonicalPolicies as Readonly<Record<string, RoutePolicy>>
 const navigationLeaves = (nodes: readonly NavigationItem[]): NavigationItem[] =>
   nodes.flatMap((node) => (node.children?.length ? navigationLeaves(node.children) : node.group ? [] : [node]))
 
-test('keeps daily work first and limits the sidebar to three levels', () => {
+test('keeps the shell and three layers at the sidebar root', () => {
   const tree = createNavigationTree(canonical)
   expect(tree.map((item) => item.path)).toEqual([
     '/',
-    '/dashboard',
-    '/patterns',
-    '/administration',
-    '/chat',
-    '/notifications',
+    '/architecture',
+    '/functions',
+    '/showcase',
     '/profile',
+    '/account/security',
+  ])
+  expect(findItem(tree, '/functions')?.children?.map((item) => item.path)).toEqual([
+    '/administration',
+    '/patterns',
+    '/notifications',
+    '/chat',
+    '/ai-workbench',
+  ])
+  expect(findItem(tree, '/showcase')?.children?.map((item) => item.path)).toEqual([
     '/examples/components',
     '/examples/visualization',
-    '/examples/ai',
     '/examples/content',
     '/examples/engineering',
-    '/account/security',
+  ])
+  expect(findNavigationChain(tree, '/dashboard').map((item) => item.path)).toEqual([
+    '/showcase',
+    '/examples/visualization',
+    '/dashboard',
   ])
   const depth = (items: readonly NavigationItem[]): number =>
     items.length ? Math.max(...items.map((item) => 1 + depth(item.children ?? []))) : 0
-  expect(depth(tree)).toBeLessThanOrEqual(3)
+  expect(depth(tree)).toBeLessThanOrEqual(4)
 })
 
 test('retains existing navigation destinations after grouping and exposes notifications', () => {
@@ -79,7 +102,6 @@ test('retains existing navigation destinations after grouping and exposes notifi
     '/big-screen',
     '/build/webpack',
     '/business',
-    '/chatgpt',
     '/contact',
     '/crypto',
     '/dashboard',
@@ -132,10 +154,12 @@ test('retains existing navigation destinations after grouping and exposes notifi
   expect(leaves).toEqual(expect.arrayContaining(previousDestinations))
   expect(leaves).toContain('/notifications')
   expect(leaves).toContain('/chat')
+  expect(leaves).toContain('/architecture/control-plane')
+  expect(leaves).not.toContain('/chatgpt')
   expect(new Set(leaves).size).toBe(leaves.length)
   expect(
     findNavigationChain(createNavigationTree(canonical), '/tech/frontend/plugins/perf').map((item) => item.path)
-  ).toEqual(['/examples/engineering', '/tech/frontend/plugins', '/tech/frontend/plugins/perf'])
+  ).toEqual(['/showcase', '/examples/engineering', '/tech/frontend/plugins', '/tech/frontend/plugins/perf'])
 })
 
 test('grouped navigation filters unauthorized leaves and pages missing from the selected project', () => {
@@ -159,6 +183,7 @@ test('grouped navigation filters unauthorized leaves and pages missing from the 
     '/tech/frontend/plugins/perf',
   ])
   expect(findNavigationChain(projectNavigation, '/tech/frontend/plugins/perf').map((item) => item.path)).toEqual([
+    '/showcase',
     '/examples/engineering',
     '/tech/frontend/plugins',
     '/tech/frontend/plugins/perf',
@@ -172,18 +197,22 @@ test('CRM adds one page-pattern entry and keeps its detail and opportunity route
       .filter((item) => item.path.startsWith('/patterns/crm'))
       .map((item) => item.path)
   ).toEqual(['/patterns/crm'])
-  expect(tree.find((item) => item.path === '/patterns')?.children?.map((item) => item.path)).toEqual([
+  expect(findItem(tree, '/patterns')?.children?.map((item) => item.path)).toEqual([
     '/patterns/requests',
     '/patterns/basic-form',
     '/patterns/step-form',
     '/patterns/crm',
   ])
   for (const path of ['/patterns/crm/customers/CUS-1001', '/patterns/crm/opportunities']) {
-    expect(findNavigationChain(tree, path).map((item) => item.path)).toEqual(['/patterns', '/patterns/crm'])
+    expect(findNavigationChain(tree, path).map((item) => item.path)).toEqual([
+      '/functions',
+      '/patterns',
+      '/patterns/crm',
+    ])
   }
 })
 
-test('CRM is available to demo template readers only when the selected project registers it', () => {
+test('CRM stays on the showcase and is absent from the enterprise control plane', () => {
   const reader: UserPermission = {
     userId: 'reader',
     username: 'reader',
@@ -191,14 +220,14 @@ test('CRM is available to demo template readers only when the selected project r
     permissions: ['home:read'],
     routes: [],
   }
-  for (const policies of [canonical, enterprisePolicies as Readonly<Record<string, RoutePolicy>>]) {
-    const tree = filterNavigationTree(createNavigationTree(policies), reader)
-    expect(navigationLeaves(tree).map((item) => item.path)).toContain('/patterns/crm')
-    expect(
-      navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/requests']))).map((item) => item.path)
-    ).not.toContain('/patterns/crm')
-    expect(
-      navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/crm']))).map((item) => item.path)
-    ).toEqual(['/patterns/crm'])
-  }
+  const showcase = filterNavigationTree(createNavigationTree(canonical), reader)
+  expect(navigationLeaves(showcase).map((item) => item.path)).toContain('/patterns/crm')
+  expect(
+    navigationLeaves(filterNavigationByRoutes(showcase, new Set(['/patterns/requests']))).map((item) => item.path)
+  ).not.toContain('/patterns/crm')
+  expect(
+    navigationLeaves(filterNavigationByRoutes(showcase, new Set(['/patterns/crm']))).map((item) => item.path)
+  ).toEqual(['/patterns/crm'])
+  const enterprise = createNavigationTree(enterprisePolicies as unknown as Readonly<Record<string, RoutePolicy>>)
+  expect(JSON.stringify(enterprise)).not.toContain('/patterns')
 })

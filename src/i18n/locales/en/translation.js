@@ -6,6 +6,29 @@ const en = {
     openUsers: 'View members',
     openRoles: 'View roles',
   },
+  enterpriseProduct: {
+    title: 'What this workspace enforces',
+    summary:
+      'This entry is an organization control plane. In-memory page templates and the CRM demo stay on the default showcase app.',
+    invariants: {
+      tenant: {
+        title: 'The session owns the tenant',
+        description:
+          'Each request uses the tenant stored on the session. A header that names another tenant is rejected. Switching organizations requires an active membership for the same person.',
+      },
+      review: {
+        title: 'Privilege changes need another person',
+        description:
+          'Member and role changes are proposed first. You cannot approve your own request, or a change to your own account or role. Without another approver, the change does not take effect.',
+      },
+      audit: {
+        title: 'The write and the audit commit together',
+        description:
+          'On the enterprise API, member, role, and approval writes share one database transaction with the audit row. If the audit cannot be recorded, the change is not kept.',
+      },
+    },
+    openAdministration: 'Open organization admin',
+  },
   notificationCenter: {
     title: 'Notification center',
     description: 'Review messages, update their content, and manage read status.',
@@ -1383,6 +1406,10 @@ const en = {
     aiTools: 'AI tools',
     contentExamples: 'Content and media',
     engineeringExamples: 'Engineering and technology',
+    architecture: 'Architecture',
+    functions: 'Functions',
+    showcase: 'Showcase',
+    controlPlane: 'Control plane',
     authenticator: 'Authenticator',
     motion: 'Motion',
     mermaid: 'Mermaid',

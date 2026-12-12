@@ -1,0 +1,1050 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/data-display/SvgPreview/SvgPreview.stories.tsx",
+      "type": "file",
+      "name": "SvgPreview.stories.tsx",
+      "filePath": "src/data-display/SvgPreview/SvgPreview.stories.tsx",
+      "summary": "SvgPreview 的 Storybook 默认故事，用一段内联 SVG 展示预览容器、缩放区域和自动文档。",
+      "tags": ["storybook", "组件示例", "svg", "文档"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/SvgPreview/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/SvgPreview/index.tsx",
+      "summary": "可交互的 SVG 预览组件，接受字符串、URL 或 SVG 组件三种来源，并提供缩放、拖拽、全屏和安全下载。",
+      "tags": ["组件", "svg", "预览", "交互"],
+      "complexity": "complex",
+      "languageNotes": "全屏同时尝试标准与 webkit/moz/ms 前缀 API；下载前会把背景矩形写进副本并再次清洗。"
+    },
+    {
+      "id": "function:src/data-display/SvgPreview/index.tsx:SvgPreview",
+      "type": "function",
+      "name": "SvgPreview",
+      "filePath": "src/data-display/SvgPreview/index.tsx",
+      "lineRange": [47, 534],
+      "summary": "加载并展示 SVG，处理指针缩放与平移、键盘微调、全屏切换，以及带背景色的文件下载。",
+      "tags": ["组件", "svg", "交互", "下载"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/data-display/SvgPreview/sanitize.ts",
+      "type": "file",
+      "name": "sanitize.ts",
+      "filePath": "src/data-display/SvgPreview/sanitize.ts",
+      "summary": "用 DOMPurify 的 SVG profile 清洗输入，再扫描属性，去掉反斜杠转义和外部 url() 资源。",
+      "tags": ["安全", "svg", "清洗", "工具函数"],
+      "complexity": "simple",
+      "languageNotes": "清洗后再次用 DOMParser 遍历属性，只保留指向片段标识符的 url(#id)。"
+    },
+    {
+      "id": "function:src/data-display/SvgPreview/sanitize.ts:sanitizeSvg",
+      "type": "function",
+      "name": "sanitizeSvg",
+      "filePath": "src/data-display/SvgPreview/sanitize.ts",
+      "lineRange": [3, 35],
+      "summary": "移除脚本、外链、动画和 foreignObject 后序列化合法 SVG；解析失败或环境没有 DOMParser 时返回空字符串。",
+      "tags": ["安全", "svg", "清洗", "工具函数"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/DonutCharts/DonutCharts.stories.tsx",
+      "type": "file",
+      "name": "DonutCharts.stories.tsx",
+      "filePath": "src/visualization/DonutCharts/DonutCharts.stories.tsx",
+      "summary": "环形图的 Storybook 默认故事，用在线与离线两组数据演示 DonutCharts。",
+      "tags": ["storybook", "图表", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/DonutCharts/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/DonutCharts/index.tsx",
+      "summary": "基于 EChart 的环形图，把调用方数据映射成渐变色扇区、引导线和可避让的外侧标签。",
+      "tags": ["组件", "echarts", "环形图", "可视化"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/visualization/DonutCharts/index.tsx:DonutChart",
+      "type": "function",
+      "name": "DonutChart",
+      "filePath": "src/visualization/DonutCharts/index.tsx",
+      "lineRange": [32, 236],
+      "summary": "组装环形图 option：按预设双色渐变给扇区着色，并把标签引导线拉向图表左右两侧。",
+      "tags": ["组件", "echarts", "环形图", "可视化"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/visualization/EChart/EChart.stories.tsx",
+      "type": "file",
+      "name": "EChart.stories.tsx",
+      "filePath": "src/visualization/EChart/EChart.stories.tsx",
+      "summary": "EChart 的 Storybook 示例，用分类轴柱状图演示通用 option 入口。",
+      "tags": ["storybook", "echarts", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/EChart/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/EChart/index.tsx",
+      "summary": "对 echarts 实例的 React 封装，负责初始化、地图注册、option 更新、事件绑定、加载态和容器自适应。",
+      "tags": ["组件", "echarts", "封装", "可视化"],
+      "complexity": "moderate",
+      "languageNotes": "forwardRef 配合 useImperativeHandle 暴露 getInstance、resize 和 dispose；写入 setOption 前会克隆普通对象，保留回调和宿主对象身份。"
+    },
+    {
+      "id": "function:src/visualization/EChart/index.tsx:cloneOption",
+      "type": "function",
+      "name": "cloneOption",
+      "filePath": "src/visualization/EChart/index.tsx",
+      "lineRange": [30, 44],
+      "summary": "深拷贝 ECharts option 里的普通对象和数组，用 WeakMap 打断循环引用，函数与非普通对象保持原引用。",
+      "tags": ["工具函数", "深拷贝", "echarts"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "summary": "EChart 的便捷包装：用 options 作为 option 别名，并把 onClick 合并进事件表且优先于 onEvents.click。",
+      "tags": ["组件", "echarts", "封装", "事件"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/EChartsCommon/EChartsCommon.stories.tsx",
+      "type": "file",
+      "name": "EChartsCommon.stories.tsx",
+      "filePath": "src/visualization/EChartsCommon/EChartsCommon.stories.tsx",
+      "summary": "EChartsCommon 的 Storybook 默认故事，用在线与离线占比演示饼图。",
+      "tags": ["storybook", "echarts", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/EChartsCommon/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/EChartsCommon/index.tsx",
+      "summary": "兼容旧调用方式的薄封装，把 instanceHandle 映射到 onInit，并为容器补上最小高度。",
+      "tags": ["组件", "echarts", "兼容层"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/visualization/EChartsCommon/index.tsx:EChartsCommon",
+      "type": "function",
+      "name": "EChartsCommon",
+      "filePath": "src/visualization/EChartsCommon/index.tsx",
+      "lineRange": [3, 5],
+      "summary": "渲染 EChart，在 onInit 缺省时改用 instanceHandle，并把 minHeight 合并进 style。",
+      "tags": ["组件", "echarts", "兼容层"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/IconCloud/IconCloud.stories.tsx",
+      "type": "file",
+      "name": "IconCloud.stories.tsx",
+      "filePath": "src/visualization/IconCloud/IconCloud.stories.tsx",
+      "summary": "图标云的 Storybook 示例，用一组 Lucide 图标演示居中画布上的默认球面布局。",
+      "tags": ["storybook", "图标", "组件示例", "canvas"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/visualization/IconCloud/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/IconCloud/index.tsx",
+      "summary": "在 canvas 上把图标或图片排布到球面，支持拖拽旋转、点击聚焦和缓动回正。",
+      "tags": ["组件", "canvas", "动画", "可视化"],
+      "complexity": "complex",
+      "languageNotes": "React 图标先 renderToString，再经 SVG 清洗后画到离屏 canvas，动画循环用 requestAnimationFrame 投影球面坐标。"
+    },
+    {
+      "id": "function:src/visualization/IconCloud/index.tsx:IconCloud",
+      "type": "function",
+      "name": "IconCloud",
+      "filePath": "src/visualization/IconCloud/index.tsx",
+      "lineRange": [35, 347],
+      "summary": "把图标均匀铺到球面并逐帧绘制，拖拽时更新目标旋转，方向键也可推动视角。",
+      "tags": ["组件", "canvas", "动画", "可视化"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/visualization/OrgChart/OrgChart.stories.tsx",
+      "type": "file",
+      "name": "OrgChart.stories.tsx",
+      "filePath": "src/visualization/OrgChart/OrgChart.stories.tsx",
+      "summary": "组织架构图的 Storybook 故事，用示例公司树和分段控件在纵向与横向布局之间切换。",
+      "tags": ["storybook", "组织架构", "组件示例"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/visualization/OrgChart/OrgChart.stories.tsx:OrgChartDemo",
+      "type": "function",
+      "name": "OrgChartDemo",
+      "filePath": "src/visualization/OrgChart/OrgChart.stories.tsx",
+      "lineRange": [59, 98],
+      "summary": "故事内部的演示组件，用 Segmented 切换方向，并把示例组织树交给 OrgChart。",
+      "tags": ["storybook", "演示", "组织架构"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/OrgChart/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/OrgChart/index.tsx",
+      "summary": "把树形组织数据摊平后渲染可展开、可悬停高亮的纵向或横向架构图。",
+      "tags": ["组件", "组织架构", "树", "可视化"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/visualization/OrgChart/index.tsx:flattenTreeData",
+      "type": "function",
+      "name": "flattenTreeData",
+      "filePath": "src/visualization/OrgChart/index.tsx",
+      "lineRange": [41, 58],
+      "summary": "递归遍历组织树，为每个节点补上 parentId、level 和 childrenIds，得到扁平列表。",
+      "tags": ["工具函数", "树", "数据转换"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/visualization/OrgChart/index.tsx:OrgChart",
+      "type": "function",
+      "name": "OrgChart",
+      "filePath": "src/visualization/OrgChart/index.tsx",
+      "lineRange": [60, 201],
+      "summary": "维护展开集合与悬停高亮，按方向递归渲染节点按钮，并在点击时回调展开和选中。",
+      "tags": ["组件", "组织架构", "树", "交互"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/visualization/PHBarChart/PHBarChart.stories.tsx",
+      "type": "file",
+      "name": "PHBarChart.stories.tsx",
+      "filePath": "src/visualization/PHBarChart/PHBarChart.stories.tsx",
+      "summary": "pH 柱状图的 Storybook 示例，展示三组 0–14 读数和中性标线。",
+      "tags": ["storybook", "图表", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/PHBarChart/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/PHBarChart/index.tsx",
+      "summary": "按 pH 区间着色的堆叠柱状图，可叠加标记线，并导出默认的酸碱配色函数。",
+      "tags": ["组件", "echarts", "柱状图", "可视化"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/visualization/PHBarChart/index.tsx:getPHColor",
+      "type": "function",
+      "name": "getPHColor",
+      "filePath": "src/visualization/PHBarChart/index.tsx",
+      "lineRange": [13, 19],
+      "summary": "把 0–14 的 pH 值映射成从红到绿再到蓝的颜色，越界或非有限值返回灰色。",
+      "tags": ["工具函数", "配色", "图表"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/visualization/PHBarChart/index.tsx:PHBarChart",
+      "type": "function",
+      "name": "PHBarChart",
+      "filePath": "src/visualization/PHBarChart/index.tsx",
+      "lineRange": [20, 62],
+      "summary": "把每个区间的 pH 读数画成堆叠柱，可选 markLine 标出阈值，并交给 EChart 渲染。",
+      "tags": ["组件", "echarts", "柱状图", "可视化"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/PieNestCharts/PieNestCharts.stories.tsx",
+      "type": "file",
+      "name": "PieNestCharts.stories.tsx",
+      "filePath": "src/visualization/PieNestCharts/PieNestCharts.stories.tsx",
+      "summary": "嵌套饼图的 Storybook 默认故事，用内外两层业务占比演示 PieNestCharts。",
+      "tags": ["storybook", "图表", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/PieNestCharts/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/PieNestCharts/index.tsx",
+      "summary": "嵌套饼图组件，为内外圈数据套上固定色板，并交给 EChart 绘制双层扇区。",
+      "tags": ["组件", "echarts", "饼图", "可视化"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/visualization/PieNestCharts/index.tsx:PieNestChart",
+      "type": "function",
+      "name": "PieNestChart",
+      "filePath": "src/visualization/PieNestCharts/index.tsx",
+      "lineRange": [31, 162],
+      "summary": "生成内外圈饼图 option，给数据项着色，并在悬停标签中展示名称、数值和百分比。",
+      "tags": ["组件", "echarts", "饼图", "可视化"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/visualization/diagrams.test.tsx",
+      "type": "file",
+      "name": "diagrams.test.tsx",
+      "filePath": "src/visualization/diagrams.test.tsx",
+      "summary": "覆盖 Mermaid 与 Markmap 的串行渲染、过期结果丢弃、HTML/SVG 清洗，以及卸载后的 DOM 与实例清理。",
+      "tags": ["测试", "mermaid", "markmap", "安全"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/visualization/engines.ts",
+      "type": "file",
+      "name": "engines.ts",
+      "filePath": "src/visualization/engines.ts",
+      "summary": "按需动态加载 mermaid 与 markmap-lib、markmap-view，供图示组件延迟初始化。",
+      "tags": ["动态导入", "mermaid", "markmap", "工具函数"],
+      "complexity": "simple",
+      "languageNotes": "两个加载器都返回 import() 的 Promise，把重型图示库留在异步边界之后。"
+    },
+    {
+      "id": "function:src/visualization/engines.ts:loadMermaid",
+      "type": "function",
+      "name": "loadMermaid",
+      "filePath": "src/visualization/engines.ts",
+      "lineRange": [1, 1],
+      "summary": "动态导入 mermaid 并返回其默认导出，供图表组件在需要时初始化。",
+      "tags": ["动态导入", "mermaid", "工具函数"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/visualization/engines.ts:loadMarkmap",
+      "type": "function",
+      "name": "loadMarkmap",
+      "filePath": "src/visualization/engines.ts",
+      "lineRange": [2, 4],
+      "summary": "并行动态导入 markmap-lib 与 markmap-view，返回 Transformer 和 Markmap 的类型切片。",
+      "tags": ["动态导入", "markmap", "工具函数"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/markmap/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/markmap/index.tsx",
+      "summary": "把 Markdown 思维导图转成 Markmap：先清洗节点 HTML，再在独立 SVG 上渲染，并随容器尺寸重新 fit。",
+      "tags": ["组件", "markmap", "思维导图", "可视化"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/visualization/markmap/index.tsx:MarkmapHooks",
+      "type": "function",
+      "name": "MarkmapHooks",
+      "filePath": "src/visualization/markmap/index.tsx",
+      "lineRange": [13, 77],
+      "summary": "防抖加载 Markmap，禁用资源插件后清洗节点内容，创建本次 effect 专属的 SVG，卸载时销毁实例。",
+      "tags": ["组件", "markmap", "思维导图", "安全"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/visualization/markmap/markmap.stories.tsx",
+      "type": "file",
+      "name": "markmap.stories.tsx",
+      "filePath": "src/visualization/markmap/markmap.stories.tsx",
+      "summary": "Markmap 的 Storybook 故事，用多级 Markdown 演示企业管理与工程化主题的思维导图。",
+      "tags": ["storybook", "markmap", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/mermaidHooks/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/visualization/mermaidHooks/index.tsx",
+      "summary": "防抖渲染 Mermaid 图表，串行化全局初始化，并把结果 SVG 清洗后插入页面，失败时展示错误文本。",
+      "tags": ["组件", "mermaid", "图表", "安全"],
+      "complexity": "moderate",
+      "languageNotes": "模块级 renderQueue 串行执行 mermaid.initialize 与 render，避免多个实例互相覆盖全局配置。"
+    },
+    {
+      "id": "function:src/visualization/mermaidHooks/index.tsx:MermaidHooks",
+      "type": "function",
+      "name": "MermaidHooks",
+      "filePath": "src/visualization/mermaidHooks/index.tsx",
+      "lineRange": [17, 89],
+      "summary": "排队调用 mermaid.render，成功后展示清洗过的 SVG，失败则记录错误并移除临时测量节点。",
+      "tags": ["组件", "mermaid", "图表", "安全"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/visualization/mermaidHooks/mermaidHooks.stories.tsx",
+      "type": "file",
+      "name": "mermaidHooks.stories.tsx",
+      "filePath": "src/visualization/mermaidHooks/mermaidHooks.stories.tsx",
+      "summary": "Mermaid 的 Storybook 故事，用从左到右的 flowchart 演示 Shell 与子项目关系。",
+      "tags": ["storybook", "mermaid", "组件示例"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/sanitize.ts",
+      "type": "file",
+      "name": "sanitize.ts",
+      "filePath": "src/visualization/sanitize.ts",
+      "summary": "图示输出的安全边界：把 Mermaid SVG 的安全样式内联后再清洗，并限制 Markmap 节点允许的 HTML。",
+      "tags": ["安全", "svg", "清洗", "工具函数"],
+      "complexity": "moderate",
+      "languageNotes": "CSS 在惰性 HTML 文档中解析，只回写白名单里的 presentation 属性，随后交给 sanitizeSvg。"
+    },
+    {
+      "id": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "type": "function",
+      "name": "sanitizeDiagramSvg",
+      "filePath": "src/visualization/sanitize.ts",
+      "lineRange": [23, 59],
+      "summary": "解析 SVG 中的 style 与内联样式，把安全的表现属性写回元素，再序列化并交给 sanitizeSvg。",
+      "tags": ["安全", "svg", "清洗", "样式"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/visualization/sanitize.ts:sanitizeMarkmapHtml",
+      "type": "function",
+      "name": "sanitizeMarkmapHtml",
+      "filePath": "src/visualization/sanitize.ts",
+      "lineRange": [60, 66],
+      "summary": "用 DOMPurify 白名单清洗思维导图节点 HTML，只保留少量行内标签以及 href 和 title。",
+      "tags": ["安全", "html", "清洗"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/visualization/visualization.test.tsx",
+      "type": "file",
+      "name": "visualization.test.tsx",
+      "filePath": "src/visualization/visualization.test.tsx",
+      "summary": "覆盖图表延迟初始化、主题重放、组织图折叠、pH 与嵌套饼图文案，以及 SVG 和 HTML 清洗。",
+      "tags": ["测试", "echarts", "可视化", "安全"],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/data-display/SvgPreview/SvgPreview.stories.tsx",
+      "target": "file:src/data-display/SvgPreview/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/index.tsx",
+      "target": "file:src/data-display/SvgPreview/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/sanitize.ts",
+      "target": "function:src/data-display/SvgPreview/sanitize.ts:sanitizeSvg",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/sanitize.ts",
+      "target": "function:src/data-display/SvgPreview/sanitize.ts:sanitizeSvg",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/index.tsx",
+      "target": "function:src/data-display/SvgPreview/index.tsx:SvgPreview",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/data-display/SvgPreview/index.tsx",
+      "target": "function:src/data-display/SvgPreview/index.tsx:SvgPreview",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/data-display/SvgPreview/index.tsx:SvgPreview",
+      "target": "function:src/data-display/SvgPreview/sanitize.ts:sanitizeSvg",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/data-display/SvgPreview/index.tsx:SvgPreview",
+      "target": "function:src/AnimatedIcon/index.ts:default",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/DonutCharts/DonutCharts.stories.tsx",
+      "target": "file:src/visualization/DonutCharts/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/DonutCharts/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/DonutCharts/index.tsx",
+      "target": "function:src/visualization/DonutCharts/index.tsx:DonutChart",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/DonutCharts/index.tsx",
+      "target": "function:src/visualization/DonutCharts/index.tsx:DonutChart",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/DonutCharts/index.tsx:DonutChart",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/EChart/EChart.stories.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/EChart/index.tsx",
+      "target": "function:src/visualization/EChart/index.tsx:cloneOption",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/EChartsCommon.stories.tsx",
+      "target": "file:src/visualization/EChartsCommon/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/index.tsx",
+      "target": "function:src/visualization/EChartsCommon/index.tsx:EChartsCommon",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/index.tsx",
+      "target": "function:src/visualization/EChartsCommon/index.tsx:EChartsCommon",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/EChartsCommon/index.tsx:EChartsCommon",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/IconCloud/IconCloud.stories.tsx",
+      "target": "file:src/visualization/IconCloud/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/IconCloud/index.tsx",
+      "target": "file:src/visualization/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/IconCloud/index.tsx",
+      "target": "function:src/visualization/IconCloud/index.tsx:IconCloud",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/IconCloud/index.tsx",
+      "target": "function:src/visualization/IconCloud/index.tsx:IconCloud",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/IconCloud/index.tsx:IconCloud",
+      "target": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/OrgChart/OrgChart.stories.tsx",
+      "target": "file:src/visualization/OrgChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/OrgChart/OrgChart.stories.tsx",
+      "target": "function:src/visualization/OrgChart/OrgChart.stories.tsx:OrgChartDemo",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/visualization/OrgChart/OrgChart.stories.tsx:OrgChartDemo",
+      "target": "function:src/visualization/OrgChart/index.tsx:OrgChart",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/OrgChart/index.tsx",
+      "target": "file:src/visualization/OrgChart/org-chart/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/OrgChart/index.tsx",
+      "target": "function:src/visualization/OrgChart/index.tsx:flattenTreeData",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/OrgChart/index.tsx",
+      "target": "function:src/visualization/OrgChart/index.tsx:OrgChart",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/OrgChart/index.tsx",
+      "target": "function:src/visualization/OrgChart/index.tsx:OrgChart",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/PHBarChart.stories.tsx",
+      "target": "file:src/visualization/PHBarChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "function:src/visualization/PHBarChart/index.tsx:getPHColor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "function:src/visualization/PHBarChart/index.tsx:getPHColor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "function:src/visualization/PHBarChart/index.tsx:PHBarChart",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "function:src/visualization/PHBarChart/index.tsx:PHBarChart",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/PHBarChart/index.tsx:PHBarChart",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/PieNestCharts/PieNestCharts.stories.tsx",
+      "target": "file:src/visualization/PieNestCharts/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/PieNestCharts/index.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/PieNestCharts/index.tsx",
+      "target": "function:src/visualization/PieNestCharts/index.tsx:PieNestChart",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/PieNestCharts/index.tsx",
+      "target": "function:src/visualization/PieNestCharts/index.tsx:PieNestChart",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/PieNestCharts/index.tsx:PieNestChart",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/diagrams.test.tsx",
+      "target": "file:src/visualization/markmap/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/diagrams.test.tsx",
+      "target": "file:src/visualization/mermaidHooks/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/markmap/index.tsx",
+      "target": "file:src/visualization/diagrams.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/index.tsx",
+      "target": "file:src/visualization/diagrams.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/engines.ts",
+      "target": "function:src/visualization/engines.ts:loadMermaid",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/engines.ts",
+      "target": "function:src/visualization/engines.ts:loadMermaid",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/engines.ts",
+      "target": "function:src/visualization/engines.ts:loadMarkmap",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/engines.ts",
+      "target": "function:src/visualization/engines.ts:loadMarkmap",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/markmap/index.tsx",
+      "target": "file:src/visualization/engines.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/markmap/index.tsx",
+      "target": "file:src/visualization/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/markmap/index.tsx",
+      "target": "function:src/visualization/markmap/index.tsx:MarkmapHooks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/markmap/index.tsx",
+      "target": "function:src/visualization/markmap/index.tsx:MarkmapHooks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/markmap/index.tsx:MarkmapHooks",
+      "target": "function:src/visualization/engines.ts:loadMarkmap",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/markmap/index.tsx:MarkmapHooks",
+      "target": "function:src/visualization/sanitize.ts:sanitizeMarkmapHtml",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/markmap/markmap.stories.tsx",
+      "target": "file:src/visualization/markmap/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/index.tsx",
+      "target": "file:src/visualization/engines.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/index.tsx",
+      "target": "file:src/visualization/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/index.tsx",
+      "target": "function:src/visualization/mermaidHooks/index.tsx:MermaidHooks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/index.tsx",
+      "target": "function:src/visualization/mermaidHooks/index.tsx:MermaidHooks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/mermaidHooks/index.tsx:MermaidHooks",
+      "target": "function:src/visualization/engines.ts:loadMermaid",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/mermaidHooks/index.tsx:MermaidHooks",
+      "target": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/mermaidHooks/mermaidHooks.stories.tsx",
+      "target": "file:src/visualization/mermaidHooks/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "file:src/data-display/SvgPreview/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "function:src/visualization/sanitize.ts:sanitizeMarkmapHtml",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "function:src/visualization/sanitize.ts:sanitizeMarkmapHtml",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/visualization/sanitize.ts:sanitizeDiagramSvg",
+      "target": "function:src/data-display/SvgPreview/sanitize.ts:sanitizeSvg",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/EChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/IconCloud/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/OrgChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/PHBarChart/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/PieNestCharts/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/visualization.test.tsx",
+      "target": "file:src/visualization/sanitize.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/visualization/EChart/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/IconCloud/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/OrgChart/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/PHBarChart/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/PieNestCharts/index.tsx",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/visualization/sanitize.ts",
+      "target": "file:src/visualization/visualization.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

@@ -1,0 +1,2878 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 26,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 26,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 26,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/data-display/SvgPreview/SvgPreview.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 24,
+      "nonEmptyLines": 21,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/SvgPreview/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 536,
+      "nonEmptyLines": 504,
+      "functions": [
+        {
+          "name": "SvgPreview",
+          "startLine": 47,
+          "endLine": 534,
+          "params": [
+            "{\n  svgSource = '',\n  svgUrl = '',\n  SvgComponent = null,\n  downloadName = 'diagram.svg',\n  background = defaultBg,\n  onError,\n  onStatus,\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 56
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 57
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 59
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 60
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 61
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setStatus",
+          "lineNumber": 65
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "feedback.current.onStatus",
+          "lineNumber": 66
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setStatus",
+          "lineNumber": 69
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "feedback.current.onStatus",
+          "lineNumber": 70
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setStatus",
+          "lineNumber": 73
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 76
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 77
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 78
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 80
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 81
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 82
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useRef",
+          "lineNumber": 83
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 85
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 88
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 91
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 94
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 98
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setContent",
+          "lineNumber": 100
+        },
+        {
+          "caller": "apply",
+          "callee": "sanitizeSvg",
+          "lineNumber": 103
+        },
+        {
+          "caller": "apply",
+          "callee": "setContent",
+          "lineNumber": 104
+        },
+        {
+          "caller": "apply",
+          "callee": "feedback.current.onError",
+          "lineNumber": 105
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "fetch(svgUrl, { signal: controller.signal })\n          .then((response) => {\n            if (!response.ok) throw new Error(`SVG request failed: ${response.status}`)\n            return response.text()\n          })\n          .then(apply)\n          .catch",
+          "lineNumber": 109
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "fetch(svgUrl, { signal: controller.signal })\n          .then((response) => {\n            if (!response.ok) throw new Error(`SVG request failed: ${response.status}`)\n            return response.text()\n          })\n          .then",
+          "lineNumber": 109
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "fetch(svgUrl, { signal: controller.signal })\n          .then",
+          "lineNumber": 109
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "fetch",
+          "lineNumber": 109
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "response.text",
+          "lineNumber": 112
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "feedback.current.onError",
+          "lineNumber": 116
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "apply",
+          "lineNumber": 118
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "controller.abort",
+          "lineNumber": 120
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 124
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "inner.querySelector",
+          "lineNumber": 128
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "svg.setAttribute",
+          "lineNumber": 132
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "svg.setAttribute",
+          "lineNumber": 133
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "feedback.current.onError",
+          "lineNumber": 136
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.getBoundingClientRect",
+          "lineNumber": 139
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "svg.getBoundingClientRect",
+          "lineNumber": 140
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setPosition",
+          "lineNumber": 144
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 149
+        },
+        {
+          "caller": "onMouseDown",
+          "callee": "setIsDragging",
+          "lineNumber": 154
+        },
+        {
+          "caller": "onMouseDown",
+          "callee": "setStartPos",
+          "lineNumber": 158
+        },
+        {
+          "caller": "onTouchStart",
+          "callee": "setIsDragging",
+          "lineNumber": 165
+        },
+        {
+          "caller": "onTouchStart",
+          "callee": "setStartPos",
+          "lineNumber": 169
+        },
+        {
+          "caller": "onTouchMove",
+          "callee": "e.preventDefault",
+          "lineNumber": 175
+        },
+        {
+          "caller": "onTouchMove",
+          "callee": "setPosition",
+          "lineNumber": 177
+        },
+        {
+          "caller": "onTouchEnd",
+          "callee": "setIsDragging",
+          "lineNumber": 181
+        },
+        {
+          "caller": "onWheel",
+          "callee": "e.preventDefault",
+          "lineNumber": 186
+        },
+        {
+          "caller": "onWheel",
+          "callee": "el.getBoundingClientRect",
+          "lineNumber": 187
+        },
+        {
+          "caller": "onWheel",
+          "callee": "Math.min",
+          "lineNumber": 192
+        },
+        {
+          "caller": "onWheel",
+          "callee": "Math.max",
+          "lineNumber": 192
+        },
+        {
+          "caller": "onWheel",
+          "callee": "setPosition",
+          "lineNumber": 198
+        },
+        {
+          "caller": "onWheel",
+          "callee": "setScale",
+          "lineNumber": 201
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.addEventListener",
+          "lineNumber": 204
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.addEventListener",
+          "lineNumber": 205
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.addEventListener",
+          "lineNumber": 206
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.addEventListener",
+          "lineNumber": 207
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.addEventListener",
+          "lineNumber": 208
+        },
+        {
+          "caller": "onMouseMove",
+          "callee": "setPosition",
+          "lineNumber": 213
+        },
+        {
+          "caller": "onMouseUp",
+          "callee": "setIsDragging",
+          "lineNumber": 217
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "window.addEventListener",
+          "lineNumber": 219
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "window.addEventListener",
+          "lineNumber": 220
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.removeEventListener",
+          "lineNumber": 223
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.removeEventListener",
+          "lineNumber": 224
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.removeEventListener",
+          "lineNumber": 225
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.removeEventListener",
+          "lineNumber": 226
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "el.removeEventListener",
+          "lineNumber": 227
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "window.removeEventListener",
+          "lineNumber": 228
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "window.removeEventListener",
+          "lineNumber": 229
+        },
+        {
+          "caller": "handleZoomIn",
+          "callee": "setScale",
+          "lineNumber": 234
+        },
+        {
+          "caller": "handleZoomIn",
+          "callee": "Math.min",
+          "lineNumber": 235
+        },
+        {
+          "caller": "handleZoomOut",
+          "callee": "setScale",
+          "lineNumber": 241
+        },
+        {
+          "caller": "handleZoomOut",
+          "callee": "Math.max",
+          "lineNumber": 242
+        },
+        {
+          "caller": "handleReset",
+          "callee": "setScale",
+          "lineNumber": 248
+        },
+        {
+          "caller": "handleReset",
+          "callee": "setPosition",
+          "lineNumber": 250
+        },
+        {
+          "caller": "handleReset",
+          "callee": "message.info",
+          "lineNumber": 251
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "sanitizeSvg",
+          "lineNumber": 255
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "new DOMParser().parseFromString",
+          "lineNumber": 257
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "doc.createElementNS",
+          "lineNumber": 258
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "rect.setAttribute",
+          "lineNumber": 259
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "rect.setAttribute",
+          "lineNumber": 260
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "rect.setAttribute",
+          "lineNumber": 261
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "/^#[a-f\\d]{3,8}$/i.test",
+          "lineNumber": 261
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "doc.documentElement.prepend",
+          "lineNumber": 262
+        },
+        {
+          "caller": "prepareSvgForDownload",
+          "callee": "new XMLSerializer().serializeToString",
+          "lineNumber": 263
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "innerRef?.current?.querySelector",
+          "lineNumber": 272
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "svgNode.cloneNode",
+          "lineNumber": 274
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "cloned.getAttribute",
+          "lineNumber": 275
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "cloned.setAttribute",
+          "lineNumber": 276
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "new XMLSerializer().serializeToString",
+          "lineNumber": 278
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "feedback.current.onError",
+          "lineNumber": 282
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "prepareSvgForDownload",
+          "lineNumber": 286
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "URL.createObjectURL",
+          "lineNumber": 288
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "document.createElement",
+          "lineNumber": 289
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "document.body.appendChild",
+          "lineNumber": 293
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "a.click",
+          "lineNumber": 294
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "a.remove",
+          "lineNumber": 296
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "URL.revokeObjectURL",
+          "lineNumber": 297
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "message.success",
+          "lineNumber": 299
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "feedback.current.onError",
+          "lineNumber": 301
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "message.error",
+          "lineNumber": 302
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useState",
+          "lineNumber": 307
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "useEffect",
+          "lineNumber": 309
+        },
+        {
+          "caller": "onFsChange",
+          "callee": "feedback.current.onError",
+          "lineNumber": 327
+        },
+        {
+          "caller": "onFsChange",
+          "callee": "setIsFullscreen",
+          "lineNumber": 329
+        },
+        {
+          "caller": "onFsChange",
+          "callee": "feedback.current.onError",
+          "lineNumber": 331
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.addEventListener",
+          "lineNumber": 334
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.addEventListener",
+          "lineNumber": 335
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.addEventListener",
+          "lineNumber": 336
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.addEventListener",
+          "lineNumber": 337
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.removeEventListener",
+          "lineNumber": 339
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.removeEventListener",
+          "lineNumber": 340
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.removeEventListener",
+          "lineNumber": 341
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "document.removeEventListener",
+          "lineNumber": 342
+        },
+        {
+          "caller": "enterFullscreen",
+          "callee": "req.call",
+          "lineNumber": 351
+        },
+        {
+          "caller": "enterFullscreen",
+          "callee": "feedback.current.onError",
+          "lineNumber": 353
+        },
+        {
+          "caller": "exitFullscreen",
+          "callee": "exit.call",
+          "lineNumber": 367
+        },
+        {
+          "caller": "exitFullscreen",
+          "callee": "feedback.current.onError",
+          "lineNumber": 369
+        },
+        {
+          "caller": "toggleFullscreen",
+          "callee": "enterFullscreen",
+          "lineNumber": 381
+        },
+        {
+          "caller": "toggleFullscreen",
+          "callee": "exitFullscreen",
+          "lineNumber": 383
+        },
+        {
+          "caller": "toggleFullscreen",
+          "callee": "feedback.current.onError",
+          "lineNumber": 389
+        },
+        {
+          "caller": "toggleFullscreen",
+          "callee": "enterFullscreen",
+          "lineNumber": 393
+        },
+        {
+          "caller": "toggleFullscreen",
+          "callee": "exitFullscreen",
+          "lineNumber": 395
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "event.preventDefault",
+          "lineNumber": 407
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "handleZoomIn",
+          "lineNumber": 408
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "event.preventDefault",
+          "lineNumber": 410
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "handleZoomOut",
+          "lineNumber": 411
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes",
+          "lineNumber": 412
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "event.preventDefault",
+          "lineNumber": 413
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "setPosition",
+          "lineNumber": 414
+        },
+        {
+          "caller": "SvgPreview",
+          "callee": "Math.round",
+          "lineNumber": 477
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/SvgPreview/sanitize.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "sanitizeSvg",
+          "startLine": 3,
+          "endLine": 35,
+          "params": [
+            "source"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "sanitizeSvg",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "sanitizeSvg",
+          "callee": "DOMPurify.sanitize",
+          "lineNumber": 5
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "new DOMParser().parseFromString",
+          "lineNumber": 21
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "document.querySelector",
+          "lineNumber": 23
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "svg.querySelectorAll",
+          "lineNumber": 24
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "attribute.value.includes",
+          "lineNumber": 26
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "node.removeAttribute",
+          "lineNumber": 27
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "/url\\s*\\(/i.test",
+          "lineNumber": 30
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "/^url\\(\\s*['\"]?#[\\w-]+['\"]?\\s*\\)$/i.test",
+          "lineNumber": 30
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "node.removeAttribute",
+          "lineNumber": 31
+        },
+        {
+          "caller": "sanitizeSvg",
+          "callee": "new XMLSerializer().serializeToString",
+          "lineNumber": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/DonutCharts/DonutCharts.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 29,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/DonutCharts/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 238,
+      "nonEmptyLines": 227,
+      "functions": [
+        {
+          "name": "getDataItemProperties",
+          "startLine": 13,
+          "endLine": 14,
+          "params": [
+            "item"
+          ]
+        },
+        {
+          "name": "DonutChart",
+          "startLine": 32,
+          "endLine": 236,
+          "params": [
+            "{ height = '400px', eOptions, theme, ariaLabel = 'Donut chart' }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "getDataItemProperties",
+          "callee": "Array.isArray",
+          "lineNumber": 14
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "useRef",
+          "lineNumber": 33
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "useRef",
+          "lineNumber": 34
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "useMemo",
+          "lineNumber": 36
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "useCallback",
+          "lineNumber": 65
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "useMemo",
+          "lineNumber": 69
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "eOptions?.data?.map",
+          "lineNumber": 70
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "getDataItemProperties",
+          "lineNumber": 72
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "chartInstance.current?.getWidth",
+          "lineNumber": 180
+        },
+        {
+          "caller": "DonutChart",
+          "callee": "eOptions?.options?.series.map",
+          "lineNumber": 216
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/EChart/EChart.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 25,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/EChart/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 170,
+      "nonEmptyLines": 170,
+      "functions": [
+        {
+          "name": "cloneOption",
+          "startLine": 30,
+          "endLine": 44,
+          "params": [
+            "value",
+            "seen"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cloneOption",
+          "callee": "seen.has",
+          "lineNumber": 32
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "seen.get",
+          "lineNumber": 32
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "Array.isArray",
+          "lineNumber": 33
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "Object.getPrototypeOf",
+          "lineNumber": 33
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "Array.isArray",
+          "lineNumber": 34
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "seen.set",
+          "lineNumber": 35
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "Object.keys",
+          "lineNumber": 36
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "Object.defineProperty",
+          "lineNumber": 37
+        },
+        {
+          "caller": "cloneOption",
+          "callee": "cloneOption",
+          "lineNumber": 38
+        },
+        {
+          "caller": "initialize",
+          "callee": "maps?.forEach",
+          "lineNumber": 100
+        },
+        {
+          "caller": "initialize",
+          "callee": "echarts.registerMap",
+          "lineNumber": 100
+        },
+        {
+          "caller": "initialize",
+          "callee": "echarts.init",
+          "lineNumber": 101
+        },
+        {
+          "caller": "initialize",
+          "callee": "setChart",
+          "lineNumber": 103
+        },
+        {
+          "caller": "initialize",
+          "callee": "latest.current.onInit",
+          "lineNumber": 104
+        },
+        {
+          "caller": "initialize",
+          "callee": "latest.current.onError",
+          "lineNumber": 106
+        },
+        {
+          "caller": "resized",
+          "callee": "initialize",
+          "lineNumber": 110
+        },
+        {
+          "caller": "resized",
+          "callee": "clearTimeout",
+          "lineNumber": 112
+        },
+        {
+          "caller": "resized",
+          "callee": "setTimeout",
+          "lineNumber": 113
+        },
+        {
+          "caller": "resized",
+          "callee": "instance.current?.resize",
+          "lineNumber": 113
+        },
+        {
+          "caller": "cleanup",
+          "callee": "observer?.disconnect",
+          "lineNumber": 122
+        },
+        {
+          "caller": "cleanup",
+          "callee": "clearTimeout",
+          "lineNumber": 123
+        },
+        {
+          "caller": "cleanup",
+          "callee": "window.removeEventListener",
+          "lineNumber": 124
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/EChartsCommon/EChartsCommon.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 31,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/EChartsCommon/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "functions": [
+        {
+          "name": "EChartsCommon",
+          "startLine": 3,
+          "endLine": 5,
+          "params": [
+            "{ instanceHandle, onInit, style, ...props }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "EChartsCommon",
+          "line": 3,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/IconCloud/IconCloud.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 56,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/IconCloud/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 349,
+      "nonEmptyLines": 295,
+      "functions": [
+        {
+          "name": "easeOutCubic",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "t"
+          ]
+        },
+        {
+          "name": "IconCloud",
+          "startLine": 35,
+          "endLine": 347,
+          "params": [
+            "{ icons, images, ariaLabel = 'Icon cloud' }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "easeOutCubic",
+          "callee": "Math.pow",
+          "lineNumber": 32
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useRef",
+          "lineNumber": 36
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useState",
+          "lineNumber": 37
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useState",
+          "lineNumber": 38
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useState",
+          "lineNumber": 39
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useState",
+          "lineNumber": 40
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useRef",
+          "lineNumber": 41
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useRef",
+          "lineNumber": 42
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useRef",
+          "lineNumber": 43
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useRef",
+          "lineNumber": 44
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "React.useMemo",
+          "lineNumber": 47
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "Math.sqrt",
+          "lineNumber": 54
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "Math.sqrt",
+          "lineNumber": 58
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "Math.cos",
+          "lineNumber": 61
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "Math.sin",
+          "lineNumber": 62
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "newIcons.push",
+          "lineNumber": 64
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useState",
+          "lineNumber": 76
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useEffect",
+          "lineNumber": 78
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "setTimeout",
+          "lineNumber": 80
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "setIconPositions",
+          "lineNumber": 80
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "clearTimeout",
+          "lineNumber": 81
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useEffect",
+          "lineNumber": 84
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "new Array(items.length).fill",
+          "lineNumber": 90
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "items.map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "document.createElement",
+          "lineNumber": 93
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offscreen.getContext",
+          "lineNumber": 96
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "pending.push",
+          "lineNumber": 102
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.clearRect",
+          "lineNumber": 106
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.beginPath",
+          "lineNumber": 109
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.arc",
+          "lineNumber": 110
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.closePath",
+          "lineNumber": 111
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.clip",
+          "lineNumber": 112
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.drawImage",
+          "lineNumber": 115
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.scale",
+          "lineNumber": 122
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "sanitizeDiagramSvg",
+          "lineNumber": 123
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "renderToString",
+          "lineNumber": 123
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "pending.push",
+          "lineNumber": 125
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.clearRect",
+          "lineNumber": 128
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "offCtx.drawImage",
+          "lineNumber": 129
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "encodeURIComponent",
+          "lineNumber": 132
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "pending.forEach",
+          "lineNumber": 141
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "image.removeAttribute",
+          "lineNumber": 144
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "newIconCanvases.forEach",
+          "lineNumber": 148
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "canvas?.getBoundingClientRect",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "canvas.getContext",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "iconPositions.forEach",
+          "lineNumber": 167
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.cos",
+          "lineNumber": 168
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.sin",
+          "lineNumber": 169
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.cos",
+          "lineNumber": 170
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.sin",
+          "lineNumber": 171
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.atan2",
+          "lineNumber": 186
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.sqrt",
+          "lineNumber": 186
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.atan2",
+          "lineNumber": 187
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.sqrt",
+          "lineNumber": 191
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.pow",
+          "lineNumber": 191
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.pow",
+          "lineNumber": 191
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.min",
+          "lineNumber": 193
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "Math.max",
+          "lineNumber": 193
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "setTargetRotation",
+          "lineNumber": 195
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "performance.now",
+          "lineNumber": 201
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "setIsDragging",
+          "lineNumber": 208
+        },
+        {
+          "caller": "handleMouseDown",
+          "callee": "setLastMousePos",
+          "lineNumber": 209
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "canvas?.getBoundingClientRect",
+          "lineNumber": 214
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "setMousePos",
+          "lineNumber": 218
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "setLastMousePos",
+          "lineNumber": 230
+        },
+        {
+          "caller": "handleMouseUp",
+          "callee": "setIsDragging",
+          "lineNumber": 235
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "useEffect",
+          "lineNumber": 239
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "canvas?.getContext",
+          "lineNumber": 241
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.clearRect",
+          "lineNumber": 245
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.sqrt",
+          "lineNumber": 249
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.sqrt",
+          "lineNumber": 252
+        },
+        {
+          "caller": "animate",
+          "callee": "performance.now",
+          "lineNumber": 256
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.min",
+          "lineNumber": 257
+        },
+        {
+          "caller": "animate",
+          "callee": "easeOutCubic",
+          "lineNumber": 258
+        },
+        {
+          "caller": "animate",
+          "callee": "setTargetRotation",
+          "lineNumber": 266
+        },
+        {
+          "caller": "animate",
+          "callee": "iconPositions.forEach",
+          "lineNumber": 275
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.cos",
+          "lineNumber": 276
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.sin",
+          "lineNumber": 277
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.cos",
+          "lineNumber": 278
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.sin",
+          "lineNumber": 279
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.max",
+          "lineNumber": 286
+        },
+        {
+          "caller": "animate",
+          "callee": "Math.min",
+          "lineNumber": 286
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.save",
+          "lineNumber": 288
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.translate",
+          "lineNumber": 289
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.scale",
+          "lineNumber": 290
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.drawImage",
+          "lineNumber": 295
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.beginPath",
+          "lineNumber": 298
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.arc",
+          "lineNumber": 299
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.fill",
+          "lineNumber": 301
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.fillText",
+          "lineNumber": 306
+        },
+        {
+          "caller": "animate",
+          "callee": "ctx.restore",
+          "lineNumber": 309
+        },
+        {
+          "caller": "animate",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 311
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "animate",
+          "lineNumber": 314
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 318
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes",
+          "lineNumber": 329
+        },
+        {
+          "caller": "IconCloud",
+          "callee": "event.preventDefault",
+          "lineNumber": 330
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/OrgChart/OrgChart.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 121,
+      "nonEmptyLines": 113,
+      "functions": [
+        {
+          "name": "OrgChartDemo",
+          "startLine": 59,
+          "endLine": 98,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Default",
+          "line": 121,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "OrgChartDemo",
+          "callee": "useState",
+          "lineNumber": 60
+        },
+        {
+          "caller": "OrgChartDemo",
+          "callee": "setOrientation",
+          "lineNumber": 81
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/OrgChart/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 203,
+      "nonEmptyLines": 177,
+      "functions": [
+        {
+          "name": "flattenTreeData",
+          "startLine": 41,
+          "endLine": 58,
+          "params": [
+            "node",
+            "parentId",
+            "level"
+          ]
+        },
+        {
+          "name": "OrgChart",
+          "startLine": 60,
+          "endLine": 201,
+          "params": [
+            "{\n  data,\n  orientation = 'vertical',\n  onNodeClick,\n  onNodeExpand,\n  defaultExpanded = true,\n  highlightOnHover = true,\n  nodeClassName,\n  rootNodeClassName,\n  animated = true,\n  expandIcon = orientation === 'horizontal' ? '▶' : '▼',\n  collapseIcon = orientation === 'horizontal' ? '◀' : '▲',\n  showExpandIcon = true,\n  customStyles = {},\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "flattenTreeData",
+          "callee": "node.children.map",
+          "lineNumber": 46
+        },
+        {
+          "caller": "flattenTreeData",
+          "callee": "node.children.forEach",
+          "lineNumber": 52
+        },
+        {
+          "caller": "flattenTreeData",
+          "callee": "result.concat",
+          "lineNumber": 53
+        },
+        {
+          "caller": "flattenTreeData",
+          "callee": "flattenTreeData",
+          "lineNumber": 53
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "useMemo",
+          "lineNumber": 75
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "flattenTreeData",
+          "lineNumber": 75
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "useState",
+          "lineNumber": 76
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "useState",
+          "lineNumber": 77
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "flatData.map",
+          "lineNumber": 78
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "useEffect",
+          "lineNumber": 80
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "setExpandedNodes",
+          "lineNumber": 81
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "flatData.map",
+          "lineNumber": 81
+        },
+        {
+          "caller": "getParentIds",
+          "callee": "flatData.find",
+          "lineNumber": 86
+        },
+        {
+          "caller": "getParentIds",
+          "callee": "getParentIds",
+          "lineNumber": 88
+        },
+        {
+          "caller": "isNodeHighlighted",
+          "callee": "getParentIds",
+          "lineNumber": 94
+        },
+        {
+          "caller": "isNodeHighlighted",
+          "callee": "parentIds.includes",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toggleNodeExpansion",
+          "callee": "setExpandedNodes",
+          "lineNumber": 100
+        },
+        {
+          "caller": "toggleNodeExpansion",
+          "callee": "newSet.has",
+          "lineNumber": 102
+        },
+        {
+          "caller": "toggleNodeExpansion",
+          "callee": "newSet.delete",
+          "lineNumber": 103
+        },
+        {
+          "caller": "toggleNodeExpansion",
+          "callee": "newSet.add",
+          "lineNumber": 105
+        },
+        {
+          "caller": "handleNodeClick",
+          "callee": "event.stopPropagation",
+          "lineNumber": 113
+        },
+        {
+          "caller": "handleNodeClick",
+          "callee": "toggleNodeExpansion",
+          "lineNumber": 117
+        },
+        {
+          "caller": "handleNodeClick",
+          "callee": "expandedNodes.has",
+          "lineNumber": 121
+        },
+        {
+          "caller": "handleNodeClick",
+          "callee": "onNodeExpand",
+          "lineNumber": 122
+        },
+        {
+          "caller": "handleNodeClick",
+          "callee": "onNodeClick",
+          "lineNumber": 128
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "useMemo",
+          "lineNumber": 132
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "flatData.forEach",
+          "lineNumber": 134
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "map.set",
+          "lineNumber": 134
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "nodeMap.get",
+          "lineNumber": 140
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "isNodeHighlighted",
+          "lineNumber": 143
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "expandedNodes.has",
+          "lineNumber": 144
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "setHoveredNodeId",
+          "lineNumber": 158
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "setHoveredNodeId",
+          "lineNumber": 159
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "handleNodeClick",
+          "lineNumber": 160
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "node.childrenIds.map",
+          "lineNumber": 177
+        },
+        {
+          "caller": "renderNodeTree",
+          "callee": "renderNodeTree",
+          "lineNumber": 180
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "flatData.find",
+          "lineNumber": 190
+        },
+        {
+          "caller": "OrgChart",
+          "callee": "renderNodeTree",
+          "lineNumber": 198
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/PHBarChart/PHBarChart.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 24,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/PHBarChart/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 62,
+      "functions": [
+        {
+          "name": "getPHColor",
+          "startLine": 13,
+          "endLine": 19,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "PHBarChart",
+          "startLine": 20,
+          "endLine": 62,
+          "params": [
+            "{\n  ranges,\n  markers,\n  title,\n  axisLabel = 'pH',\n  getColor = getPHColor,\n  ariaLabel = title ?? 'pH chart',\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "getPHColor",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "PHBarChart",
+          "line": 20,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "getPHColor",
+          "callee": "Number.isFinite",
+          "lineNumber": 14
+        },
+        {
+          "caller": "getPHColor",
+          "callee": "Math.round",
+          "lineNumber": 15
+        },
+        {
+          "caller": "getPHColor",
+          "callee": "Math.min",
+          "lineNumber": 17
+        },
+        {
+          "caller": "getPHColor",
+          "callee": "Math.round",
+          "lineNumber": 18
+        },
+        {
+          "caller": "getPHColor",
+          "callee": "Math.round",
+          "lineNumber": 18
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "useMemo",
+          "lineNumber": 29
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "ranges.flatMap",
+          "lineNumber": 30
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "range.values.map",
+          "lineNumber": 31
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "ranges.map",
+          "lineNumber": 35
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "Math.max",
+          "lineNumber": 35
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "getColor",
+          "lineNumber": 36
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "String",
+          "lineNumber": 37
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "series.push",
+          "lineNumber": 41
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "markers.map",
+          "lineNumber": 46
+        },
+        {
+          "caller": "PHBarChart",
+          "callee": "ranges.map",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/PieNestCharts/PieNestCharts.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 44,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 47,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/PieNestCharts/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 164,
+      "nonEmptyLines": 156,
+      "functions": [
+        {
+          "name": "colorizeData",
+          "startLine": 21,
+          "endLine": 26,
+          "params": [
+            "data",
+            "colors"
+          ]
+        },
+        {
+          "name": "PieNestChart",
+          "startLine": 31,
+          "endLine": 162,
+          "params": [
+            "{\n  data,\n  height = '400px',\n  eOptions,\n  theme,\n  ariaLabel = 'Nested pie chart',\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "colorizeData",
+          "callee": "data?.map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "colorizeData",
+          "callee": "Array.isArray",
+          "lineNumber": 23
+        },
+        {
+          "caller": "PieNestChart",
+          "callee": "useRef",
+          "lineNumber": 38
+        },
+        {
+          "caller": "PieNestChart",
+          "callee": "useMemo",
+          "lineNumber": 40
+        },
+        {
+          "caller": "PieNestChart",
+          "callee": "(eOptions?.options?.series ?? (data ? [{ type: 'pie' as const, data }] : []))?.map",
+          "lineNumber": 56
+        },
+        {
+          "caller": "PieNestChart",
+          "callee": "colorizeData",
+          "lineNumber": 87
+        },
+        {
+          "caller": "PieNestChart",
+          "callee": "colorizeData",
+          "lineNumber": 136
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/diagrams.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 205,
+      "nonEmptyLines": 205,
+      "functions": [
+        {
+          "name": "tick",
+          "startLine": 19,
+          "endLine": 25,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tick",
+          "callee": "act",
+          "lineNumber": 20
+        },
+        {
+          "caller": "tick",
+          "callee": "jest.advanceTimersByTime",
+          "lineNumber": 21
+        },
+        {
+          "caller": "tick",
+          "callee": "Promise.resolve",
+          "lineNumber": 22
+        },
+        {
+          "caller": "tick",
+          "callee": "Promise.resolve",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/engines.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "loadMermaid",
+          "startLine": 1,
+          "endLine": 1,
+          "params": []
+        },
+        {
+          "name": "loadMarkmap",
+          "startLine": 2,
+          "endLine": 4,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "loadMermaid",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "loadMarkmap",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "loadMermaid",
+          "callee": "import",
+          "lineNumber": 1
+        },
+        {
+          "caller": "loadMermaid",
+          "callee": "import",
+          "lineNumber": 1
+        },
+        {
+          "caller": "loadMarkmap",
+          "callee": "import",
+          "lineNumber": 3
+        },
+        {
+          "caller": "loadMarkmap",
+          "callee": "import",
+          "lineNumber": 3
+        },
+        {
+          "caller": "loadMarkmap",
+          "callee": "Promise.all",
+          "lineNumber": 4
+        },
+        {
+          "caller": "loadMarkmap",
+          "callee": "import",
+          "lineNumber": 4
+        },
+        {
+          "caller": "loadMarkmap",
+          "callee": "import",
+          "lineNumber": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/markmap/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 77,
+      "functions": [
+        {
+          "name": "MarkmapHooks",
+          "startLine": 13,
+          "endLine": 77,
+          "params": [
+            "{\n  markmap,\n  debounceDelay = 200,\n  options,\n  ariaLabel = 'Mind map',\n  style,\n  onError,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MarkmapHooks",
+          "line": 13,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "MarkmapHooks",
+          "callee": "useRef",
+          "lineNumber": 21
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "useEffect",
+          "lineNumber": 22
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "setTimeout",
+          "lineNumber": 27
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "loadMarkmap",
+          "lineNumber": 30
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "transformer.transform",
+          "lineNumber": 34
+        },
+        {
+          "caller": "clean",
+          "callee": "sanitizeMarkmapHtml",
+          "lineNumber": 36
+        },
+        {
+          "caller": "clean",
+          "callee": "node.children?.forEach",
+          "lineNumber": 37
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "clean",
+          "lineNumber": 39
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "document.createElementNS",
+          "lineNumber": 41
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "svg.setAttribute",
+          "lineNumber": 44
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "host.current.append",
+          "lineNumber": 45
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "Markmap.create",
+          "lineNumber": 46
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "instance.setData",
+          "lineNumber": 47
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "instance.fit",
+          "lineNumber": 49
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "instance?.fit().catch",
+          "lineNumber": 54
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "instance?.fit",
+          "lineNumber": 54
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "onError",
+          "lineNumber": 55
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "observer.observe",
+          "lineNumber": 58
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "onError",
+          "lineNumber": 61
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "svg?.replaceChildren",
+          "lineNumber": 63
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "Math.max",
+          "lineNumber": 66
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "clearTimeout",
+          "lineNumber": 70
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "observer?.disconnect",
+          "lineNumber": 71
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "svg?.remove",
+          "lineNumber": 72
+        },
+        {
+          "caller": "MarkmapHooks",
+          "callee": "instance?.destroy",
+          "lineNumber": 73
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/markmap/markmap.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/mermaidHooks/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 89,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "MermaidHooks",
+          "startLine": 17,
+          "endLine": 89,
+          "params": [
+            "{\n  chart,\n  config,\n  debounceDelay = 200,\n  ariaLabel = 'Diagram',\n  style,\n  onError,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MermaidConfig",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "MermaidHooks",
+          "line": 17,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "MermaidHooks",
+          "callee": "useId().replace",
+          "lineNumber": 25
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "useId",
+          "lineNumber": 25
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "useState",
+          "lineNumber": 26
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "useState",
+          "lineNumber": 27
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "useState",
+          "lineNumber": 28
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "useEffect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "setSvg",
+          "lineNumber": 32
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "setError",
+          "lineNumber": 33
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "setLoading",
+          "lineNumber": 34
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "Boolean",
+          "lineNumber": 34
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "setTimeout",
+          "lineNumber": 36
+        },
+        {
+          "caller": "job",
+          "callee": "loadMermaid",
+          "lineNumber": 41
+        },
+        {
+          "caller": "job",
+          "callee": "mermaid.initialize",
+          "lineNumber": 43
+        },
+        {
+          "caller": "job",
+          "callee": "document.createElement",
+          "lineNumber": 52
+        },
+        {
+          "caller": "job",
+          "callee": "renderContainer.setAttribute",
+          "lineNumber": 53
+        },
+        {
+          "caller": "job",
+          "callee": "document.body.append",
+          "lineNumber": 55
+        },
+        {
+          "caller": "job",
+          "callee": "mermaid.render",
+          "lineNumber": 56
+        },
+        {
+          "caller": "job",
+          "callee": "setSvg",
+          "lineNumber": 57
+        },
+        {
+          "caller": "job",
+          "callee": "sanitizeDiagramSvg",
+          "lineNumber": 57
+        },
+        {
+          "caller": "job",
+          "callee": "setError",
+          "lineNumber": 60
+        },
+        {
+          "caller": "job",
+          "callee": "String",
+          "lineNumber": 60
+        },
+        {
+          "caller": "job",
+          "callee": "onError",
+          "lineNumber": 61
+        },
+        {
+          "caller": "job",
+          "callee": "renderContainer?.remove",
+          "lineNumber": 64
+        },
+        {
+          "caller": "job",
+          "callee": "renderContainer?.replaceChildren",
+          "lineNumber": 65
+        },
+        {
+          "caller": "job",
+          "callee": "setLoading",
+          "lineNumber": 66
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "renderQueue.then",
+          "lineNumber": 69
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "Math.max",
+          "lineNumber": 71
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "clearTimeout",
+          "lineNumber": 75
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "renderContainer?.remove",
+          "lineNumber": 76
+        },
+        {
+          "caller": "MermaidHooks",
+          "callee": "renderContainer?.replaceChildren",
+          "lineNumber": 77
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/mermaidHooks/mermaidHooks.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/sanitize.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 66,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "sanitizeDiagramSvg",
+          "startLine": 23,
+          "endLine": 59,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "sanitizeMarkmapHtml",
+          "startLine": 60,
+          "endLine": 66,
+          "params": [
+            "source"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "sanitizeDiagramSvg",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "sanitizeMarkmapHtml",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "new DOMParser().parseFromString",
+          "lineNumber": 25
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "doc.querySelector",
+          "lineNumber": 27
+        },
+        {
+          "caller": "apply",
+          "callee": "declaration.getPropertyValue(property).trim",
+          "lineNumber": 30
+        },
+        {
+          "caller": "apply",
+          "callee": "declaration.getPropertyValue",
+          "lineNumber": 30
+        },
+        {
+          "caller": "apply",
+          "callee": "/[\\\\<>]|(?:expression|javascript|@import)/i.test",
+          "lineNumber": 31
+        },
+        {
+          "caller": "apply",
+          "callee": "/url\\s*\\(/i.test",
+          "lineNumber": 32
+        },
+        {
+          "caller": "apply",
+          "callee": "/^url\\(\\s*['\"]?#[\\w-]+['\"]?\\s*\\)$/i.test",
+          "lineNumber": 32
+        },
+        {
+          "caller": "apply",
+          "callee": "element.setAttribute",
+          "lineNumber": 33
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "document.implementation.createHTMLDocument",
+          "lineNumber": 36
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "svg.querySelectorAll",
+          "lineNumber": 37
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "(sourceStyle.textContent ?? '').replace",
+          "lineNumber": 38
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "sourceCss.matchAll",
+          "lineNumber": 40
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "match[1].trim",
+          "lineNumber": 41
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "selector.includes",
+          "lineNumber": 42
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "inert.createElement",
+          "lineNumber": 43
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "svg.matches",
+          "lineNumber": 46
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "apply",
+          "lineNumber": 46
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "svg.querySelectorAll",
+          "lineNumber": 47
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "apply",
+          "lineNumber": 47
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "svg.querySelectorAll",
+          "lineNumber": 53
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "inert.createElement",
+          "lineNumber": 54
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "element.getAttribute",
+          "lineNumber": 55
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "apply",
+          "lineNumber": 56
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "sanitizeSvg",
+          "lineNumber": 58
+        },
+        {
+          "caller": "sanitizeDiagramSvg",
+          "callee": "new XMLSerializer().serializeToString",
+          "lineNumber": 58
+        },
+        {
+          "caller": "sanitizeMarkmapHtml",
+          "callee": "DOMPurify.sanitize",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/visualization/visualization.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 208,
+      "nonEmptyLines": 206,
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "callbacks.push",
+          "lineNumber": 30
+        },
+        {
+          "caller": "handler",
+          "callee": "chart.on.mock.calls.filter(([event]) => event === name).at",
+          "lineNumber": 189
+        },
+        {
+          "caller": "handler",
+          "callee": "chart.on.mock.calls.filter",
+          "lineNumber": 189
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

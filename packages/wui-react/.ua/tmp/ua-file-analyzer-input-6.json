@@ -1,0 +1,216 @@
+{
+  "projectRoot": "/Users/ningzheng/dev/pro-react-admin/packages/wui-react",
+  "batchFiles": [
+    {
+      "path": "src/media/InteractiveBook/PirateAtlas.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 342,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-afterword-sunset.webp",
+      "language": "webp",
+      "sizeLines": 1698,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-back-cover.webp",
+      "language": "webp",
+      "sizeLines": 1510,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-black-storm.webp",
+      "language": "webp",
+      "sizeLines": 1589,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-black-tide-bell.webp",
+      "language": "webp",
+      "sizeLines": 1652,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-black-tide.webp",
+      "language": "webp",
+      "sizeLines": 1601,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-bottle-harbor.webp",
+      "language": "webp",
+      "sizeLines": 1949,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-cave-escape.webp",
+      "language": "webp",
+      "sizeLines": 2023,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-cave-reunion.webp",
+      "language": "webp",
+      "sizeLines": 2524,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-cave-rising-water.webp",
+      "language": "webp",
+      "sizeLines": 2117,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-cave-treasure.webp",
+      "language": "webp",
+      "sizeLines": 2146,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-chart-room.webp",
+      "language": "webp",
+      "sizeLines": 2489,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-colophon-journal.webp",
+      "language": "webp",
+      "sizeLines": 2028,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-colophon-sextant.webp",
+      "language": "webp",
+      "sizeLines": 1918,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-contents-chart.webp",
+      "language": "webp",
+      "sizeLines": 1818,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-contents-compass.webp",
+      "language": "webp",
+      "sizeLines": 1892,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-contents-island.webp",
+      "language": "webp",
+      "sizeLines": 1615,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-contents-lighthouse.webp",
+      "language": "webp",
+      "sizeLines": 1453,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-contents-stars.webp",
+      "language": "webp",
+      "sizeLines": 1700,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-cover.webp",
+      "language": "webp",
+      "sizeLines": 1579,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-endpaper-coast.webp",
+      "language": "webp",
+      "sizeLines": 1947,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-fore-edge.webp",
+      "language": "webp",
+      "sizeLines": 617,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/InteractiveBook/pirate-harbor-reunion.webp",
+      "language": "webp",
+      "sizeLines": 1816,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "src/media/InteractiveBook/PirateAtlas.stories.tsx": [
+      "src/media/InteractiveBook/index.tsx",
+      "src/media/InteractiveBook/pirate-afterword-sunset.webp",
+      "src/media/InteractiveBook/pirate-back-cover.webp",
+      "src/media/InteractiveBook/pirate-black-storm.webp",
+      "src/media/InteractiveBook/pirate-black-tide-bell.webp",
+      "src/media/InteractiveBook/pirate-black-tide.webp",
+      "src/media/InteractiveBook/pirate-bottle-harbor.webp",
+      "src/media/InteractiveBook/pirate-cave-escape.webp",
+      "src/media/InteractiveBook/pirate-cave-reunion.webp",
+      "src/media/InteractiveBook/pirate-cave-rising-water.webp",
+      "src/media/InteractiveBook/pirate-cave-treasure.webp",
+      "src/media/InteractiveBook/pirate-chart-room.webp",
+      "src/media/InteractiveBook/pirate-colophon-journal.webp",
+      "src/media/InteractiveBook/pirate-colophon-sextant.webp",
+      "src/media/InteractiveBook/pirate-contents-chart.webp",
+      "src/media/InteractiveBook/pirate-contents-compass.webp",
+      "src/media/InteractiveBook/pirate-contents-island.webp",
+      "src/media/InteractiveBook/pirate-contents-lighthouse.webp",
+      "src/media/InteractiveBook/pirate-contents-stars.webp",
+      "src/media/InteractiveBook/pirate-cover.webp",
+      "src/media/InteractiveBook/pirate-endpaper-coast.webp",
+      "src/media/InteractiveBook/pirate-fore-edge.webp",
+      "src/media/InteractiveBook/pirate-harbor-reunion.webp",
+      "src/media/InteractiveBook/pirate-harbor.webp",
+      "src/media/InteractiveBook/pirate-homeward-dawn.webp",
+      "src/media/InteractiveBook/pirate-homeward.webp",
+      "src/media/InteractiveBook/pirate-jacket-panorama.webp",
+      "src/media/InteractiveBook/pirate-lighthouse-bell.webp",
+      "src/media/InteractiveBook/pirate-lighthouse-escape.webp",
+      "src/media/InteractiveBook/pirate-lighthouse-keys.webp",
+      "src/media/InteractiveBook/pirate-lighthouse-stairs.webp",
+      "src/media/InteractiveBook/pirate-lighthouse.webp",
+      "src/media/InteractiveBook/pirate-moon-cave.webp",
+      "src/media/InteractiveBook/pirate-moon-key.webp",
+      "src/media/InteractiveBook/pirate-moon-mirror.webp",
+      "src/media/InteractiveBook/pirate-moon-pool.webp",
+      "src/media/InteractiveBook/pirate-new-map.webp",
+      "src/media/InteractiveBook/pirate-night-pursuit.webp",
+      "src/media/InteractiveBook/pirate-prologue-message.webp",
+      "src/media/InteractiveBook/pirate-ship-deck.webp",
+      "src/media/InteractiveBook/pirate-shipwrecks.webp",
+      "src/media/InteractiveBook/pirate-spine.webp",
+      "src/media/InteractiveBook/pirate-stone-door.webp",
+      "src/media/InteractiveBook/pirate-treasure-map.webp",
+      "src/media/InteractiveBook/pirate-wreck-bay.webp",
+      "src/media/InteractiveBook/pirate-wreck-log.webp",
+      "src/media/InteractiveBook/pirateAtlasDemo.module.less"
+    ],
+    "src/media/InteractiveBook/pirate-afterword-sunset.webp": [],
+    "src/media/InteractiveBook/pirate-back-cover.webp": [],
+    "src/media/InteractiveBook/pirate-black-storm.webp": [],
+    "src/media/InteractiveBook/pirate-black-tide-bell.webp": [],
+    "src/media/InteractiveBook/pirate-black-tide.webp": [],
+    "src/media/InteractiveBook/pirate-bottle-harbor.webp": [],
+    "src/media/InteractiveBook/pirate-cave-escape.webp": [],
+    "src/media/InteractiveBook/pirate-cave-reunion.webp": [],
+    "src/media/InteractiveBook/pirate-cave-rising-water.webp": [],
+    "src/media/InteractiveBook/pirate-cave-treasure.webp": [],
+    "src/media/InteractiveBook/pirate-chart-room.webp": [],
+    "src/media/InteractiveBook/pirate-colophon-journal.webp": [],
+    "src/media/InteractiveBook/pirate-colophon-sextant.webp": [],
+    "src/media/InteractiveBook/pirate-contents-chart.webp": [],
+    "src/media/InteractiveBook/pirate-contents-compass.webp": [],
+    "src/media/InteractiveBook/pirate-contents-island.webp": [],
+    "src/media/InteractiveBook/pirate-contents-lighthouse.webp": [],
+    "src/media/InteractiveBook/pirate-contents-stars.webp": [],
+    "src/media/InteractiveBook/pirate-cover.webp": [],
+    "src/media/InteractiveBook/pirate-endpaper-coast.webp": [],
+    "src/media/InteractiveBook/pirate-fore-edge.webp": [],
+    "src/media/InteractiveBook/pirate-harbor-reunion.webp": []
+  }
+}

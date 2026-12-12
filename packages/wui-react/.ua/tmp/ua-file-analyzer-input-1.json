@@ -1,0 +1,302 @@
+{
+  "projectRoot": "/Users/ningzheng/dev/pro-react-admin/packages/wui-react",
+  "batchFiles": [
+    {
+      "path": "src/AnimatedIcon/AnimatedIcon.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/AnimatedIcon/index.test.tsx",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/AnimatedIcon/index.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/MoveChecker/MoveChecker.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/MoveChecker/index.tsx",
+      "language": "typescript",
+      "sizeLines": 330,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/ResponsiveTable/ResponsiveTable.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 169,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/ResponsiveTable/ResponsiveTable.tsx",
+      "language": "typescript",
+      "sizeLines": 1016,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/ResponsiveTable/httpRequest.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/ResponsiveTable/useTable.ts",
+      "language": "typescript",
+      "sizeLines": 494,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/SliderCaptcha/SliderCaptcha.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/SliderCaptcha/index.tsx",
+      "language": "typescript",
+      "sizeLines": 380,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/SliderCaptcha/utils.ts",
+      "language": "typescript",
+      "sizeLines": 216,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/FloatingIcon/FloatingIcon.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/FloatingIcon/index.test.tsx",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/animation/FloatingIcon/index.tsx",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/PDFExport/PDFExport.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/PDFExport/index.test.tsx",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/PDFExport/index.tsx",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/PDFExport/load.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/StatisticCard/StatisticCard.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/StatisticCard/index.tsx",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/TagCard/TagCard.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/TagCard/index.tsx",
+      "language": "typescript",
+      "sizeLines": 192,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/layout/Footer/Footer.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/layout/Footer/index.tsx",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/layout/MarketingHero/index.tsx",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 169,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/index.tsx",
+      "language": "typescript",
+      "sizeLines": 2145,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/media/SmartVideoPlayer/useVideo.ts",
+      "language": "typescript",
+      "sizeLines": 260,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "src/AnimatedIcon/AnimatedIcon.stories.tsx": [
+      "src/AnimatedIcon/index.ts"
+    ],
+    "src/AnimatedIcon/index.test.tsx": [
+      "src/AnimatedIcon/index.ts"
+    ],
+    "src/AnimatedIcon/index.ts": [],
+    "src/MoveChecker/MoveChecker.stories.tsx": [
+      "src/MoveChecker/index.tsx"
+    ],
+    "src/MoveChecker/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/MoveChecker/index.module.less"
+    ],
+    "src/ResponsiveTable/ResponsiveTable.stories.tsx": [
+      "src/ResponsiveTable/ResponsiveTable.tsx"
+    ],
+    "src/ResponsiveTable/ResponsiveTable.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/ResponsiveTable/ResponsiveTable.module.less",
+      "src/ResponsiveTable/useTable.ts"
+    ],
+    "src/ResponsiveTable/httpRequest.ts": [],
+    "src/ResponsiveTable/useTable.ts": [
+      "src/ResponsiveTable/httpRequest.ts"
+    ],
+    "src/SliderCaptcha/SliderCaptcha.stories.tsx": [
+      "src/SliderCaptcha/index.tsx"
+    ],
+    "src/SliderCaptcha/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/SliderCaptcha/index.module.less",
+      "src/SliderCaptcha/utils.ts"
+    ],
+    "src/SliderCaptcha/utils.ts": [],
+    "src/animation/FloatingIcon/FloatingIcon.stories.tsx": [
+      "src/animation/FloatingIcon/index.tsx"
+    ],
+    "src/animation/FloatingIcon/index.test.tsx": [
+      "src/animation/FloatingIcon/index.tsx"
+    ],
+    "src/animation/FloatingIcon/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/animation/FloatingIcon/index.module.less"
+    ],
+    "src/data-display/PDFExport/PDFExport.stories.tsx": [
+      "src/data-display/PDFExport/index.tsx"
+    ],
+    "src/data-display/PDFExport/index.test.tsx": [
+      "src/data-display/PDFExport/index.tsx"
+    ],
+    "src/data-display/PDFExport/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/data-display/PDFExport/load.ts",
+      "src/data-display/display.module.less"
+    ],
+    "src/data-display/PDFExport/load.ts": [],
+    "src/data-display/StatisticCard/StatisticCard.stories.tsx": [
+      "src/data-display/StatisticCard/index.tsx"
+    ],
+    "src/data-display/StatisticCard/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/data-display/StatisticCard/index.module.less"
+    ],
+    "src/data-display/TagCard/TagCard.stories.tsx": [
+      "src/data-display/TagCard/index.tsx"
+    ],
+    "src/data-display/TagCard/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/data-display/TagCard/index.module.less"
+    ],
+    "src/layout/Footer/Footer.stories.tsx": [
+      "src/layout/Footer/index.tsx"
+    ],
+    "src/layout/Footer/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/layout/layout.module.less"
+    ],
+    "src/layout/MarketingHero/MarketingHero.stories.tsx": [
+      "src/animation/FloatingIcon/index.tsx",
+      "src/layout/MarketingHero/index.tsx"
+    ],
+    "src/layout/MarketingHero/index.tsx": [
+      "src/layout/layout.module.less"
+    ],
+    "src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx": [
+      "src/media/SmartVideoPlayer/index.tsx"
+    ],
+    "src/media/SmartVideoPlayer/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/media/SmartVideoPlayer/index.module.less",
+      "src/media/SmartVideoPlayer/svpI18n.ts",
+      "src/media/SmartVideoPlayer/useVideo.ts"
+    ],
+    "src/media/SmartVideoPlayer/svpI18n.ts": [
+      "src/media/SmartVideoPlayer/en.json",
+      "src/media/SmartVideoPlayer/zh.json"
+    ],
+    "src/media/SmartVideoPlayer/useVideo.test.tsx": [
+      "src/media/SmartVideoPlayer/svpI18n.ts",
+      "src/media/SmartVideoPlayer/useVideo.ts"
+    ],
+    "src/media/SmartVideoPlayer/useVideo.ts": []
+  }
+}

@@ -1,6 +1,6 @@
 # 聊天室与 Chat Platform
 
-独立入口为 `/#/chat`。界面参考 [Studio Admin Chat](https://studio-admin.arhamkhnz.com/dashboard/chat)，在现有后台中提供房间列表、固定消息头与输入区、独立滚动的消息列表和按需展开的房间详情。手机默认显示房间列表，选择后进入消息页，可返回列表。
+聊天室是功能层的独立页面，侧栏在「功能」下，地址仍是 `/#/chat`。写作工具继续打开 `/#/ai-workbench?view=workspace`，不并入 AI 工作台。界面参考 [Studio Admin Chat](https://studio-admin.arhamkhnz.com/dashboard/chat)，在现有后台中提供房间列表、固定消息头与输入区、独立滚动的消息列表和按需展开的房间详情。手机默认显示房间列表，选择后进入消息页，可返回列表。
 
 ## 使用
 

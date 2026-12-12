@@ -21,9 +21,9 @@
     "title": "AI Workbench",
     "i18nKey": "menu.aiWorkbench",
     "menu": {
-      "order": 0,
+      "order": 4,
       "icon": "RobotOutlined",
-      "parent": "/examples/ai"
+      "parent": "/functions"
     }
   },
   "/auth/callback": {
@@ -86,19 +86,15 @@
     "title": "聊天室",
     "i18nKey": "chatRoom.title",
     "menu": {
-      "order": 4,
-      "icon": "MessageOutlined"
+      "order": 3,
+      "icon": "MessageOutlined",
+      "parent": "/functions"
     }
   },
   "/chatgpt": {
     "permission": "chatgpt:read",
     "title": "ChatGPT",
-    "i18nKey": "menu.chatgpt",
-    "menu": {
-      "order": 1,
-      "icon": "RobotOutlined",
-      "parent": "/examples/ai"
-    }
+    "i18nKey": "menu.chatgpt"
   },
   "/component-playground": {
     "permission": "demo:read",
@@ -129,8 +125,9 @@
     "title": "业务概览",
     "i18nKey": "dashboard.title",
     "menu": {
-      "order": 1,
-      "icon": "BarChartOutlined"
+      "order": 7,
+      "icon": "BarChartOutlined",
+      "parent": "/examples/visualization"
     }
   },
   "/demo": {
@@ -256,8 +253,9 @@
     "permission": "notification:read",
     "i18nKey": "notificationCenter.title",
     "menu": {
-      "order": 5,
-      "icon": "FileTextOutlined"
+      "order": 2,
+      "icon": "FileTextOutlined",
+      "parent": "/functions"
     }
   },
   "/permission": {
@@ -322,7 +320,7 @@
     "title": "Profile",
     "i18nKey": "menu.profile",
     "menu": {
-      "order": 6,
+      "order": 4,
       "icon": "UserOutlined"
     }
   },
@@ -332,7 +330,7 @@
     "availability": "enterprise",
     "access": "authenticated",
     "menu": {
-      "order": 12,
+      "order": 5,
       "icon": "SafetyCertificateOutlined"
     }
   },
@@ -577,8 +575,9 @@
     "i18nKey": "admin.administration",
     "menuGroup": true,
     "menu": {
-      "order": 3,
-      "icon": "SafetyCertificateOutlined"
+      "order": 0,
+      "icon": "SafetyCertificateOutlined",
+      "parent": "/functions"
     }
   },
   "/administration/users": {
@@ -647,8 +646,9 @@
     "i18nKey": "patterns.menu",
     "menuGroup": true,
     "menu": {
-      "order": 2,
-      "icon": "AppstoreOutlined"
+      "order": 1,
+      "icon": "AppstoreOutlined",
+      "parent": "/functions"
     }
   },
   "/patterns/requests": {
@@ -717,7 +717,8 @@
     "menuGroup": true,
     "menu": {
       "order": 7,
-      "icon": "AppstoreOutlined"
+      "icon": "AppstoreOutlined",
+      "parent": "/showcase"
     }
   },
   "/examples/visualization": {
@@ -726,16 +727,8 @@
     "menuGroup": true,
     "menu": {
       "order": 8,
-      "icon": "PieChartOutlined"
-    }
-  },
-  "/examples/ai": {
-    "title": "AI 工具",
-    "i18nKey": "menu.aiTools",
-    "menuGroup": true,
-    "menu": {
-      "order": 9,
-      "icon": "RobotOutlined"
+      "icon": "PieChartOutlined",
+      "parent": "/showcase"
     }
   },
   "/examples/content": {
@@ -744,7 +737,8 @@
     "menuGroup": true,
     "menu": {
       "order": 10,
-      "icon": "BookOutlined"
+      "icon": "BookOutlined",
+      "parent": "/showcase"
     }
   },
   "/examples/engineering": {
@@ -753,7 +747,45 @@
     "menuGroup": true,
     "menu": {
       "order": 11,
-      "icon": "ToolOutlined"
+      "icon": "ToolOutlined",
+      "parent": "/showcase"
+    }
+  },
+  "/architecture": {
+    "title": "架构",
+    "i18nKey": "menu.architecture",
+    "menuGroup": true,
+    "menu": {
+      "order": 1,
+      "icon": "ApartmentOutlined"
+    }
+  },
+  "/architecture/control-plane": {
+    "title": "控制面",
+    "i18nKey": "menu.controlPlane",
+    "permission": "home:read",
+    "menu": {
+      "parent": "/architecture",
+      "order": 0,
+      "icon": "SafetyCertificateOutlined"
+    }
+  },
+  "/functions": {
+    "title": "功能",
+    "i18nKey": "menu.functions",
+    "menuGroup": true,
+    "menu": {
+      "order": 2,
+      "icon": "ThunderboltOutlined"
+    }
+  },
+  "/showcase": {
+    "title": "展示",
+    "i18nKey": "menu.showcase",
+    "menuGroup": true,
+    "menu": {
+      "order": 3,
+      "icon": "ExperimentOutlined"
     }
   }
 }

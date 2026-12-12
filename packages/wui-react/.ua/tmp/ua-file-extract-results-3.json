@@ -1,0 +1,1784 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 29,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 29,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 29,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/animation/ShiftingCard/ShiftingCard.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/ShiftingCard/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "ShiftingCard",
+          "startLine": 7,
+          "endLine": 44,
+          "params": [
+            "{ children, className, ...props }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ShiftingCard",
+          "callee": "useRef",
+          "lineNumber": 8
+        },
+        {
+          "caller": "ShiftingCard",
+          "callee": "useEffect",
+          "lineNumber": 10
+        },
+        {
+          "caller": "handleMove",
+          "callee": "card.getBoundingClientRect",
+          "lineNumber": 15
+        },
+        {
+          "caller": "handleMove",
+          "callee": "card.style.setProperty",
+          "lineNumber": 21
+        },
+        {
+          "caller": "handleMove",
+          "callee": "String",
+          "lineNumber": 21
+        },
+        {
+          "caller": "handleMove",
+          "callee": "card.style.setProperty",
+          "lineNumber": 22
+        },
+        {
+          "caller": "handleMove",
+          "callee": "String",
+          "lineNumber": 22
+        },
+        {
+          "caller": "handleLeave",
+          "callee": "card.style.setProperty",
+          "lineNumber": 26
+        },
+        {
+          "caller": "handleLeave",
+          "callee": "card.style.setProperty",
+          "lineNumber": 27
+        },
+        {
+          "caller": "ShiftingCard",
+          "callee": "card.addEventListener",
+          "lineNumber": 30
+        },
+        {
+          "caller": "ShiftingCard",
+          "callee": "card.addEventListener",
+          "lineNumber": 31
+        },
+        {
+          "caller": "ShiftingCard",
+          "callee": "card.removeEventListener",
+          "lineNumber": 34
+        },
+        {
+          "caller": "ShiftingCard",
+          "callee": "card.removeEventListener",
+          "lineNumber": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SlideButton/SlideButton.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 28,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 31,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SlideButton/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 50,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "SlideButton",
+          "startLine": 21,
+          "endLine": 48,
+          "params": [
+            "{\n  children,\n  className,\n  textColor = '#1670f0',\n  borderStartColor = '#0c002b',\n  borderEndColor = '#1779ff',\n  backgroundColor = 'transparent',\n  style,\n  ...props\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SlideButton",
+          "callee": "clsx",
+          "lineNumber": 40
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SlideText/SlideText.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SlideText/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 56,
+      "nonEmptyLines": 50,
+      "functions": [
+        {
+          "name": "SlideText",
+          "startLine": 11,
+          "endLine": 54,
+          "params": [
+            "{ text = emptyTitles }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SlideText",
+          "callee": "useState",
+          "lineNumber": 12
+        },
+        {
+          "caller": "SlideText",
+          "callee": "useEffect",
+          "lineNumber": 15
+        },
+        {
+          "caller": "SlideText",
+          "callee": "setTimeout",
+          "lineNumber": 17
+        },
+        {
+          "caller": "SlideText",
+          "callee": "setTitleNumber",
+          "lineNumber": 19
+        },
+        {
+          "caller": "SlideText",
+          "callee": "setTitleNumber",
+          "lineNumber": 21
+        },
+        {
+          "caller": "SlideText",
+          "callee": "clearTimeout",
+          "lineNumber": 24
+        },
+        {
+          "caller": "SlideText",
+          "callee": "titles.map",
+          "lineNumber": 31
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SparklesText/SparklesText.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SparklesText/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 115,
+      "nonEmptyLines": 102,
+      "functions": [
+        {
+          "name": "SparklesText",
+          "startLine": 30,
+          "endLine": 89,
+          "params": [
+            "{\n  text,\n  colors = { first: '#9E7AFF', second: '#FE8BBB' },\n  className,\n  style,\n  sparklesCount = 10,\n  ...props\n}"
+          ]
+        },
+        {
+          "name": "Sparkle",
+          "startLine": 91,
+          "endLine": 113,
+          "params": [
+            "{ x, y, color, delay, scale }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SparklesText",
+          "callee": "useState",
+          "lineNumber": 38
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "useEffect",
+          "lineNumber": 44
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 46
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 47
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 48
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 49
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 50
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Math.random",
+          "lineNumber": 51
+        },
+        {
+          "caller": "generateStar",
+          "callee": "Date.now",
+          "lineNumber": 52
+        },
+        {
+          "caller": "initializeStars",
+          "callee": "Array.from",
+          "lineNumber": 57
+        },
+        {
+          "caller": "initializeStars",
+          "callee": "Math.min",
+          "lineNumber": 57
+        },
+        {
+          "caller": "initializeStars",
+          "callee": "Math.max",
+          "lineNumber": 57
+        },
+        {
+          "caller": "initializeStars",
+          "callee": "setSparkles",
+          "lineNumber": 58
+        },
+        {
+          "caller": "updateStars",
+          "callee": "setSparkles",
+          "lineNumber": 62
+        },
+        {
+          "caller": "updateStars",
+          "callee": "currentSparkles.map",
+          "lineNumber": 63
+        },
+        {
+          "caller": "updateStars",
+          "callee": "generateStar",
+          "lineNumber": 65
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "initializeStars",
+          "lineNumber": 73
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "setInterval",
+          "lineNumber": 74
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "clearInterval",
+          "lineNumber": 76
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "clsx",
+          "lineNumber": 80
+        },
+        {
+          "caller": "SparklesText",
+          "callee": "sparkles.map",
+          "lineNumber": 82
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/Spotlight/Spotlight.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/Spotlight/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "SpotlightCard",
+          "startLine": 9,
+          "endLine": 100,
+          "params": [
+            "{\n  className,\n  style,\n  children,\n  onMouseMove,\n  onFocus,\n  onBlur,\n  onMouseEnter,\n  onMouseLeave,\n  ...props\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SpotlightCard",
+          "callee": "useRef",
+          "lineNumber": 20
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "useState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "useState",
+          "lineNumber": 22
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "useState",
+          "lineNumber": 23
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "div.getBoundingClientRect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "setPosition",
+          "lineNumber": 31
+        },
+        {
+          "caller": "handleFocus",
+          "callee": "setIsFocused",
+          "lineNumber": 35
+        },
+        {
+          "caller": "handleFocus",
+          "callee": "setOpacity",
+          "lineNumber": 36
+        },
+        {
+          "caller": "handleBlur",
+          "callee": "setIsFocused",
+          "lineNumber": 40
+        },
+        {
+          "caller": "handleBlur",
+          "callee": "setOpacity",
+          "lineNumber": 41
+        },
+        {
+          "caller": "handleMouseEnter",
+          "callee": "setOpacity",
+          "lineNumber": 45
+        },
+        {
+          "caller": "handleMouseLeave",
+          "callee": "setOpacity",
+          "lineNumber": 49
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "handleMouseMove",
+          "lineNumber": 57
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "onMouseMove",
+          "lineNumber": 58
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "handleFocus",
+          "lineNumber": 61
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "onFocus",
+          "lineNumber": 62
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "handleBlur",
+          "lineNumber": 65
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "onBlur",
+          "lineNumber": 66
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "handleMouseEnter",
+          "lineNumber": 69
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "onMouseEnter",
+          "lineNumber": 70
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "handleMouseLeave",
+          "lineNumber": 73
+        },
+        {
+          "caller": "SpotlightCard",
+          "callee": "onMouseLeave",
+          "lineNumber": 74
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SquaresGrid/SquaresGrid.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/SquaresGrid/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 138,
+      "functions": [
+        {
+          "name": "SquaresGrid",
+          "startLine": 21,
+          "endLine": 163,
+          "params": [
+            "{\n  direction = 'right',\n  speed = 1,\n  borderColor = '#999',\n  squareSize: requestedSquareSize = 40,\n  hoverFillColor = '#222',\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SquaresGrid",
+          "callee": "Number.isFinite",
+          "lineNumber": 28
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "Math.max",
+          "lineNumber": 28
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 29
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 30
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 31
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 32
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 33
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useRef",
+          "lineNumber": 34
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "useEffect",
+          "lineNumber": 36
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "canvas.getContext",
+          "lineNumber": 39
+        },
+        {
+          "caller": "resizeCanvas",
+          "callee": "Math.ceil",
+          "lineNumber": 45
+        },
+        {
+          "caller": "resizeCanvas",
+          "callee": "Math.ceil",
+          "lineNumber": 46
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "resizeCanvas",
+          "lineNumber": 53
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "resizeObserver?.observe",
+          "lineNumber": 56
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "window.addEventListener",
+          "lineNumber": 57
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "resizeCanvas",
+          "lineNumber": 58
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "ctx.clearRect",
+          "lineNumber": 61
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.floor",
+          "lineNumber": 63
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.floor",
+          "lineNumber": 64
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.floor",
+          "lineNumber": 73
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.floor",
+          "lineNumber": 74
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "ctx.fillRect",
+          "lineNumber": 77
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "ctx.strokeRect",
+          "lineNumber": 81
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "ctx.createRadialGradient",
+          "lineNumber": 85
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.sqrt",
+          "lineNumber": 91
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.pow",
+          "lineNumber": 91
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "Math.pow",
+          "lineNumber": 91
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "gradient.addColorStop",
+          "lineNumber": 93
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "gradient.addColorStop",
+          "lineNumber": 94
+        },
+        {
+          "caller": "drawGrid",
+          "callee": "ctx.fillRect",
+          "lineNumber": 97
+        },
+        {
+          "caller": "updateAnimation",
+          "callee": "Math.max",
+          "lineNumber": 101
+        },
+        {
+          "caller": "updateAnimation",
+          "callee": "drawGrid",
+          "lineNumber": 123
+        },
+        {
+          "caller": "updateAnimation",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 124
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "canvas.getBoundingClientRect",
+          "lineNumber": 129
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "Math.floor",
+          "lineNumber": 133
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "Math.floor",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "Math.floor",
+          "lineNumber": 136
+        },
+        {
+          "caller": "handleMouseMove",
+          "callee": "Math.floor",
+          "lineNumber": 137
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "canvas.addEventListener",
+          "lineNumber": 146
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "canvas.addEventListener",
+          "lineNumber": 147
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 149
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "resizeObserver?.disconnect",
+          "lineNumber": 152
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "window.removeEventListener",
+          "lineNumber": 153
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 155
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "canvas.removeEventListener",
+          "lineNumber": 157
+        },
+        {
+          "caller": "SquaresGrid",
+          "callee": "canvas.removeEventListener",
+          "lineNumber": 158
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/StarBackground/StarBackground.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/StarBackground/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 37,
+      "nonEmptyLines": 37,
+      "functions": [
+        {
+          "name": "StarBackground",
+          "startLine": 11,
+          "endLine": 37,
+          "params": [
+            "{\n  color = '#333',\n  count = 1400,\n  mediumCount = 400,\n  bigCount = 200,\n  className,\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "StarBackground",
+          "line": 11,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "StarBackground",
+          "callee": "useState",
+          "lineNumber": 19
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "useEffect",
+          "lineNumber": 20
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "setShadows",
+          "lineNumber": 21
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "[count, mediumCount, bigCount].map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Array.from(\n          { length: Math.min(5000, Math.max(0, n)) },\n          () => `${Math.floor(Math.random() * 2000)}px ${Math.floor(Math.random() * 2000)}px ${color}`\n        ).join",
+          "lineNumber": 23
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Array.from",
+          "lineNumber": 23
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.min",
+          "lineNumber": 24
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.max",
+          "lineNumber": 24
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.floor",
+          "lineNumber": 25
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.random",
+          "lineNumber": 25
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.floor",
+          "lineNumber": 25
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "Math.random",
+          "lineNumber": 25
+        },
+        {
+          "caller": "StarBackground",
+          "callee": "[styles.stars, styles.medium, styles.big].map",
+          "lineNumber": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextClip/TextClip.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 22,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextClip/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "TextClip",
+          "startLine": 10,
+          "endLine": 35,
+          "params": [
+            "{\n  items = [],\n  prefix,\n  suffix,\n  interval = 2000,\n  children,\n  className,\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TextClip",
+          "line": 10,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TextClip",
+          "callee": "useState",
+          "lineNumber": 19
+        },
+        {
+          "caller": "TextClip",
+          "callee": "useEffect",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TextClip",
+          "callee": "setInterval",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TextClip",
+          "callee": "setIndex",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TextClip",
+          "callee": "Math.max",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TextClip",
+          "callee": "clearInterval",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextLoader/TextLoader.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextLoader/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 101,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "LoadingText",
+          "startLine": 19,
+          "endLine": 37,
+          "params": [
+            "{ text, dots }"
+          ]
+        },
+        {
+          "name": "TextLoader",
+          "startLine": 39,
+          "endLine": 99,
+          "params": [
+            "{ messages, interval = 2000, dotCount = 3, direction = 'vertical' }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "LoadingText",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TextLoader",
+          "callee": "useState",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "useState",
+          "lineNumber": 41
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "useEffect",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "setInterval",
+          "lineNumber": 45
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "setCurrentIndex",
+          "lineNumber": 47
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "Math.max",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "setInterval",
+          "lineNumber": 52
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "setDots",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "Math.max",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "Math.min",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "clearInterval",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TextLoader",
+          "callee": "clearInterval",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextReveal/TextReveal.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TextReveal/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 69,
+      "nonEmptyLines": 60,
+      "functions": [
+        {
+          "name": "Word",
+          "startLine": 57,
+          "endLine": 67,
+          "params": [
+            "{ children, progress, range }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "Word",
+          "callee": "useTransform",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/ThreeDCard/ThreeDCard.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 29,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/ThreeDCard/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 236,
+      "nonEmptyLines": 218,
+      "functions": [
+        {
+          "name": "ThreeDCard",
+          "startLine": 13,
+          "endLine": 234,
+          "params": [
+            "{\n  title,\n  imageUrl,\n  backgroundUrl,\n  className,\n  children,\n  variant = 'default',\n  disabled = false,\n  onMouseMove,\n  onMouseLeave,\n  onMouseEnter,\n  style,\n  ...props\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useRef",
+          "lineNumber": 27
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useState",
+          "lineNumber": 28
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useState",
+          "lineNumber": 29
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useState",
+          "lineNumber": 30
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useState",
+          "lineNumber": 31
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useEffect",
+          "lineNumber": 33
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setIsInitialRender",
+          "lineNumber": 34
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useCallback",
+          "lineNumber": 37
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "cardRef.current.getBoundingClientRect",
+          "lineNumber": 41
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setRotation",
+          "lineNumber": 55
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setPosition",
+          "lineNumber": 56
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useCallback",
+          "lineNumber": 62
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setRotation",
+          "lineNumber": 65
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setPosition",
+          "lineNumber": 66
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setIsHovered",
+          "lineNumber": 67
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "React.useCallback",
+          "lineNumber": 71
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "setIsHovered",
+          "lineNumber": 73
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "clsx",
+          "lineNumber": 100
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "handleMouseMove",
+          "lineNumber": 119
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "onMouseMove",
+          "lineNumber": 120
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "handleMouseLeave",
+          "lineNumber": 123
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "onMouseLeave",
+          "lineNumber": 124
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "handleMouseEnter",
+          "lineNumber": 127
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "onMouseEnter",
+          "lineNumber": 128
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "clsx",
+          "lineNumber": 134
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "clsx",
+          "lineNumber": 176
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "clsx",
+          "lineNumber": 209
+        },
+        {
+          "caller": "ThreeDCard",
+          "callee": "clsx",
+          "lineNumber": 223
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TypeWriter/TypeWriter.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TypeWriter/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 129,
+      "nonEmptyLines": 118,
+      "functions": [
+        {
+          "name": "TypeWriter",
+          "startLine": 22,
+          "endLine": 127,
+          "params": [
+            "{\n  text,\n  speed = 50,\n  initialDelay = 0,\n  waitTime = 2000,\n  deleteSpeed = 30,\n  loop = true,\n  className,\n  showCursor = true,\n  hideCursorOnType = false,\n  cursorChar = '|',\n  cursorClassName = 'wui-type-cursor',\n  cursorAnimationVariants = {\n    initial: { opacity: 0 },\n    animate: {\n      opacity: 1,\n      transition: {\n        duration: 0.01,\n        repeat: Infinity,\n        repeatDelay: 0.4,\n        repeatType: 'reverse',\n      },\n    },\n  },\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TypeWriter",
+          "callee": "useState",
+          "lineNumber": 47
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useState",
+          "lineNumber": 48
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useState",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useState",
+          "lineNumber": 50
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useMemo",
+          "lineNumber": 52
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "Array.isArray",
+          "lineNumber": 52
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useEffect",
+          "lineNumber": 54
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "setDisplayText",
+          "lineNumber": 55
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "setCurrentIndex",
+          "lineNumber": 56
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "setIsDeleting",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "setCurrentTextIndex",
+          "lineNumber": 58
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "useEffect",
+          "lineNumber": 61
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setIsDeleting",
+          "lineNumber": 70
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setCurrentTextIndex",
+          "lineNumber": 74
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setCurrentIndex",
+          "lineNumber": 75
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setTimeout",
+          "lineNumber": 76
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setTimeout",
+          "lineNumber": 78
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setDisplayText",
+          "lineNumber": 79
+        },
+        {
+          "caller": "startTyping",
+          "callee": "displayText.slice",
+          "lineNumber": 79
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setTimeout",
+          "lineNumber": 83
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setDisplayText",
+          "lineNumber": 84
+        },
+        {
+          "caller": "startTyping",
+          "callee": "currentText.slice",
+          "lineNumber": 84
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setCurrentIndex",
+          "lineNumber": 85
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setTimeout",
+          "lineNumber": 88
+        },
+        {
+          "caller": "startTyping",
+          "callee": "setIsDeleting",
+          "lineNumber": 89
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "setTimeout",
+          "lineNumber": 95
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "startTyping",
+          "lineNumber": 97
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "clearTimeout",
+          "lineNumber": 101
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "texts.join",
+          "lineNumber": 107
+        },
+        {
+          "caller": "TypeWriter",
+          "callee": "clsx",
+          "lineNumber": 113
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TypedText/TypedText.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/TypedText/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "TypedText",
+          "startLine": 9,
+          "endLine": 34,
+          "params": [
+            "{ children, delay = 110 }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TypedText",
+          "callee": "useState",
+          "lineNumber": 10
+        },
+        {
+          "caller": "TypedText",
+          "callee": "useEffect",
+          "lineNumber": 11
+        },
+        {
+          "caller": "TypedText",
+          "callee": "setRevealedLetters",
+          "lineNumber": 12
+        },
+        {
+          "caller": "TypedText",
+          "callee": "setInterval",
+          "lineNumber": 14
+        },
+        {
+          "caller": "TypedText",
+          "callee": "setRevealedLetters",
+          "lineNumber": 17
+        },
+        {
+          "caller": "TypedText",
+          "callee": "clearInterval",
+          "lineNumber": 18
+        },
+        {
+          "caller": "TypedText",
+          "callee": "Math.max",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TypedText",
+          "callee": "clearInterval",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TypedText",
+          "callee": "clearInterval",
+          "lineNumber": 23
+        },
+        {
+          "caller": "TypedText",
+          "callee": "children.substring",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/WordRotate/WordRotate.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/WordRotate/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 53,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "WordRotate",
+          "startLine": 15,
+          "endLine": 51,
+          "params": [
+            "{\n  words,\n  duration = 2500,\n  motionProps = {\n    initial: { opacity: 0, y: -50 },\n    animate: { opacity: 1, y: 0 },\n    exit: { opacity: 0, y: 50 },\n    transition: { duration: 0.25, ease: 'easeOut' },\n  },\n  className,\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "WordRotate",
+          "callee": "useState",
+          "lineNumber": 26
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "useEffect",
+          "lineNumber": 28
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "setInterval",
+          "lineNumber": 30
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "setIndex",
+          "lineNumber": 32
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "Math.max",
+          "lineNumber": 34
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "clearInterval",
+          "lineNumber": 37
+        },
+        {
+          "caller": "WordRotate",
+          "callee": "clsx",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/animation/batch-c.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 212,
+      "nonEmptyLines": 201,
+      "metrics": {
+        "importCount": 14,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

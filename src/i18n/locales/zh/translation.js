@@ -6,6 +6,28 @@ const zh = {
     openUsers: '查看成员列表',
     openRoles: '查看角色列表',
   },
+  enterpriseProduct: {
+    title: '这个工作区守住的三件事',
+    summary: '企业入口是组织控制面。内存里的页面模板和 CRM 演示留在默认展示应用。',
+    invariants: {
+      tenant: {
+        title: '租户属于会话',
+        description:
+          '每次请求使用会话里的租户。请求头写成另一个租户会被拒绝。换组织必须是同一个人在目标租户里已有有效成员身份。',
+      },
+      review: {
+        title: '权限变更要另一个人批准',
+        description:
+          '成员和角色的变更先提交申请。不能批准自己的申请，也不能自己决定对自己账号或角色的修改。没有另一名审批人时，变更不会生效。',
+      },
+      audit: {
+        title: '写入和审计一起提交',
+        description:
+          '企业 API 把成员、角色和审批的写入与审计记在同一个数据库事务里。审计写不进去，这次变更也不会留下。',
+      },
+    },
+    openAdministration: '打开组织管理',
+  },
   notificationCenter: {
     title: '通知中心',
     description: '查看消息、编辑通知内容，并管理已读状态。',
@@ -1322,6 +1344,10 @@ const zh = {
     aiTools: 'AI 工具',
     contentExamples: '内容与媒体',
     engineeringExamples: '工程与技术',
+    architecture: '架构',
+    functions: '功能',
+    showcase: '展示',
+    controlPlane: '控制面',
     authenticator: '登录验证器',
     motion: '动效',
     mermaid: 'Mermaid',

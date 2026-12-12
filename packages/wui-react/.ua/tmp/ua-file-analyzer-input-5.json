@@ -1,0 +1,245 @@
+{
+  "projectRoot": "/Users/ningzheng/dev/pro-react-admin/packages/wui-react",
+  "batchFiles": [
+    {
+      "path": "src/data-display/SvgPreview/SvgPreview.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/SvgPreview/index.tsx",
+      "language": "typescript",
+      "sizeLines": 536,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/data-display/SvgPreview/sanitize.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/DonutCharts/DonutCharts.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/DonutCharts/index.tsx",
+      "language": "typescript",
+      "sizeLines": 238,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/EChart/EChart.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/EChart/index.tsx",
+      "language": "typescript",
+      "sizeLines": 170,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/EChartsCommon/EChartsCommon.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/EChartsCommon/index.tsx",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/IconCloud/IconCloud.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/IconCloud/index.tsx",
+      "language": "typescript",
+      "sizeLines": 349,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/OrgChart/OrgChart.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/OrgChart/index.tsx",
+      "language": "typescript",
+      "sizeLines": 203,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/PHBarChart/PHBarChart.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/PHBarChart/index.tsx",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/PieNestCharts/PieNestCharts.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/PieNestCharts/index.tsx",
+      "language": "typescript",
+      "sizeLines": 164,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/diagrams.test.tsx",
+      "language": "typescript",
+      "sizeLines": 205,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/engines.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/markmap/index.tsx",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/markmap/markmap.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/mermaidHooks/index.tsx",
+      "language": "typescript",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/mermaidHooks/mermaidHooks.stories.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/sanitize.ts",
+      "language": "typescript",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/visualization/visualization.test.tsx",
+      "language": "typescript",
+      "sizeLines": 208,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "src/data-display/SvgPreview/SvgPreview.stories.tsx": [
+      "src/data-display/SvgPreview/index.tsx"
+    ],
+    "src/data-display/SvgPreview/index.tsx": [
+      "src/AnimatedIcon/index.ts",
+      "src/data-display/SvgPreview/sanitize.ts"
+    ],
+    "src/data-display/SvgPreview/sanitize.ts": [],
+    "src/visualization/DonutCharts/DonutCharts.stories.tsx": [
+      "src/visualization/DonutCharts/index.tsx"
+    ],
+    "src/visualization/DonutCharts/index.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/EChart/EChart.stories.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/EChart/index.tsx": [],
+    "src/visualization/EChartsCommon/BaseChart/index.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/EChartsCommon/EChartsCommon.stories.tsx": [
+      "src/visualization/EChartsCommon/index.tsx"
+    ],
+    "src/visualization/EChartsCommon/index.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/IconCloud/IconCloud.stories.tsx": [
+      "src/visualization/IconCloud/index.tsx"
+    ],
+    "src/visualization/IconCloud/index.tsx": [
+      "src/visualization/sanitize.ts"
+    ],
+    "src/visualization/OrgChart/OrgChart.stories.tsx": [
+      "src/visualization/OrgChart/index.tsx"
+    ],
+    "src/visualization/OrgChart/index.tsx": [
+      "src/visualization/OrgChart/org-chart/index.module.less"
+    ],
+    "src/visualization/PHBarChart/PHBarChart.stories.tsx": [
+      "src/visualization/PHBarChart/index.tsx"
+    ],
+    "src/visualization/PHBarChart/index.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/PieNestCharts/PieNestCharts.stories.tsx": [
+      "src/visualization/PieNestCharts/index.tsx"
+    ],
+    "src/visualization/PieNestCharts/index.tsx": [
+      "src/visualization/EChart/index.tsx"
+    ],
+    "src/visualization/diagrams.test.tsx": [
+      "src/visualization/markmap/index.tsx",
+      "src/visualization/mermaidHooks/index.tsx"
+    ],
+    "src/visualization/engines.ts": [],
+    "src/visualization/markmap/index.tsx": [
+      "src/visualization/engines.ts",
+      "src/visualization/sanitize.ts"
+    ],
+    "src/visualization/markmap/markmap.stories.tsx": [
+      "src/visualization/markmap/index.tsx"
+    ],
+    "src/visualization/mermaidHooks/index.tsx": [
+      "src/visualization/engines.ts",
+      "src/visualization/sanitize.ts"
+    ],
+    "src/visualization/mermaidHooks/mermaidHooks.stories.tsx": [
+      "src/visualization/mermaidHooks/index.tsx"
+    ],
+    "src/visualization/sanitize.ts": [
+      "src/data-display/SvgPreview/sanitize.ts"
+    ],
+    "src/visualization/visualization.test.tsx": [
+      "src/visualization/EChart/index.tsx",
+      "src/visualization/EChartsCommon/BaseChart/index.tsx",
+      "src/visualization/IconCloud/index.tsx",
+      "src/visualization/OrgChart/index.tsx",
+      "src/visualization/PHBarChart/index.tsx",
+      "src/visualization/PieNestCharts/index.tsx",
+      "src/visualization/sanitize.ts"
+    ]
+  }
+}

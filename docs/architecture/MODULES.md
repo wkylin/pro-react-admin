@@ -2,12 +2,12 @@
 
 ## 已实现契约
 
-`platform/modules` 只接受静态业务模块契约 v2。模块声明自己的路由、资源定义、Provider、依赖、能力、宿主版本范围、数据版本/迁移边界、卸载策略和可选 Header 插槽；应用选择模块清单，注册表校验后提供页面与 Provider 装配。当前组织管理、通知和业务页面模板使用 v2。模块仍随宿主静态编译；没有运行期下载或执行第三方插件。
+`platform/modules` 只接受静态业务模块契约 v2。模块声明自己的路由、资源定义、Provider、依赖、能力、宿主版本范围、数据版本/迁移边界、卸载策略和可选 Header 插槽；应用选择模块清单，注册表校验后提供页面与 Provider 装配。当前组织管理、通知、业务页面模板、CRM 演示、AI 和聊天室使用 v2。展示页仍从应用路由组登记，菜单已经归到「展示」下面。模块仍随宿主静态编译；没有运行期下载或执行第三方插件。
 
 | 入口       | 清单文件                           | 启用模块                                     |
 | ---------- | ---------------------------------- | -------------------------------------------- |
-| default    | src/app/modules/default.ts         | administration、notifications、page-patterns |
-| enterprise | src/projects/enterprise/modules.ts | administration、page-patterns                |
+| default    | src/app/modules/default.ts         | administration、notifications、page-patterns、crm、ai、chat-room |
+| enterprise | src/projects/enterprise/modules.ts | administration                                                 |
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
   Providers --> Header[模块 Header 插槽]
 ```
 
-企业入口没有引用通知模块清单，公共 Header 也不再直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。两个入口都装配 `page-patterns`，其申请记录只在模块 Provider 的内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。
+企业入口只装配 `administration`。允许装配的模块写在 [product.ts](../../src/projects/enterprise/product.ts)，和 `modules.ts` 不一致时应用不会启动。侧栏根是首页、架构、功能和登录验证器；组织管理在功能下面。页面模板、CRM、通知、聊天室和 AI 只在默认展示应用，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。企业入口没有引用通知模块清单，公共 Header 也不再直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。
 
 ## 声明与接入
 

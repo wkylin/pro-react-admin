@@ -31,18 +31,26 @@ test('enterprise sign-in exposes a named main landmark, page heading, and labele
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
 })
 
-test('real enterprise login can use page patterns while example requests remain session-only', async ({ page }) => {
+test('a real enterprise session shows the control-plane contract and has no memory page templates', async ({
+  page,
+}) => {
   await signIn(page)
+  await expect(page.getByRole('heading', { name: 'What this workspace enforces', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The session owns the tenant', level: 3 })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Architecture', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Functions', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Functions', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Administration', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Page patterns' })).toHaveCount(0)
+  await page.goto('/#/architecture/control-plane')
+  await expect(page.getByRole('heading', { name: 'Control plane', level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open organization admin' })).toBeVisible()
   await page.goto('/#/patterns/basic-form')
-  await expect(page.getByRole('menuitem', { name: 'Page patterns' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Basic form', level: 1 })).toBeVisible()
-  await expect(page.getByRole('alert')).toContainText('They never reach Enterprise API')
-  await page.getByRole('textbox', { name: /Request title/ }).fill('Example in a real enterprise session')
-  await page.getByRole('textbox', { name: /Owner/ }).fill('Admin alpha')
-  await page.getByRole('button', { name: 'Submit request' }).click()
-  await expect(page.getByText('Request created', { exact: true })).toBeVisible()
-  await page.reload()
-  await expect(page.getByText('Request not found', { exact: true })).toBeVisible()
+  await expect(page.getByText('页面未找到', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Basic form', level: 1 })).toHaveCount(0)
+  await page.goto('/#/ai-workbench')
+  await expect(page.getByText('页面未找到', { exact: true })).toBeVisible()
 })
 
 test('real user creation remains disabled for independent review and survives a reload with server audit', async ({

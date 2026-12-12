@@ -1,0 +1,1088 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/animation/ShiftingCard/ShiftingCard.stories.tsx",
+      "type": "file",
+      "name": "ShiftingCard.stories.tsx",
+      "filePath": "src/animation/ShiftingCard/ShiftingCard.stories.tsx",
+      "summary": "ShiftingCard 的 Storybook 故事，在固定高度容器里展示带背景图的位移卡片，默认文案为 Shifting Card。",
+      "tags": ["storybook", "组件演示", "动画", "卡片"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/ShiftingCard/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/ShiftingCard/index.tsx",
+      "summary": "指针跟随位移卡片。根据鼠标相对卡片中心的偏移写入 CSS 变量，离开时复位，子内容原样渲染。",
+      "tags": ["组件", "动画", "指针交互", "卡片"],
+      "complexity": "simple",
+      "languageNotes": "偏移量写入自定义属性 --dx 与 --dy，位移交给样式表，组件本身不改 transform。"
+    },
+    {
+      "id": "function:src/animation/ShiftingCard/index.tsx:ShiftingCard",
+      "type": "function",
+      "name": "ShiftingCard",
+      "filePath": "src/animation/ShiftingCard/index.tsx",
+      "lineRange": [7, 44],
+      "summary": "监听卡片的 mousemove 与 mouseleave，把指针相对中心的归一化偏移写成 --dx 和 --dy，卸载时移除监听。",
+      "tags": ["组件", "指针交互", "动画"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SlideButton/SlideButton.stories.tsx",
+      "type": "file",
+      "name": "SlideButton.stories.tsx",
+      "filePath": "src/animation/SlideButton/SlideButton.stories.tsx",
+      "summary": "SlideButton 的 Storybook 故事，在居中的弹性容器里展示默认文案为 Button 的滑动描边按钮。",
+      "tags": ["storybook", "组件演示", "动画", "按钮"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SlideButton/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/SlideButton/index.tsx",
+      "summary": "四边滑动描边按钮。用 CSS 变量配置文字色、边框起止色和背景色，并透传原生 button 属性。",
+      "tags": ["组件", "动画", "按钮", "样式"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/animation/SlideButton/index.tsx:SlideButton",
+      "type": "function",
+      "name": "SlideButton",
+      "filePath": "src/animation/SlideButton/index.tsx",
+      "lineRange": [21, 48],
+      "summary": "把颜色参数合并进按钮的 CSS 变量，并渲染四条装饰边与 children。",
+      "tags": ["组件", "按钮", "样式"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SlideText/SlideText.stories.tsx",
+      "type": "file",
+      "name": "SlideText.stories.tsx",
+      "filePath": "src/animation/SlideText/SlideText.stories.tsx",
+      "summary": "SlideText 的 Storybook 故事，轮播展示 React、TypeScript 与 Webpack 三组标题。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SlideText/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/SlideText/index.tsx",
+      "summary": "标题轮播。每两秒用弹簧动画切换一条文案，当前项居中淡入，其余项按方向滑出，空列表不渲染。",
+      "tags": ["组件", "动画", "文字", "轮播"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/animation/SlideText/index.tsx:SlideText",
+      "type": "function",
+      "name": "SlideText",
+      "filePath": "src/animation/SlideText/index.tsx",
+      "lineRange": [11, 54],
+      "summary": "用定时器循环 titleNumber，并通过 motion.span 按当前下标控制每条标题的位移与透明度。",
+      "tags": ["组件", "动画", "轮播"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SparklesText/SparklesText.stories.tsx",
+      "type": "file",
+      "name": "SparklesText.stories.tsx",
+      "filePath": "src/animation/SparklesText/SparklesText.stories.tsx",
+      "summary": "SparklesText 的 Storybook 故事，用默认配色展示文案 Pro React Admin 6.0 周围的闪烁星点。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SparklesText/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/SparklesText/index.tsx",
+      "summary": "闪烁文字。在文本周围维护一组有寿命的星形粒子，到期后重生，并用两套颜色通过 CSS 变量着色。",
+      "tags": ["组件", "动画", "文字", "粒子"],
+      "complexity": "moderate",
+      "languageNotes": "粒子在 effect 的 setInterval 中递减 lifespan，耗尽后替换为新星；数量被限制在 0 到 500。"
+    },
+    {
+      "id": "function:src/animation/SparklesText/index.tsx:SparklesText",
+      "type": "function",
+      "name": "SparklesText",
+      "filePath": "src/animation/SparklesText/index.tsx",
+      "lineRange": [30, 89],
+      "summary": "按 sparklesCount 初始化星点，定时更新寿命并在文字旁映射渲染 Sparkle。",
+      "tags": ["组件", "粒子", "动画"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/animation/SparklesText/index.tsx:Sparkle",
+      "type": "function",
+      "name": "Sparkle",
+      "filePath": "src/animation/SparklesText/index.tsx",
+      "lineRange": [91, 113],
+      "summary": "渲染一颗 aria-hidden 的星形 SVG，按给定坐标、颜色、延迟和缩放无限循环闪烁。",
+      "tags": ["组件", "粒子", "动画"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/Spotlight/Spotlight.stories.tsx",
+      "type": "file",
+      "name": "Spotlight.stories.tsx",
+      "filePath": "src/animation/Spotlight/Spotlight.stories.tsx",
+      "summary": "Spotlight 的 Storybook 故事，在聚光卡片中放置一段示例文案，演示鼠标跟随光斑。",
+      "tags": ["storybook", "组件演示", "动画", "指针交互"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/Spotlight/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/Spotlight/index.tsx",
+      "summary": "聚光卡片。跟踪指针与焦点位置，用径向渐变和遮罩描边形成跟随光斑，并继续调用外部传入的同类事件。",
+      "tags": ["组件", "动画", "指针交互", "焦点"],
+      "complexity": "moderate",
+      "languageNotes": "内部处理函数先更新光斑状态，再可选调用调用方的 onMouseMove、onFocus 等回调，保证两边都会执行。"
+    },
+    {
+      "id": "function:src/animation/Spotlight/index.tsx:SpotlightCard",
+      "type": "function",
+      "name": "SpotlightCard",
+      "filePath": "src/animation/Spotlight/index.tsx",
+      "lineRange": [9, 100],
+      "summary": "根据鼠标相对容器的坐标和焦点状态控制两层聚光遮罩的透明度与位置，并渲染 children。",
+      "tags": ["组件", "指针交互", "焦点"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/animation/SquaresGrid/SquaresGrid.stories.tsx",
+      "type": "file",
+      "name": "SquaresGrid.stories.tsx",
+      "filePath": "src/animation/SquaresGrid/SquaresGrid.stories.tsx",
+      "summary": "SquaresGrid 的 Storybook 故事，不传额外参数，展示按默认方向与速度移动的方格背景。",
+      "tags": ["storybook", "组件演示", "动画", "背景"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/SquaresGrid/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/SquaresGrid/index.tsx",
+      "summary": "可交互方格背景。在 canvas 上按方向平移网格，悬停时填充当前格子，并用径向渐变压暗边缘。",
+      "tags": ["组件", "动画", "canvas", "背景"],
+      "complexity": "moderate",
+      "languageNotes": "绘制循环放在 requestAnimationFrame 中，尺寸变化由 ResizeObserver 与 window resize 共同触发，卸载时取消帧并断开观察器。"
+    },
+    {
+      "id": "function:src/animation/SquaresGrid/index.tsx:SquaresGrid",
+      "type": "function",
+      "name": "SquaresGrid",
+      "filePath": "src/animation/SquaresGrid/index.tsx",
+      "lineRange": [21, 163],
+      "summary": "规范化方格尺寸后启动 canvas 动画：按方向更新偏移、绘制网格与悬停填充，并在鼠标离开时清除高亮。",
+      "tags": ["组件", "canvas", "动画"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/animation/StarBackground/StarBackground.stories.tsx",
+      "type": "file",
+      "name": "StarBackground.stories.tsx",
+      "filePath": "src/animation/StarBackground/StarBackground.stories.tsx",
+      "summary": "StarBackground 的 Storybook 故事，使用组件默认的颜色与三层星点数量展示星空背景。",
+      "tags": ["storybook", "组件演示", "动画", "背景"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/StarBackground/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/StarBackground/index.tsx",
+      "summary": "星空背景。按小、中、大三层数量生成随机星点，并分别挂到对应样式层上，容器标记为装饰性。",
+      "tags": ["组件", "动画", "背景", "装饰"],
+      "complexity": "simple",
+      "languageNotes": "星点坐标在 effect 中拼成 box-shadow 列表，渲染阶段不调用 Math.random，从而避免服务端与客户端水合不一致。"
+    },
+    {
+      "id": "function:src/animation/StarBackground/index.tsx:StarBackground",
+      "type": "function",
+      "name": "StarBackground",
+      "filePath": "src/animation/StarBackground/index.tsx",
+      "lineRange": [11, 37],
+      "summary": "把三层星点数量限制在 0 到 5000，生成 box-shadow 字符串后渲染三层装饰 section。",
+      "tags": ["组件", "背景", "装饰"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TextClip/TextClip.stories.tsx",
+      "type": "file",
+      "name": "TextClip.stories.tsx",
+      "filePath": "src/animation/TextClip/TextClip.stories.tsx",
+      "summary": "TextClip 的 Storybook 故事，以前缀 Trending、后缀 Templates 轮换展示一组前端框架名称。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TextClip/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/TextClip/index.tsx",
+      "summary": "词语裁切轮换。按间隔切换 items 中的当前词，并在前后拼接 prefix、suffix 与 children。",
+      "tags": ["组件", "动画", "文字", "轮播"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/animation/TextClip/index.tsx:TextClip",
+      "type": "function",
+      "name": "TextClip",
+      "filePath": "src/animation/TextClip/index.tsx",
+      "lineRange": [10, 35],
+      "summary": "词条少于两条时不启动定时器，否则按 interval 循环下标并渲染当前词。",
+      "tags": ["组件", "轮播", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TextLoader/TextLoader.stories.tsx",
+      "type": "file",
+      "name": "TextLoader.stories.tsx",
+      "filePath": "src/animation/TextLoader/TextLoader.stories.tsx",
+      "summary": "TextLoader 的 Storybook 故事，以 1.5 秒间隔轮播三条中文加载提示。",
+      "tags": ["storybook", "组件演示", "动画", "加载"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TextLoader/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/TextLoader/index.tsx",
+      "summary": "消息加载器。轮播一组提示并递增省略号，支持垂直或水平布局，旁边带持续旋转的指示。空消息列表不渲染。",
+      "tags": ["组件", "动画", "加载", "文字"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/animation/TextLoader/index.tsx:LoadingText",
+      "type": "function",
+      "name": "LoadingText",
+      "filePath": "src/animation/TextLoader/index.tsx",
+      "lineRange": [19, 37],
+      "summary": "用 AnimatePresence 在文案切换时做垂直淡入淡出，并在文本后附上当前省略号。",
+      "tags": ["组件", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/animation/TextLoader/index.tsx:TextLoader",
+      "type": "function",
+      "name": "TextLoader",
+      "filePath": "src/animation/TextLoader/index.tsx",
+      "lineRange": [39, 99],
+      "summary": "分别用两个定时器轮换消息和省略号，并按 direction 选择横向或纵向布局渲染 LoadingText。",
+      "tags": ["组件", "加载", "轮播"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/animation/TextReveal/TextReveal.stories.tsx",
+      "type": "file",
+      "name": "TextReveal.stories.tsx",
+      "filePath": "src/animation/TextReveal/TextReveal.stories.tsx",
+      "summary": "TextReveal 的 Storybook 故事，以文案 Pro React Admin 6.0 演示按滚动进度逐词显现。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TextReveal/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/TextReveal/index.tsx",
+      "summary": "滚动揭示文本。把句子拆成单词，随滚动进度逐渐显形，同时单独保留一段完整、可被读屏读取的文本。",
+      "tags": ["组件", "动画", "文字", "滚动"],
+      "complexity": "moderate",
+      "languageNotes": "主组件经 forwardRef 交给 motion 的 useScroll；每个单词用 useTransform 把滚动区间映射为透明度，完整句子放在非 aria-hidden 节点中。"
+    },
+    {
+      "id": "function:src/animation/TextReveal/index.tsx:Word",
+      "type": "function",
+      "name": "Word",
+      "filePath": "src/animation/TextReveal/index.tsx",
+      "lineRange": [57, 67],
+      "summary": "按给定滚动进度区间把单词透明度从 0 插到 1，视觉层标记为 aria-hidden。",
+      "tags": ["组件", "滚动", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/ThreeDCard/ThreeDCard.stories.tsx",
+      "type": "file",
+      "name": "ThreeDCard.stories.tsx",
+      "filePath": "src/animation/ThreeDCard/ThreeDCard.stories.tsx",
+      "summary": "ThreeDCard 的 Storybook 故事，用内嵌 SVG 封面和标题「企业旗舰工作台」演示鼠标倾斜。",
+      "tags": ["storybook", "组件演示", "动画", "卡片"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/ThreeDCard/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/ThreeDCard/index.tsx",
+      "summary": "3D 倾斜卡片。根据指针相对卡片中心计算旋转与高光位置，支持 default、border、shine 三种外观，禁用时不响应倾斜。",
+      "tags": ["组件", "动画", "卡片", "指针交互"],
+      "complexity": "complex",
+      "languageNotes": "旋转角在 mousemove 中同步写入 transform，不排队 requestAnimationFrame。"
+    },
+    {
+      "id": "function:src/animation/ThreeDCard/index.tsx:ThreeDCard",
+      "type": "function",
+      "name": "ThreeDCard",
+      "filePath": "src/animation/ThreeDCard/index.tsx",
+      "lineRange": [13, 234],
+      "summary": "维护旋转、高光坐标和悬停状态，在鼠标移动时按卡片尺寸计算 rotateX 与 rotateY，离开时复位。",
+      "tags": ["组件", "卡片", "指针交互"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/animation/TypeWriter/TypeWriter.stories.tsx",
+      "type": "file",
+      "name": "TypeWriter.stories.tsx",
+      "filePath": "src/animation/TypeWriter/TypeWriter.stories.tsx",
+      "summary": "TypeWriter 的 Storybook 故事，以 80 毫秒的速度轮流打出两段产品文案。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TypeWriter/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/TypeWriter/index.tsx",
+      "summary": "打字机文本。按速度逐字输入并删除，支持多段循环、光标闪烁，以及文本变更后重置进度。",
+      "tags": ["组件", "动画", "文字", "打字机"],
+      "complexity": "moderate",
+      "languageNotes": "用 isDeleting 与当前下标组成打字和删除状态机；text 为数组时打完一段再切到下一段。"
+    },
+    {
+      "id": "function:src/animation/TypeWriter/index.tsx:TypeWriter",
+      "type": "function",
+      "name": "TypeWriter",
+      "filePath": "src/animation/TypeWriter/index.tsx",
+      "lineRange": [22, 127],
+      "summary": "在初始延迟后启动打字循环，按 speed 与 deleteSpeed 增删字符，并可显示闪烁光标。",
+      "tags": ["组件", "打字机", "动画"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/animation/TypedText/TypedText.stories.tsx",
+      "type": "file",
+      "name": "TypedText.stories.tsx",
+      "filePath": "src/animation/TypedText/TypedText.stories.tsx",
+      "summary": "TypedText 的 Storybook 故事，以 80 毫秒间隔逐字打出 Pro React Admin 6.0。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/TypedText/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/TypedText/index.tsx",
+      "summary": "逐字打出子文本。按 delay 增加已揭示字数，内容变化时重置，并始终保留完整字符串供读屏使用。",
+      "tags": ["组件", "动画", "文字", "无障碍"],
+      "complexity": "simple",
+      "languageNotes": "默认导出被 memo 包裹。完整字符串渲染在普通文本节点中，逐字效果和光标放在 aria-hidden 层。"
+    },
+    {
+      "id": "function:src/animation/TypedText/index.tsx:TypedText",
+      "type": "function",
+      "name": "TypedText",
+      "filePath": "src/animation/TypedText/index.tsx",
+      "lineRange": [9, 34],
+      "summary": "用定时器按 delay 递增已显示字符，打完或内容为空时清除定时器，卸载时同样清理。",
+      "tags": ["组件", "打字机", "无障碍"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/WordRotate/WordRotate.stories.tsx",
+      "type": "file",
+      "name": "WordRotate.stories.tsx",
+      "filePath": "src/animation/WordRotate/WordRotate.stories.tsx",
+      "summary": "WordRotate 的 Storybook 故事，轮换展示 React 19、Webpack 5 与 TypeScript 6。",
+      "tags": ["storybook", "组件演示", "动画", "文字"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/WordRotate/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/WordRotate/index.tsx",
+      "summary": "词语纵向轮换。按 duration 切换 words 中的当前项，用进入和退出动画替换，空数组不渲染也不开定时器。",
+      "tags": ["组件", "动画", "文字", "轮播"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/animation/WordRotate/index.tsx:WordRotate",
+      "type": "function",
+      "name": "WordRotate",
+      "filePath": "src/animation/WordRotate/index.tsx",
+      "lineRange": [15, 51],
+      "summary": "用 setInterval 循环词语下标，并通过 AnimatePresence 以 wait 模式挂载当前 motion.span。",
+      "tags": ["组件", "轮播", "动画"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/batch-c.test.tsx",
+      "type": "file",
+      "name": "batch-c.test.tsx",
+      "filePath": "src/animation/batch-c.test.tsx",
+      "summary": "覆盖本批 14 个动画组件的行为测试，包括空列表、定时器清理、键盘、水合一致性、3D 变换、canvas 卸载、滚动揭示和聚光事件合成。",
+      "tags": ["测试", "动画", "组件", "定时器"],
+      "complexity": "complex",
+      "languageNotes": "打字类用例使用假定时器推进；星点类组件用 renderToString 与 hydrateRoot 断言渲染阶段没有随机性。"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/animation/ShiftingCard/ShiftingCard.stories.tsx",
+      "target": "file:src/animation/ShiftingCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/ShiftingCard/index.tsx",
+      "target": "file:src/animation/ShiftingCard/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/ShiftingCard/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SlideButton/SlideButton.stories.tsx",
+      "target": "file:src/animation/SlideButton/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SlideButton/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SlideText/SlideText.stories.tsx",
+      "target": "file:src/animation/SlideText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SlideText/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SparklesText/SparklesText.stories.tsx",
+      "target": "file:src/animation/SparklesText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SparklesText/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/Spotlight/Spotlight.stories.tsx",
+      "target": "file:src/animation/Spotlight/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/Spotlight/index.tsx",
+      "target": "file:src/animation/Spotlight/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/Spotlight/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/SquaresGrid.stories.tsx",
+      "target": "file:src/animation/SquaresGrid/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/index.tsx",
+      "target": "file:src/animation/SquaresGrid/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/StarBackground/StarBackground.stories.tsx",
+      "target": "file:src/animation/StarBackground/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/StarBackground/index.tsx",
+      "target": "file:src/animation/StarBackground/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/StarBackground/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextClip/TextClip.stories.tsx",
+      "target": "file:src/animation/TextClip/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextClip/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextLoader/TextLoader.stories.tsx",
+      "target": "file:src/animation/TextLoader/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextReveal/TextReveal.stories.tsx",
+      "target": "file:src/animation/TextReveal/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TextReveal/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/ThreeDCard/ThreeDCard.stories.tsx",
+      "target": "file:src/animation/ThreeDCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/ThreeDCard/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TypeWriter/TypeWriter.stories.tsx",
+      "target": "file:src/animation/TypeWriter/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TypeWriter/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TypedText/TypedText.stories.tsx",
+      "target": "file:src/animation/TypedText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TypedText/index.tsx",
+      "target": "file:src/animation/TypedText/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/TypedText/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/WordRotate/WordRotate.stories.tsx",
+      "target": "file:src/animation/WordRotate/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/WordRotate/index.tsx",
+      "target": "file:src/animation/batch-c.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/ShiftingCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/SlideButton/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/SlideText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/SparklesText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/Spotlight/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/SquaresGrid/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/StarBackground/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/TextClip/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/TextLoader/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/TextReveal/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/ThreeDCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/TypeWriter/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/TypedText/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/batch-c.test.tsx",
+      "target": "file:src/animation/WordRotate/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/ShiftingCard/index.tsx",
+      "target": "function:src/animation/ShiftingCard/index.tsx:ShiftingCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/SlideButton/index.tsx",
+      "target": "function:src/animation/SlideButton/index.tsx:SlideButton",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/SlideText/index.tsx",
+      "target": "function:src/animation/SlideText/index.tsx:SlideText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/SparklesText/index.tsx",
+      "target": "function:src/animation/SparklesText/index.tsx:SparklesText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/SparklesText/index.tsx",
+      "target": "function:src/animation/SparklesText/index.tsx:Sparkle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/animation/SparklesText/index.tsx:SparklesText",
+      "target": "function:src/animation/SparklesText/index.tsx:Sparkle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/Spotlight/index.tsx",
+      "target": "function:src/animation/Spotlight/index.tsx:SpotlightCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/index.tsx",
+      "target": "function:src/animation/SquaresGrid/index.tsx:SquaresGrid",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/StarBackground/index.tsx",
+      "target": "function:src/animation/StarBackground/index.tsx:StarBackground",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TextClip/index.tsx",
+      "target": "function:src/animation/TextClip/index.tsx:TextClip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "function:src/animation/TextLoader/index.tsx:LoadingText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "function:src/animation/TextLoader/index.tsx:TextLoader",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "function:src/animation/TextLoader/index.tsx:TextLoader",
+      "target": "function:src/animation/TextLoader/index.tsx:LoadingText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TextReveal/index.tsx",
+      "target": "function:src/animation/TextReveal/index.tsx:Word",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/ThreeDCard/index.tsx",
+      "target": "function:src/animation/ThreeDCard/index.tsx:ThreeDCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TypeWriter/index.tsx",
+      "target": "function:src/animation/TypeWriter/index.tsx:TypeWriter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/TypedText/index.tsx",
+      "target": "function:src/animation/TypedText/index.tsx:TypedText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/WordRotate/index.tsx",
+      "target": "function:src/animation/WordRotate/index.tsx:WordRotate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/animation/ShiftingCard/index.tsx",
+      "target": "function:src/animation/ShiftingCard/index.tsx:ShiftingCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/SlideButton/index.tsx",
+      "target": "function:src/animation/SlideButton/index.tsx:SlideButton",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/SlideText/index.tsx",
+      "target": "function:src/animation/SlideText/index.tsx:SlideText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/SparklesText/index.tsx",
+      "target": "function:src/animation/SparklesText/index.tsx:SparklesText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/Spotlight/index.tsx",
+      "target": "function:src/animation/Spotlight/index.tsx:SpotlightCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/index.tsx",
+      "target": "function:src/animation/SquaresGrid/index.tsx:SquaresGrid",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/StarBackground/index.tsx",
+      "target": "function:src/animation/StarBackground/index.tsx:StarBackground",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/TextClip/index.tsx",
+      "target": "function:src/animation/TextClip/index.tsx:TextClip",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "function:src/animation/TextLoader/index.tsx:LoadingText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "function:src/animation/TextLoader/index.tsx:TextLoader",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/ThreeDCard/index.tsx",
+      "target": "function:src/animation/ThreeDCard/index.tsx:ThreeDCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/TypeWriter/index.tsx",
+      "target": "function:src/animation/TypeWriter/index.tsx:TypeWriter",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/TypedText/index.tsx",
+      "target": "function:src/animation/TypedText/index.tsx:TypedText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/WordRotate/index.tsx",
+      "target": "function:src/animation/WordRotate/index.tsx:WordRotate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/ShiftingCard/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/SlideButton/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/SlideText/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/SparklesText/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/Spotlight/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/SquaresGrid/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/StarBackground/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/TextClip/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/TextLoader/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/TextReveal/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/ThreeDCard/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/TypeWriter/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/TypedText/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/WordRotate/index.tsx",
+      "target": "file:src/animation/batch-c.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

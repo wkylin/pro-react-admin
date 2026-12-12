@@ -4,7 +4,7 @@
 
 Pro React Admin 是 React 管理应用工作区，包含组件展示应用、精简企业入口、多个独立项目、Module Federation Host/Remote 和独立 UI 包。它采用 React 19、Ant Design 6、React Router 7 Hash Router、Zustand 5、Webpack 5、TypeScript 6。声明版本见[自动生成参考](../reference/PROJECT_REFERENCE.md)，安装版本以 lockfile 为准。
 
-`default` 保留展示功能；`enterprise` 注册工作台、用户、角色、访问审批、审计、登录验证器、认证和错误页。两者都默认装配一组业务页面模板，其申请记录只在当前模块实例的内存中。应用壳复用，但入口、路由、状态命名空间与产物独立。真实企业后端有单实例 SQLite 自托管，以及独立 Vercel API + Neon PostgreSQL 两条路径：提供租户账号、RBAC、TOTP、持久化用户/角色、会话撤销与事务审计。前端仍可通过 Provider 接入其它业务服务。
+`default` 保留展示功能，包括业务页面模板和 CRM 演示；`enterprise` 只注册工作台、用户、角色、访问审批、审计、登录验证器、认证和错误页。企业入口不装配内存页面模板。应用壳复用，但入口、路由、状态命名空间与产物独立。真实企业后端有单实例 SQLite 自托管，以及独立 Vercel API + Neon PostgreSQL 两条路径：提供租户账号、RBAC、TOTP、持久化用户/角色、会话撤销与事务审计。前端仍可通过 Provider 接入其它业务服务。
 
 ```mermaid
 flowchart TD
@@ -61,7 +61,7 @@ flowchart TD
 
 ## 数据与功能
 
-`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。default 选择组织管理、通知与业务页面模板；enterprise 选择组织管理与业务页面模板。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
+`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。default 选择组织管理、通知、业务页面模板、CRM 演示、AI 和聊天室；enterprise 只选择组织管理。默认应用侧栏按架构、功能、展示分组，首页、个人资料和账号安全留在外壳。产品契约在 `src/projects/enterprise/product.ts`：会话绑定租户，权限变更要独立审批，企业 API 的写入与审计同一事务。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
 `platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 

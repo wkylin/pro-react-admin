@@ -1,0 +1,2050 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 27,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 27,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 27,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/SafeHtml/SafeHtml.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 13,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "PlainText",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/SafeHtml/index.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 36,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/SafeHtml/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 97,
+      "nonEmptyLines": 90,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/CopyToClipboard/CopyToClipboard.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/CopyToClipboard/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "CopyToClipboard",
+          "startLine": 13,
+          "endLine": 41,
+          "params": [
+            "{\n  code,\n  label = 'Copy',\n  copiedLabel = 'Copied',\n  isCopiedDelay,\n  onError,\n  onCopy,\n  onClick,\n  className = '',\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CopyToClipboard",
+          "line": 13,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "CopyToClipboard",
+          "callee": "useCopyToClipboard",
+          "lineNumber": 24
+        },
+        {
+          "caller": "CopyToClipboard",
+          "callee": "onClick",
+          "lineNumber": 33
+        },
+        {
+          "caller": "CopyToClipboard",
+          "callee": "copy",
+          "lineNumber": 35
+        },
+        {
+          "caller": "CopyToClipboard",
+          "callee": "onCopy",
+          "lineNumber": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/CopyToClipboard/useCopyed.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "useCopyToClipboard",
+          "startLine": 8,
+          "endLine": 57,
+          "params": [
+            "{ isCopiedDelay = 2000, onError }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useCopyToClipboard",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useState",
+          "lineNumber": 13
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useState",
+          "lineNumber": 14
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useRef",
+          "lineNumber": 15
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useRef",
+          "lineNumber": 16
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useRef",
+          "lineNumber": 17
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useEffect",
+          "lineNumber": 18
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "clearTimeout",
+          "lineNumber": 23
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "useCallback",
+          "lineNumber": 26
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "navigator.clipboard.writeText",
+          "lineNumber": 32
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "clearTimeout",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setCopiedText",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setIsCopied",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setTimeout",
+          "lineNumber": 37
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setIsCopied",
+          "lineNumber": 39
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "Math.max",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setCopiedText",
+          "lineNumber": 47
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "setIsCopied",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useCopyToClipboard",
+          "callee": "onError",
+          "lineNumber": 49
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/StaticStepper/StaticStepper.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 19,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 22,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/data-display/StaticStepper/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "StaticStep",
+          "startLine": 16,
+          "endLine": 27,
+          "params": [
+            "{ step, title, children, titleClassName = '', stepClassName = '' }"
+          ]
+        },
+        {
+          "name": "CodeContainer",
+          "startLine": 28,
+          "endLine": 33,
+          "params": [
+            "{ children, copyLabel, copiedLabel, ...options }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "StaticStep",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "CodeContainer",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/AdvancedCodeBlock/AdvancedCodeBlock.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 24,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/AdvancedCodeBlock/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 30,
+      "functions": [
+        {
+          "name": "AdvancedCodeBlock",
+          "startLine": 12,
+          "endLine": 30,
+          "params": [
+            "{\n  code,\n  fileName,\n  lang,\n  theme,\n  copyLabel,\n  className = '',\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AdvancedCodeBlock",
+          "line": 12,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/CodeHighlighter/CodeHighlighter.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/CodeHighlighter/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 46,
+      "functions": [
+        {
+          "name": "CodeHighlighter",
+          "startLine": 10,
+          "endLine": 46,
+          "params": [
+            "{\n  code,\n  lang = 'typescript',\n  theme = 'github-light',\n  onError,\n  ...props\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CodeHighlighter",
+          "line": 10,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "CodeHighlighter",
+          "callee": "useState",
+          "lineNumber": 17
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "useEffect",
+          "lineNumber": 18
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "codeToHtml(code, { lang, theme }).then",
+          "lineNumber": 20
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "codeToHtml",
+          "lineNumber": 20
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "setResult",
+          "lineNumber": 22
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "setResult",
+          "lineNumber": 26
+        },
+        {
+          "caller": "CodeHighlighter",
+          "callee": "onError",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/MdxEditor.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 31,
+      "functions": [
+        {
+          "name": "Default",
+          "startLine": 18,
+          "endLine": 18,
+          "params": []
+        },
+        {
+          "name": "FromFile",
+          "startLine": 21,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "FromFileAdvanced",
+          "startLine": 24,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "Playground",
+          "startLine": 27,
+          "endLine": 27,
+          "params": [
+            "args"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Default",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "FromFile",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "FromFileAdvanced",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "Playground",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/components/EditorCore/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 74,
+      "functions": [
+        {
+          "name": "EditorCore",
+          "startLine": 14,
+          "endLine": 79,
+          "params": [
+            "{ editor, onStatsUpdate, onScroll, scrollRef }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "EditorCore",
+          "callee": "useRef",
+          "lineNumber": 15
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "useEffect",
+          "lineNumber": 17
+        },
+        {
+          "caller": "updateStats",
+          "callee": "editor.getText",
+          "lineNumber": 20
+        },
+        {
+          "caller": "updateStats",
+          "callee": "text\n        .trim()\n        .split(/\\s+/)\n        .filter",
+          "lineNumber": 22
+        },
+        {
+          "caller": "updateStats",
+          "callee": "text\n        .trim()\n        .split",
+          "lineNumber": 22
+        },
+        {
+          "caller": "updateStats",
+          "callee": "text\n        .trim",
+          "lineNumber": 22
+        },
+        {
+          "caller": "updateStats",
+          "callee": "state.doc.textBetween",
+          "lineNumber": 28
+        },
+        {
+          "caller": "updateStats",
+          "callee": "textBefore.split",
+          "lineNumber": 29
+        },
+        {
+          "caller": "updateStats",
+          "callee": "onStatsUpdate",
+          "lineNumber": 32
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "updateStats",
+          "lineNumber": 35
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "editor.on",
+          "lineNumber": 36
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "editor.on",
+          "lineNumber": 37
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "editor.off",
+          "lineNumber": 39
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "editor.off",
+          "lineNumber": 40
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "useEffect",
+          "lineNumber": 44
+        },
+        {
+          "caller": "handleClick",
+          "callee": "e.target.classList.contains",
+          "lineNumber": 48
+        },
+        {
+          "caller": "handleClick",
+          "callee": "e.preventDefault",
+          "lineNumber": 52
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Math.floor",
+          "lineNumber": 55
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Math.min",
+          "lineNumber": 56
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Math.max",
+          "lineNumber": 56
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Array(finalLines).fill('<p></p>').join",
+          "lineNumber": 58
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Array(finalLines).fill",
+          "lineNumber": 58
+        },
+        {
+          "caller": "handleClick",
+          "callee": "Array",
+          "lineNumber": 58
+        },
+        {
+          "caller": "handleClick",
+          "callee": "editor.chain().focus('end').insertContent(newParagraphs).run",
+          "lineNumber": 59
+        },
+        {
+          "caller": "handleClick",
+          "callee": "editor.chain().focus('end').insertContent",
+          "lineNumber": 59
+        },
+        {
+          "caller": "handleClick",
+          "callee": "editor.chain().focus",
+          "lineNumber": 59
+        },
+        {
+          "caller": "handleClick",
+          "callee": "editor.chain",
+          "lineNumber": 59
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "container.addEventListener",
+          "lineNumber": 63
+        },
+        {
+          "caller": "EditorCore",
+          "callee": "container.removeEventListener",
+          "lineNumber": 64
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/components/Footer/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "Footer",
+          "startLine": 4,
+          "endLine": 11,
+          "params": [
+            "{ cursorPos, stats }"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/components/Header/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "Header",
+          "startLine": 5,
+          "endLine": 57,
+          "params": [
+            "{\n  title,\n  labels,\n  theme,\n  onThemeChange,\n  onCopy,\n  onDownload,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Header",
+          "line": 5,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/components/SourceView/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "SourceView",
+          "startLine": 14,
+          "endLine": 28,
+          "params": [
+            "{ markdown, onChange, onScroll, scrollRef, readOnly, label }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SourceView",
+          "callee": "onChange",
+          "lineNumber": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/components/Toolbar/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 350,
+      "nonEmptyLines": 337,
+      "functions": [
+        {
+          "name": "Toolbar",
+          "startLine": 57,
+          "endLine": 348,
+          "params": [
+            "{\n  editor,\n  viewMode,\n  onChangeViewMode,\n  editorKey,\n  readOnly = false,\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "Toolbar",
+          "callee": "useRef",
+          "lineNumber": 70
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useRef",
+          "lineNumber": 71
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useEffect",
+          "lineNumber": 72
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "clearTimeout",
+          "lineNumber": 74
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "readerRef.current?.abort",
+          "lineNumber": 75
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useRef",
+          "lineNumber": 79
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useState",
+          "lineNumber": 81
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useState",
+          "lineNumber": 82
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useRef",
+          "lineNumber": 83
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "editor?.chain().focus().setLink({ href: linkUrl }).run",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "editor?.chain().focus().setLink",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "editor?.chain().focus",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "editor?.chain",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "setShowLinkModal",
+          "lineNumber": 92
+        },
+        {
+          "caller": "handleLinkSubmit",
+          "callee": "setLinkUrl",
+          "lineNumber": 93
+        },
+        {
+          "caller": "handleLinkCancel",
+          "callee": "setShowLinkModal",
+          "lineNumber": 97
+        },
+        {
+          "caller": "handleLinkCancel",
+          "callee": "setLinkUrl",
+          "lineNumber": 98
+        },
+        {
+          "caller": "handleLinkCancel",
+          "callee": "editor?.chain().focus().run",
+          "lineNumber": 99
+        },
+        {
+          "caller": "handleLinkCancel",
+          "callee": "editor?.chain().focus",
+          "lineNumber": 99
+        },
+        {
+          "caller": "handleLinkCancel",
+          "callee": "editor?.chain",
+          "lineNumber": 99
+        },
+        {
+          "caller": "handleAction",
+          "callee": "fileInputRef.current?.click",
+          "lineNumber": 106
+        },
+        {
+          "caller": "handleAction",
+          "callee": "setShowLinkModal",
+          "lineNumber": 109
+        },
+        {
+          "caller": "handleAction",
+          "callee": "setTimeout",
+          "lineNumber": 110
+        },
+        {
+          "caller": "handleAction",
+          "callee": "linkInputRef.current?.select",
+          "lineNumber": 110
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run",
+          "lineNumber": 113
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().insertTable",
+          "lineNumber": 113
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 113
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 113
+        },
+        {
+          "caller": "handleAction",
+          "callee": "Number",
+          "lineNumber": 116
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleHeading({ level }).run",
+          "lineNumber": 118
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleHeading",
+          "lineNumber": 118
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 118
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 118
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().setTextAlign(opt).run",
+          "lineNumber": 124
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().setTextAlign",
+          "lineNumber": 124
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 124
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 124
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().undo().run",
+          "lineNumber": 128
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().undo",
+          "lineNumber": 128
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 128
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().redo().run",
+          "lineNumber": 131
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().redo",
+          "lineNumber": 131
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 131
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBold().run",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBold",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleItalic().run",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleItalic",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleUnderline().run",
+          "lineNumber": 140
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleUnderline",
+          "lineNumber": 140
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 140
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 140
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleStrike().run",
+          "lineNumber": 143
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleStrike",
+          "lineNumber": 143
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 143
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 143
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleCode().run",
+          "lineNumber": 146
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleCode",
+          "lineNumber": 146
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 146
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 146
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBulletList().run",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBulletList",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleOrderedList().run",
+          "lineNumber": 152
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleOrderedList",
+          "lineNumber": 152
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 152
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 152
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleTaskList().run",
+          "lineNumber": 155
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleTaskList",
+          "lineNumber": 155
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 155
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 155
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBlockquote().run",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleBlockquote",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 158
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleCodeBlock().run",
+          "lineNumber": 161
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().toggleCodeBlock",
+          "lineNumber": 161
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 161
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 161
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().insertContent({ type: 'horizontalRule' }).run",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus().insertContent",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain().focus",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleAction",
+          "callee": "editor.chain",
+          "lineNumber": 164
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "useMemo",
+          "lineNumber": 169
+        },
+        {
+          "caller": "checkActive",
+          "callee": "Number",
+          "lineNumber": 209
+        },
+        {
+          "caller": "checkActive",
+          "callee": "editor.isActive",
+          "lineNumber": 211
+        },
+        {
+          "caller": "checkActive",
+          "callee": "editor.isActive",
+          "lineNumber": 214
+        },
+        {
+          "caller": "checkActive",
+          "callee": "editor.isActive",
+          "lineNumber": 217
+        },
+        {
+          "caller": "checkActive",
+          "callee": "editor.isActive",
+          "lineNumber": 220
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "readerRef.current?.abort",
+          "lineNumber": 237
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "editor.chain().focus().setImage({ src }).run",
+          "lineNumber": 243
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "editor.chain().focus().setImage",
+          "lineNumber": 243
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "editor.chain().focus",
+          "lineNumber": 243
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "editor.chain",
+          "lineNumber": 243
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "reader.readAsDataURL",
+          "lineNumber": 245
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "buttons.map",
+          "lineNumber": 250
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "checkActive",
+          "lineNumber": 254
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "handleAction",
+          "lineNumber": 259
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "onChangeViewMode",
+          "lineNumber": 276
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "onChangeViewMode",
+          "lineNumber": 284
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "onChangeViewMode",
+          "lineNumber": 292
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "e.stopPropagation",
+          "lineNumber": 307
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "setLinkUrl",
+          "lineNumber": 326
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "handleLinkSubmit",
+          "lineNumber": 328
+        },
+        {
+          "caller": "Toolbar",
+          "callee": "handleLinkCancel",
+          "lineNumber": 329
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 272,
+      "nonEmptyLines": 252,
+      "functions": [
+        {
+          "name": "ProMdxEditor",
+          "startLine": 49,
+          "endLine": 272,
+          "params": [
+            "{\n  initialMarkdown: initialMarkdownProp,\n  onChange,\n  readOnly = false,\n  value,\n  theme,\n  onThemeChange,\n  title,\n  labels = {},\n  downloadFileName = 'document.md',\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ProMdxEditor",
+          "line": 49,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 60
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 61
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 63
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 64
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 65
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useState",
+          "lineNumber": 67
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useRef",
+          "lineNumber": 68
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useRef",
+          "lineNumber": 69
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useRef",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useRef",
+          "lineNumber": 71
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useRef",
+          "lineNumber": 72
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useMemo",
+          "lineNumber": 74
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "StarterKit.configure",
+          "lineNumber": 76
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "CodeBlockLowlight.configure",
+          "lineNumber": 81
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Placeholder.configure",
+          "lineNumber": 85
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Image.configure",
+          "lineNumber": 86
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Link.configure",
+          "lineNumber": 87
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Table.configure",
+          "lineNumber": 88
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "TaskItem.configure",
+          "lineNumber": 93
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "TextAlign.configure",
+          "lineNumber": 94
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useEditor",
+          "lineNumber": 99
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "markdownToHtml",
+          "lineNumber": 102
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "editor.getHTML",
+          "lineNumber": 108
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "htmlToMarkdown",
+          "lineNumber": 109
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setMarkdown",
+          "lineNumber": 111
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "onChange",
+          "lineNumber": 112
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setEditorKey",
+          "lineNumber": 116
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setEditorKey",
+          "lineNumber": 120
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useEffect",
+          "lineNumber": 124
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "markdownToHtml",
+          "lineNumber": 129
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "editor.commands.setContent",
+          "lineNumber": 130
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useCallback",
+          "lineNumber": 134
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setToast",
+          "lineNumber": 135
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "window.clearTimeout",
+          "lineNumber": 136
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "window.setTimeout",
+          "lineNumber": 137
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setToast",
+          "lineNumber": 137
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useCallback",
+          "lineNumber": 140
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "setLocalTheme",
+          "lineNumber": 142
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "onThemeChange",
+          "lineNumber": 143
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useEffect",
+          "lineNumber": 145
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "editor?.setEditable",
+          "lineNumber": 146
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useEffect",
+          "lineNumber": 149
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "window.clearTimeout",
+          "lineNumber": 151
+        },
+        {
+          "caller": "handleMarkdownChange",
+          "callee": "setMarkdown",
+          "lineNumber": 156
+        },
+        {
+          "caller": "handleMarkdownChange",
+          "callee": "onChange",
+          "lineNumber": 157
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useCallback",
+          "lineNumber": 160
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Math.max",
+          "lineNumber": 168
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Math.max",
+          "lineNumber": 170
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useCallback",
+          "lineNumber": 177
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Math.max",
+          "lineNumber": 185
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "Math.max",
+          "lineNumber": 187
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "useCallback",
+          "lineNumber": 194
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "navigator.clipboard.writeText",
+          "lineNumber": 196
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "showToast",
+          "lineNumber": 197
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "document.createElement",
+          "lineNumber": 200
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "textarea.setAttribute",
+          "lineNumber": 202
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "document.body.appendChild",
+          "lineNumber": 206
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "textarea.select",
+          "lineNumber": 207
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "document.execCommand",
+          "lineNumber": 208
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "document.body.removeChild",
+          "lineNumber": 209
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "showToast",
+          "lineNumber": 211
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "showToast",
+          "lineNumber": 213
+        },
+        {
+          "caller": "ProMdxEditor",
+          "callee": "showToast",
+          "lineNumber": 216
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "document.createElement",
+          "lineNumber": 223
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "URL.createObjectURL",
+          "lineNumber": 224
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "a.click",
+          "lineNumber": 226
+        },
+        {
+          "caller": "handleDownload",
+          "callee": "URL.revokeObjectURL",
+          "lineNumber": 227
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/MdxEditor/utils/markdownHelper.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 91,
+      "nonEmptyLines": 78,
+      "functions": [
+        {
+          "name": "htmlToMarkdown",
+          "startLine": 85,
+          "endLine": 87,
+          "params": [
+            "html"
+          ]
+        },
+        {
+          "name": "markdownToHtml",
+          "startLine": 89,
+          "endLine": 91,
+          "params": [
+            "markdown"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "htmlToMarkdown",
+          "line": 85,
+          "isDefault": false
+        },
+        {
+          "name": "markdownToHtml",
+          "line": 89,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "htmlToMarkdown",
+          "callee": "turndownService.turndown",
+          "lineNumber": 86
+        },
+        {
+          "caller": "markdownToHtml",
+          "callee": "DOMPurify.sanitize",
+          "lineNumber": 90
+        },
+        {
+          "caller": "markdownToHtml",
+          "callee": "marked.parse",
+          "lineNumber": 90
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ReMarkdown/ReMarkdown.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ReMarkdown/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 83,
+      "nonEmptyLines": 83,
+      "functions": [
+        {
+          "name": "PreCode",
+          "startLine": 21,
+          "endLine": 46,
+          "params": [
+            "{\n  children,\n  copyLabel,\n  onCopy,\n  onCopyError,\n}"
+          ]
+        },
+        {
+          "name": "ReMarkdown",
+          "startLine": 47,
+          "endLine": 83,
+          "params": [
+            "{\n  markdownText = '',\n  isLoading = false,\n  loadingLabel = 'Loading',\n  copyLabel,\n  onCopy,\n  onCopyError,\n  components,\n  renderLoading,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ReMarkdown",
+          "line": 47,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "PreCode",
+          "callee": "useRef",
+          "lineNumber": 27
+        },
+        {
+          "caller": "PreCode",
+          "callee": "useCopyToClipboard",
+          "lineNumber": 28
+        },
+        {
+          "caller": "PreCode",
+          "callee": "copy",
+          "lineNumber": 35
+        },
+        {
+          "caller": "PreCode",
+          "callee": "onCopy",
+          "lineNumber": 35
+        },
+        {
+          "caller": "ReMarkdown",
+          "callee": "renderLoading",
+          "lineNumber": 59
+        },
+        {
+          "caller": "ReMarkdown",
+          "callee": "/^\\/#/i.test",
+          "lineNumber": 74
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ScriptView/ScriptView.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ScriptView/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 109,
+      "nonEmptyLines": 103,
+      "functions": [
+        {
+          "name": "ScriptView",
+          "startLine": 20,
+          "endLine": 107,
+          "params": [
+            "{\n  showMultiplePackageOptions = true,\n  codeLanguage = 'bash',\n  commandMap,\n  className,\n  theme = 'light',\n  copyLabel = 'Copy command',\n  onCopyError,\n}"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ScriptView",
+          "callee": "Object.keys",
+          "lineNumber": 30
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "useState",
+          "lineNumber": 31
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "useCopyToClipboard",
+          "lineNumber": 34
+        },
+        {
+          "caller": "copyToClipboard",
+          "callee": "copy",
+          "lineNumber": 36
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "packageManagers.map",
+          "lineNumber": 45
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "setPackageManager",
+          "lineNumber": 51
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "tokens.map",
+          "lineNumber": 75
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "getLineProps",
+          "lineNumber": 76
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "line.map",
+          "lineNumber": 77
+        },
+        {
+          "caller": "ScriptView",
+          "callee": "getTokenProps",
+          "lineNumber": 78
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ShiCode/ShiCode.stories.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 18,
+      "exports": [
+        {
+          "name": "Default",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/ShiCode/index.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 51,
+      "nonEmptyLines": 48,
+      "functions": [
+        {
+          "name": "ShiCode",
+          "startLine": 15,
+          "endLine": 49,
+          "params": [
+            "{ preCode, fileName, language = 'jsx', copyLabel = 'Copy code' }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ShiCode",
+          "callee": "useCopyToClipboard",
+          "lineNumber": 16
+        },
+        {
+          "caller": "handleClickCopy",
+          "callee": "copyToClipboard",
+          "lineNumber": 18
+        },
+        {
+          "caller": "ShiCode",
+          "callee": "tokens.map",
+          "lineNumber": 35
+        },
+        {
+          "caller": "ShiCode",
+          "callee": "getLineProps",
+          "lineNumber": 36
+        },
+        {
+          "caller": "ShiCode",
+          "callee": "line.map",
+          "lineNumber": 38
+        },
+        {
+          "caller": "ShiCode",
+          "callee": "getTokenProps",
+          "lineNumber": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/editor/editor.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 73,
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

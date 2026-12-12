@@ -1,0 +1,1471 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/AnimatedIcon/AnimatedIcon.stories.tsx",
+      "type": "file",
+      "name": "AnimatedIcon.stories.tsx",
+      "filePath": "src/AnimatedIcon/AnimatedIcon.stories.tsx",
+      "summary": "AnimatedIcon 的 Storybook 示例，演示 spin、pulse、bounce、draw 四种变体，以及 hover 与 auto 两种触发模式。",
+      "tags": [
+        "storybook",
+        "组件",
+        "演示",
+        "动画"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/AnimatedIcon/index.test.tsx",
+      "type": "file",
+      "name": "index.test.tsx",
+      "filePath": "src/AnimatedIcon/index.test.tsx",
+      "summary": "用 Testing Library 断言 AnimatedIcon 会渲染子图标，并把 className 合并到 SVG 根节点。",
+      "tags": [
+        "test",
+        "组件",
+        "样式"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/AnimatedIcon/index.ts",
+      "type": "file",
+      "name": "index.ts",
+      "filePath": "src/AnimatedIcon/index.ts",
+      "summary": "AnimatedIcon 的包入口，默认导出组件，并用 export type 再导出 Props、变体与触发模式。",
+      "tags": [
+        "barrel",
+        "入口点",
+        "类型导出"
+      ],
+      "complexity": "simple",
+      "languageNotes": "运行时默认导出与 type-only 再导出分开，类型消费方不会把组件实现打进包。"
+    },
+    {
+      "id": "file:src/MoveChecker/MoveChecker.stories.tsx",
+      "type": "file",
+      "name": "MoveChecker.stories.tsx",
+      "filePath": "src/MoveChecker/MoveChecker.stories.tsx",
+      "summary": "MoveChecker 的 Storybook 示例，展示默认拖动文案，以及自定义初始文案和成功文案。",
+      "tags": [
+        "storybook",
+        "组件",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/MoveChecker/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/MoveChecker/index.tsx",
+      "summary": "拖到末端即通过的滑块验证组件。支持渐变轨道色和成功态文案，并通过 ref 暴露 reset。",
+      "tags": [
+        "组件",
+        "滑块验证",
+        "交互",
+        "表单"
+      ],
+      "complexity": "complex",
+      "languageNotes": "用 forwardRef 与 useImperativeHandle 暴露 reset；拖动时 setPointerCapture，并用 requestAnimationFrame 合并位移更新。"
+    },
+    {
+      "id": "file:src/ResponsiveTable/ResponsiveTable.stories.tsx",
+      "type": "file",
+      "name": "ResponsiveTable.stories.tsx",
+      "filePath": "src/ResponsiveTable/ResponsiveTable.stories.tsx",
+      "summary": "ResponsiveTable 的 Storybook 示例，覆盖序号列、多行数据、服务端加载、行选择与工具栏搜索。",
+      "tags": [
+        "storybook",
+        "表格",
+        "演示"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "type": "file",
+      "name": "ResponsiveTable.tsx",
+      "filePath": "src/ResponsiveTable/ResponsiveTable.tsx",
+      "summary": "基于 antd Table 的响应式表格。集成列设置、行操作、行选择、序号列，以及 URL 同步分页和服务端拉数。",
+      "tags": [
+        "组件",
+        "表格",
+        "数据获取",
+        "分页"
+      ],
+      "complexity": "complex",
+      "languageNotes": "组件写成泛型函数 <T,>，并与 antd TableProps<T> 交叉，列和行选择的类型随行数据推导。"
+    },
+    {
+      "id": "function:src/ResponsiveTable/ResponsiveTable.tsx:ScrollbarHeaderCell",
+      "type": "function",
+      "name": "ScrollbarHeaderCell",
+      "filePath": "src/ResponsiveTable/ResponsiveTable.tsx",
+      "lineRange": [
+        30,
+        41
+      ],
+      "summary": "把 antd 表头的滚动条占位单元格渲染成 aria-hidden 的 td，避免多出一个可聚焦的 th。",
+      "tags": [
+        "表格",
+        "可访问性",
+        "表头"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ResponsiveTable/ResponsiveTable.tsx:ResponsiveTable",
+      "type": "function",
+      "name": "ResponsiveTable",
+      "filePath": "src/ResponsiveTable/ResponsiveTable.tsx",
+      "lineRange": [
+        116,
+        1014
+      ],
+      "summary": "组装 useTable 的分页与滚动结果，渲染列设置、行操作、选择列，并在 fetchUrl 或 fetchData 模式下加载数据。",
+      "tags": [
+        "组件",
+        "表格",
+        "分页",
+        "数据获取"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/ResponsiveTable/httpRequest.ts",
+      "type": "file",
+      "name": "httpRequest.ts",
+      "filePath": "src/ResponsiveTable/httpRequest.ts",
+      "summary": "供 ResponsiveTable 在设置 fetchUrl 时使用的浏览器请求适配器，提供 get、post、put、patch 与 delete。",
+      "tags": [
+        "工具函数",
+        "http",
+        "数据获取"
+      ],
+      "complexity": "simple",
+      "languageNotes": "用 URL 解析查询参数：绝对地址返回完整 URL，相对地址只保留 pathname、search 和 hash。"
+    },
+    {
+      "id": "function:src/ResponsiveTable/httpRequest.ts:appendQuery",
+      "type": "function",
+      "name": "appendQuery",
+      "filePath": "src/ResponsiveTable/httpRequest.ts",
+      "lineRange": [
+        3,
+        20
+      ],
+      "summary": "把查询参数写入 URL。数组逐项 append，对象做 JSON 序列化，空值跳过。",
+      "tags": [
+        "工具函数",
+        "url",
+        "查询参数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ResponsiveTable/httpRequest.ts:requestJson",
+      "type": "function",
+      "name": "requestJson",
+      "filePath": "src/ResponsiveTable/httpRequest.ts",
+      "lineRange": [
+        22,
+        39
+      ],
+      "summary": "按 HTTP 方法选择查询串或 JSON body 发起 fetch。非 2xx 抛错，204 返回 null，并按 Content-Type 解析 JSON 或文本。",
+      "tags": [
+        "http",
+        "fetch",
+        "序列化"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ResponsiveTable/useTable.ts",
+      "type": "file",
+      "name": "useTable.ts",
+      "filePath": "src/ResponsiveTable/useTable.ts",
+      "summary": "表格状态 hook，管理分页、容器自适应滚动、行选择，以及通过 fetchUrl 或自定义 fetchData 拉取数据。",
+      "tags": [
+        "hook",
+        "表格",
+        "分页",
+        "数据获取"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/ResponsiveTable/useTable.ts:useTable",
+      "type": "function",
+      "name": "useTable",
+      "filePath": "src/ResponsiveTable/useTable.ts",
+      "lineRange": [
+        72,
+        494
+      ],
+      "summary": "维护分页与选中行，按容器尺寸计算 scroll，并把搜索条件合并进 fetchPage。删除成功后可回退到上一页。",
+      "tags": [
+        "hook",
+        "分页",
+        "数据获取",
+        "行选择"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/SliderCaptcha/SliderCaptcha.stories.tsx",
+      "type": "file",
+      "name": "SliderCaptcha.stories.tsx",
+      "filePath": "src/SliderCaptcha/SliderCaptcha.stories.tsx",
+      "summary": "SliderCaptcha 的 Storybook 示例，对比默认难度和 hard 难度下的拼图滑块。",
+      "tags": [
+        "storybook",
+        "验证码",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/SliderCaptcha/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/SliderCaptcha/index.tsx",
+      "summary": "拼图滑块验证码组件。按难度生成背景与拼图块，拖动对齐后回调成功或失败，并支持刷新重绘。",
+      "tags": [
+        "组件",
+        "验证码",
+        "canvas",
+        "交互"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/SliderCaptcha/index.tsx:SliderCaptcha",
+      "type": "function",
+      "name": "SliderCaptcha",
+      "filePath": "src/SliderCaptcha/index.tsx",
+      "lineRange": [
+        18,
+        377
+      ],
+      "summary": "管理拼图坐标、拖动位移和 idle、success、fail 状态，并用容差判断是否对准目标位置。",
+      "tags": [
+        "组件",
+        "验证码",
+        "拖拽",
+        "交互"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/SliderCaptcha/utils.ts",
+      "type": "file",
+      "name": "utils.ts",
+      "filePath": "src/SliderCaptcha/utils.ts",
+      "summary": "验证码画布工具集，负责随机配色、多种背景样式，以及拼图缺口和拼图块的裁剪绘制。",
+      "tags": [
+        "canvas",
+        "验证码",
+        "工具函数"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/animation/FloatingIcon/FloatingIcon.stories.tsx",
+      "type": "file",
+      "name": "FloatingIcon.stories.tsx",
+      "filePath": "src/animation/FloatingIcon/FloatingIcon.stories.tsx",
+      "summary": "FloatingIcon 的 Storybook 示例，在固定高度容器里展示从 initialX 出发的漂浮内容。",
+      "tags": [
+        "storybook",
+        "动画",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/FloatingIcon/index.test.tsx",
+      "type": "file",
+      "name": "index.test.tsx",
+      "filePath": "src/animation/FloatingIcon/index.test.tsx",
+      "summary": "验证 FloatingIcon 卸载时会取消启动并停止动画，以及 SocialIcon 会公布调用方传入的无障碍名称和背景色。",
+      "tags": [
+        "test",
+        "动画",
+        "可访问性"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/animation/FloatingIcon/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/animation/FloatingIcon/index.tsx",
+      "summary": "提供循环随机漂浮的 FloatingIcon，以及带悬停旋转效果的 SocialIcon。",
+      "tags": [
+        "组件",
+        "动画",
+        "framer-motion"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/animation/FloatingIcon/index.tsx:FloatingIcon",
+      "type": "function",
+      "name": "FloatingIcon",
+      "filePath": "src/animation/FloatingIcon/index.tsx",
+      "lineRange": [
+        11,
+        64
+      ],
+      "summary": "客户端挂载后用 framer-motion 循环随机平移子节点，卸载时清掉定时器并停止动画。",
+      "tags": [
+        "组件",
+        "动画",
+        "framer-motion"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/animation/FloatingIcon/index.tsx:SocialIcon",
+      "type": "function",
+      "name": "SocialIcon",
+      "filePath": "src/animation/FloatingIcon/index.tsx",
+      "lineRange": [
+        71,
+        83
+      ],
+      "summary": "渲染带 aria-label 的圆形图标容器，内部用 AnimatedIcon 在悬停时旋转传入的图标。",
+      "tags": [
+        "组件",
+        "图标",
+        "可访问性"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/PDFExport/PDFExport.stories.tsx",
+      "type": "file",
+      "name": "PDFExport.stories.tsx",
+      "filePath": "src/data-display/PDFExport/PDFExport.stories.tsx",
+      "summary": "PDFExport 的 Storybook 示例，用一份包含图表和列表的销售报告作为导出内容。",
+      "tags": [
+        "storybook",
+        "pdf",
+        "演示"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/data-display/PDFExport/PDFExport.stories.tsx:SalesReport",
+      "type": "function",
+      "name": "SalesReport",
+      "filePath": "src/data-display/PDFExport/PDFExport.stories.tsx",
+      "lineRange": [
+        18,
+        73
+      ],
+      "summary": "示例报表，用内联 SVG 和列表展示月度销售与产品占比，作为 PDFExport 的 children。",
+      "tags": [
+        "storybook",
+        "pdf",
+        "示例数据"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/data-display/PDFExport/index.test.tsx",
+      "type": "file",
+      "name": "index.test.tsx",
+      "filePath": "src/data-display/PDFExport/index.test.tsx",
+      "summary": "验证 PDFExport 会截取调用方内容、排除不安全的截图选项、按页切分，并在完成后释放 canvas。",
+      "tags": [
+        "test",
+        "pdf",
+        "组件"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/data-display/PDFExport/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/PDFExport/index.tsx",
+      "summary": "把调用方提供的 DOM 截成多页 PDF。远程图片会被排除，导出结束后释放 canvas，并通过回调通知结果。",
+      "tags": [
+        "组件",
+        "pdf",
+        "导出"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/data-display/PDFExport/index.tsx:PDFExport",
+      "type": "function",
+      "name": "PDFExport",
+      "filePath": "src/data-display/PDFExport/index.tsx",
+      "lineRange": [
+        35,
+        113
+      ],
+      "summary": "点击后懒加载截图与 PDF 库，把内容按页高切片写入 jsPDF，并在卸载或失败时避免更新已卸载的状态。",
+      "tags": [
+        "组件",
+        "pdf",
+        "导出",
+        "懒加载"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/data-display/PDFExport/load.ts",
+      "type": "file",
+      "name": "load.ts",
+      "filePath": "src/data-display/PDFExport/load.ts",
+      "summary": "按需并行加载 html2canvas 与 jspdf，避免 data-display 的静态入口绑死这两个可选依赖。",
+      "tags": [
+        "懒加载",
+        "dynamic-import",
+        "pdf"
+      ],
+      "complexity": "simple",
+      "languageNotes": "动态 import() 把可选 peer 留到真正导出时再解析，未安装时不会影响其他展示组件的打包。"
+    },
+    {
+      "id": "function:src/data-display/PDFExport/load.ts:loadPdfTools",
+      "type": "function",
+      "name": "loadPdfTools",
+      "filePath": "src/data-display/PDFExport/load.ts",
+      "lineRange": [
+        2,
+        2
+      ],
+      "summary": "并行动态导入 html2canvas 与 jspdf，返回两者的模块命名空间供导出流程解构。",
+      "tags": [
+        "懒加载",
+        "dynamic-import",
+        "pdf"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/StatisticCard/StatisticCard.stories.tsx",
+      "type": "file",
+      "name": "StatisticCard.stories.tsx",
+      "filePath": "src/data-display/StatisticCard/StatisticCard.stories.tsx",
+      "summary": "StatisticCard 的 Storybook 示例，用活跃用户和完成率两条指标展示图标、数值与单位。",
+      "tags": [
+        "storybook",
+        "数据展示",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/StatisticCard/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/StatisticCard/index.tsx",
+      "summary": "指标卡片列表，用预设图标和可选 Tooltip 展示每条指标的标题、数值与单位。",
+      "tags": [
+        "组件",
+        "数据展示",
+        "统计"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/data-display/StatisticCard/index.tsx:StatisticCard",
+      "type": "function",
+      "name": "StatisticCard",
+      "filePath": "src/data-display/StatisticCard/index.tsx",
+      "lineRange": [
+        27,
+        62
+      ],
+      "summary": "遍历 items，把 book、wallet、rate 映射到 Lucide 图标，并在需要时用 Tooltip 补充说明。",
+      "tags": [
+        "组件",
+        "数据展示",
+        "图标"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/TagCard/TagCard.stories.tsx",
+      "type": "file",
+      "name": "TagCard.stories.tsx",
+      "filePath": "src/data-display/TagCard/TagCard.stories.tsx",
+      "summary": "TagCard 的 Storybook 示例，展示可展开的分组标签，并限制初始可见卡片数量。",
+      "tags": [
+        "storybook",
+        "标签",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/data-display/TagCard/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/data-display/TagCard/index.tsx",
+      "summary": "分组标签卡片。按明暗主题色板着色，超过 showMax 时可以展开或收起其余分组。",
+      "tags": [
+        "组件",
+        "标签",
+        "数据展示",
+        "主题"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/data-display/TagCard/index.tsx:TagCard",
+      "type": "function",
+      "name": "TagCard",
+      "filePath": "src/data-display/TagCard/index.tsx",
+      "lineRange": [
+        54,
+        190
+      ],
+      "summary": "按主题选择色板，截取可见分组，并为卡片和标签生成稳定 key，再渲染展开与收起按钮。",
+      "tags": [
+        "组件",
+        "标签",
+        "主题"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/layout/Footer/Footer.stories.tsx",
+      "type": "file",
+      "name": "Footer.stories.tsx",
+      "filePath": "src/layout/Footer/Footer.stories.tsx",
+      "summary": "Footer 的 Storybook 示例，用品牌图、描述、导航分组、社交链接和法律链接展示默认页脚。",
+      "tags": [
+        "storybook",
+        "布局",
+        "页脚"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/layout/Footer/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/layout/Footer/index.tsx",
+      "summary": "营销页页脚，渲染品牌、描述、导航、社交链接与法律信息。外链会附带悬停旋转的箭头图标。",
+      "tags": [
+        "组件",
+        "布局",
+        "页脚"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/layout/Footer/index.tsx:Footer",
+      "type": "function",
+      "name": "Footer",
+      "filePath": "src/layout/Footer/index.tsx",
+      "lineRange": [
+        24,
+        94
+      ],
+      "summary": "把导航与社交链接渲染成列表，外链补上 target 与 rel，并用 framer-motion 给品牌区做进入动画。",
+      "tags": [
+        "组件",
+        "布局",
+        "页脚",
+        "链接"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "type": "file",
+      "name": "MarketingHero.stories.tsx",
+      "filePath": "src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "summary": "MarketingHero 的 Storybook 示例，在首屏装饰区放入 FloatingIcon 与 SocialIcon，演示标题和描述布局。",
+      "tags": [
+        "storybook",
+        "布局",
+        "首屏",
+        "演示"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/layout/MarketingHero/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/layout/MarketingHero/index.tsx",
+      "summary": "营销首屏区块。左侧放标题、描述和 children，右侧在传入 decoration 时渲染装饰区。",
+      "tags": [
+        "组件",
+        "布局",
+        "首屏"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/layout/MarketingHero/index.tsx:MarketingHero",
+      "type": "function",
+      "name": "MarketingHero",
+      "filePath": "src/layout/MarketingHero/index.tsx",
+      "lineRange": [
+        8,
+        26
+      ],
+      "summary": "渲染 section 首屏：有标题和描述时输出标题与段落，decoration 单独放进装饰容器。",
+      "tags": [
+        "组件",
+        "布局",
+        "首屏"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx",
+      "type": "file",
+      "name": "SmartVideoPlayer.stories.tsx",
+      "filePath": "src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx",
+      "summary": "SmartVideoPlayer 的 Storybook 示例，分别演示 HTML5 MP4、HLS、YouTube 和通用 Embed 四种播放源。",
+      "tags": [
+        "storybook",
+        "视频播放器",
+        "演示"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/media/SmartVideoPlayer/index.tsx",
+      "type": "file",
+      "name": "index.tsx",
+      "filePath": "src/media/SmartVideoPlayer/index.tsx",
+      "summary": "多源视频播放器，支持 HTML5、YouTube 与 Embed，并自带控制条、设置、字幕、迷你播放器和中英文界面。",
+      "tags": [
+        "组件",
+        "视频播放器",
+        "媒体",
+        "国际化"
+      ],
+      "complexity": "complex",
+      "languageNotes": "CSS Module 经 Proxy 读取，缺失类名回退为空字符串。对外组件是 memo 包裹的 forwardRef，以便父组件触发播放。"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/index.tsx:unwrapCssModule",
+      "type": "function",
+      "name": "unwrapCssModule",
+      "filePath": "src/media/SmartVideoPlayer/index.tsx",
+      "lineRange": [
+        100,
+        125
+      ],
+      "summary": "从 CSS Module 的 default、Ay 或 locals 等互操作形态中取出类名映射，无法识别时返回 null。",
+      "tags": [
+        "样式",
+        "css-module",
+        "互操作"
+      ],
+      "complexity": "simple",
+      "languageNotes": "同时兼容 style-loader 的 locals 对象和直接导出的类名映射，避免 ESM 与 CommonJS 互操作差异导致样式丢失。"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/index.tsx:isSameConfig",
+      "type": "function",
+      "name": "isSameConfig",
+      "filePath": "src/media/SmartVideoPlayer/index.tsx",
+      "lineRange": [
+        144,
+        155
+      ],
+      "summary": "比较两份播放器配置的懒播放、迷你播放器、自动播放、静音、倍速和 YouTube 控件是否一致。",
+      "tags": [
+        "工具函数",
+        "配置比较",
+        "视频播放器"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/index.tsx:getScrollParent",
+      "type": "function",
+      "name": "getScrollParent",
+      "filePath": "src/media/SmartVideoPlayer/index.tsx",
+      "lineRange": [
+        215,
+        227
+      ],
+      "summary": "沿 DOM 向上查找第一个 overflow 可滚动且内容溢出的祖先，供浮层或迷你播放器定位。",
+      "tags": [
+        "dom",
+        "滚动",
+        "工具函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "type": "file",
+      "name": "svpI18n.ts",
+      "filePath": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "summary": "为播放器创建独立的 i18next 实例，合并内置中英文文案与调用方覆盖，并把界面语言记在 localStorage。",
+      "tags": [
+        "国际化",
+        "i18n",
+        "视频播放器"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "每次 createInstance 得到独立实例，播放器文案覆盖不会写进应用级 i18n。"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/svpI18n.ts:normalizeLang",
+      "type": "function",
+      "name": "normalizeLang",
+      "filePath": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "lineRange": [
+        9,
+        18
+      ],
+      "summary": "把语言标签归一成 zh 或 en，空值和无法识别的标签返回 null。",
+      "tags": [
+        "国际化",
+        "工具函数",
+        "语言"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/svpI18n.ts:getStoredSvpUiLanguage",
+      "type": "function",
+      "name": "getStoredSvpUiLanguage",
+      "filePath": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "lineRange": [
+        20,
+        28
+      ],
+      "summary": "从 localStorage 读取播放器界面语言。服务端环境或读取失败时返回 null。",
+      "tags": [
+        "国际化",
+        "localStorage",
+        "语言"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/svpI18n.ts:setStoredSvpUiLanguage",
+      "type": "function",
+      "name": "setStoredSvpUiLanguage",
+      "filePath": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "lineRange": [
+        30,
+        37
+      ],
+      "summary": "把归一化后的 zh 或 en 写入 localStorage，非法值直接忽略。",
+      "tags": [
+        "国际化",
+        "localStorage",
+        "语言"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/svpI18n.ts:createSvpI18n",
+      "type": "function",
+      "name": "createSvpI18n",
+      "filePath": "src/media/SmartVideoPlayer/svpI18n.ts",
+      "lineRange": [
+        42,
+        59
+      ],
+      "summary": "创建独立 i18next 实例，合并 zh.json、en.json 与调用方 labels，并关闭 React suspense。",
+      "tags": [
+        "国际化",
+        "i18n",
+        "工厂函数"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "type": "file",
+      "name": "useVideo.test.tsx",
+      "filePath": "src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "summary": "验证 useVideo 卸载时会移除媒体事件并暂停，以及多个播放器 i18n 实例的文案覆盖互不影响。",
+      "tags": [
+        "test",
+        "hook",
+        "国际化"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "type": "file",
+      "name": "useVideo.ts",
+      "filePath": "src/media/SmartVideoPlayer/useVideo.ts",
+      "summary": "绑定 HTMLVideoElement 的 hook，同步播放、音量和进度，并提供跳转、静音与全屏控制。",
+      "tags": [
+        "hook",
+        "视频播放器",
+        "媒体"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/media/SmartVideoPlayer/useVideo.ts:useVideo",
+      "type": "function",
+      "name": "useVideo",
+      "filePath": "src/media/SmartVideoPlayer/useVideo.ts",
+      "lineRange": [
+        7,
+        258
+      ],
+      "summary": "监听 play、pause、timeupdate 与 volumechange，把媒体状态同步到 React，并在卸载时移除监听、暂停播放。",
+      "tags": [
+        "hook",
+        "视频",
+        "媒体事件"
+      ],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/AnimatedIcon/AnimatedIcon.stories.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/AnimatedIcon/index.test.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/MoveChecker/MoveChecker.stories.tsx",
+      "target": "file:src/MoveChecker/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/MoveChecker/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/MoveChecker/index.tsx",
+      "target": "file:src/MoveChecker/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.stories.tsx",
+      "target": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "file:src/ResponsiveTable/ResponsiveTable.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "file:src/ResponsiveTable/useTable.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/useTable.ts",
+      "target": "file:src/ResponsiveTable/httpRequest.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SliderCaptcha/SliderCaptcha.stories.tsx",
+      "target": "file:src/SliderCaptcha/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SliderCaptcha/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SliderCaptcha/index.tsx",
+      "target": "file:src/SliderCaptcha/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/SliderCaptcha/index.tsx",
+      "target": "file:src/SliderCaptcha/utils.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/FloatingIcon.stories.tsx",
+      "target": "file:src/animation/FloatingIcon/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.test.tsx",
+      "target": "file:src/animation/FloatingIcon/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "file:src/animation/FloatingIcon/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/PDFExport/PDFExport.stories.tsx",
+      "target": "file:src/data-display/PDFExport/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.test.tsx",
+      "target": "file:src/data-display/PDFExport/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "file:src/data-display/PDFExport/load.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "file:src/data-display/display.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StatisticCard/StatisticCard.stories.tsx",
+      "target": "file:src/data-display/StatisticCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StatisticCard/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/StatisticCard/index.tsx",
+      "target": "file:src/data-display/StatisticCard/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/TagCard/TagCard.stories.tsx",
+      "target": "file:src/data-display/TagCard/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/TagCard/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/data-display/TagCard/index.tsx",
+      "target": "file:src/data-display/TagCard/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/Footer/Footer.stories.tsx",
+      "target": "file:src/layout/Footer/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/Footer/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/Footer/index.tsx",
+      "target": "file:src/layout/layout.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "target": "file:src/animation/FloatingIcon/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/MarketingHero/MarketingHero.stories.tsx",
+      "target": "file:src/layout/MarketingHero/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/layout/MarketingHero/index.tsx",
+      "target": "file:src/layout/layout.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/SmartVideoPlayer.stories.tsx",
+      "target": "file:src/media/SmartVideoPlayer/index.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "file:src/AnimatedIcon/index.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "file:src/media/SmartVideoPlayer/index.module.less",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "file:src/media/SmartVideoPlayer/en.json",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "file:src/media/SmartVideoPlayer/zh.json",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "target": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "target": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "function:src/ResponsiveTable/ResponsiveTable.tsx:ScrollbarHeaderCell",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "function:src/ResponsiveTable/ResponsiveTable.tsx:ResponsiveTable",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "function:src/ResponsiveTable/ResponsiveTable.tsx:ResponsiveTable",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ResponsiveTable/httpRequest.ts",
+      "target": "function:src/ResponsiveTable/httpRequest.ts:appendQuery",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/ResponsiveTable/httpRequest.ts",
+      "target": "function:src/ResponsiveTable/httpRequest.ts:requestJson",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/ResponsiveTable/useTable.ts",
+      "target": "function:src/ResponsiveTable/useTable.ts:useTable",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/ResponsiveTable/useTable.ts",
+      "target": "function:src/ResponsiveTable/useTable.ts:useTable",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/SliderCaptcha/index.tsx",
+      "target": "function:src/SliderCaptcha/index.tsx:SliderCaptcha",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/SliderCaptcha/index.tsx",
+      "target": "function:src/SliderCaptcha/index.tsx:SliderCaptcha",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "function:src/animation/FloatingIcon/index.tsx:FloatingIcon",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "function:src/animation/FloatingIcon/index.tsx:FloatingIcon",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "function:src/animation/FloatingIcon/index.tsx:SocialIcon",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "function:src/animation/FloatingIcon/index.tsx:SocialIcon",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/PDFExport/PDFExport.stories.tsx",
+      "target": "function:src/data-display/PDFExport/PDFExport.stories.tsx:SalesReport",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "function:src/data-display/PDFExport/index.tsx:PDFExport",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "function:src/data-display/PDFExport/index.tsx:PDFExport",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/PDFExport/load.ts",
+      "target": "function:src/data-display/PDFExport/load.ts:loadPdfTools",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/data-display/PDFExport/load.ts",
+      "target": "function:src/data-display/PDFExport/load.ts:loadPdfTools",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/StatisticCard/index.tsx",
+      "target": "function:src/data-display/StatisticCard/index.tsx:StatisticCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/data-display/StatisticCard/index.tsx",
+      "target": "function:src/data-display/StatisticCard/index.tsx:StatisticCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/data-display/TagCard/index.tsx",
+      "target": "function:src/data-display/TagCard/index.tsx:TagCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/data-display/TagCard/index.tsx",
+      "target": "function:src/data-display/TagCard/index.tsx:TagCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/layout/Footer/index.tsx",
+      "target": "function:src/layout/Footer/index.tsx:Footer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/layout/Footer/index.tsx",
+      "target": "function:src/layout/Footer/index.tsx:Footer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/layout/MarketingHero/index.tsx",
+      "target": "function:src/layout/MarketingHero/index.tsx:MarketingHero",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/layout/MarketingHero/index.tsx",
+      "target": "function:src/layout/MarketingHero/index.tsx:MarketingHero",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "function:src/media/SmartVideoPlayer/index.tsx:unwrapCssModule",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "function:src/media/SmartVideoPlayer/index.tsx:isSameConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "function:src/media/SmartVideoPlayer/index.tsx:getScrollParent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:normalizeLang",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:getStoredSvpUiLanguage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:getStoredSvpUiLanguage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:setStoredSvpUiLanguage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:setStoredSvpUiLanguage",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:createSvpI18n",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "function:src/media/SmartVideoPlayer/svpI18n.ts:createSvpI18n",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "target": "function:src/media/SmartVideoPlayer/useVideo.ts:useVideo",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "target": "function:src/media/SmartVideoPlayer/useVideo.ts:useVideo",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ResponsiveTable/ResponsiveTable.tsx:ResponsiveTable",
+      "target": "function:src/ResponsiveTable/useTable.ts:useTable",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/data-display/PDFExport/index.tsx:PDFExport",
+      "target": "function:src/data-display/PDFExport/load.ts:loadPdfTools",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ResponsiveTable/ResponsiveTable.tsx",
+      "target": "file:src/ResponsiveTable/useTable.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/index.tsx",
+      "target": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/AnimatedIcon/index.ts",
+      "target": "file:src/AnimatedIcon/index.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/animation/FloatingIcon/index.tsx",
+      "target": "file:src/animation/FloatingIcon/index.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/data-display/PDFExport/index.tsx",
+      "target": "file:src/data-display/PDFExport/index.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/useVideo.ts",
+      "target": "file:src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/media/SmartVideoPlayer/svpI18n.ts",
+      "target": "file:src/media/SmartVideoPlayer/useVideo.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}
