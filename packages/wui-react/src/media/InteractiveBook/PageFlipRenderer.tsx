@@ -46,7 +46,7 @@ export default function PageFlipRenderer({
   startPage,
   interactive,
   showCorners,
-  turnStyle = 'rotate',
+  turnStyle = 'fold',
   reducedMotion,
   onFlip,
   onTurning,

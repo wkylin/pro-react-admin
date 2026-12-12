@@ -831,7 +831,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     pageTurnSound,
     openSound,
     closeSound,
-    pageTurnStyle = 'rotate',
+    pageTurnStyle = 'fold',
     pdfWorker,
     mode = 'auto',
     defaultOpen = false,
