@@ -373,7 +373,14 @@ try {
   await assertConsumerTypes()
   if (layoutRender) {
     const css = await fs.readFile(path.join(packageDir, 'dist/style.css'), 'utf8')
-    for (const token of ['--wui-footer-bg', '--wui-tab-active-bg', '--wui-hero-bg']) {
+    /* Derive the expected tokens from the layout stylesheet itself so a removed
+       rule cannot leave a stale requirement behind (e.g. --wui-tab-active-bg). */
+    const layoutLess = await fs.readFile(
+      path.join(packageDir, 'src/layout/layout.module.less'),
+      'utf8'
+    )
+    const layoutTokens = [...new Set([...layoutLess.matchAll(/var\((--wui-[a-z0-9-]+)/g)].map((m) => m[1]))]
+    for (const token of layoutTokens) {
       if (!css.includes(token)) throw new Error(`Independent layout stylesheet is missing ${token}`)
     }
   }

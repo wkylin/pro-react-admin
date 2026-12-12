@@ -55,6 +55,8 @@ interface Turn {
   temporaryFace: HTMLElement | null
   hard: boolean
   slide: boolean
+  /** Keep the fold level: pointer stays on the top edge, crease stays vertical. */
+  level?: boolean
 }
 
 /** Height of the leaf's free corner at mid-turn, as a fraction of the page. */
@@ -73,6 +75,8 @@ interface PointerTrack {
   whole: boolean
   /** Edge interactions slide the leaf flat instead of folding it. */
   slide: boolean
+  /** Middle-band grab: crease stays vertical from head to tail. */
+  level: boolean
   tapEligible: boolean
   startedAt: number
   dragging: boolean
@@ -244,7 +248,8 @@ export class BookFlipEngine {
     animate: boolean,
     corner: Corner = 'bottom',
     whole = this.turnStyle === 'rotate',
-    slide = this.turnStyle === 'slide'
+    slide = this.turnStyle === 'slide',
+    level = this.turnStyle === 'fold'
   ): void {
     if (target < 0 || target >= this.spreads.length || target === this.spread || this.destroyed) return
     this.releasePointer()
@@ -258,7 +263,7 @@ export class BookFlipEngine {
       return
     }
     const direction: Direction = target > this.spread ? 'forward' : 'back'
-    const turn = this.startTurn(direction, corner, false, undefined, whole, slide)
+    const turn = this.startTurn(direction, corner, false, undefined, whole, slide, level)
     if (!turn) return
     this.animateTo(1, true, 900)
   }
@@ -271,7 +276,15 @@ export class BookFlipEngine {
       this.setTurning(false)
       return
     }
-    const turn = this.startTurn(target > this.spread ? 'forward' : 'back', 'bottom', false)
+    const turn = this.startTurn(
+      target > this.spread ? 'forward' : 'back',
+      'bottom',
+      false,
+      undefined,
+      false,
+      false,
+      this.turnStyle === 'fold'
+    )
     if (!turn) {
       this.destinationSpread = null
       this.setTurning(false)
@@ -287,7 +300,8 @@ export class BookFlipEngine {
     preview: boolean,
     target?: number,
     whole = false,
-    slide = false
+    slide = false,
+    level = false
   ): Turn | null {
     const toSpread = target ?? this.spread + (direction === 'forward' ? 1 : -1)
     if (toSpread < 0 || toSpread >= this.spreads.length) return null
@@ -308,13 +322,15 @@ export class BookFlipEngine {
     const back = this.options.pages[backIndex]
     if (!front || !back) return null
     const hard = whole || front.dataset.density === 'hard' || back.dataset.density === 'hard'
+    /* A level fold is anchored on the head edge; the crease then stays vertical. */
+    const anchor: Corner = level ? 'top' : corner
     const turn: Turn = {
       fromSpread: this.spread,
       toSpread,
       direction,
-      corner,
+      corner: anchor,
       progress: 0,
-      pointerY: corner === 'top' ? 0 : this.options.height,
+      pointerY: level ? 0 : anchor === 'top' ? 0 : this.options.height,
       preview,
       front,
       back,
@@ -322,6 +338,7 @@ export class BookFlipEngine {
       hard,
       /* Covers always swing on their hinge; page styles never override them. */
       slide: slide && !hard,
+      level: level && !hard,
     }
     this.turn = turn
     this.prepareTurn(turn)
@@ -609,8 +626,10 @@ export class BookFlipEngine {
         // A lifted corner swings up over the spine and settles back down. Keeping
         // the corner off the page's own edge turns the crease into a diagonal
         // fold instead of a door swinging on the spine.
-        const arc = this.cornerArc(turn.progress, turn.corner)
-        turn.pointerY = clamp(startY + arc - this.cornerArc(start, turn.corner), 0, this.options.height)
+        if (!turn.level) {
+          const arc = this.cornerArc(turn.progress, turn.corner)
+          turn.pointerY = clamp(startY + arc - this.cornerArc(start, turn.corner), 0, this.options.height)
+        }
       }
       this.paintTurn(turn)
       if (t < 1 || Math.abs(turn.progress - target) > 0.0001) {
@@ -817,6 +836,10 @@ export class BookFlipEngine {
       edgeHit: !!edgeHit,
       whole: !!edgeHit && this.turnStyle === 'rotate',
       slide: !!edgeHit && this.turnStyle === 'slide',
+      level:
+        this.turnStyle === 'fold' &&
+        !cornerHit &&
+        Math.abs(point.y - this.options.height / 2) < this.options.height * 0.25,
       tapEligible: (!!corner || !!tapDirection) && !this.scrollableTarget(event.target),
       startedAt: performance.now(),
       dragging: false,
@@ -848,7 +871,18 @@ export class BookFlipEngine {
           return
         const direction = pointer.cornerHit ? pointer.direction : dx < 0 ? 'forward' : 'back'
         pointer.direction = direction
-        if (!this.startTurn(direction, pointer.corner, false, undefined, pointer.whole, pointer.slide)) return
+        if (
+          !this.startTurn(
+            direction,
+            pointer.corner,
+            false,
+            undefined,
+            pointer.whole,
+            pointer.slide,
+            pointer.level
+          )
+        )
+          return
         pointer.dragging = true
         this.stage.classList.add('bookFlipGrabbing')
       }
@@ -859,9 +893,11 @@ export class BookFlipEngine {
           const distance = pointer.direction === 'forward' ? -dx : dx
           const span = pointer.whole || pointer.slide ? this.options.width : 2 * this.options.width
           this.turn.progress = clamp(distance / span, 0, 1)
-          const lift = Math.min(24, Math.max(0, distance) * 0.4)
-          const cornerY = pointer.corner === 'top' ? lift : this.options.height - lift
-          this.turn.pointerY = clamp(cornerY + dy * 0.2, 0, this.options.height)
+          if (!pointer.level) {
+            const lift = Math.min(24, Math.max(0, distance) * 0.4)
+            const cornerY = pointer.corner === 'top' ? lift : this.options.height - lift
+            this.turn.pointerY = clamp(cornerY + dy * 0.2, 0, this.options.height)
+          }
         } else {
           /* A corner pull is measured over one page, not the whole spread: a
              170px drag reaches the half-way commit instead of 340px. */
@@ -873,7 +909,7 @@ export class BookFlipEngine {
             0,
             1
           )
-          this.turn.pointerY = clamp(point.y, 0, this.options.height)
+          if (!pointer.level) this.turn.pointerY = clamp(point.y, 0, this.options.height)
         }
         this.paintTurn(this.turn)
       }
