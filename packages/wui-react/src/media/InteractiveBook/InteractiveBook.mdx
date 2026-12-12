@@ -42,7 +42,7 @@ import * as Stories from './InteractiveBook.stories'
 
 ### 打开一本书
 
-点击封面先翻开藏书票与前环衬，再依次进入前扉页、插画衬页、正式扉页、出版信息、目录和正文。可点“进入目录”连续翻过开卷页，使用页角、导航按钮或拖动翻页。
+点击封面先翻开藏书票与前环衬，再依次进入前扉页、插画衬页、正式扉页、出版信息、目录和正文。可点“进入目录”连续翻过开卷页，使用页角、导航按钮或拖动翻页。左右书口（含书口外沿约 28px 的空白）也能按住拖动，悬停时光标变为抓手、拖动时变为握紧的手，行程超过 30% 或快速甩动即判定翻页。`pageTurnStyle` 选择翻页渲染方式：`'rotate'`（默认）为整页绕书脊 3D 翻转，`'fold'` 为原来的柔性折页；页角拖动始终使用柔性折角。
 
 完整分页及封面准备期间会保留加载提示，就绪后平滑显示书籍。可用 `loadingContent` 提供封面缩略图等占位内容，并在自定义内容中包含 `role="status"` 提示。`open` 或 `defaultOpen` 在挂载时为 `true` 会直接进入内页。
 
@@ -363,7 +363,15 @@ mode 支持 single/double/auto；auto 在窄屏或容器放不下完整双页时
 
 点击关闭会取消当前翻页，从当前阅读位置直接合上封面，不逐页倒翻。合书前准备正面姿态的 3D 书壳，将同一画面用于翻动中的封面，对齐投影尺寸与明暗；合书完成后停留在正面，不自动旋转到 3/4 视角；视角控制区保留固定空间，避免工具栏切换推动书本。首次加载仍直接显示默认视角。末页继续翻动会合到封底并停留，不触发 onClose；进入末页时提前准备封底的 3D 书壳，并将其平视画面用于翻动中的封底；书脊侧渐变、明暗和文字沿用同一画面，避免合上瞬间更换阴影。画面完成解码后才启用封底操作，重新打开时继续沿用；无法使用 WebGL 时保留原有封底视图。合上后以正面姿态接续翻页画面，点击封底返回阅读时立即交还画面给翻页引擎。design.backCover.image 设置满幅封底图片，design.backCover.imagePosition 可调整裁切；design.backCover.label、design.backCover.title、design.backCover.subtitle、design.backCover.content、design.backCover.author 和 design.backCover.publisher 分别设置封底标签、标题、副标题、简介、作者和出版信息。design.backCover.style 与 design.backCover.layout 可独立选择封底装帧和排版，design.backCover.color、design.backCover.fontFamily、design.backCover.titleColor、design.backCover.textColor、design.backCover.accentColor、design.backCover.textAlign 和 design.backCover.titleStyle 可进一步调整外观；未设置的封底标题和作者沿用书名与作者，装帧和布局沿用封面。design.backCover.textured 可单独控制封底纸纹。封底可拖动旋转、使用视角快捷按钮，点击封底可返回末页；点击“翻到封面”则将整本书从当前角度旋转到封面正面并停留，随后可重新打开阅读；隐藏导航时也保留此按钮。整书翻转不会触发 onClose，显式关闭仍触发该回调。系统启用减少动态效果时直接切换到封面。
 
-单次翻页可以通过 pageTurnSound 或 soundSrc 使用自定义音效；多页跳转使用连续纸张摩擦声，随每次实际翻页起伏，结束或取消时短暂淡出。关闭使用较低沉的纸板合拢声；enableSound=false 会停止当前声音并关闭后续音效。
+音效完全由 Web Audio 合成，**不依赖任何音频文件**：一条连续的噪声底噪 + 带通滤波 + 增益包络，`kind='page'` 时是纸张摩擦、`kind='cover'` 时是低沉的纸板声，`velocity` 控制音高与音量。
+
+- 打开书籍：`playBookOpen()` —— 420→1500Hz 的带通噪声扫频 + 118→68Hz 的低频体感，约 0.55s；
+- 合上书籍：`playBookClose()` —— 82→52Hz 的闷响 + 900→300Hz 的短促纸张收尾，约 0.3s；
+- 单次翻页：可通过 `pageTurnSound` 或 `soundSrc` 使用自定义音频文件（此时走 `HTMLAudioElement`），否则同样使用合成音；
+- 多页跳转：连续纸张摩擦声，随每次实际翻页起伏，结束或取消时短暂淡出；
+- 自定义开关：工具栏上的音量按钮控制运行时音效，`enableSound` 只作为初始值；
+- `openSound` / `closeSound` 可分别指定打开、合上的自定义音频 URL，不传则用上面的合成音；
+- `enableSound=false` 会停止当前声音并关闭后续音效。
 
 翻页交互与几何实现参考 [StPageFlip](https://github.com/Nodlik/StPageFlip) 的公开源码。悬停动效和装帧参考 [Spell UI Perspective Book](https://spell.sh/docs/perspective-book)。
 

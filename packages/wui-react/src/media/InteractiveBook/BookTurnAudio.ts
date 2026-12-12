@@ -66,11 +66,128 @@ export class BookTurnAudio {
     const { gain, filter } = this.voice
     const now = context.currentTime
     const duration = Math.max(0.08, turn.duration / 1000)
+    const velocity = turn.velocity
+    let frequency = turn.kind === 'cover' ? 420 : turn.sequence ? 1250 : 1800
+    let peak = turn.kind === 'cover' ? 0.09 : 0.13
+    if (turn.kind === 'page' && velocity !== undefined && velocity > 1.1) {
+      frequency = 2400
+      peak = 0.2
+    } else if (turn.kind === 'page' && velocity !== undefined && velocity < 0.6) {
+      frequency = 880
+      peak = 0.08
+    }
     filter.type = turn.kind === 'cover' ? 'lowpass' : 'bandpass'
-    filter.frequency.setTargetAtTime(turn.kind === 'cover' ? 650 : turn.sequence ? 1250 : 1800, now, 0.025)
+    filter.frequency.setTargetAtTime(frequency, now, 0.025)
     hold(gain.gain, now)
-    gain.gain.linearRampToValueAtTime(turn.kind === 'cover' ? 0.08 : 0.13, now + Math.min(0.045, duration * 0.15))
+    gain.gain.linearRampToValueAtTime(peak, now + Math.min(0.045, duration * 0.15))
     gain.gain.exponentialRampToValueAtTime(turn.sequence ? 0.012 : 0.0001, now + duration * 0.95)
+  }
+
+  /** Taking the case off the block: a soft leather lift with a little air. */
+  playBookOpen(customSource?: string): void {
+    if (customSource) {
+      this.playClip(customSource, 0.5)
+      return
+    }
+    this.cue(0.55, (context, now, destination) => {
+      const noise = this.noiseSource(context)
+      const filter = context.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.Q.value = 0.7
+      filter.frequency.setValueAtTime(420, now)
+      filter.frequency.exponentialRampToValueAtTime(1500, now + 0.34)
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.linearRampToValueAtTime(0.1, now + 0.08)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5)
+      noise.connect(filter).connect(gain).connect(destination)
+      noise.start(now)
+      noise.stop(now + 0.55)
+      this.thump(context, now, destination, 118, 68, 0.075, 0.42)
+    })
+  }
+
+  /** Putting the case down: a firmer board thud with a short paper settle. */
+  playBookClose(customSource?: string): void {
+    if (customSource) {
+      this.playClip(customSource, 0.55)
+      return
+    }
+    this.cue(0.6, (context, now, destination) => {
+      this.thump(context, now, destination, 82, 52, 0.14, 0.3)
+      const noise = this.noiseSource(context)
+      const filter = context.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.Q.value = 0.9
+      filter.frequency.setValueAtTime(900, now)
+      filter.frequency.exponentialRampToValueAtTime(300, now + 0.16)
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
+      noise.connect(filter).connect(gain).connect(destination)
+      noise.start(now)
+      noise.stop(now + 0.26)
+    })
+  }
+
+  private playClip(source: string, volume: number): void {
+    try {
+      this.stop()
+      this.clip = new Audio(source)
+      this.clip.volume = volume
+      void this.clip.play().catch(() => {})
+    } catch {
+      // Optional: a blocked clip never affects reading.
+    }
+  }
+
+  private cue(volume: number, build: (context: AudioContext, now: number, destination: AudioNode) => void): void {
+    try {
+      this.unlock()
+      const context = this.context
+      if (!context || context.state === 'closed') return
+      const master = context.createGain()
+      master.gain.value = volume
+      master.connect(context.destination)
+      build(context, context.currentTime, master)
+    } catch {
+      // Sound is optional.
+    }
+  }
+
+  private noiseSource(context: AudioContext): AudioBufferSourceNode {
+    if (!this.noise) {
+      this.noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.5), context.sampleRate)
+      const samples = this.noise.getChannelData(0)
+      for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1
+    }
+    const source = context.createBufferSource()
+    source.buffer = this.noise
+    source.loop = true
+    return source
+  }
+
+  private thump(
+    context: AudioContext,
+    now: number,
+    destination: AudioNode,
+    from: number,
+    to: number,
+    peak: number,
+    duration: number
+  ): void {
+    const oscillator = context.createOscillator()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(from, now)
+    oscillator.frequency.exponentialRampToValueAtTime(to, now + duration)
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.linearRampToValueAtTime(peak, now + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+    oscillator.connect(gain).connect(destination)
+    oscillator.start(now)
+    oscillator.stop(now + duration + 0.02)
   }
 
   stop(): void {

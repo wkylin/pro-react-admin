@@ -18,6 +18,7 @@ export { default as InteractiveBook } from './InteractiveBook'
 export type {
   BookPage,
   InteractiveBookProps,
+  InteractiveBookHandle,
   BookPublicationInfo,
   BookFrontMatterOptions,
   BookBackMatterOptions,

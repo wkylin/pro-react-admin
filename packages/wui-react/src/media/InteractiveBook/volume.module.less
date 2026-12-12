@@ -142,7 +142,7 @@
 .backBoard {
   position: absolute;
   inset: 0;
-  border-radius: 6px 4px 4px 6px;
+  border-radius: 0;
   background: var(--book-color);
 }
 
@@ -818,7 +818,7 @@
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 4px 6px 6px 4px;
+  border-radius: 0;
   background: var(--book-color);
   box-shadow: 10px 18px 30px rgb(19 26 42 / 17%);
 }
@@ -829,7 +829,7 @@
 
 .turnoverFront {
   transform: translateZ(calc(-1 * var(--book-depth))) rotateY(180deg);
-  border-radius: 6px 4px 4px 6px;
+  border-radius: 0;
 }
 
 .turnoverForeEdge,
@@ -1032,12 +1032,12 @@
 
 .spineEndCapTop {
   top: 0;
-  border-radius: 5px 3px 0 0;
+  border-radius: 0;
 }
 
 .spineEndCapBottom {
   bottom: 0;
-  border-radius: 0 0 3px 5px;
+  border-radius: 0;
   transform: scaleY(-1);
 }
 

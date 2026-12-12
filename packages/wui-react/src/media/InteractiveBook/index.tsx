@@ -1,10 +1,20 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from 'react'
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+  useImperativeHandle,
+  type Ref,
+} from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { clsx } from 'clsx'
-import { ChevronLeft, ChevronRight, RefreshCcw, Rotate3D, X, BookOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCcw, Rotate3D, Volume2, VolumeX, X, BookOpen } from 'lucide-react'
 import type * as pdfjs from 'pdfjs-dist'
 import { loadPdfEngine } from './pdfEngine'
 import { BookTurnAudio } from './BookTurnAudio'
+import type { BookTurnSoundEvent } from './BookFlipEngine'
 import { loadHardcoverEngine } from './hardcoverEngine'
 import type { HardcoverSnapshot } from './HardcoverScene'
 import {
@@ -166,16 +176,42 @@ export interface InteractiveBookProps {
   publication?: BookPublicationInfo
   /** 分页或封面准备期间的占位内容；自定义内容应包含 role="status" 加载提示。 */
   loadingContent?: React.ReactNode
+  /** 正文页序号，与 onPageChange 使用同一套从 0 开始的正文索引。 */
+  page?: number
+  /** 初次打开时落在的正文页；page 存在时忽略。 */
+  defaultPage?: number
+  /** 纸纹，CSS background-image 值，例如 url(...) 或渐变。不打包贴图。 */
+  paperTexture?: string
+  /** 书槽阴影颜色。 */
+  spineShadowColor?: string
+  onFlipStart?: (event: BookTurnSoundEvent) => void
+  onFlipEnd?: (page: number) => void
+  ref?: Ref<InteractiveBookHandle>
   onPageChange?: (pageIndex: number) => void
   enableKeyboard?: boolean
   /** 是否显示底部导航栏，默认 true */
   showNavigation?: boolean
   /** 是否启用悬停书角的预卷页效果，默认 true */
   showCornerFlip?: boolean
+  /**
+   * 翻动中的纸页是否按书的轮廓裁剪，默认 true。
+   * 设为 false 时纸页可以完全翻出书本轮廓（方便对比“不裁剪”的物理效果）。
+   */
+  clipLeaves?: boolean
   /** 是否启用翻页音效，默认 true */
   enableSound?: boolean
   /** 自定义音效文件 URL；未提供时无音效 */
   soundSrc?: string
+  /**
+   * 翻页渲染方式：
+   * - 'rotate': 整页绕书脊 3D 翻转（默认）
+   * - 'fold': 原来的柔性折页（卷角式）
+   */
+  pageTurnStyle?: 'fold' | 'rotate'
+  /** 打开书籍的音效 URL；未提供时使用内置合成音 */
+  openSound?: string
+  /** 合上书籍的音效 URL；未提供时使用内置合成音 */
+  closeSound?: string
   /**
    * 翻页模式：
    * - 'double': 双页模式（传统书籍展开，左右各一页）
@@ -192,6 +228,13 @@ export interface InteractiveBookProps {
   onOpenRequest?: () => void
   /** 书籍关闭时的回调（用户点击关闭按钮时触发） */
   onClose?: () => void
+}
+
+export interface InteractiveBookHandle {
+  nextPage: () => void
+  prevPage: () => void
+  /** 翻到正文页。page 与 onPageChange 一样，0 是第一张正文。 */
+  flipTo: (page: number) => void
 }
 
 /** @internal Values resolved from design for rendering. */
@@ -770,13 +813,24 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     loadingContent,
     pageImages,
     pdfUrl,
+    page: controlledPage,
+    defaultPage,
+    paperTexture,
+    spineShadowColor,
+    onFlipStart,
+    onFlipEnd,
+    ref,
     onPageChange,
     enableKeyboard = true,
     showNavigation = true,
     showCornerFlip = true,
+    clipLeaves = true,
     enableSound = true,
     soundSrc,
     pageTurnSound,
+    openSound,
+    closeSound,
+    pageTurnStyle = 'rotate',
     pdfWorker,
     mode = 'auto',
     defaultOpen = false,
@@ -832,7 +886,33 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const [meshReady, setMeshReady] = useState(false)
   const [meshFailed, setMeshFailed] = useState(false)
   const [jacketDetached, setJacketDetached] = useState(false)
+  /* The toolbar exposes the effect switch; the prop only seeds it. */
+  const [soundEnabled, setSoundEnabled] = useState(enableSound)
+  /* Same for the page-turn rendering: the toolbar can swap it live. */
+  const [pageTurn, setPageTurn] = useState<'fold' | 'rotate'>(pageTurnStyle)
+  useEffect(() => {
+    setPageTurn(pageTurnStyle)
+  }, [pageTurnStyle])
+  useEffect(() => {
+    setSoundEnabled(enableSound)
+  }, [enableSound])
   const [jacketUpdating, setJacketUpdating] = useState(false)
+  /* Set synchronously by the jacket controls: the texture MutationObserver fires
+     before React re-renders, so state alone is too late to keep the case painted. */
+  const jacketToggleRef = useRef(false)
+  const jacketToggleTimerRef = useRef(0)
+  const markJacketToggle = () => {
+    jacketToggleRef.current = true
+    window.clearTimeout(jacketToggleTimerRef.current)
+    /* Safety: if the capture never settles, stop suppressing the pending state. */
+    jacketToggleTimerRef.current = window.setTimeout(() => {
+      jacketToggleRef.current = false
+    }, 2000)
+  }
+  /* The jacket texture is a DOM capture; re-cutting it on every slider tick
+     cancelled the previous capture and the art only landed after the drag.
+     Geometry follows live, the texture settles shortly after the drag ends. */
+  const [jacketTextureRevision, setJacketTextureRevision] = useState(0)
   const jacketAttached = !!dustJacket && !jacketDetached
   const preparedMeshRef = useRef(false)
   const previousJacketRef = useRef(jacketAttached)
@@ -856,8 +936,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     setFrontCoverSnapshot(null)
     setBackCoverSnapshot(null)
     if (preparedMeshRef.current && !meshFailed) {
+      /* Keep the painted case on screen while the jacket is re-cut; only the
+         controls go busy, the rest of the closed book must not blink. */
       setJacketUpdating(true)
-      setMeshReady(false)
       setSnapshotRequest((request) => request + 1)
     }
   }, [jacketAttached, meshFailed])
@@ -887,6 +968,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const turnoverRef = useRef(false)
   const turnoverFrameRef = useRef(0)
   const lastReportedPage = useRef(-1)
+  const turningRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const sizeProbeRef = useRef<HTMLDivElement>(null)
   const flipRef = useRef<PageFlipHandle>(null)
@@ -917,9 +999,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     }
   }, [HardcoverRenderer])
   useEffect(() => {
-    if (!enableSound) bookAudio.stop()
+    if (!soundEnabled) bookAudio.stop()
     return () => bookAudio.stop()
-  }, [bookAudio, enableSound, pageTurnSound, soundSrc])
+  }, [bookAudio, soundEnabled, pageTurnSound, soundSrc])
   useEffect(() => () => bookAudio.dispose(), [bookAudio])
   useEffect(() => {
     if (!isClosing || !closeRequestedRef.current || (!meshReady && !meshFailed)) return
@@ -964,7 +1046,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   }, [])
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 768px)')
+    const query = window.matchMedia('(max-width: 639px)')
     const update = () => setMobile(query.matches)
     update()
     query.addEventListener('change', update)
@@ -973,7 +1055,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
 
   const isSinglePage =
     mode === 'single' ||
-    (mode === 'auto' && (mobile || (layout.outerWidth > 0 && layout.outerWidth < layout.pageWidth * 2 + 120)))
+    (mode === 'auto' &&
+      (mobile ||
+        (layout.outerWidth > 0 && (layout.outerWidth < 640 || layout.outerWidth < layout.pageWidth * 2 + 48))))
   const effectiveWidth = Math.max(
     1,
     Math.floor(
@@ -1081,6 +1165,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         className={styles.pageSurface}
         data-book-source-face={face.pageNumber}
         data-book-source-offset={face.start ?? 0}
+        data-book-page-artwork={face.background ? 'true' : undefined}
         style={
           face.background
             ? ({ '--book-page-background': resolvePageBackground(face.background, 0) } as React.CSSProperties)
@@ -1291,11 +1376,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     }
   }
   const reportTurning = (turning: boolean) => {
+    const ended = turningRef.current && !turning
+    turningRef.current = turning
     setIsTurning(turning)
     if (!turning) bookAudio.stop()
+    if (ended) onFlipEnd?.(flipRef.current?.getPage() ?? currentEnginePage)
   }
   const openBook = () => {
     if (controlledOpen === false || isTurningBook) return
+    bookAudio.unlock()
+    if (soundEnabled) bookAudio.playBookOpen(openSound)
     setView('pages')
     flipRef.current?.next()
   }
@@ -1381,6 +1471,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   }
   const closeBook = () => {
     if (isClosing || closeRequestedRef.current) return
+    if (soundEnabled) bookAudio.playBookClose(closeSound)
     if (turnoverRef.current) {
       finishTurnover()
       onClose?.()
@@ -1415,6 +1506,12 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       flipRef.current?.previous()
     }
   }
+  const flipTo = (index: number) => {
+    if (isClosing || isTurningBook) return
+    flipRef.current?.goTo(firstFacePage + Math.max(0, Math.floor(index)) * 2)
+  }
+  // The handle is rebuilt on every render so it always closes over fresh state.
+  useImperativeHandle(ref, () => ({ nextPage, prevPage: previousPage, flipTo }))
 
   const controlledActionsRef = useRef({ openBook, closeBook })
   const previousControlledOpen = useRef(controlledOpen)
@@ -1433,9 +1530,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     if (controlledOpen && page === 0) controlledActionsRef.current.openBook()
   }, [controlledOpen, hasContent])
 
-  const keyboardRef = useRef({ nextPage, previousPage, closeBook, restartBook, lastOpenPage, isClosing })
+  const keyboardRef = useRef({ nextPage, previousPage, closeBook, backCoverPage, isClosing })
   useEffect(() => {
-    keyboardRef.current = { nextPage, previousPage, closeBook, restartBook, lastOpenPage, isClosing }
+    keyboardRef.current = { nextPage, previousPage, closeBook, backCoverPage, isClosing }
   })
   useEffect(() => {
     if (!enableKeyboard || !isOpen || !hasContent) return
@@ -1467,15 +1564,15 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         ArrowLeft: keyboardRef.current.previousPage,
         ArrowRight: keyboardRef.current.nextPage,
         Escape: keyboardRef.current.closeBook,
-        Home: keyboardRef.current.restartBook,
+        Home: keyboardRef.current.closeBook,
         End: () => {
           if (!keyboardRef.current.isClosing && !turnoverRef.current)
-            flipRef.current?.goTo(keyboardRef.current.lastOpenPage)
+            flipRef.current?.goTo(keyboardRef.current.backCoverPage)
         },
       }
       if (actions[event.key]) {
         event.preventDefault()
-        if (enableSound) bookAudio.unlock()
+        if (soundEnabled) bookAudio.unlock()
         actions[event.key]()
       }
     }
@@ -1485,7 +1582,14 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       keyboardBooks.delete(container)
       if (activeKeyboardBook === container) activeKeyboardBook = null
     }
-  }, [enableKeyboard, isOpen, hasContent, enableSound, bookAudio])
+  }, [enableKeyboard, isOpen, hasContent, soundEnabled, bookAudio])
+
+  useEffect(() => {
+    if (controlledPage === undefined || !isOpen || isClosing) return
+    const target = firstFacePage + Math.max(0, Math.floor(controlledPage)) * 2
+    if (flipRef.current?.getPage() === target) return
+    flipRef.current?.goTo(target)
+  }, [controlledPage, isOpen, isClosing, firstFacePage])
 
   const renderContentsPage = (pageChapters: typeof chapters, contentsIndex: number) => (
     <div
@@ -1558,6 +1662,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const renderMatterPage = (kind: BookMatterKind, part?: PageSlice, partIndex = 0, partCount = 1) => (
     <div
       className={styles.pageSurface}
+      data-book-page-artwork={getMatterBackground(kind, partIndex) ? 'true' : undefined}
       style={
         getMatterBackground(kind, partIndex)
           ? ({ '--book-page-background': getMatterBackground(kind, partIndex) } as React.CSSProperties)
@@ -1665,6 +1770,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
   )
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
+  const jacketRevisionMountedRef = useRef(false)
+  useEffect(() => {
+    /* Skip the mount pass: the first capture already uses this layout. */
+    if (!jacketRevisionMountedRef.current) {
+      jacketRevisionMountedRef.current = true
+      return
+    }
+    const timer = window.setTimeout(() => setJacketTextureRevision((revision) => revision + 1), 180)
+    return () => window.clearTimeout(timer)
+  }, [jacketLayout.height, jacketLayout.top])
   const jacketArtwork = resolveBookJacketArtwork(dustJacket)
   const frontFlapBackground = dustJacket
     ? (dustJacket.frontFlap?.background ?? dustJacket.flapBackground ?? jacketArtwork?.frontFlap)
@@ -1672,9 +1787,41 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const backFlapBackground = dustJacket
     ? (dustJacket.backFlap?.background ?? dustJacket.flapBackground ?? jacketArtwork?.backFlap)
     : undefined
+  const lastJacketPositionRef = useRef<number>(
+    resolveBookJacketPosition(dustJacketProp ? dustJacketProp.position : undefined)
+  )
+  const initialJacketHeight = dustJacketProp ? dustJacketProp.height : undefined
+  const lastJacketHeightRef = useRef<number | `${number}%`>(
+    typeof initialJacketHeight === 'string' || typeof initialJacketHeight === 'number' ? initialJacketHeight : '100%'
+  )
   const updateJacketFromRuler = (change: Pick<BookDustJacketOptions, 'height' | 'position'>) => {
     if (!dustJacketProp || !dustJacket) return
-    const next = { ...dustJacket, ...change }
+    markJacketToggle()
+    let next = { ...dustJacket, ...change }
+    if (change.height !== undefined) {
+      const percent = Number.parseFloat(String(change.height))
+      const safePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 100
+      /* A zero-height jacket is the jacket taken off: park the slider at 0 and
+         drive the same detach state the switch owns. */
+      if (safePercent <= 0) {
+        setJacketRulerUsed(true)
+        setJacketEdits({
+          sourceHeight: dustJacketProp.height,
+          sourcePosition: dustJacketProp.position,
+          height: '0%',
+          position: 0,
+        })
+        setJacketDetached(true)
+        return
+      }
+      const heightValue = `${safePercent}%` as `${number}%`
+      lastJacketHeightRef.current = heightValue
+      next = { ...next, height: heightValue }
+      // Lifting the height ruler off zero puts the jacket back on.
+      if (!jacketAttached) setJacketDetached(false)
+    }
+    const resolvedPosition = resolveBookJacketPosition(next.position)
+    if (resolvedPosition > 0) lastJacketPositionRef.current = resolvedPosition
     setJacketRulerUsed(true)
     setJacketEdits({
       sourceHeight: dustJacketProp.height,
@@ -1780,6 +1927,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         <div
           className={cn(styles.pageSurface, mediaLayout === 'full' && styles.fullMediaPage)}
           data-book-media-layout={mediaLayout}
+          data-book-page-artwork="true"
         >
           <div className={styles.pageLayout}>
             {mediaLayout === 'inset' && <div className={styles.runningHead}>{bookTitle}</div>}
@@ -1923,13 +2071,22 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           )
         )
       : currentEnginePage
+  const openingSeed =
+    currentEnginePage === 0 &&
+    isOpen &&
+    !isClosing &&
+    (controlledPage !== undefined || defaultPage !== undefined)
+      ? Math.max(0, Math.floor(controlledPage ?? defaultPage ?? 0))
+      : undefined
   const requestedStartPage =
     isOpen && !isClosing
       ? atBackCover
         ? backCoverPage
         : atEnd
           ? lastOpenPage
-          : Math.min(anchoredPage || firstOpenPage, lastOpenPage)
+          : openingSeed !== undefined
+            ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
+            : Math.min(anchoredPage || firstOpenPage, lastOpenPage)
       : 0
   // Match the engine's spread anchor when a single right-hand page becomes part of a double spread.
   const startPage =
@@ -1944,6 +2101,23 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     }
   }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage])
 
+  const toggleSound = () => {
+    setSoundEnabled((enabled) => {
+      if (enabled) bookAudio.stop()
+      else bookAudio.unlock()
+      return !enabled
+    })
+  }
+  const toggleJacket = () => {
+    if (jacketAttached) {
+      // Taking the jacket off also drops its ruler to the far left.
+      updateJacketFromRuler({ height: '0%' })
+      return
+    }
+    setJacketDetached(false)
+    /* Re-attach where the reader last had it (a fresh jacket starts at the tail). */
+    updateJacketFromRuler({ height: lastJacketHeightRef.current, position: lastJacketPositionRef.current })
+  }
   const jacketSwitch =
     hasContent &&
     isClosedCover &&
@@ -1957,8 +2131,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         role="switch"
         aria-checked={jacketAttached}
         className={styles.jacketControl}
-        disabled={(!meshReady && !meshFailed) || jacketUpdating}
-        onClick={() => setJacketDetached((detached) => !detached)}
+        disabled={!meshReady && !meshFailed}
+        onClick={toggleJacket}
       >
         护封
         <span className={styles.jacketSwitchTrack} aria-hidden="true" />
@@ -1972,7 +2146,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       data-interactive-book
       data-book-spine-shape={resolvedBinding.spine}
       data-book-jacket={dustJacket ? (jacketAttached ? 'attached' : 'removed') : undefined}
-      data-book-jacket-rulers={showJacketRulers && jacketAttached && isClosedCover ? 'true' : undefined}
+      /* Tied to the rulers being on screen, not to the jacket being on: the toolbar
+         layout below must not reflow when the jacket is taken off. */
+      data-book-jacket-rulers={showJacketRulers && !!dustJacket && isClosedCover ? 'true' : undefined}
       data-book-pagination-ready={paginationReady}
       data-book-view={view}
       data-book-preview-pending={preparingClosedPreview || undefined}
@@ -1986,7 +2162,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       }}
       onPointerDownCapture={(event) => {
         activeKeyboardBook = event.currentTarget
-        if (enableSound) bookAudio.unlock()
+        if (soundEnabled) bookAudio.unlock()
       }}
       onFocusCapture={(event) => {
         activeKeyboardBook = event.currentTarget
@@ -2033,6 +2209,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           ...(coverAccentColor ? { '--cover-accent-override': coverAccentColor } : {}),
           '--cover-title-align': coverTextAlign ?? (coverLayout === 'standard' ? 'left' : 'center'),
           ...(paperColor ? { '--reading-paper': paperColor } : {}),
+          ...(paperTexture ? { '--book-paper-texture': paperTexture } : {}),
+          ...(spineShadowColor ? { '--book-spine-shadow': spineShadowColor } : {}),
           ...(textColor ? { '--reading-ink': textColor, '--reading-body': textColor } : {}),
           ...(mutedColor ? { '--reading-muted': mutedColor } : {}),
           ...(ruleColor ? { '--reading-rule': ruleColor, '--reading-border': ruleColor } : {}),
@@ -2095,6 +2273,10 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             inert={isTurningBook}
             aria-hidden={isTurningBook || undefined}
             data-view-dragging={isDraggingView || undefined}
+            data-leaf-clip={clipLeaves ? undefined : 'false'}
+            /* The painted 3D case is the closed book as soon as it is ready; the CSS
+               volume stays a fallback only, so the hand-off cannot double-draw. */
+            data-book-mesh-ready={meshReady && !meshFailed ? 'true' : undefined}
             data-mesh-closed={
               isClosedCover &&
               !isClosing &&
@@ -2177,11 +2359,13 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               startPage={startPage}
               interactive={isOpen && !isClosing && !atBackCover && !isTurningBook}
               showCorners={showCornerFlip}
+              turnStyle={pageTurn}
               reducedMotion={reducedMotion}
               onFlip={reportPage}
               onTurning={reportTurning}
               onTurnStart={(event) => {
-                if (enableSound) bookAudio.play(event, pageTurnSound || soundSrc)
+                onFlipStart?.(event)
+                if (soundEnabled) bookAudio.play(event, pageTurnSound || soundSrc)
               }}
             />
           </div>
@@ -2235,14 +2419,14 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 jacketColor,
                 jacketTextColor,
                 flapWidth,
-                jacketLayout.height,
-                jacketLayout.top,
+                jacketTextureRevision,
               ].join('|')}
+              jacketTextureRevision={jacketTextureRevision}
               turningToFront={isTurningBook}
               frontYaw={360 - bookRotation}
               onTurnComplete={finishTurnover}
               onPending={() => {
-                setMeshReady(false)
+                if (!jacketUpdating && !jacketToggleRef.current) setMeshReady(false)
                 setFrontCoverSnapshot(null)
                 setBackCoverSnapshot(null)
               }}
@@ -2252,12 +2436,14 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 setMeshReady(true)
                 setMeshFailed(false)
                 setJacketUpdating(false)
+                jacketToggleRef.current = false
                 preparedMeshRef.current = true
               }}
               onFailure={() => {
                 setMeshReady(false)
                 setMeshFailed(true)
                 setJacketUpdating(false)
+                jacketToggleRef.current = false
               }}
             />
           )}
@@ -2269,7 +2455,6 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               <button
                 ref={coverTriggerRef}
                 data-book-cover-trigger
-                disabled={jacketUpdating}
                 className={cn(styles.closedCoverTrigger, enable3DViewControls && styles.rotatableCover)}
                 aria-label={
                   atBackCover
@@ -2321,7 +2506,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         isClosedCover &&
         !isTurning &&
         !isTurningBook &&
-        ((enable3DViewControls && showViewControls) || (showJacketRulers && jacketAttached)) &&
+        ((enable3DViewControls && showViewControls) || (showJacketRulers && !!dustJacket)) &&
         (meshReady || meshFailed || jacketUpdating || keepRulerPreview) && (
           <nav className={styles.angleControls} aria-label="书本 3D 视角">
             {enable3DViewControls &&
@@ -2335,23 +2520,37 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                     type="button"
                     className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
                     aria-pressed={isSelected}
-                    disabled={jacketUpdating}
-                    onClick={() => setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })}
+                    onClick={() => {
+                      /* On the back cover "封面" is a destination, not a camera
+                         preset: turn the whole book over instead of orbiting. */
+                      if (atBackCover && preset.label === '封面') {
+                        turnToFrontCover()
+                        return
+                      }
+                      setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })
+                    }}
                   >
                     {preset.label}
                   </button>
                 )
               })}
+            <button
+              type="button"
+              className={styles.angleControl}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? '关闭音效' : '开启音效'}
+              onClick={toggleSound}
+            >
+              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
             {jacketSwitch && (
-              <div
-                className={cn(styles.jacketTools, showJacketRulers && jacketAttached && styles.jacketToolsWithRulers)}
-              >
+              <div className={styles.jacketTools}>
                 {jacketSwitch}
-                {showJacketRulers && jacketAttached && (
+                {showJacketRulers && dustJacket && (
                   <BookJacketRulers
                     disabled={!meshReady && !meshFailed && !keepRulerPreview}
-                    height={jacketLayout.height / jacketLayout.fullHeight}
-                    position={resolveBookJacketPosition(dustJacket ? dustJacket.position : undefined)}
+                    height={jacketAttached ? jacketLayout.height / jacketLayout.fullHeight : 0}
+                    position={jacketAttached ? resolveBookJacketPosition(dustJacket.position) : 0}
                     onHeightChange={(height) => updateJacketFromRuler({ height: `${Math.round(height * 1000) / 10}%` })}
                     onPositionChange={(position) => updateJacketFromRuler({ position })}
                   />
@@ -2367,7 +2566,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         </div>
       )}
       <AnimatePresence>
-        {hasContent && showNavigation && isOpen && (
+        {hasContent && showNavigation && isOpen && !atBackCover && (
           <motion.div
             initial={{ opacity: 0, y: 12, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
@@ -2453,24 +2652,44 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               </button>
             )}
             <div className={styles.navDivider} />
+            <button
+              type="button"
+              onClick={() => setPageTurn((style) => (style === 'rotate' ? 'fold' : 'rotate'))}
+              className={styles.navButton}
+              aria-pressed={pageTurn === 'rotate'}
+              title={pageTurn === 'rotate' ? '切换为柔性翻页' : '切换为整页翻转'}
+            >
+              {pageTurn === 'rotate' ? '整页' : '柔性'}
+            </button>
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={styles.navButton}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? '关闭音效' : '开启音效'}
+            >
+              {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
+            {hasContent && dustJacket && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={jacketAttached}
+                className={styles.jacketControl}
+                title={jacketAttached ? '取下护封' : '装上护封'}
+                onClick={toggleJacket}
+              >
+                护封
+                <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+              </button>
+            )}
             <button onClick={closeBook} disabled={isTurningBook} className={styles.closeNavButton} title="合上书籍">
               <X size={18} />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
-      {hasContent && atBackCover && !showNavigation && (
-        <div className={styles.backCoverActions}>
-          <button
-            className={styles.returnCoverButton}
-            onClick={turnToFrontCover}
-            disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
-          >
-            <Rotate3D size={17} />
-            翻到封面
-          </button>
-        </div>
-      )}
+
       {hasContent && isOpen && !showNavigation && (
         <button className={styles.closeButton} title="合上书籍" onClick={closeBook} disabled={isTurningBook}>
           <X size={18} />

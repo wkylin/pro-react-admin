@@ -51,3 +51,65 @@ test.each([true, false])('a page journey shares one voice and fades (native hold
     window.AudioContext = original
   }
 })
+
+test('opening and closing the book get their own synthesised cues', () => {
+  const parameter = () => ({
+    value: 0,
+    cancelScheduledValues: jest.fn(),
+    setValueAtTime: jest.fn(),
+    linearRampToValueAtTime: jest.fn(),
+    exponentialRampToValueAtTime: jest.fn(),
+    setTargetAtTime: jest.fn(),
+  })
+  const makeGain = () => ({ gain: parameter(), connect: jest.fn().mockReturnThis(), disconnect: jest.fn() })
+  const makeFilter = () => ({
+    type: 'bandpass',
+    Q: parameter(),
+    frequency: parameter(),
+    connect: jest.fn().mockReturnThis(),
+    disconnect: jest.fn(),
+  })
+  const makeNoise = () => ({
+    buffer: null,
+    loop: false,
+    connect: jest.fn().mockReturnThis(),
+    start: jest.fn(),
+    stop: jest.fn(),
+    disconnect: jest.fn(),
+  })
+  const makeOscillator = () => ({
+    type: 'sine',
+    frequency: parameter(),
+    connect: jest.fn().mockReturnThis(),
+    start: jest.fn(),
+    stop: jest.fn(),
+  })
+  const context = {
+    state: 'running',
+    currentTime: 0,
+    sampleRate: 100,
+    destination: {},
+    resume: jest.fn().mockResolvedValue(undefined),
+    close: jest.fn().mockResolvedValue(undefined),
+    createBuffer: jest.fn(() => ({ getChannelData: () => new Float32Array(50) })),
+    createBufferSource: jest.fn(makeNoise),
+    createGain: jest.fn(makeGain),
+    createBiquadFilter: jest.fn(makeFilter),
+    createOscillator: jest.fn(makeOscillator),
+  }
+  const original = window.AudioContext
+  Object.defineProperty(window, 'AudioContext', { configurable: true, writable: true, value: jest.fn(() => context) })
+  try {
+    const audio = new BookTurnAudio()
+    audio.playBookOpen()
+    expect(context.createOscillator).toHaveBeenCalledTimes(1)
+    expect(context.createBufferSource).toHaveBeenCalledTimes(1)
+    expect(context.createBiquadFilter).toHaveBeenCalledTimes(1)
+    audio.playBookClose()
+    expect(context.createOscillator).toHaveBeenCalledTimes(2)
+    expect(context.createBufferSource).toHaveBeenCalledTimes(2)
+    audio.dispose()
+  } finally {
+    window.AudioContext = original
+  }
+})

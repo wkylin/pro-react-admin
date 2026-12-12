@@ -29,6 +29,7 @@ interface PageFlipRendererProps {
   startPage: number
   interactive: boolean
   showCorners: boolean
+  turnStyle?: 'fold' | 'rotate'
   reducedMotion: boolean
   onFlip: (page: number) => void
   onTurning: (turning: boolean) => void
@@ -45,6 +46,7 @@ export default function PageFlipRenderer({
   startPage,
   interactive,
   showCorners,
+  turnStyle = 'rotate',
   reducedMotion,
   onFlip,
   onTurning,
@@ -55,6 +57,8 @@ export default function PageFlipRenderer({
   const eventsRef = useRef({ onFlip, onTurning, onTurnStart })
   const startPageRef = useRef(startPage)
   const interactionRef = useRef({ interactive, showCorners })
+  const turnStyleRef = useRef(turnStyle)
+  turnStyleRef.current = turnStyle
   const [activePage, setActivePage] = useState(startPage)
   startPageRef.current = startPage
   interactionRef.current = { interactive, showCorners }
@@ -73,6 +77,7 @@ export default function PageFlipRenderer({
   useLayoutEffect(() => {
     eventsRef.current = { onFlip, onTurning, onTurnStart }
     engineRef.current?.setInteraction(interactive, showCorners && !reducedMotion)
+    engineRef.current?.setTurnStyle(turnStyle)
   })
 
   useImperativeHandle(
@@ -101,13 +106,18 @@ export default function PageFlipRenderer({
     const lastPage = pageElements.length - 1
     let engine: BookFlipEngine | null = null
 
+    // Custom properties invalidate the whole book subtree, so only write real changes.
+    const writeVar = (name: string, value: string) => {
+      if (!book || book.style.getPropertyValue(name) === value) return
+      book.style.setProperty(name, value)
+    }
     const positionCover = (openness: number, back = false, moving = false) => {
-      book?.style.setProperty('--book-openness', String(Math.max(0, Math.min(1, openness))))
-      book?.style.setProperty('--book-side', back ? '1' : '0')
+      writeVar('--book-openness', String(Math.max(0, Math.min(1, openness))))
+      writeVar('--book-side', back ? '1' : '0')
       book?.toggleAttribute('data-cover-turning', moving)
     }
     const positionPages = (page: number) => {
-      book?.style.setProperty('--book-read-progress', String(Math.max(0, Math.min(1, page / Math.max(1, lastPage)))))
+      writeVar('--book-read-progress', String(Math.max(0, Math.min(1, page / Math.max(1, lastPage)))))
     }
     const syncFrame = (frame: TurnFrame | null) => {
       book?.toggleAttribute('data-book-animating', !!frame)
@@ -118,6 +128,8 @@ export default function PageFlipRenderer({
         return
       }
       const { from, to, progress, preview } = frame
+      // The paper stack width rides this value, so it has to move every frame;
+      // quantising it makes the edge strip jump at the start of a turn.
       positionPages(from + (to - from) * progress)
       if (preview) {
         positionCover(1, to === lastPage || from === lastPage)
@@ -143,6 +155,7 @@ export default function PageFlipRenderer({
       startPage: startPageRef.current,
       interactive: interactionRef.current.interactive,
       showCorners: interactionRef.current.showCorners && !reducedMotion,
+      turnStyle: turnStyleRef.current,
       reducedMotion,
       onPage: (page) => {
         setActivePage(page)

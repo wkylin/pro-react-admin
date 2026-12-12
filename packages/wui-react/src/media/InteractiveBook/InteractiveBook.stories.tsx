@@ -299,6 +299,14 @@ const meta: Meta<typeof InteractiveBook> = {
       options: ['auto', 'single', 'double'],
       description: '翻页模式：auto 按屏幕和容器宽度切换 / single 单页 / double 双页',
     },
+    spineShadowColor: {
+      control: 'color',
+      description: '书槽阴影颜色',
+    },
+    paperTexture: {
+      control: 'text',
+      description: '纸纹，CSS background-image 值',
+    },
     enableKeyboard: {
       control: 'boolean',
       description: '是否启用键盘导航',
@@ -310,6 +318,15 @@ const meta: Meta<typeof InteractiveBook> = {
     showCornerFlip: {
       control: 'boolean',
       description: '是否启用悬停书角的预卷页效果',
+    },
+    clipLeaves: {
+      control: 'boolean',
+      description: '翻动中的纸页是否按书的轮廓裁剪；关闭后纸页可完全翻出书本',
+    },
+    pageTurnStyle: {
+      control: 'inline-radio',
+      options: ['rotate', 'fold'],
+      description: '翻页渲染方式：整页绕书脊 3D 翻转，或柔性折页',
     },
     enableSound: {
       control: 'boolean',
@@ -1360,7 +1377,7 @@ export const AutoMode: Story = {
   render: (args: InteractiveBookProps) => (
     <div className="flex h-200 w-full flex-col items-center justify-center gap-4 bg-neutral-100 p-10">
       <p style={{ color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: 460 }}>
-        自动模式（<code>mode="auto"</code>，默认值）：窗口宽度 &lt; 768px 自动切换单页模式。
+        自动模式（<code>mode="auto"</code>，默认值）：窗口宽度 &lt; 640px 自动切换单页模式。
         <br />
         尝试调整浏览器窗口宽度观察效果。
       </p>
@@ -1602,7 +1619,7 @@ export const MobileSimulation: Story = {
     <div className="flex h-200 w-full flex-col items-center justify-center gap-4 bg-neutral-100 p-4">
       <p style={{ color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: 360 }}>
         在 375px 宽容器中模拟移动端效果。<code>mode="auto"</code> 会自动检测窗口宽度，
-        窄屏（&lt;768px）切换为单页模式。可拖拽或点击书角，也可横向滑动翻页。
+        窄屏（&lt;640px）切换为单页模式。可拖拽或点击书角，也可横向滑动翻页。
       </p>
       <div
         style={{

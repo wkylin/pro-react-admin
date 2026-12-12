@@ -20,6 +20,8 @@ export interface BookTurnSoundEvent {
   kind: 'page' | 'cover'
   sequence: boolean
   duration: number
+  /** Progress per second. Fast flicks whoosh; slow drags rustle. */
+  velocity?: number
 }
 
 export interface BookFlipEngineOptions {
@@ -32,6 +34,8 @@ export interface BookFlipEngineOptions {
   interactive: boolean
   showCorners: boolean
   reducedMotion: boolean
+  /** Page-turn rendering: the classic soft fold or a whole-leaf rotateY. */
+  turnStyle?: 'fold' | 'rotate'
   onPage: (page: number) => void
   onTurning: (turning: boolean) => void
   onFrame: (frame: TurnFrame | null) => void
@@ -52,6 +56,9 @@ interface Turn {
   hard: boolean
 }
 
+/** Height of the leaf's free corner at mid-turn, as a fraction of the page. */
+const CORNER_ARC = 0.42
+
 interface PointerTrack {
   id: number
   kind: string
@@ -59,6 +66,10 @@ interface PointerTrack {
   direction: Direction
   corner: Corner
   cornerHit: boolean
+  /** Mouse grab that started on the outer trim rather than a corner. */
+  edgeHit: boolean
+  /** Edge interactions turn the whole leaf (rotateY), not a corner fold. */
+  whole: boolean
   tapEligible: boolean
   startedAt: number
   dragging: boolean
@@ -67,6 +78,8 @@ interface PointerTrack {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const ease = (t: number) => 1 - (1 - t) ** 3
+/** A leaf accelerates off the spread and settles onto the next one. */
+const easeTurn = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 /** DOM and input engine for InteractiveBook. React owns each page's content. */
 export class BookFlipEngine {
@@ -89,11 +102,13 @@ export class BookFlipEngine {
   private destroyed = false
   private interactive: boolean
   private showCorners: boolean
+  private turnStyle: 'fold' | 'rotate'
 
   constructor(options: BookFlipEngineOptions) {
     this.options = options
     this.interactive = options.interactive
     this.showCorners = options.showCorners
+    this.turnStyle = options.turnStyle ?? 'fold'
     this.spreads = this.makeSpreads(options.pages.length, options.single)
     this.stage = document.createElement('div')
     this.stage.className = 'bookFlipStage'
@@ -119,6 +134,10 @@ export class BookFlipEngine {
 
   getPage(): number {
     return this.spreads[this.spread]?.[0] ?? 0
+  }
+
+  setTurnStyle(style: 'fold' | 'rotate'): void {
+    this.turnStyle = style
   }
 
   setInteraction(interactive: boolean, showCorners: boolean): void {
@@ -217,7 +236,12 @@ export class BookFlipEngine {
     return index < 0 ? 0 : index
   }
 
-  private navigate(target: number, animate: boolean, corner: Corner = 'bottom'): void {
+  private navigate(
+    target: number,
+    animate: boolean,
+    corner: Corner = 'bottom',
+    whole = this.turnStyle === 'rotate'
+  ): void {
     if (target < 0 || target >= this.spreads.length || target === this.spread || this.destroyed) return
     this.releasePointer()
     if (this.turn) this.cancelTurn()
@@ -230,7 +254,7 @@ export class BookFlipEngine {
       return
     }
     const direction: Direction = target > this.spread ? 'forward' : 'back'
-    const turn = this.startTurn(direction, corner, false)
+    const turn = this.startTurn(direction, corner, false, undefined, whole)
     if (!turn) return
     this.animateTo(1, true, 900)
   }
@@ -253,7 +277,13 @@ export class BookFlipEngine {
     this.animateTo(1, true, Math.max(this.navigationDuration, settlingDuration))
   }
 
-  private startTurn(direction: Direction, corner: Corner, preview: boolean, target?: number): Turn | null {
+  private startTurn(
+    direction: Direction,
+    corner: Corner,
+    preview: boolean,
+    target?: number,
+    whole = false
+  ): Turn | null {
     const toSpread = target ?? this.spread + (direction === 'forward' ? 1 : -1)
     if (toSpread < 0 || toSpread >= this.spreads.length) return null
     if (this.turn) this.cancelTurn()
@@ -272,7 +302,7 @@ export class BookFlipEngine {
     const front = this.options.pages[frontIndex]
     const back = this.options.pages[backIndex]
     if (!front || !back) return null
-    const hard = front.dataset.density === 'hard' || back.dataset.density === 'hard'
+    const hard = whole || front.dataset.density === 'hard' || back.dataset.density === 'hard'
     const turn: Turn = {
       fromSpread: this.spread,
       toSpread,
@@ -338,6 +368,10 @@ export class BookFlipEngine {
         turn.back.style.left = `${frontX}px`
         turn.back.classList.add('bookFlipMirrorContent')
       }
+      // The folded sheet is allowed to leave the page box; clipping it to the
+      // book outline cut the lifted paper short at the edges.
+      turn.front.classList.add('bookFlipTurning')
+      ;(turn.temporaryFace ?? turn.back).classList.add('bookFlipTurning')
     }
     turn.front.classList.remove('--simple')
     turn.back.classList.remove('--simple')
@@ -345,6 +379,12 @@ export class BookFlipEngine {
     turn.back.style.zIndex = '6'
     turn.front.style.backfaceVisibility = 'hidden'
     turn.back.style.backfaceVisibility = 'hidden'
+    if (!turn.hard) {
+      // Hint the compositor once per turn instead of re-rasterizing the spread twice a frame.
+      const fold = turn.temporaryFace ?? turn.back
+      turn.front.style.willChange = 'clip-path, transform'
+      fold.style.willChange = 'clip-path, transform'
+    }
   }
 
   private paintTurn(turn: Turn): void {
@@ -399,11 +439,15 @@ export class BookFlipEngine {
       }
       this.shadow.style.left = `${closingBackCover ? width : closingFrontCover ? 0 : turn.direction === 'forward' ? width * (single ? 0 : 1) : width * (single ? 1 : 0)}px`
       this.shadow.style.top = '0'
-      this.shadow.style.width = `${Math.max(2, width * 0.1)}px`
+      /* A wide, blurred band reads as cast light instead of a grey bar; the mask
+         fades it out at the head and tail the way a page shadow really falls. */
+      this.shadow.style.width = `${Math.max(28, width * 0.22)}px`
       this.shadow.style.height = `${height}px`
-      this.shadow.style.maskImage = ''
+      this.shadow.style.filter = 'blur(6px)'
+      this.shadow.style.maskImage = 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)'
       this.shadow.style.transform = `translateX(${turn.direction === 'forward' ? -p * width : p * width}px)`
-      this.shadow.style.background = `linear-gradient(${turn.direction === 'forward' && !closingBackCover ? 'to right' : 'to left'}, rgb(0 0 0 / ${0.18 * Math.sin(Math.PI * p)}), transparent)`
+      const shade = 0.17 * Math.sin(Math.PI * p) ** 0.55
+      this.shadow.style.background = `linear-gradient(to right, transparent, rgb(30 27 22 / ${shade * 0.4}) 24%, rgb(30 27 22 / ${shade}) 52%, transparent 100%)`
     } else {
       hasShadow = this.paintSoftTurn(turn)
     }
@@ -446,6 +490,7 @@ export class BookFlipEngine {
     const shade = 0.18 * Math.sin(Math.PI * geometry.progress) ** 0.4
     this.shadow.style.background = `linear-gradient(90deg, transparent, rgb(40 36 30 / ${shade * 0.25}) 28%, rgb(40 36 30 / ${shade}) 48%, rgb(40 36 30 / ${shade * 0.35}) 68%, transparent)`
     this.shadow.style.maskImage = 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)'
+    this.shadow.style.filter = 'blur(2px)'
     return true
   }
 
@@ -454,17 +499,21 @@ export class BookFlipEngine {
     this.stage.classList.remove('bookFlipSoftActive')
     const spread = this.spreads[this.spread] ?? []
     pages.forEach((page, index) => {
-      page.style.display = 'none'
+      // Never hide a page that stays on screen: toggling display forces the browser to
+      // throw away its raster, which shows up as a repaint right after a turn.
+      const visible = spread.includes(index)
       page.style.visibility = ''
       page.style.transform = ''
       page.style.transformOrigin = ''
       page.style.clipPath = ''
       page.style.backfaceVisibility = ''
-      page.style.zIndex = ''
-      page.classList.remove('--left', '--right', '--simple', 'bookFlipMirrorContent')
-      const visible = spread.includes(index)
+      page.style.willChange = ''
+      page.classList.remove('--left', '--right', '--simple', 'bookFlipMirrorContent', 'bookFlipTurning')
       page.inert = !visible
       page.setAttribute('aria-hidden', String(!visible))
+      if (visible) return
+      page.style.display = 'none'
+      page.style.zIndex = ''
     })
     spread.forEach((index, slot) => {
       const x = single ? 0 : spread.length === 1 ? (index === 0 ? width : 0) : slot * width
@@ -488,7 +537,20 @@ export class BookFlipEngine {
     page.classList.toggle('--right', side === 'right')
   }
 
-  private animateTo(target: number, commit: boolean, duration: number, onCancel?: () => void): void {
+  /** Free-corner height while the leaf is airborne; both ends sit flat. */
+  private cornerArc(progress: number, corner: Corner): number {
+    const height = this.options.height
+    const swing = Math.sin(Math.PI * clamp(progress, 0, 1)) * height * CORNER_ARC
+    return corner === 'top' ? swing : height - swing
+  }
+
+  private animateTo(
+    target: number,
+    commit: boolean,
+    duration: number,
+    onCancel?: () => void,
+    velocity?: number
+  ): void {
     const turn = this.turn
     if (!turn) return
     this.cancelAnimation()
@@ -503,16 +565,25 @@ export class BookFlipEngine {
         kind: turn.hard ? 'cover' : 'page',
         sequence: this.sequential,
         duration: actualDuration,
+        ...(turn.hard ? {} : { velocity: velocity ?? Math.abs(target - start) / (actualDuration / 1000) }),
       })
     const tick = (now: number) => {
       if (this.destroyed || token !== this.animationToken || this.turn !== turn) return
       const t = clamp((now - begin) / actualDuration, 0, 1)
-      const interpolation = ease(t)
+      const interpolation = turn.hard ? ease(t) : easeTurn(t)
       const progress = start + (target - start) * interpolation
       // A delayed frame must not skip the hinge and its attached reading layers.
       // Keep the case and decorations on the same bounded presentation progress.
       turn.progress = turn.hard ? clamp(progress, turn.progress - 0.1, turn.progress + 0.1) : progress
-      turn.pointerY = startY + (cornerY - startY) * interpolation
+      if (turn.hard) {
+        turn.pointerY = startY + (cornerY - startY) * interpolation
+      } else {
+        // A lifted corner swings up over the spine and settles back down. Keeping
+        // the corner off the page's own edge turns the crease into a diagonal
+        // fold instead of a door swinging on the spine.
+        const arc = this.cornerArc(turn.progress, turn.corner)
+        turn.pointerY = clamp(startY + arc - this.cornerArc(start, turn.corner), 0, this.options.height)
+      }
       this.paintTurn(turn)
       if (t < 1 || Math.abs(turn.progress - target) > 0.0001) {
         this.animationFrame = requestAnimationFrame(tick)
@@ -650,6 +721,20 @@ export class BookFlipEngine {
     return { direction, corner: point.y < height / 2 ? 'top' : 'bottom' }
   }
 
+  /** The full outer trim is grabbable, not just the corners: a drag that starts
+   *  on either book edge turns the leaf from the nearest corner. */
+  private hitEdge(point: Point): { direction: Direction; corner: Corner } | null {
+    const { width, height, single } = this.options
+    const totalWidth = width * (single ? 1 : 2)
+    const reach = 28
+    if (point.y < 0 || point.y > height || point.x < -reach || point.x > totalWidth + reach) return null
+    const direction = point.x <= reach ? 'back' : point.x >= totalWidth - reach ? 'forward' : null
+    if (!direction) return null
+    const target = this.spread + (direction === 'forward' ? 1 : -1)
+    if (target < 0 || target >= this.spreads.length) return null
+    return { direction, corner: point.y < height / 2 ? 'top' : 'bottom' }
+  }
+
   private hitTurnArea(point: Point): Direction | null {
     const { width, height, single } = this.options
     const totalWidth = width * (single ? 1 : 2)
@@ -673,11 +758,21 @@ export class BookFlipEngine {
     return !!scroller && scroller.scrollHeight > scroller.clientHeight + 1
   }
 
+  /** The trim shows an open hand; the grab itself switches to a closed hand. */
+  private updateEdgeCursor(point: Point): void {
+    const edge = this.interactive ? this.hitEdge(point) : null
+    this.stage.classList.toggle('bookFlipEdgeHover', !!edge)
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
     if (!this.interactive || this.turning || this.destroyed || event.button !== 0 || !event.isPrimary) return
     if (this.excludedTarget(event)) return
     const point = this.point(event)
-    const corner = this.hitCorner(point)
+    const cornerHit = this.hitCorner(point)
+    /* Touch keeps its swipe model; a mouse can also grab the flat trim. A trim
+       grab lifts the whole leaf (swipe path), it is not a corner fold. */
+    const edgeHit = cornerHit ? null : event.pointerType === 'touch' ? null : this.hitEdge(point)
+    const corner = cornerHit ?? edgeHit
     const tapDirection = this.hitTurnArea(point)
     if (!corner && !tapDirection && event.pointerType !== 'touch') return
     const direction =
@@ -690,7 +785,9 @@ export class BookFlipEngine {
       start: point,
       direction,
       corner: corner?.corner ?? (point.y < this.options.height / 2 ? 'top' : 'bottom'),
-      cornerHit: !!corner,
+      cornerHit: !!cornerHit,
+      edgeHit: !!edgeHit,
+      whole: !!edgeHit && this.turnStyle === 'rotate',
       tapEligible: (!!corner || !!tapDirection) && !this.scrollableTarget(event.target),
       startedAt: performance.now(),
       dragging: false,
@@ -703,6 +800,7 @@ export class BookFlipEngine {
   private onPointerMove = (event: PointerEvent): void => {
     const point = this.point(event)
     const pointer = this.pointer
+    if (!pointer) this.updateEdgeCursor(point)
     if (pointer && pointer.id === event.pointerId) {
       if (pointer.verticalGesture) return
       const dx = point.x - pointer.start.x
@@ -710,33 +808,39 @@ export class BookFlipEngine {
       if (!pointer.dragging && Math.hypot(dx, dy) > 5) {
         pointer.tapEligible = false
         // Outside the corners, mouse drags remain text selection rather than paper grabs.
-        if (pointer.kind !== 'touch' && !pointer.cornerHit) return
+        if (pointer.kind !== 'touch' && !pointer.cornerHit && !pointer.edgeHit) return
         if (pointer.kind === 'touch' && Math.abs(dy) > Math.abs(dx)) {
           pointer.verticalGesture = true
           this.cancelPreview()
           return
         }
         // Lock horizontal intent without taking native vertical scrolling away.
-        if (!pointer.cornerHit && (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.25)) return
+        if (!pointer.cornerHit && (Math.abs(dx) < (pointer.edgeHit ? 8 : 12) || Math.abs(dx) < Math.abs(dy) * 1.25))
+          return
         const direction = pointer.cornerHit ? pointer.direction : dx < 0 ? 'forward' : 'back'
         pointer.direction = direction
-        if (!this.startTurn(direction, pointer.corner, false)) return
+        if (!this.startTurn(direction, pointer.corner, false, undefined, pointer.whole)) return
         pointer.dragging = true
+        this.stage.classList.add('bookFlipGrabbing')
       }
       if (pointer.dragging && this.turn) {
         event.preventDefault()
         if (!pointer.cornerHit) {
           // A swipe starts where the finger lands, not at the book's outer edge.
           const distance = pointer.direction === 'forward' ? -dx : dx
-          this.turn.progress = clamp(distance / (2 * this.options.width), 0, 1)
+          const span = pointer.whole ? this.options.width : 2 * this.options.width
+          this.turn.progress = clamp(distance / span, 0, 1)
           const lift = Math.min(24, Math.max(0, distance) * 0.4)
           const cornerY = pointer.corner === 'top' ? lift : this.options.height - lift
           this.turn.pointerY = clamp(cornerY + dy * 0.2, 0, this.options.height)
         } else {
+          /* A corner pull is measured over one page, not the whole spread: a
+             170px drag reaches the half-way commit instead of 340px. */
           const totalWidth = this.options.width * (this.options.single ? 1 : 2)
           const startEdge = pointer.direction === 'forward' ? totalWidth : 0
+          const span = this.options.width
           this.turn.progress = clamp(
-            (pointer.direction === 'forward' ? startEdge - point.x : point.x - startEdge) / totalWidth,
+            (pointer.direction === 'forward' ? startEdge - point.x : point.x - startEdge) / span,
             0,
             1
           )
@@ -783,6 +887,7 @@ export class BookFlipEngine {
     const pointer = this.pointer
     if (!pointer || pointer.id !== event.pointerId) return
     this.pointer = null
+    this.stage.classList.remove('bookFlipGrabbing')
     if (this.stage.hasPointerCapture(event.pointerId)) this.stage.releasePointerCapture(event.pointerId)
     const point = this.point(event)
     const dx = point.x - pointer.start.x
@@ -798,13 +903,20 @@ export class BookFlipEngine {
       pointer.kind === 'touch' && Math.abs(dx) > Math.abs(dy) * 1.25 && (Math.abs(dx) >= distanceToTurn || flick)
     if (pointer.dragging && this.turn) {
       const swipeMatchesTurn = swipe && (dx < 0 ? 'forward' : 'back') === this.turn.direction
+      const edgeFlick = pointer.edgeHit && flick && Math.abs(dx) >= 60
       const commit =
         pointer.kind === 'touch' && !pointer.cornerHit
           ? swipeMatchesTurn
-          : this.turn.progress >= 0.5 || swipeMatchesTurn
-      this.animateTo(commit ? 1 : 0, commit, 900)
+          : this.turn.progress >= (pointer.edgeHit ? 0.3 : 0.5) || swipeMatchesTurn || edgeFlick
+      const speed = Math.abs(this.turn.progress) / Math.max(0.05, (performance.now() - pointer.startedAt) / 1000)
+      this.animateTo(commit ? 1 : 0, commit, 700, undefined, speed)
     } else if (pointer.tapEligible && Math.hypot(dx, dy) <= 5 && !window.getSelection()?.toString()) {
-      this.navigate(this.spread + (pointer.direction === 'forward' ? 1 : -1), true, pointer.corner)
+      this.navigate(
+        this.spread + (pointer.direction === 'forward' ? 1 : -1),
+        true,
+        pointer.corner,
+        pointer.whole || this.turnStyle === 'rotate'
+      )
     } else if (swipe) {
       const direction = dx < 0 ? 'forward' : 'back'
       this.navigate(this.spread + (direction === 'forward' ? 1 : -1), true, pointer.corner)
@@ -819,6 +931,7 @@ export class BookFlipEngine {
   }
 
   private onPointerLeave = (): void => {
+    this.stage.classList.remove('bookFlipEdgeHover')
     if (this.pointer?.kind === 'mouse' && !this.pointer.cornerHit) this.pointer = null
     if (!this.pointer) this.cancelPreview()
   }

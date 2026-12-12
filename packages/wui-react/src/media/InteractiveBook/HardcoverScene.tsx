@@ -96,6 +96,8 @@ interface HardcoverSceneProps {
   captureFrontCover?: boolean
   snapshotRequest?: number
   textureKey: string
+  /** Bumped after jacket geometry settles; re-cuts the DOM texture without lagging the drag. */
+  jacketTextureRevision?: number
   turningToFront?: boolean
   frontYaw?: number
   onTurnComplete?: () => void
@@ -358,10 +360,12 @@ export function makeCaseGeometry(
   outline.closePath()
   const mesh = new ExtrudeGeometry(outline, {
     depth: straightHeight,
-    bevelEnabled: true,
-    bevelThickness: bevelDepth,
-    bevelSize,
-    bevelSegments: 3,
+    /* Square board edges: the bevel rolled the case at the four corners and the
+       edge colour showed there as a step against the cover art. */
+    bevelEnabled: false,
+    bevelThickness: 0,
+    bevelSize: 0,
+    bevelSegments: 1,
     curveSegments: 24,
     steps: 1,
   })
@@ -370,7 +374,8 @@ export function makeCaseGeometry(
   const positions = mesh.getAttribute('position')
   const uvs = mesh.getAttribute('uv')
   const surfaceNormals = mesh.getAttribute('normal')
-  const outerZ = frontOuter + bevelSize
+  // Without a bevel the front/back faces sit exactly on the outer plane.
+  const outerZ = frontOuter
   const sideGroups = mesh.groups.filter((group) => group.materialIndex === 1)
   mesh.clearGroups()
   let groupStart = 0
@@ -542,6 +547,8 @@ function HardcoverModel({
   backCanvas,
   spineCanvas,
   jacketCanvases,
+  jacketHeightLive,
+  jacketTopLive,
   pitch,
   yaw,
   dragging,
@@ -571,6 +578,8 @@ function HardcoverModel({
   frontCanvas: HTMLCanvasElement | null
   backCanvas: HTMLCanvasElement | null
   spineCanvas: HTMLCanvasElement | null
+  jacketHeightLive?: number
+  jacketTopLive?: number
   jacketCanvases?: {
     front: HTMLCanvasElement
     back: HTMLCanvasElement
@@ -690,6 +699,10 @@ function HardcoverModel({
   const jacketSpineTexture = useCanvasTexture(jacketCanvases?.spine ?? null)
   const jacketFrontFlapTexture = useCanvasTexture(jacketCanvases?.frontFlap ?? null)
   const jacketBackFlapTexture = useCanvasTexture(jacketCanvases?.backFlap ?? null)
+  /* The jacket shell follows the live layout immediately; only its printed
+     texture waits for the settled capture. */
+  const jacketShellHeight = jacketHeightLive ?? jacketCanvases?.height
+  const jacketShellTop = jacketTopLive ?? jacketCanvases?.top
   const jacketGeometry = useMemo(
     () =>
       jacketCanvases
@@ -702,12 +715,12 @@ function HardcoverModel({
             jacketCanvases.color,
             jacketCanvases.color,
             jacketCanvases.flapWidth,
-            jacketCanvases.height,
+            jacketShellHeight,
             false,
             { front: jacketCanvases.frontFlapCustom, back: jacketCanvases.backFlapCustom }
           )
         : null,
-    [width, height, depth, binding, jacketCanvases]
+    [width, height, depth, binding, jacketCanvases, jacketShellHeight]
   )
   useEffect(() => () => jacketGeometry?.dispose(), [jacketGeometry])
   const jacketMaterials = useMemo(
@@ -848,7 +861,7 @@ function HardcoverModel({
       {jacketGeometry && jacketCanvases && (
         <mesh
           geometry={jacketGeometry}
-          position={[0, (height + 2 * overhang - jacketCanvases.height) / 2 - jacketCanvases.top, 0]}
+          position={[0, (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0), 0]}
           material={jacketMaterials}
         />
       )}
@@ -860,12 +873,12 @@ function HardcoverModel({
               key={side}
               position={[
                 right + END_BEVEL_SIZE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
-                (height + 2 * overhang - jacketCanvases.height) / 2 - jacketCanvases.top,
+                (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0),
                 side * (depth / 2 - 0.38),
               ]}
               material={jacketMaterials[side === 1 ? 6 : 7]}
             >
-              <planeGeometry args={[width * jacketCanvases.flapWidth, jacketCanvases.height]} />
+              <planeGeometry args={[width * jacketCanvases.flapWidth, jacketShellHeight ?? 0]} />
             </mesh>
           ))}
       <mesh geometry={paperGeometry} position={[paperCenter, 0, 0]} material={paperMaterials} />
@@ -913,6 +926,7 @@ export function HardcoverScene({
   captureFrontCover = false,
   snapshotRequest = 0,
   textureKey,
+  jacketTextureRevision = 0,
   turningToFront = false,
   frontYaw,
   onTurnComplete,
@@ -926,6 +940,12 @@ export function HardcoverScene({
   const jacketFlapWidth = jacket?.flapWidth
   const jacketHeight = jacket?.height
   const jacketTop = jacket?.top
+  /* Read through refs inside the capture effect: the drag must not re-cut the
+     texture on every tick, only the settled revision should. */
+  const jacketHeightRef = useRef(jacketHeight)
+  jacketHeightRef.current = jacketHeight
+  const jacketTopRef = useRef(jacketTop)
+  jacketTopRef.current = jacketTop
   const frontFlapBackground = jacket?.frontFlapBackground
   const backFlapBackground = jacket?.backFlapBackground
   const sourceId = useId().replaceAll(':', '')
@@ -1028,10 +1048,14 @@ export function HardcoverScene({
           )
         )
         const { toCanvas } = await import('html-to-image')
+        /* Jacket faces are the ones resized by the ruler, so rasterise them with
+           extra headroom; the cover faces can stay at display density. */
+        const displayRatio = Math.min(2, window.devicePixelRatio || 1)
+        const resizableRatio = Math.min(3, Math.max(2, window.devicePixelRatio || 1))
         const result = await Promise.all(
-          nodes.map((node) =>
+          nodes.map((node, index) =>
             toCanvas(node, {
-              pixelRatio: Math.min(2, window.devicePixelRatio || 1),
+              pixelRatio: index >= 3 ? resizableRatio : displayRatio,
             })
           )
         )
@@ -1051,8 +1075,8 @@ export function HardcoverScene({
                 backFlapCustom: !!backFlapBackground,
                 color: jacketPaperColor!,
                 flapWidth: jacketFlapWidth!,
-                height: jacketHeight!,
-                top: jacketTop!,
+                height: jacketHeightRef.current!,
+                top: jacketTopRef.current!,
               }
             : undefined,
         })
@@ -1104,10 +1128,9 @@ export function HardcoverScene({
     hasJacket,
     jacketPaperColor,
     jacketFlapWidth,
-    jacketHeight,
-    jacketTop,
     frontFlapBackground,
     backFlapBackground,
+    jacketTextureRevision,
   ])
 
   const cameraDistance = CAMERA_DISTANCE
@@ -1245,6 +1268,8 @@ export function HardcoverScene({
               backCanvas={canvases?.back ?? null}
               spineCanvas={canvases?.spine ?? null}
               jacketCanvases={canvases.jacket}
+              jacketHeightLive={jacketHeight}
+              jacketTopLive={jacketTop}
               pitch={pitch}
               yaw={yaw}
               dragging={dragging}

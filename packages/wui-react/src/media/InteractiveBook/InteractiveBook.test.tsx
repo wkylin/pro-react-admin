@@ -148,7 +148,7 @@ test('an external close dismisses a reader already returned from the back to the
   act(() => meshProps.onReady?.())
   fireEvent.click(
     screen.getByRole('button', {
-      name: '翻到封面',
+      name: '封面',
     })
   )
   act(() => meshProps.onTurnComplete?.())
@@ -1095,11 +1095,10 @@ test('optional jacket rulers update the shared layout and report the full config
       name: '护封',
     })
   )
-  expect(
-    screen.queryByRole('slider', {
-      name: '护封位置',
-    })
-  ).toBeNull()
+  /* The rulers stay visible with the jacket off, parked at zero, so the jacket
+     can be lifted back on without hunting for the switch. */
+  expect(screen.getByRole('slider', { name: '护封位置' })).toHaveValue('0')
+  expect(screen.getByRole('slider', { name: '护封高度' })).toHaveValue('0')
 })
 test('external jacket dimensions replace ruler edits while unrelated changes preserve them', async () => {
   const initial = {
@@ -1330,7 +1329,7 @@ test('a jacket keeps its own spine during the CSS whole-book turnover after WebG
   finishFlip(flipProps.pages.length - 1)
   fireEvent.click(
     screen.getByRole('button', {
-      name: '翻到封面',
+      name: '封面',
     })
   )
   const turnover = [...book.container.querySelectorAll('[inert][aria-hidden="true"]')].at(-1)!

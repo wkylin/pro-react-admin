@@ -202,6 +202,8 @@ export const PirateAtlas: Story = {
     mode: 'auto',
     enableSound: false,
     enableKeyboard: true,
+    /* The ruler is an authoring affordance; the demo keeps it visible so the
+       jacket position/size sliders can be inspected. */
     showJacketRulers: true,
     pages,
     design: {
@@ -244,7 +246,7 @@ export const PirateAtlas: Story = {
             pageBackground
           ),
           contentsEnd: '#243633',
-          textEnd: '#243633',
+          textEnd: pageBackground(harborReunion),
           afterword: pageBackground(afterwordSunset),
           colophon: [colophonJournal, colophonSextant].map(pageBackground),
         },
