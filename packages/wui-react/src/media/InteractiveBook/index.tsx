@@ -206,8 +206,9 @@ export interface InteractiveBookProps {
    * 翻页渲染方式：
    * - 'rotate': 整页绕书脊 3D 翻转（默认）
    * - 'fold': 原来的柔性折页（卷角式）
+   * - 'slide': 整页平移，不产生弧度，像抽换一张纸
    */
-  pageTurnStyle?: 'fold' | 'rotate'
+  pageTurnStyle?: 'fold' | 'rotate' | 'slide'
   /** 打开书籍的音效 URL；未提供时使用内置合成音 */
   openSound?: string
   /** 合上书籍的音效 URL；未提供时使用内置合成音 */
@@ -889,7 +890,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   /* The toolbar exposes the effect switch; the prop only seeds it. */
   const [soundEnabled, setSoundEnabled] = useState(enableSound)
   /* Same for the page-turn rendering: the toolbar can swap it live. */
-  const [pageTurn, setPageTurn] = useState<'fold' | 'rotate'>(pageTurnStyle)
+  const [pageTurn, setPageTurn] = useState<'fold' | 'rotate' | 'slide'>(pageTurnStyle)
   useEffect(() => {
     setPageTurn(pageTurnStyle)
   }, [pageTurnStyle])
@@ -2654,12 +2655,20 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             <div className={styles.navDivider} />
             <button
               type="button"
-              onClick={() => setPageTurn((style) => (style === 'rotate' ? 'fold' : 'rotate'))}
+              onClick={() =>
+                setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
+              }
               className={styles.navButton}
               aria-pressed={pageTurn === 'rotate'}
-              title={pageTurn === 'rotate' ? '切换为柔性翻页' : '切换为整页翻转'}
+              title={
+                pageTurn === 'rotate'
+                  ? '切换为柔性折页'
+                  : pageTurn === 'fold'
+                    ? '切换为整页平移'
+                    : '切换为整页翻转'
+              }
             >
-              {pageTurn === 'rotate' ? '整页' : '柔性'}
+              {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
             </button>
             <button
               type="button"

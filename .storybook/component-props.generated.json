@@ -4967,6 +4967,52 @@
       "description": "分页或封面准备期间显示的占位内容；自定义内容应包含 role=\"status\" 加载提示。"
     },
     {
+      "name": "page",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "正文页序号，与 onPageChange 使用同一套从 0 开始的正文索引。",
+      "description": "设置页面数值。"
+    },
+    {
+      "name": "defaultPage",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "初次打开时落在的正文页；page 存在时忽略。",
+      "description": "非受控模式下页面的初始值。"
+    },
+    {
+      "name": "paperTexture",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "纸纹，CSS background-image 值，例如 url(...) 或渐变。不打包贴图。",
+      "description": "设置纸张texture文字或取值。"
+    },
+    {
+      "name": "spineShadowColor",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "书槽阴影颜色。",
+      "description": "书脊shadow使用的颜色。"
+    },
+    {
+      "name": "onFlipStart",
+      "type": "(event: BookTurnSoundEvent) => void",
+      "required": false,
+      "description": "翻页start时调用的回调；参数见类型列。"
+    },
+    {
+      "name": "onFlipEnd",
+      "type": "(page: number) => void",
+      "required": false,
+      "description": "翻页end时调用的回调；参数见类型列。"
+    },
+    {
+      "name": "ref",
+      "type": "Ref<InteractiveBookHandle>",
+      "required": false,
+      "description": "设置ref；可用类型见右侧。"
+    },
+    {
       "name": "onPageChange",
       "type": "(pageIndex: number) => void",
       "required": false,
@@ -4993,6 +5039,13 @@
       "description": "是否允许从页面角落触发翻页。"
     },
     {
+      "name": "clipLeaves",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "翻动中的纸页是否按书的轮廓裁剪，默认 true。\n设为 false 时纸页可以完全翻出书本轮廓（方便对比“不裁剪”的物理效果）。",
+      "description": "是否启用clipleaves。"
+    },
+    {
       "name": "enableSound",
       "type": "boolean",
       "required": false,
@@ -5005,6 +5058,27 @@
       "required": false,
       "sourceDescription": "自定义音效文件 URL；未提供时无音效",
       "description": "播放音效时使用的音频地址。"
+    },
+    {
+      "name": "pageTurnStyle",
+      "type": "'fold' | 'rotate' | 'slide'",
+      "required": false,
+      "sourceDescription": "翻页渲染方式：\n- 'rotate': 整页绕书脊 3D 翻转（默认）\n- 'fold': 原来的柔性折页（卷角式）\n- 'slide': 整页平移，不产生弧度，像抽换一张纸",
+      "description": "页面turn区域的样式配置。"
+    },
+    {
+      "name": "openSound",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "打开书籍的音效 URL；未提供时使用内置合成音",
+      "description": "设置open声音文字或取值。"
+    },
+    {
+      "name": "closeSound",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "合上书籍的音效 URL；未提供时使用内置合成音",
+      "description": "设置关闭声音文字或取值。"
     },
     {
       "name": "mode",

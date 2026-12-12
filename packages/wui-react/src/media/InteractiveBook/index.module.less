@@ -1529,10 +1529,10 @@
     }
   }
 
-  /* One leaf only: the turning sheet is trimmed at the book's left edge and
-     nowhere else — it may still lift above the head and below the tail. */
+  /* One leaf only: the turning sheet is trimmed at both trims of the book and
+     may still lift above the head and below the tail. */
   .flipHost :global(.bookFlipStage) {
-    clip-path: inset(-50% -50% -50% 0);
+    clip-path: inset(-50% 0 -50% 0);
   }
 
   :global(.bookFlipShadowMask) {

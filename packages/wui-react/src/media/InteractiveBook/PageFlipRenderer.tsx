@@ -29,7 +29,7 @@ interface PageFlipRendererProps {
   startPage: number
   interactive: boolean
   showCorners: boolean
-  turnStyle?: 'fold' | 'rotate'
+  turnStyle?: 'fold' | 'rotate' | 'slide'
   reducedMotion: boolean
   onFlip: (page: number) => void
   onTurning: (turning: boolean) => void

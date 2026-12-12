@@ -34,8 +34,8 @@ export interface BookFlipEngineOptions {
   interactive: boolean
   showCorners: boolean
   reducedMotion: boolean
-  /** Page-turn rendering: the classic soft fold or a whole-leaf rotateY. */
-  turnStyle?: 'fold' | 'rotate'
+  /** Page-turn rendering: soft fold, whole-leaf rotateY, or a flat slide. */
+  turnStyle?: 'fold' | 'rotate' | 'slide'
   onPage: (page: number) => void
   onTurning: (turning: boolean) => void
   onFrame: (frame: TurnFrame | null) => void
@@ -54,6 +54,7 @@ interface Turn {
   back: HTMLElement
   temporaryFace: HTMLElement | null
   hard: boolean
+  slide: boolean
 }
 
 /** Height of the leaf's free corner at mid-turn, as a fraction of the page. */
@@ -70,6 +71,8 @@ interface PointerTrack {
   edgeHit: boolean
   /** Edge interactions turn the whole leaf (rotateY), not a corner fold. */
   whole: boolean
+  /** Edge interactions slide the leaf flat instead of folding it. */
+  slide: boolean
   tapEligible: boolean
   startedAt: number
   dragging: boolean
@@ -102,7 +105,7 @@ export class BookFlipEngine {
   private destroyed = false
   private interactive: boolean
   private showCorners: boolean
-  private turnStyle: 'fold' | 'rotate'
+  private turnStyle: 'fold' | 'rotate' | 'slide'
 
   constructor(options: BookFlipEngineOptions) {
     this.options = options
@@ -136,7 +139,7 @@ export class BookFlipEngine {
     return this.spreads[this.spread]?.[0] ?? 0
   }
 
-  setTurnStyle(style: 'fold' | 'rotate'): void {
+  setTurnStyle(style: 'fold' | 'rotate' | 'slide'): void {
     this.turnStyle = style
   }
 
@@ -240,7 +243,8 @@ export class BookFlipEngine {
     target: number,
     animate: boolean,
     corner: Corner = 'bottom',
-    whole = this.turnStyle === 'rotate'
+    whole = this.turnStyle === 'rotate',
+    slide = this.turnStyle === 'slide'
   ): void {
     if (target < 0 || target >= this.spreads.length || target === this.spread || this.destroyed) return
     this.releasePointer()
@@ -254,7 +258,7 @@ export class BookFlipEngine {
       return
     }
     const direction: Direction = target > this.spread ? 'forward' : 'back'
-    const turn = this.startTurn(direction, corner, false, undefined, whole)
+    const turn = this.startTurn(direction, corner, false, undefined, whole, slide)
     if (!turn) return
     this.animateTo(1, true, 900)
   }
@@ -282,7 +286,8 @@ export class BookFlipEngine {
     corner: Corner,
     preview: boolean,
     target?: number,
-    whole = false
+    whole = false,
+    slide = false
   ): Turn | null {
     const toSpread = target ?? this.spread + (direction === 'forward' ? 1 : -1)
     if (toSpread < 0 || toSpread >= this.spreads.length) return null
@@ -315,6 +320,7 @@ export class BookFlipEngine {
       back,
       temporaryFace: null,
       hard,
+      slide,
     }
     this.turn = turn
     this.prepareTurn(turn)
@@ -345,7 +351,7 @@ export class BookFlipEngine {
     const backX = single ? 0 : turn.direction === 'forward' ? 0 : width
     this.placePage(turn.front, frontX, height, single || turn.direction === 'forward' ? 'right' : 'left')
     this.placePage(turn.back, backX, height, single || turn.direction === 'back' ? 'right' : 'left')
-    if (!turn.hard) {
+    if (!turn.hard && !turn.slide) {
       if (single) {
         const temporaryFace = turn.front.cloneNode(true) as HTMLElement
         const originalScrollers = turn.front.querySelectorAll<HTMLElement>('[data-book-scroll]')
@@ -379,7 +385,7 @@ export class BookFlipEngine {
     turn.back.style.zIndex = '6'
     turn.front.style.backfaceVisibility = 'hidden'
     turn.back.style.backfaceVisibility = 'hidden'
-    if (!turn.hard) {
+    if (!turn.hard && !turn.slide) {
       // Hint the compositor once per turn instead of re-rasterizing the spread twice a frame.
       const fold = turn.temporaryFace ?? turn.back
       turn.front.style.willChange = 'clip-path, transform'
@@ -392,7 +398,28 @@ export class BookFlipEngine {
     const p = clamp(turn.progress, 0, 1)
     turn.progress = p
     let hasShadow = true
-    if (turn.hard) {
+    if (turn.slide) {
+      /* Flat paper: the leaf travels sideways without bending, so the next page
+         is uncovered by pure translation and no curl geometry is involved. */
+      turn.front.style.clipPath = ''
+      turn.back.style.clipPath = ''
+      turn.front.style.transformOrigin = ''
+      turn.front.style.transform = `translate3d(${turn.direction === 'forward' ? -p * width : p * width}px, 0, 0)`
+      turn.front.style.zIndex = '5'
+      turn.front.style.visibility = 'visible'
+      turn.back.style.transform = ''
+      turn.back.style.zIndex = '2'
+      this.shadow.style.top = '0'
+      this.shadow.style.height = `${height}px`
+      this.shadow.style.width = `${Math.max(18, width * 0.12)}px`
+      this.shadow.style.filter = 'blur(4px)'
+      this.shadow.style.maskImage = 'linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent)'
+      const edge = turn.direction === 'forward' ? width * (single ? 0 : 1) - p * width : p * width
+      this.shadow.style.left = `${edge - (turn.direction === 'forward' ? width * 0.06 : 0)}px`
+      this.shadow.style.transform = ''
+      const slideShade = 0.14 * Math.sin(Math.PI * p) ** 0.6
+      this.shadow.style.background = `linear-gradient(to right, transparent, rgb(30 27 22 / ${slideShade}) 45%, transparent)`
+    } else if (turn.hard) {
       const angle = 180 * p
       const closingBackCover =
         single &&
@@ -788,6 +815,7 @@ export class BookFlipEngine {
       cornerHit: !!cornerHit,
       edgeHit: !!edgeHit,
       whole: !!edgeHit && this.turnStyle === 'rotate',
+      slide: !!edgeHit && this.turnStyle === 'slide',
       tapEligible: (!!corner || !!tapDirection) && !this.scrollableTarget(event.target),
       startedAt: performance.now(),
       dragging: false,
@@ -819,7 +847,7 @@ export class BookFlipEngine {
           return
         const direction = pointer.cornerHit ? pointer.direction : dx < 0 ? 'forward' : 'back'
         pointer.direction = direction
-        if (!this.startTurn(direction, pointer.corner, false, undefined, pointer.whole)) return
+        if (!this.startTurn(direction, pointer.corner, false, undefined, pointer.whole, pointer.slide)) return
         pointer.dragging = true
         this.stage.classList.add('bookFlipGrabbing')
       }
@@ -828,7 +856,7 @@ export class BookFlipEngine {
         if (!pointer.cornerHit) {
           // A swipe starts where the finger lands, not at the book's outer edge.
           const distance = pointer.direction === 'forward' ? -dx : dx
-          const span = pointer.whole ? this.options.width : 2 * this.options.width
+          const span = pointer.whole || pointer.slide ? this.options.width : 2 * this.options.width
           this.turn.progress = clamp(distance / span, 0, 1)
           const lift = Math.min(24, Math.max(0, distance) * 0.4)
           const cornerY = pointer.corner === 'top' ? lift : this.options.height - lift
@@ -915,7 +943,8 @@ export class BookFlipEngine {
         this.spread + (pointer.direction === 'forward' ? 1 : -1),
         true,
         pointer.corner,
-        pointer.whole || this.turnStyle === 'rotate'
+        this.turnStyle === 'rotate',
+        this.turnStyle === 'slide'
       )
     } else if (swipe) {
       const direction = dx < 0 ? 'forward' : 'back'

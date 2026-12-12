@@ -126,7 +126,9 @@ const createConfig = ({ format, entries, includeStyleEntry = false, analyze = fa
   return {
     name: `wui-react-${format}`,
     mode: 'production',
-    target: ['web', 'es2022'],
+    /* The CJS entry must also load under Node (smoke tests, SSR); 'web' emits a
+       JSONP/self-based chunk runtime that throws there. */
+    target: isEsm ? ['web', 'es2022'] : ['node', 'es2022'],
     entry,
     devtool: false,
     output: {
@@ -134,7 +136,9 @@ const createConfig = ({ format, entries, includeStyleEntry = false, analyze = fa
       filename: isEsm ? 'esm/[name].js' : 'cjs/[name].cjs',
       chunkFilename: isEsm ? 'esm/chunks/[name].[contenthash:8].js' : 'cjs/chunks/[name].[contenthash:8].cjs',
       clean: false,
-      publicPath: 'auto',
+      /* Relative chunk URLs: 'auto' injects a document/self probe that throws
+         when the CJS bundle is required in Node (library smoke tests, SSR). */
+      publicPath: '',
       globalObject: 'globalThis',
       library: { type: isEsm ? 'module' : 'commonjs2' },
       ...(isEsm ? { module: true } : {}),

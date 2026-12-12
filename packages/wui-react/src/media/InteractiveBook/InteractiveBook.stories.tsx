@@ -325,8 +325,8 @@ const meta: Meta<typeof InteractiveBook> = {
     },
     pageTurnStyle: {
       control: 'inline-radio',
-      options: ['rotate', 'fold'],
-      description: '翻页渲染方式：整页绕书脊 3D 翻转，或柔性折页',
+      options: ['rotate', 'fold', 'slide'],
+      description: '翻页渲染方式：整页绕书脊 3D 翻转、柔性折页，或整页平移（无弧度）',
     },
     enableSound: {
       control: 'boolean',
