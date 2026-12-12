@@ -519,6 +519,7 @@ export class BookFlipEngine {
     fold.style.transform = `matrix(-1, 0, 0, 1, ${Math.round(2 * crease * 1000) / 1000}, 0)`
     fold.style.backfaceVisibility = 'visible'
     fold.classList.add('bookFlipRoll')
+    this.stage.classList.add('bookFlipStraightFold')
     turn.back.style.zIndex = '2'
 
     const shade = 0.16 * Math.sin(Math.PI * p) ** 0.5
@@ -568,7 +569,7 @@ export class BookFlipEngine {
 
   private paintStatic(): void {
     const { pages, width, height, single } = this.options
-    this.stage.classList.remove('bookFlipSoftActive')
+    this.stage.classList.remove('bookFlipSoftActive', 'bookFlipStraightFold')
     const spread = this.spreads[this.spread] ?? []
     pages.forEach((page, index) => {
       // Never hide a page that stays on screen: toggling display forces the browser to

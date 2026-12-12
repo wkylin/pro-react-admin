@@ -261,6 +261,12 @@
     );
   }
 
+  /* A straight fold must stay inside the book: the lifted half never spills
+     past the trim. */
+  :global(.bookFlipStraightFold) {
+    overflow: hidden;
+  }
+
   :global(.bookFlipSoftActive) {
     /* No stage clip while a leaf turns: the lifted sheet may travel past the page
        box, and clipping it to the book outline truncated it. */
