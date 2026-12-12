@@ -328,7 +328,7 @@ export class BookFlipEngine {
       hard,
       /* Covers always swing on their hinge; page styles never override them. */
       slide: slide && !hard,
-      straight: straight && !hard && !preview,
+      straight: straight && !hard,
     }
     this.turn = turn
     this.prepareTurn(turn)
@@ -940,6 +940,29 @@ export class BookFlipEngine {
     )
       return
     const corner = this.hitCorner(point)
+    /* Hovering the middle of the trim previews the straight fold, from head to
+       tail, instead of a small corner curl. */
+    if (!corner && this.turnStyle === 'fold') {
+      const edge = this.hitEdge(point)
+      const middle = Math.abs(point.y - this.options.height / 2) < this.options.height * 0.25
+      if (edge && middle) {
+        if (this.turn?.preview && this.turn.straight && this.turn.direction === edge.direction) {
+          this.turn.progress = 0.08
+          this.paintTurn(this.turn)
+          return
+        }
+        const preview = this.startTurn(edge.direction, edge.corner, true, undefined, false, false, true)
+        if (preview) {
+          preview.progress = 0.08
+          this.paintTurn(preview)
+        }
+        return
+      }
+    }
+    if (!corner && this.turn?.preview && this.turn.straight) {
+      this.cancelPreview()
+      return
+    }
     const closesBackCover =
       corner?.direction === 'forward' &&
       this.spread === this.spreads.length - 2 &&
@@ -956,7 +979,12 @@ export class BookFlipEngine {
       this.cancelPreview()
       return
     }
-    if (this.turn?.preview && this.turn.direction === corner.direction && this.turn.corner === corner.corner) {
+    if (
+      this.turn?.preview &&
+      !this.turn.straight &&
+      this.turn.direction === corner.direction &&
+      this.turn.corner === corner.corner
+    ) {
       this.updatePreview(this.turn, point)
       return
     }
