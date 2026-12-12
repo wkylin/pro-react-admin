@@ -75,6 +75,8 @@ interface PointerTrack {
   whole: boolean
   /** Edge interactions slide the leaf flat instead of folding it. */
   slide: boolean
+  /** Middle-band grab: fold the whole page on a vertical crease. */
+  straight: boolean
   tapEligible: boolean
   startedAt: number
   dragging: boolean
@@ -246,7 +248,8 @@ export class BookFlipEngine {
     animate: boolean,
     corner: Corner = 'bottom',
     whole = this.turnStyle === 'rotate',
-    slide = this.turnStyle === 'slide'
+    slide = this.turnStyle === 'slide',
+    straight = false
   ): void {
     if (target < 0 || target >= this.spreads.length || target === this.spread || this.destroyed) return
     this.releasePointer()
@@ -260,7 +263,7 @@ export class BookFlipEngine {
       return
     }
     const direction: Direction = target > this.spread ? 'forward' : 'back'
-    const turn = this.startTurn(direction, corner, false, undefined, whole, slide)
+    const turn = this.startTurn(direction, corner, false, undefined, whole, slide, straight)
     if (!turn) return
     this.animateTo(1, true, 900)
   }
@@ -862,6 +865,10 @@ export class BookFlipEngine {
       edgeHit: !!edgeHit,
       whole: !!edgeHit && this.turnStyle === 'rotate',
       slide: !!edgeHit && this.turnStyle === 'slide',
+      straight:
+        this.turnStyle === 'fold' &&
+        !cornerHit &&
+        Math.abs(point.y - this.options.height / 2) < this.options.height * 0.25,
       tapEligible: (!!corner || !!tapDirection) && !this.scrollableTarget(event.target),
       startedAt: performance.now(),
       dragging: false,
@@ -990,7 +997,8 @@ export class BookFlipEngine {
         true,
         pointer.corner,
         this.turnStyle === 'rotate',
-        this.turnStyle === 'slide'
+        this.turnStyle === 'slide',
+        pointer.straight
       )
     } else if (swipe) {
       const direction = dx < 0 ? 'forward' : 'back'
