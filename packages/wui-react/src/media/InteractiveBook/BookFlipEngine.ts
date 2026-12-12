@@ -247,7 +247,9 @@ export class BookFlipEngine {
     corner: Corner = 'bottom',
     whole = this.turnStyle === 'rotate',
     slide = this.turnStyle === 'slide',
-    straight = this.turnStyle === 'fold'
+    /* Clicks keep the legacy calculateBookCurl fold, exactly like the deployed
+       recording: the crease climbs from the bottom corner across the page. */
+    straight = false
   ): void {
     if (target < 0 || target >= this.spreads.length || target === this.spread || this.destroyed) return
     this.releasePointer()
