@@ -246,6 +246,27 @@
     cursor: grabbing;
   }
 
+  /* Roll shading on the lifted half of a straight flexible fold. */
+  :global(.bookFlipRoll)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to right,
+      rgb(20 18 14 / 20%),
+      rgb(20 18 14 / 7%) 32%,
+      rgb(255 255 255 / 9%) 66%,
+      rgb(20 18 14 / 5%)
+    );
+  }
+
+  /* A straight fold must stay inside the book: the lifted half never spills
+     past the trim. */
+  :global(.bookFlipStraightFold) {
+    overflow: hidden;
+  }
+
   :global(.bookFlipSoftActive) {
     /* No stage clip while a leaf turns: the lifted sheet may travel past the page
        box, and clipping it to the book outline truncated it. */
