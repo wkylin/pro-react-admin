@@ -320,7 +320,8 @@ export class BookFlipEngine {
       back,
       temporaryFace: null,
       hard,
-      slide,
+      /* Covers always swing on their hinge; page styles never override them. */
+      slide: slide && !hard,
     }
     this.turn = turn
     this.prepareTurn(turn)
