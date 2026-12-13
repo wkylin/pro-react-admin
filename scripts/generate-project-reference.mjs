@@ -31,7 +31,7 @@ ${rows(['react', 'react-router-dom', 'antd', 'zustand', 'typescript', 'webpack',
 
 ## 项目与构建入口
 
-| 项目 | 源码根目录（相对 src） | 入口 | 路由 | 输出目录 |
+| 项目 | 源码根目录（相对仓库根） | 入口 | 路由 | 输出目录 |
 | --- | --- | --- | --- | --- |
 ${rows(Object.entries(registry.projects).map(([name, project]) => [name, project.sourceRoot, project.entry, project.routers, project.output]))}
 

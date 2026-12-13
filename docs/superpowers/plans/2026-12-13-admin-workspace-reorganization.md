@@ -38,6 +38,8 @@
 - Modify: `src/projects/registry.json`
 - Modify: `scripts/create-project.mjs`
 - Modify: `scripts/validate-project-registry.mjs`
+- Modify: `scripts/generate-project-reference.mjs`
+- Modify: generated `docs/reference/PROJECT_REFERENCE.md`
 - Modify: `scripts/pages-plan.test.mjs`
 - Modify: `scripts/dist-tools.test.mjs`
 
@@ -65,13 +67,22 @@ Update `scripts/validate-project-registry.mjs`, `scripts/pages-plan.test.mjs`, a
 
 - [ ] **Step 5: Run focused project registry tests**
 
-Run: `node --test scripts/project-registry.test.mjs scripts/pages-plan.test.mjs scripts/dist-tools.test.mjs`
-Expected: all focused registry, project generation, Pages planning, and output-path tests pass.
+Run: `node --test scripts/project-registry.test.mjs scripts/pages-plan.test.mjs scripts/dist-tools.test.mjs && pnpm run check:docs`
+Expected: all focused registry, project generation, Pages planning, output-path, and generated project-reference checks pass.
 
-- [ ] **Step 6: Commit the path contract**
+- [ ] **Step 6: Regenerate the source-root reference**
+
+Change the generated reference heading from paths relative to `src` to paths relative to the repository root, then run `pnpm run generate:docs`.
+
+- [ ] **Step 7: Re-run registry and documentation checks**
+
+Run: `node --test scripts/project-registry.test.mjs scripts/pages-plan.test.mjs scripts/dist-tools.test.mjs && pnpm run check:project-registry && pnpm run check:docs`
+Expected: focused tests, all five registered projects, and the generated reference pass.
+
+- [ ] **Step 8: Commit the path contract**
 
 ```bash
-git add docs/superpowers/plans/2026-12-13-admin-workspace-reorganization.md config/project-registry.mjs src/projects/registry.json scripts/project-registry.test.mjs scripts/create-project.mjs scripts/validate-project-registry.mjs scripts/pages-plan.test.mjs scripts/dist-tools.test.mjs
+git add docs/superpowers/plans/2026-12-13-admin-workspace-reorganization.md config/project-registry.mjs src/projects/registry.json scripts/project-registry.test.mjs scripts/create-project.mjs scripts/validate-project-registry.mjs scripts/generate-project-reference.mjs docs/reference/PROJECT_REFERENCE.md scripts/pages-plan.test.mjs scripts/dist-tools.test.mjs
 git commit -m "refactor(workspace): resolve app roots from repository root"
 ```
 

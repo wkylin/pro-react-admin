@@ -22,13 +22,13 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`6.1.1`；�
 
 ## 项目与构建入口
 
-| 项目       | 源码根目录（相对 src） | 入口      | 路由        | 输出目录        |
-| ---------- | ---------------------- | --------- | ----------- | --------------- |
-| default    | .                      | index.tsx | app/routing | dist            |
-| projectA   | projects/projectA      | index.tsx | routers     | dist-projectA   |
-| projectB   | projects/projectB      | index.tsx | routers     | dist-projectB   |
-| shell      | projects/shell         | index.tsx | routers     | dist-shell      |
-| enterprise | projects/enterprise    | index.tsx | routers     | dist-enterprise |
+| 项目       | 源码根目录（相对仓库根） | 入口      | 路由        | 输出目录        |
+| ---------- | ------------------------ | --------- | ----------- | --------------- |
+| default    | src                      | index.tsx | app/routing | dist            |
+| projectA   | src/projects/projectA    | index.tsx | routers     | dist-projectA   |
+| projectB   | src/projects/projectB    | index.tsx | routers     | dist-projectB   |
+| shell      | src/projects/shell       | index.tsx | routers     | dist-shell      |
+| enterprise | src/projects/enterprise  | index.tsx | routers     | dist-enterprise |
 
 ## Remote
 
