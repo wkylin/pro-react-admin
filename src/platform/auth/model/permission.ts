@@ -21,6 +21,7 @@ export type Resource =
   | 'dashboard'
   | 'system'
   | 'business'
+  | 'crm'
   | 'chart'
   | 'ui'
   | 'tech'

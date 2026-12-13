@@ -9,6 +9,8 @@ import { EnterpriseService } from './service.mts'
 import { createEnterpriseRouter } from './router.cjs'
 import { openEnterpriseService } from './runtime.cjs'
 import { base32, decryptTotpSecret, totpAtStep } from './totp.mts'
+import { verifyApprovalContract } from './access-contract.mjs'
+import { verifyCrmContract } from './crm-contract.mjs'
 
 const require = createRequire(import.meta.url)
 const express = require('express')
@@ -100,6 +102,39 @@ async function fixture(t) {
     },
   }
 }
+
+test('SQLite CRM contract', async (t) => {
+  const store = new EnterpriseStore(':memory:')
+  t.after(() => store.close())
+  await verifyCrmContract(t, new EnterpriseService(store))
+})
+
+test('authenticated CRM endpoints persist across a SQLite reopen', async (t) => {
+  const f = await fixture(t)
+  const base = '/admin/crm'
+  const token = f.admin.token
+  assert.equal((await f.request('GET',base+'/customers')).status,401)
+  const customer = await f.request('POST',base+'/customers',token,{company:'Example',contact:'Chen',email:'chen@example.test'})
+  assert.equal(customer.status,201)
+  const customerId=customer.body.id
+  const follow=await f.request('POST',base+'/follow-ups',token,{customerId,kind:'meeting',content:'Discuss quote'})
+  assert.equal(follow.status,201)
+  const opportunity=await f.request('POST',base+'/opportunities',token,{customerId,title:'New project',amount:123,expectedCloseOn:'2028-01-01'})
+  assert.equal(opportunity.status,201)
+  f.reopen()
+  const path=base+'/opportunities/'+opportunity.body.id
+  const patch={expectedStage:'discovery',stage:'proposal'}
+  assert.equal((await f.request('PATCH',path,token,patch)).status,200)
+  assert.equal((await f.request('PATCH',path,token,patch)).status,409)
+  assert.equal((await f.request('GET',path,token)).body.stage,'proposal')
+  assert.equal((await f.request('GET',base+'/follow-ups?customerId='+customerId,token)).body.total,1)
+})
+
+test('SQLite approval contract', async (t) => {
+  const store = new EnterpriseStore(':memory:')
+  t.after(() => store.close())
+  await verifyApprovalContract(t, new EnterpriseService(store))
+})
 
 test('tenant-bound sessions isolate list, record, write, audit and spoofed headers', async (t) => {
   const f = await fixture(t),

@@ -232,17 +232,23 @@ async function startServer() {
     })
   server.listen(port, host, () =>
     console.log(
-      `Server started on ${host}:${port}; tracking store=${trackingStoreMode}; enterprise=${Boolean(enterpriseService)}`
+      `Server started on ${host}:${server.address().port}; tracking store=${trackingStoreMode}; enterprise=${Boolean(enterpriseService)}`
     )
   )
-  for (const signal of ['SIGTERM', 'SIGINT'])
-    process.once(signal, () => {
-      server.close(async () => {
-        enterpriseEvents?.close()
-        enterpriseService?.store.close()
-        await mongoose.disconnect()
-      })
+  // The terminal and the dev watcher can both deliver the same interrupt.
+  let shuttingDown = false
+  function shutdown() {
+    if (shuttingDown) return
+    shuttingDown = true
+    // Upgraded sockets must start closing before the HTTP server can finish draining.
+    enterpriseEvents?.close()
+    server.close(async () => {
+      enterpriseService?.store.close()
+      await mongoose.disconnect()
     })
+  }
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
 }
 
 startServer().catch((error) => {

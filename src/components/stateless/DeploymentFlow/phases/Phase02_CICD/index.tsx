@@ -31,7 +31,7 @@ const Step: React.FC<{ title: string; desc: string; type: 'ci' | 'cd' }> = ({ ti
   </div>
 )
 
-const Phase02: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement> }> = ({
+const Phase02: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement | null> }> = ({
   isLeft,
   scrollContainerRef,
 }) => {

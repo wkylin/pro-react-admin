@@ -1,0 +1,92 @@
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
+import { usePermission } from '@platform/auth/hooks/usePermission'
+import { hasEffectivePermission } from '@platform/auth/model/policy'
+import { useSessionIdentity } from '@platform/auth/hooks/useSessionIdentity'
+import { errorKey } from '../api/sales'
+
+// Keep-alive pages share only a change counter. Customer records stay scoped to the current session.
+let revision = 0
+const listeners = new Set<() => void>()
+const getRevision = () => revision
+function subscribe(listener: () => void) {
+  if (!listeners.size) window.addEventListener('focus', refreshSales)
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+    if (!listeners.size) window.removeEventListener('focus', refreshSales)
+  }
+}
+export function refreshSales() {
+  revision += 1
+  listeners.forEach((listener) => listener())
+}
+
+export function useSalesAccess() {
+  const { current } = usePermission()
+  const read = !!current && hasEffectivePermission(current, 'crm:read')
+  return {
+    read,
+    create: read && hasEffectivePermission(current, 'crm:create'),
+    update: read && hasEffectivePermission(current, 'crm:update'),
+  }
+}
+
+export function useSales<Q, T>(load: (query: Q, signal: AbortSignal) => Promise<T>, query: Q, delay = 0) {
+  const identity = useSessionIdentity()
+  const { read } = useSalesAccess()
+  const version = useSyncExternalStore(subscribe, getRevision)
+  const key = JSON.stringify([identity, query])
+  const request = useEffectEvent((signal: AbortSignal) => load(query, signal))
+  const [result, setResult] = useState<{ key: string; version: number; data?: T; error?: string }>()
+  useEffect(() => {
+    if (!read) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const timer = setTimeout(async () => {
+      try {
+        const data = await request(signal)
+        if (!signal.aborted) setResult({ key, version, data })
+      } catch (error) {
+        if (!signal.aborted) setResult({ key, version, error: errorKey(error, 'sales.loadFailed') })
+      }
+    }, delay)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [read, key, version, delay])
+  const current = read && result?.key === key ? result : undefined
+  return {
+    data: current?.data,
+    error: read ? current?.error : 'sales.denied',
+    loading: read && current?.version !== version,
+  }
+}
+
+export function useListFilters<F extends string>(pageSize = 15) {
+  const [page, setPage] = useState(1)
+  const [filter, setFilter] = useState<F>()
+  const [search, setSearch] = useState('')
+  const reset = () => {
+    setPage(1)
+    setFilter(undefined)
+    setSearch('')
+  }
+  return {
+    page,
+    pageSize,
+    setPage,
+    filter,
+    search,
+    reset,
+    onFilter(value?: F) {
+      setPage(1)
+      setFilter(value)
+    },
+    onSearch(value: string) {
+      setPage(1)
+      setSearch(value.trim())
+    },
+    query: { page, pageSize, search: search || undefined },
+  }
+}

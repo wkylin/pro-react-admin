@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Alert,
   App,
@@ -29,6 +29,7 @@ import styles from './workspace.module.less'
 import { permissionService } from '@platform/auth/services/permissionService'
 import type { ResourceScopes } from '@platform/auth/model/accessDecision'
 import AccessProposalModal, { type PendingProposal } from './AccessProposalModal'
+import DirectorySelect from './DirectorySelect'
 
 type RoleInput = Omit<ManagedRole, 'id'>
 const normalizeScopes = (scopes: ResourceScopes | undefined): ResourceScopes =>
@@ -70,41 +71,14 @@ export default function RolesPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState<PendingProposal | null>(null)
-  const [scopeOptions, setScopeOptions] = useState<{
-    user: { value: string; label: string }[]
-    role: { value: string; label: string }[]
-  }>({ user: [], role: [] })
   const userScopeMode = Form.useWatch(['scopes', 'user', 'mode'], form)
   const roleScopeMode = Form.useWatch(['scopes', 'role', 'mode'], form)
-  useEffect(() => {
-    if (!editing) return
-    let active = true
-    void Promise.allSettled([
-      provider.list('users', { page: 1, pageSize: 200 }),
-      provider.list('roles', { page: 1, pageSize: 200 }),
-    ]).then(([users, roles]) => {
-      if (!active) return
-      setScopeOptions({
-        user:
-          users.status === 'fulfilled'
-            ? users.value.items.map((item) => ({ value: item.id, label: `${item.name} · ${item.email}` }))
-            : [],
-        role:
-          roles.status === 'fulfilled'
-            ? roles.value.items.map((item) => ({ value: item.id, label: `${item.name} · ${item.code}` }))
-            : [],
-      })
-    })
-    return () => {
-      active = false
-    }
-  }, [editing, provider])
   const open = (role: ManagedRole | 'new') => {
     setError(undefined)
     setEditing(role)
   }
   const save = async () => {
-    if (!editing || (editing === 'new' ? !createAllowed : !updateAllowed)) return
+    if (busy || !editing || (editing === 'new' ? !createAllowed : !updateAllowed)) return
     const input = await form.validateFields().catch(() => null)
     if (!input) return
     const scopes = normalizeScopes(input.scopes)
@@ -123,14 +97,12 @@ export default function RolesPage() {
             ? await provider.create('roles', { ...next, permissions: [], scopes: {} })
             : await provider.update('roles', editing.id, { name: next.name, code: next.code })
         const change = { kind: 'role' as const, targetId: target.id, change: { permissions: next.permissions, scopes } }
-        const preview = await access.preview(change)
-        setEditing(null)
-        setPending({ change, preview })
+        setPending({ change, target: target.name, created: editing === 'new' })
       } else if (editing === 'new') await provider.create('roles', next)
       else await provider.update('roles', editing.id, next)
-      if (!demo) await permissionService.getPermissions(true)
       setEditing(null)
       list.reload()
+      if (!demo) void permissionService.getPermissions(true)
       if (!governed) void message.success(t('admin.saved'))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('admin.saveFailed'))
@@ -321,10 +293,8 @@ export default function RolesPage() {
                   label={t('admin.scopeIds')}
                   rules={[{ required: true, type: 'array', min: 1, message: t('admin.scopeIdsRequired') }]}
                 >
-                  <Select
-                    mode="tags"
-                    options={scopeOptions[resource]}
-                    optionFilterProp="label"
+                  <DirectorySelect
+                    directory={resource === 'user' ? 'users' : 'roles'}
                     placeholder={t('admin.scopeIdsPlaceholder')}
                   />
                 </Form.Item>
@@ -333,7 +303,7 @@ export default function RolesPage() {
           ))}
         </Form>
       </Modal>
-      <AccessProposalModal pending={pending} onClose={() => setPending(null)} />
+      {pending && <AccessProposalModal pending={pending} onClose={() => setPending(null)} />}
     </ResourceWorkspace>
   )
 }

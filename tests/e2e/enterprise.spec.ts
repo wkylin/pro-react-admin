@@ -143,7 +143,7 @@ test('visible aria-controls references resolve to existing DOM targets', async (
 test('the active closable tab has an accessible close action outside the tablist', async ({ page }) => {
   await page.goto('/#/administration/users')
   await expect(page.getByRole('tab', { name: 'Users', exact: true })).toBeVisible()
-  const closeCurrentTab = page.getByRole('button', { name: 'Close current tab', exact: true })
+  const closeCurrentTab = page.getByRole('button', { name: 'Close tab: Users', exact: true })
   await expect(closeCurrentTab).toBeVisible()
   expect(await closeCurrentTab.evaluate((element) => element.previousElementSibling?.getAttribute('aria-label'))).toBe(
     'Refresh'
@@ -162,6 +162,12 @@ test('creates a disabled user, requests access approval, and preserves the resou
   const dialog = page.getByRole('dialog', { name: 'Add user' })
   await dialog.getByLabel('Name', { exact: true }).fill('Enterprise member')
   await dialog.getByLabel('Email', { exact: true }).fill('member@example.com')
+  const role = dialog.getByRole('combobox', { name: /Role/ })
+  await role.click()
+  await role.fill('只读成员')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await role.press('ArrowDown')
+  await role.press('Enter')
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect(dialog).toBeHidden()
   const preview = page.getByRole('dialog', { name: 'Preview access change' })

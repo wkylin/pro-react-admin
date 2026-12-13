@@ -332,7 +332,7 @@
     "availability": "enterprise",
     "access": "authenticated",
     "menu": {
-      "order": 12,
+      "order": 13,
       "icon": "SafetyCertificateOutlined"
     }
   },
@@ -754,6 +754,43 @@
     "menu": {
       "order": 11,
       "icon": "ToolOutlined"
+    }
+  },
+  "/sales": {
+    "title": "销售管理",
+    "i18nKey": "adminOverview.sales",
+    "menuGroup": true,
+    "menu": {
+      "order": 12,
+      "icon": "ContactsOutlined"
+    }
+  },
+  "/sales/customers": {
+    "permission": "crm:read",
+    "title": "客户管理",
+    "i18nKey": "adminOverview.customers",
+    "availability": "enterprise",
+    "menu": {
+      "parent": "/sales",
+      "order": 0,
+      "icon": "ContactsOutlined"
+    }
+  },
+  "/sales/customers/:id": {
+    "permission": "crm:read",
+    "title": "客户详情",
+    "i18nKey": "adminOverview.customerDetail",
+    "availability": "enterprise"
+  },
+  "/sales/opportunities": {
+    "permission": "crm:read",
+    "title": "商机管理",
+    "i18nKey": "adminOverview.opportunities",
+    "availability": "enterprise",
+    "menu": {
+      "parent": "/sales",
+      "order": 1,
+      "icon": "ProjectOutlined"
     }
   }
 }

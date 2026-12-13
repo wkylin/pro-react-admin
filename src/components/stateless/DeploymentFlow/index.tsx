@@ -16,7 +16,7 @@ const phases = [
 ]
 
 interface Props {
-  scrollContainerRef?: React.RefObject<HTMLElement>
+  scrollContainerRef?: React.RefObject<HTMLElement | null>
 }
 
 const DeploymentFlow: React.FC<Props> = ({ scrollContainerRef }) => {

@@ -82,8 +82,14 @@ export function createDemoAccessClient(
     if (!identity || !hasEffectivePermission(identity, permission)) throw new Error('没有执行该操作的权限')
     return identity
   }
-  const all = async <K extends 'users' | 'roles'>(resource: K) =>
-    (await provider.list(resource, { page: 1, pageSize: 200 })).items
+  const all = async <K extends 'users' | 'roles'>(resource: K) => {
+    const records: AdministrationSchema[K][] = []
+    for (let page = 1; ; page++) {
+      const { items, total } = await provider.list(resource, { page, pageSize: 200 })
+      records.push(...items)
+      if (!items.length || records.length >= total) return records
+    }
+  }
   const canDelegateRole = (identity: UserPermission, role: ManagedRole) =>
     identity.roles.some(
       (owned) =>
@@ -156,6 +162,18 @@ export function createDemoAccessClient(
       if (!reason.trim()) throw new Error('请填写申请原因')
       const next = await preview(change)
       if (next.fingerprint !== fingerprint) throw new Error('变更预览已过期，请重新预览')
+      const pending = requests.find(
+        (request) =>
+          request.status === 'pending' &&
+          request.actorId === identity.userId &&
+          request.kind === change.kind &&
+          request.targetId === change.targetId &&
+          request.fingerprint === fingerprint
+      )
+      if (pending) {
+        if (pending.reason !== reason.trim()) throw new Error('该变更已有待审批申请，请先查看现有申请')
+        return copy(pending)
+      }
       const request: AccessRequest = {
         ...next,
         id: crypto.randomUUID(),

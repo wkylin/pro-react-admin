@@ -27,7 +27,7 @@ const useWindowScroll = () => {
   // 返回滚动位置对象以及设置滚动位置的方法
   return {
     scroll,
-    setScroll: (newScroll) => {
+    setScroll: (newScroll: typeof scroll) => {
       window.scrollTo(newScroll.x, newScroll.y)
       setScroll(newScroll)
     },

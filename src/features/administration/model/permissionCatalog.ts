@@ -25,7 +25,9 @@ export const showcasePermissionCodes = [
   ...new Set([
     ...enterprisePermissionCodes,
     '*:*',
-    ...Object.values(routePolicies).flatMap((policy) => (policy.permission ? [policy.permission] : [])),
+    ...Object.values(routePolicies).flatMap((policy) =>
+      policy.permission && !policy.permission.startsWith('crm:') ? [policy.permission] : []
+    ),
   ]),
 ]
   .filter((code) => !code.startsWith('tenant:'))
@@ -35,7 +37,7 @@ const isShowcaseProject = (projectId: string) => projectId === 'default' || proj
 
 /** Only routes installed in this project contribute business grants. The policy file also contains unrelated showcases. */
 function activeRoutePermissionCodes(routes: readonly RouteNode[]) {
-  return [
+  const codes = [
     ...new Set(
       flattenRouteNodes(routes)
         .flatMap((route) => {
@@ -46,6 +48,8 @@ function activeRoutePermissionCodes(routes: readonly RouteNode[]) {
         .filter((code) => !code.startsWith('tenant:'))
     ),
   ]
+  if (codes.includes('crm:read')) codes.push('crm:create', 'crm:update')
+  return codes
 }
 
 export function assignablePermissionCodes(

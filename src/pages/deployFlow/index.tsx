@@ -3,7 +3,7 @@ import FixTabPanel from '@shared/ui/FixTabPanel'
 import DeploymentFlow from '@stateless/DeploymentFlow'
 
 const RichTextEditor = () => {
-  const panelRef = useRef(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   return (
     <FixTabPanel ref={panelRef}>

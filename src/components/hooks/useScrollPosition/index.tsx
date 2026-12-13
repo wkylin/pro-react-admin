@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 
 const useScrollPosition = () => {
   const [scrollPosition, setScrollPosition] = useState(window.scrollY)
-  const frameRef = useRef(null)
+  const frameRef = useRef<number | null>(null)
 
   useEffect(() => {
     const updatePosition = () => {

@@ -5,7 +5,7 @@ const request = () => ({ ...createDefaultRequest(), query: 'React accessibility'
 const payload = () => ({ query: 'React accessibility', answer: 'An answer', results: [], images: [] })
 
 function response(body: unknown = payload(), status = 200, headers: Record<string, string> = {}): Response {
-  const values = { 'content-type': 'application/json', ...headers }
+  const values: Record<string, string> = { 'content-type': 'application/json', ...headers }
   return {
     ok: status >= 200 && status < 300,
     status,

@@ -26,6 +26,8 @@ const sources = [
   'server/enterprise/postgres-service.mts',
   'server/enterprise/postgres-events.mts',
   'server/enterprise/domain.mts',
+  'server/enterprise/crm.mts',
+  'server/enterprise/crm-schema.mts',
   'server/enterprise/totp.mts',
   'src/platform/auth/model/accessDecision.ts',
 ]

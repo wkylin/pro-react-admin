@@ -12,9 +12,10 @@ export async function openPostgresEnterpriseService(env: NodeJS.ProcessEnv = pro
     throw new Error('ENTERPRISE_TOTP_KEY must contain 64 hexadecimal characters')
   const store = new PostgresEnterpriseStore(connectionString)
   try {
-    // Allow the new API build to serve existing REST traffic before the explicit v2 migration.
-    await verifyPostgresEnterpriseDatabase(store, { allowVersionOne: true })
+    // Keep existing REST traffic available during explicit upgrades from v1 or v2.
+    const { version } = await verifyPostgresEnterpriseDatabase(store, { allowPrevious: true })
     const service = new PostgresEnterpriseService(store, {
+      schemaVersion: version,
       sessionTtlMs,
       totpKey: env.ENTERPRISE_TOTP_KEY ? Buffer.from(env.ENTERPRISE_TOTP_KEY, 'hex') : undefined,
     })

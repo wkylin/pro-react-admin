@@ -36,7 +36,7 @@
 
 要体验常见管理页，登录后打开“业务页面模板”：查询表格、基础表单、分步表单、详情和提交结果在默认应用与 Enterprise 入口均可运行。按[业务页面模板指南](./docs/development/PAGE_PATTERNS.md)可从页面走到源码、数据 Provider、权限策略和验证命令。模板记录只属于当前工作区会话。
 
-同一菜单下的 [CRM 演示](./docs/development/CRM_DEMO.md)串起客户、跟进与商机：新建客户、记录沟通、创建商机、推进阶段，赢单后自动更新客户状态。数据仅在演示会话内保留，刷新后重置。
+默认展示应用提供[内存 CRM 演示](./docs/development/CRM_DEMO.md)。企业入口和 Enterprise 项目预设提供租户隔离的持久化销售工作区，串起客户、沟通跟进、商机推进和赢单统计，详见[企业销售模块](./docs/development/SALES.md)。
 
 Pages 的新增示例和全部应用入口以本次 Actions 部署成功为准。第一次发布可按[GitHub Pages 与 Vercel 部署实操](./docs/deployment/PAGES_VERCEL_GUIDE.md)完成构建与验收；手动触发、本地上传、Release 和回退见[手动部署指南](./docs/deployment/MANUAL_DEPLOYMENT.md)。Pages 配置见[GitHub 部署指南](./docs/deployment/GITHUB_DEPLOYMENT.md)，组件预览见[Storybook 指南](./docs/development/STORYBOOK.md)。
 
@@ -375,7 +375,7 @@ Docker 静态镜像、Vercel/GitHub Pages 与组件库发布见文档。根应�
 ## 维护入口
 
 - [快速上手：全部预览、构建、登录与权限命令](./docs/development/GETTING_STARTED.md)。
-- [架构与边界](./docs/architecture/ARCHITECTURE.md)、[源码职责](./docs/development/SRC_DIRECTORY_GUIDE.md)。
+- [目标架构与迁移路线](./docs/architecture/TARGET_ARCHITECTURE.md)、[当前架构](./docs/architecture/ARCHITECTURE.md)、[源码职责](./docs/development/SRC_DIRECTORY_GUIDE.md)。
 - [企业资源接入](./docs/operations/ENTERPRISE.md)、[权限与导航](./docs/architecture/USER_ROLE_PERMISSION.md)。
 - [业务模块扩展](./docs/architecture/MODULES.md)。
 - [多项目](./docs/development/MULTI_PROJECT.md)、[微前端](./docs/deployment/MFE_DEPLOYMENT.md)、[构建与部署](./docs/deployment/DEPLOY.md)。

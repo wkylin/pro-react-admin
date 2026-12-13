@@ -75,5 +75,7 @@ apps/enterprise-api/.vercel/
 /server/enterprise/postgres-service.mjs
 /server/enterprise/postgres-events.mjs
 /server/enterprise/domain.mjs
+/server/enterprise/crm.mjs
+/server/enterprise/crm-schema.mjs
 /server/enterprise/totp.mjs
 /src/platform/auth/model/accessDecision.js

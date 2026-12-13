@@ -9,7 +9,7 @@ PROJECT=enterprise pnpm run serve:dist
 pnpm run test:e2e:enterprise
 ```
 
-企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器、认证和错误页；完整展示应用也注册这些管理页。两个入口还默认提供[业务页面模板](../development/PAGE_PATTERNS.md)，模板申请记录是当前模块实例的内存示例，不写企业 API 或审计。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
+企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器和持久化销售工作区。完整展示应用还提供通知、内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配内存 CRM 或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
 
 Enterprise 开发和构建默认使用真实租户登录。`start:enterprise` 和 `start:enterprise:full` 等效，同时启动 Web 与 Node API；没有自定义数据库或远端 API 时，本地启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 
@@ -198,7 +198,7 @@ SQLite 生产配置模板为根 `.env.enterprise.production.local.example`，API
 
 ## SQLite 迁移、备份与恢复
 
-当前 schema v5 有版本号、迁移历史和 SQL checksum，v5 新增平台管理员 principal 表。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
+当前 SQLite schema v6、PostgreSQL schema v3 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
 
 运维命令从仓库根执行。`--db` 可覆盖 `ENTERPRISE_DB_PATH`；没有传时使用 `.env.development.local` 中的配置或开发默认路径：
 

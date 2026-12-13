@@ -64,6 +64,7 @@ test('keeps daily work first and limits the sidebar to three levels', () => {
     '/examples/ai',
     '/examples/content',
     '/examples/engineering',
+    '/sales',
     '/account/security',
   ])
   const depth = (items: readonly NavigationItem[]): number =>
@@ -191,14 +192,18 @@ test('CRM is available to demo template readers only when the selected project r
     permissions: ['home:read'],
     routes: [],
   }
-  for (const policies of [canonical, enterprisePolicies as Readonly<Record<string, RoutePolicy>>]) {
-    const tree = filterNavigationTree(createNavigationTree(policies), reader)
-    expect(navigationLeaves(tree).map((item) => item.path)).toContain('/patterns/crm')
-    expect(
-      navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/requests']))).map((item) => item.path)
-    ).not.toContain('/patterns/crm')
-    expect(
-      navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/crm']))).map((item) => item.path)
-    ).toEqual(['/patterns/crm'])
-  }
+  const tree = filterNavigationTree(createNavigationTree(canonical), reader)
+  expect(navigationLeaves(tree).map((item) => item.path)).toContain('/patterns/crm')
+  expect(
+    navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/requests']))).map((item) => item.path)
+  ).not.toContain('/patterns/crm')
+  const enterprise = createNavigationTree(enterprisePolicies as Readonly<Record<string, RoutePolicy>>)
+  expect(enterprise.map((item) => item.path)).toEqual(['/', '/administration', '/sales', '/account/security'])
+  expect(navigationLeaves(filterNavigationTree(enterprise, reader)).map((item) => item.path)).not.toContain(
+    '/sales/customers'
+  )
+  expect(navigationLeaves(enterprise).map((item) => item.path)).toEqual(
+    expect.arrayContaining(['/sales/customers', '/sales/opportunities'])
+  )
+  expect(Object.keys(enterprisePolicies).some((path) => path.startsWith('/patterns'))).toBe(false)
 })

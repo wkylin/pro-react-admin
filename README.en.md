@@ -86,7 +86,7 @@ Most detailed engineering and deployment guides are currently in Chinese.
 
 - [Getting started: commands, accounts, and local previews](./docs/development/GETTING_STARTED.md)
 - [Business page patterns: UI, source, Providers, and permissions](./docs/development/PAGE_PATTERNS.md)
-- [CRM demo: customers, follow-ups, and opportunity stages](./docs/development/CRM_DEMO.md), with session-only fictional data
+- [Showcase CRM demo: customers, follow-ups, and opportunity stages](./docs/development/CRM_DEMO.md), with session-only fictional data. Real Enterprise builds include persistent, tenant-scoped sales records. See the [Enterprise sales workspace](./docs/development/SALES.md)
 - [Architecture and module boundaries](./docs/architecture/ARCHITECTURE.md)
 - [Tenant permissions and Enterprise resources](./docs/operations/ENTERPRISE.md)
 - [Multi-project scaffolding](./docs/development/MULTI_PROJECT.md) and [microfrontends](./docs/deployment/MFE_DEPLOYMENT.md)

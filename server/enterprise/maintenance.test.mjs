@@ -135,7 +135,7 @@ test('legacy v1 migration preserves credentials, per-tenant authorization, sessi
   }
 
   const migrated = await migrateEnterpriseDatabase(database)
-  assert.deepEqual(migrated.applied, [2, 3, 4, 5])
+  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6])
   assert.ok(migrated.preMigrationBackup)
   const oldBackup = await verifyEnterpriseDatabase(migrated.preMigrationBackup, { requireManifest: true })
   assert.equal(oldBackup.schemaVersion, 1)
@@ -258,6 +258,52 @@ test('legacy v1 migration preserves credentials, per-tenant authorization, sessi
     Array.from({ length: ENTERPRISE_SCHEMA_VERSION - 1 }, (_, index) => index + 2)
   )
   assert.equal(rollback.logicalFingerprint, legacyFingerprint)
+})
+
+test('v6 CRM records contribute to the backup fingerprint and survive restore', async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'pro-admin-db-crm-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const database = path.join(directory, 'enterprise.sqlite')
+  const store = new EnterpriseStore(database)
+  store.close()
+  const db = new DatabaseSync(database)
+  let fingerprint
+  try {
+    db.exec("INSERT INTO tenants VALUES ('alpha','Alpha','active'),('beta','Beta','active')")
+    fingerprint = enterpriseLogicalFingerprint(db)
+    for (const statement of [
+      `INSERT INTO crm_customers VALUES
+       ('c1','alpha','Acme','Jane','jane@example.org','owner','lead',NULL,'2026-01-01','2026-01-02')`,
+      `INSERT INTO crm_follow_ups VALUES
+       ('f1','alpha','c1','call','Send quote','2026-01-03','2026-01-02')`,
+      `INSERT INTO crm_opportunities VALUES
+       ('o1','alpha','c1','Quote',9900,'2026-01-31','proposal',NULL,'2026-01-02','2026-01-02')`,
+    ]) {
+      db.exec(statement)
+      const next = enterpriseLogicalFingerprint(db)
+      assert.notEqual(next, fingerprint)
+      fingerprint = next
+    }
+    assert.throws(
+      () => db.exec("INSERT INTO crm_follow_ups VALUES ('f2','beta','c1','note','Invalid',NULL,'2026-01-02')"),
+      /FOREIGN KEY/
+    )
+  } finally {
+    db.close()
+  }
+  const backup = await createEnterpriseBackup(database, path.join(directory, 'backup.sqlite'))
+  assert.equal(backup.manifest.logicalFingerprint, fingerprint)
+  const target = path.join(directory, 'restored.sqlite')
+  const restored = await restoreEnterpriseBackup(backup.path, target)
+  assert.equal(restored.logicalFingerprint, fingerprint)
+  const altered = new DatabaseSync(target)
+  try {
+    assert.equal(altered.prepare('SELECT amount_cents FROM crm_opportunities').get().amount_cents, 9900)
+    altered.exec('DROP INDEX crm_opportunities_stage')
+  } finally {
+    altered.close()
+  }
+  await assert.rejects(verifyEnterpriseDatabase(target), /crm_opportunities_stage/)
 })
 
 test('legacy migration rejects a weakened v1 schema before creating a backup or changing data', async (t) => {

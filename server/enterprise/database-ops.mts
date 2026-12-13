@@ -90,7 +90,7 @@ function hashRows(db: DatabaseSync, hash: ReturnType<typeof createHash>, label: 
   for (const row of db.prepare(sql).iterate()) hash.update(`${JSON.stringify(row)}\n`)
 }
 
-/** Stable semantic digest for data that controls access, sessions, roles, or audit history. */
+/** Stable semantic digest for identities, sessions, roles, audit history and business data. */
 export function enterpriseLogicalFingerprint(db: DatabaseSync) {
   const version = Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
   const hash = createHash('sha256')
@@ -179,6 +179,12 @@ export function enterpriseLogicalFingerprint(db: DatabaseSync) {
   }
   if (version >= 5 && oneNumber(db, 'SELECT COUNT(*) AS count FROM platform_admins'))
     hashRows(db, hash, 'platform_admins', 'SELECT principal_id,granted_at FROM platform_admins ORDER BY principal_id')
+  if (version >= 6) {
+    for (const table of ['crm_customers', 'crm_follow_ups', 'crm_opportunities']) {
+      if (oneNumber(db, `SELECT EXISTS(SELECT 1 FROM ${table})`))
+        hashRows(db, hash, table, `SELECT * FROM ${table} ORDER BY tenant_id,id`)
+    }
+  }
   return hash.digest('hex')
 }
 

@@ -2,7 +2,7 @@ import React from 'react'
 import AnimationInView from '@wui/animation/AnimInView'
 import { CardContainer } from '../../shared/CardContainer'
 
-const Phase04: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement> }> = ({
+const Phase04: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement | null> }> = ({
   isLeft,
   scrollContainerRef,
 }) => {

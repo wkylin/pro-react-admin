@@ -7,7 +7,7 @@
 | 入口       | 清单文件                           | 启用模块                                     |
 | ---------- | ---------------------------------- | -------------------------------------------- |
 | default    | src/app/modules/default.ts         | administration、notifications、page-patterns |
-| enterprise | src/projects/enterprise/modules.ts | administration、page-patterns                |
+| enterprise | src/projects/enterprise/modules.ts | 真实 API：administration、sales；Mock：administration |
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
   Providers --> Header[模块 Header 插槽]
 ```
 
-企业入口没有引用通知模块清单，公共 Header 也不再直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。两个入口都装配 `page-patterns`，其申请记录只在模块 Provider 的内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。
+企业入口没有引用通知模块清单，公共 Header 也不再直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。仅 default 装配 `page-patterns`，申请记录只在该演示模块 Provider 内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。Enterprise 真实业务数据由服务端 API 提供，销售入口和权限见[企业销售模块](../development/SALES.md)。
 
 ## 声明与接入
 
@@ -46,7 +46,7 @@ export const administrationModule: ApplicationModule = {
 }
 ```
 
-应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；本次只迁移了 default 与 enterprise 的业务模块。
+应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；业务模块按应用组合，default 只装配展示功能，Enterprise 在真实模式装配组织管理和销售。
 
 标题、语言键、菜单位置和页面权限维护在 `config/route-policy.json`（默认入口）和 `config/route-policy.enterprise.json`（企业入口）。增加模块页面时，在目标项目策略中声明精确路径及权限；如需侧栏或搜索入口，再声明 menu。既有导航会按项目实际路由及当前权限过滤。`check:route-contract` 同时扫描应用 `.routes.tsx` 和各 feature 的 `routes.tsx`，检查重复页面、孤立菜单与失效策略。
 

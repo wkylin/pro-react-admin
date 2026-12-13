@@ -17,7 +17,7 @@
     "jsxImportSource": "react",
 
     /* 严格类型检查 */
-    "strict": false,
+    "strict": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,

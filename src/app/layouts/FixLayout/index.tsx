@@ -4,7 +4,7 @@ import FlipLink from '@wui/animation/FlipLink'
 
 const { Header, Content } = Layout
 
-const FixLayout = ({ children }) => {
+const FixLayout = ({ children }: React.PropsWithChildren) => {
   const {
     token: { colorBgContainer, colorBorderSecondary },
   } = theme.useToken()

@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Skeleton, Typography } from 'antd'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Alert, Button, Empty, Skeleton, Space, Tooltip } from 'antd'
+import {
+  ArrowRightOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  UserAddOutlined,
+} from '@ant-design/icons'
+import AccessReviewDialog from './AccessReviewDialog'
+import type { AccessRequest } from '../api/accessRequests'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { hasEffectivePermission } from '@platform/auth/model/policy'
@@ -7,12 +16,12 @@ import type { PermissionCode } from '@platform/auth/model/permission'
 import { usePermission } from '@platform/auth/hooks/usePermission'
 import BusinessPage from '@shared/ui/BusinessPage'
 import { useAdministration } from '../model/AdministrationProvider'
-import type { AuditEntry } from '../model/resources'
+import type { AuditEntry, ManagedRole, ManagedUser } from '../model/resources'
 import styles from './workspace.module.less'
 
 type Feed<T> = { loading: boolean; data: T; error?: string }
 
-function ResourceTotalCard({ resource, revision }: { resource: 'users' | 'roles'; revision: number }) {
+function ResourceTotal({ resource, revision }: { resource: 'users' | 'roles'; revision: number }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { provider } = useAdministration()
@@ -39,38 +48,39 @@ function ResourceTotalCard({ resource, revision }: { resource: 'users' | 'roles'
   }, [provider, resource, revision, attempt, t])
   const title = t(`adminOverview.${resource}`)
   return (
-    <Card
-      className={styles.summaryCard}
-      role="region"
-      aria-label={title}
-      aria-busy={total.loading}
-      title={<h2 className={styles.summaryHeading}>{title}</h2>}
-    >
-      {total.loading ? (
-        <Skeleton active title={false} paragraph={{ rows: 2 }} />
-      ) : total.error ? (
-        <Alert
-          type="error"
-          showIcon
-          title={total.error}
-          action={<Button onClick={() => setAttempt((value) => value + 1)}>{t('admin.retry')}</Button>}
-        />
-      ) : (
-        <>
-          <div className={styles.summaryValue} aria-live="polite">
-            {new Intl.NumberFormat(i18n.resolvedLanguage).format(total.data)}
-          </div>
-          <Typography.Paragraph type="secondary">{t('adminOverview.scopeDescription')}</Typography.Paragraph>
-          <Button type="link" onClick={() => navigate(`/administration/${resource}`)}>
-            {t(resource === 'users' ? 'adminOverview.openUsers' : 'adminOverview.openRoles')}
-          </Button>
-        </>
-      )}
-    </Card>
+    <section className={styles.metric} aria-label={title} aria-busy={total.loading}>
+      {resource === 'users' ? <TeamOutlined /> : <SafetyCertificateOutlined />}
+      <div>
+        <h2>{title}</h2>
+        {total.loading ? (
+          <Skeleton.Input active size="small" />
+        ) : total.error ? (
+          <Alert
+            type="error"
+            showIcon
+            title={total.error}
+            action={<Button onClick={() => setAttempt((value) => value + 1)}>{t('admin.retry')}</Button>}
+          />
+        ) : (
+          <strong aria-live="polite">{new Intl.NumberFormat(i18n.resolvedLanguage).format(total.data)}</strong>
+        )}
+      </div>
+      <Button
+        type="link"
+        icon={<ArrowRightOutlined />}
+        iconPlacement="end"
+        onClick={() => navigate('/administration/' + resource)}
+      >
+        {t(resource === 'users' ? 'adminOverview.openUsers' : 'adminOverview.openRoles')}
+      </Button>
+    </section>
   )
 }
 
-export default function AdministrationHome() {
+export default function AdministrationHome({
+  overview,
+  onRefresh,
+}: { overview?: ReactNode; onRefresh?: () => void } = {}) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { current } = usePermission()
@@ -79,10 +89,13 @@ export default function AdministrationHome() {
   const canReadUsers = can('user:read')
   const canReadRoles = can('role:read')
   const canReadAccess = can('access:read')
-  const canApprove = can('access:approve')
+  const [selected, setSelected] = useState<AccessRequest | null>(null)
   const canReadAudit = can('audit:read')
   const [revision, setRevision] = useState(0)
-  const [pending, setPending] = useState<Feed<number>>({ loading: true, data: 0 })
+  const [pending, setPending] = useState<Feed<{ items: AccessRequest[]; total: number }>>({
+    loading: true,
+    data: { items: [], total: 0 },
+  })
   const [recent, setRecent] = useState<Feed<AuditEntry[]>>({ loading: true, data: [] })
 
   useEffect(() => provider.subscribe?.('audit', () => setRevision((value) => value + 1)), [provider])
@@ -90,9 +103,9 @@ export default function AdministrationHome() {
     if (!canReadAccess) return
     let active = true
     setPending((previous) => ({ ...previous, loading: true, error: undefined }))
-    void access.list({ page: 1, pageSize: 1, status: 'pending' }).then(
+    void access.list({ page: 1, pageSize: 5, status: 'pending' }).then(
       (result) => {
-        if (active) setPending({ loading: false, data: result.total })
+        if (active) setPending({ loading: false, data: result })
       },
       (reason) => {
         if (active)
@@ -133,119 +146,159 @@ export default function AdministrationHome() {
     return () => controller.abort()
   }, [provider, canReadAudit, revision, t])
 
-  const steps = [
-    { key: 'member', allowed: canReadUsers, path: '/administration/users' },
-    { key: 'grant', allowed: canReadRoles, path: '/administration/roles' },
-    { key: 'review', allowed: canReadAccess, path: '/administration/access-requests' },
-    { key: 'trace', allowed: canReadAudit, path: '/administration/audit' },
-  ].filter((step) => step.allowed)
-
+  const refresh = () => {
+    onRefresh?.()
+    provider.invalidate?.()
+    setRevision((value) => value + 1)
+  }
+  const formatTime = (value: string) =>
+    new Date(value).toLocaleString(i18n.resolvedLanguage, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  const hasWork = !!overview || canReadUsers || canReadRoles || canReadAccess || canReadAudit
   return (
     <BusinessPage
       title={t('admin.workspace')}
-      description={t('admin.workspaceDescription')}
       headingId="administration-home-title"
       actions={
-        (canReadUsers || canReadRoles || canReadAccess || canReadAudit) && (
-          <Button onClick={() => setRevision((value) => value + 1)}>{t('admin.refresh')}</Button>
+        hasWork && (
+          <Space wrap>
+            <Tooltip title={t('admin.refresh')}>
+              <Button aria-label={t('admin.refresh')} icon={<ReloadOutlined />} onClick={refresh} />
+            </Tooltip>
+            {canReadRoles && (
+              <Button onClick={() => navigate('/administration/permissions')}>{t('admin.permissionManagement')}</Button>
+            )}
+            {canReadUsers && can('user:create') && (
+              <Button
+                type="primary"
+                icon={<UserAddOutlined />}
+                onClick={() => navigate('/administration/users?create=1')}
+              >
+                {t('admin.addUser')}
+              </Button>
+            )}
+          </Space>
         )
       }
       notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
     >
+      {overview}
+      {!hasWork && <Alert type="info" showIcon title={t('admin.noWorkspaceActions')} />}
       {(canReadUsers || canReadRoles) && (
-        <div className={styles.summaryGrid}>
-          {canReadUsers && <ResourceTotalCard resource="users" revision={revision} />}
-          {canReadRoles && <ResourceTotalCard resource="roles" revision={revision} />}
+        <div className={styles.totals}>
+          {canReadUsers && <ResourceTotal resource="users" revision={revision} />}
+          {canReadRoles && <ResourceTotal resource="roles" revision={revision} />}
         </div>
       )}
-      <div className={styles.overviewGrid}>
+      <div className={canReadAccess && canReadAudit ? styles.overviewGrid : undefined}>
         {canReadAccess && (
-          <Card className={styles.overviewCard} title={t('admin.pendingWork')}>
+          <section className={styles.queue} aria-labelledby="pending-title" aria-busy={pending.loading}>
+            <header>
+              <h2 id="pending-title">
+                {t('admin.pendingWork')} {!pending.loading && !pending.error && <span>{pending.data.total}</span>}
+              </h2>
+              <Button type="link" onClick={() => navigate('/administration/access-requests')}>
+                {t('admin.viewAll')}
+              </Button>
+            </header>
             {pending.loading ? (
-              <Skeleton active title={false} paragraph={{ rows: 2 }} />
+              <Skeleton active />
             ) : pending.error ? (
               <Alert
                 type="error"
                 showIcon
                 title={pending.error}
-                action={<Button onClick={() => setRevision((value) => value + 1)}>{t('admin.retry')}</Button>}
+                action={<Button onClick={refresh}>{t('admin.retry')}</Button>}
               />
+            ) : pending.data.items.length ? (
+              <ul>
+                {pending.data.items.map((request) => {
+                  const target =
+                    request.kind === 'role'
+                      ? (request.before as ManagedRole).name
+                      : (request.before as ManagedUser).email
+                  return (
+                    <li key={request.id}>
+                      <div className={styles.line}>
+                        <strong>{target}</strong>
+                        <time dateTime={request.createdAt}>{formatTime(request.createdAt)}</time>
+                      </div>
+                      <div className={styles.line}>
+                        <span>
+                          {t('admin.accessKind.' + request.kind)} · {request.actor}
+                        </span>
+                        <Button type="link" size="small" onClick={() => setSelected(request)}>
+                          {t('admin.accessDetails')}
+                        </Button>
+                      </div>
+                      <p>{request.reason}</p>
+                    </li>
+                  )
+                })}
+              </ul>
             ) : (
-              <>
-                <Typography.Title level={2} className={styles.overviewCount}>
-                  {pending.data}
-                </Typography.Title>
-                <Typography.Paragraph type="secondary">
-                  {pending.data ? t('admin.pendingDescription') : t('admin.pendingEmpty')}
-                </Typography.Paragraph>
-                <Button type="primary" onClick={() => navigate('/administration/access-requests')}>
-                  {t(canApprove ? 'admin.reviewPending' : 'admin.viewRequests')}
-                </Button>
-              </>
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('admin.pendingEmpty')} />
             )}
-          </Card>
+            {selected && (
+              <AccessReviewDialog
+                selected={selected}
+                onClose={() => setSelected(null)}
+                onDecided={() => setRevision((value) => value + 1)}
+              />
+            )}
+          </section>
         )}
         {canReadAudit && (
-          <Card
-            className={styles.overviewCard}
-            title={t('admin.recentChanges')}
-            extra={
+          <section className={styles.queue} aria-labelledby="audit-title" aria-busy={recent.loading}>
+            <header>
+              <h2 id="audit-title">{t('admin.recentChanges')}</h2>
               <Button type="link" onClick={() => navigate('/administration/audit')}>
                 {t('admin.viewAll')}
               </Button>
-            }
-          >
+            </header>
             {recent.loading ? (
-              <Skeleton active title={false} paragraph={{ rows: 3 }} />
+              <Skeleton active />
             ) : recent.error ? (
               <Alert
                 type="error"
                 showIcon
                 title={recent.error}
-                action={<Button onClick={() => setRevision((value) => value + 1)}>{t('admin.retry')}</Button>}
+                action={<Button onClick={refresh}>{t('admin.retry')}</Button>}
               />
             ) : recent.data.length ? (
-              <ul className={styles.recentList}>
+              <ul>
                 {recent.data.map((entry) => (
                   <li key={entry.id}>
-                    <span>
-                      <Typography.Text strong>{entry.actor}</Typography.Text>{' '}
-                      {t(`admin.${entry.action}`, { defaultValue: entry.action })}{' '}
-                      <Typography.Text type="secondary">{entry.resource}</Typography.Text>
-                    </span>
-                    <time dateTime={entry.at}>{new Date(entry.at).toLocaleString(i18n.resolvedLanguage)}</time>
+                    <div className={styles.line}>
+                      <strong>{entry.actor}</strong>
+                      <time dateTime={entry.at}>{formatTime(entry.at)}</time>
+                    </div>
+                    <div className={styles.line}>
+                      <span>
+                        {t('admin.' + entry.action, { defaultValue: entry.action })} ·{' '}
+                        {t('adminOverview.resources.' + entry.resource, { defaultValue: entry.resource })}
+                      </span>
+                      <Button
+                        size="small"
+                        type="link"
+                        onClick={() => navigate('/administration/audit?search=' + encodeURIComponent(entry.recordId))}
+                      >
+                        {t('adminOverview.trace')}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <Typography.Text type="secondary">{t('admin.recentEmpty')}</Typography.Text>
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('admin.recentEmpty')} />
             )}
-          </Card>
+          </section>
         )}
       </div>
-
-      <section aria-labelledby="administration-flow-title" className={styles.flowSection}>
-        <Typography.Title id="administration-flow-title" level={2}>
-          {t('admin.referenceFlow')}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary">{t('admin.referenceFlowDescription')}</Typography.Paragraph>
-        {steps.length ? (
-          <div className={styles.flowGrid}>
-            {steps.map((step, index) => (
-              <Card key={step.key} className={styles.flowCard}>
-                <span className={styles.flowNumber}>{String(index + 1).padStart(2, '0')}</span>
-                <Typography.Title level={3}>{t(`admin.flow.${step.key}.title`)}</Typography.Title>
-                <Typography.Paragraph type="secondary">{t(`admin.flow.${step.key}.description`)}</Typography.Paragraph>
-                <Button type="link" onClick={() => navigate(step.path)}>
-                  {t('admin.openStep')}
-                </Button>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <Alert type="info" showIcon title={t('admin.noWorkspaceActions')} />
-        )}
-      </section>
     </BusinessPage>
   )
 }

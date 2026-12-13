@@ -3,9 +3,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from 'antd'
 
-// Demo password verification runs real PBKDF2-SHA256 at 600k iterations, ~4.5s per sign-in flow.
-// Jest's 5s default leaves no headroom under full-suite load or coverage instrumentation.
-jest.setTimeout(20_000)
+const demoPassword = 'Demo-passphrase-4200'
+let failPasswordVerification = false
+let demoCryptoUnavailable = false
 
 const redirectTo = jest.fn()
 const setTestAccountAuthenticated = jest.fn().mockResolvedValue(undefined)
@@ -23,6 +23,22 @@ jest.doMock('@platform/auth/services/authService', () => ({
   authService: { setTestAccountAuthenticated, isAuthenticated: () => false },
 }))
 jest.doMock('@platform/auth/services/permissionService', () => ({ permissionService: { getAccessibleRoutes } }))
+jest.doMock('@platform/auth/mocks/demoPasswords', () => ({
+  createDemoPasswords: async (emails: string[]) => {
+    localStorage.removeItem('test_account_passwords')
+    if (demoCryptoUnavailable || !globalThis.crypto?.subtle)
+      throw new Error('当前环境无法安全处理密码，请使用 HTTPS 或 localhost')
+    const passwords = Object.fromEntries(emails.map((email) => [email, demoPassword]))
+    return {
+      passwords,
+      async verify(email: string, password: string) {
+        if (failPasswordVerification || demoCryptoUnavailable || !globalThis.crypto?.subtle)
+          throw new Error('当前环境无法安全处理密码，请使用 HTTPS 或 localhost')
+        return Object.hasOwn(passwords, email) && passwords[email] === password
+      },
+    }
+  },
+}))
 jest.doMock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 jest.doMock('@ant-design/icons', () => ({
   UserOutlined: () => null,
@@ -80,6 +96,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  failPasswordVerification = false
+  demoCryptoUnavailable = false
   localStorage.clear()
   globalThis.fetch = jest.fn().mockResolvedValue({ ok: false })
   Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto })
@@ -111,11 +129,15 @@ async function fillAccount() {
 }
 
 async function submitWithCaptcha() {
-  fireEvent.click(screen.getByRole('button', { name: /^登\s*录$/ }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Complete captcha' }))
+  const login = screen.getByRole('button', { name: /^登\s*录$/ })
+  await waitFor(() => expect(login).toBeEnabled())
+  fireEvent.click(login)
+  await waitFor(() => expect(login).toBeDisabled(), { timeout: 10_000 })
+  const captcha = await waitFor(() => screen.getByRole('button', { name: 'Complete captcha' }), { timeout: 10_000 })
+  fireEvent.click(captcha)
 }
 
-test('waits for hashed credentials before autofill and authenticates the displayed demo password', async () => {
+test('waits for demo credentials before autofill and authenticates the displayed password', async () => {
   localStorage.setItem('test_account_passwords', JSON.stringify({ 'admin@test.com': 'old-secret' }))
   renderSignIn()
   expect(screen.getByRole('button', { name: /超级管理员/ })).toBeDisabled()
@@ -123,10 +145,9 @@ test('waits for hashed credentials before autofill and authenticates the display
 
   await fillAccount()
   const password = (screen.getByPlaceholderText('密码') as HTMLInputElement).value
-  expect(password).toHaveLength(20)
+  expect(password).toBe(demoPassword)
   expect(screen.getByRole('button', { name: /超级管理员/ })).toHaveTextContent(password)
   expect(localStorage.getItem('test_account_passwords')).toBeNull()
-  expect(localStorage.getItem('test_account_password_hashes')).not.toContain(password)
 
   await submitWithCaptcha()
   await waitFor(() => expect(setTestAccountAuthenticated).toHaveBeenCalledWith('admin@test.com'))
@@ -146,23 +167,24 @@ test('rejects an incorrect password before creating a demo session', async () =>
   expect(redirectTo).not.toHaveBeenCalled()
 })
 
+test('a crypto verification failure keeps the visitor on the sign-in page', async () => {
+  renderSignIn()
+  await fillAccount()
+  await waitFor(() => expect(screen.getByPlaceholderText('密码')).toHaveValue(demoPassword))
+  failPasswordVerification = true
+
+  await submitWithCaptcha()
+  await screen.findByText(/登录失败.*HTTPS|登录失败.*localhost/)
+  expect(setTestAccountAuthenticated).not.toHaveBeenCalled()
+  expect(redirectTo).not.toHaveBeenCalled()
+}, 30_000)
+
 test('shows an actionable error and disables password login when Web Crypto is unavailable', async () => {
-  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
+  demoCryptoUnavailable = true
   renderSignIn()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/HTTPS|localhost/)
   expect(screen.getByRole('button', { name: /超级管理员/ })).toBeDisabled()
   expect(screen.getByRole('button', { name: /^登\s*录$/ })).toBeDisabled()
   expect(setTestAccountAuthenticated).not.toHaveBeenCalled()
-})
-
-test('a crypto verification failure keeps the visitor on the sign-in page', async () => {
-  renderSignIn()
-  await fillAccount()
-  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined })
-
-  await submitWithCaptcha()
-  await screen.findByText(/登录失败.*HTTPS|登录失败.*localhost/)
-  expect(setTestAccountAuthenticated).not.toHaveBeenCalled()
-  expect(redirectTo).not.toHaveBeenCalled()
 })

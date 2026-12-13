@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { ListQuery } from '@platform/data/provider'
 
@@ -63,6 +64,10 @@ test('tenant search input reflects URL restored query', () => {
 
 test('user table reflects URL restored sort order', () => {
   query = { page: 1, pageSize: 10, sort: 'name', order: 'desc' }
-  render(<UsersPage />)
+  render(
+    <MemoryRouter>
+      <UsersPage />
+    </MemoryRouter>
+  )
   expect(screen.getByTestId('table')).toHaveAttribute('data-name-sort-order', 'descend')
 })

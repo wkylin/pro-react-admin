@@ -37,3 +37,25 @@ test('enterprise access request list sends only supported query fields', async (
     get.mockRestore()
   }
 })
+
+test('demo approval includes later directory pages and deduplicates a retried proposal', async () => {
+  const provider = createDemoAdministrationProvider(() => 'test', true)
+  const access = createDemoAccessClient(provider, () => mockUserPermissions.super_admin)
+  for (let index = 1; index <= 200; index++) {
+    await provider.create('roles', { code: `role-${index}`, name: `Role ${index}`, permissions: ['home:read'] })
+    await provider.create('users', {
+      name: `Member ${index}`,
+      email: `member-${index}@example.org`,
+      role: 'viewer',
+      status: 'active',
+    })
+  }
+  const member = (await provider.list('users', { page: 1, pageSize: 10, search: 'member-200' })).items[0]
+  const change = { kind: 'user' as const, targetId: member.id, change: { role: 'role-200', status: 'active' as const } }
+  const { affected, fingerprint } = await access.preview(change)
+  expect(affected.sample[0].id).toBe(member.id)
+  const request = await access.propose(change, 'Promotion', fingerprint)
+  expect(await access.propose(change, '  Promotion ', fingerprint)).toEqual(request)
+  await expect(access.propose(change, 'Another reason', fingerprint)).rejects.toThrow('已有待审批申请')
+  expect((await access.list({ page: 1, pageSize: 10 })).total).toBe(1)
+})

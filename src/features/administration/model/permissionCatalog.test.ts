@@ -41,3 +41,14 @@ test('secure role choices and matrix include registered business routes only', (
     permissionMatrixGroupsForProject('customer', routes).find((group) => group.key === 'orders')?.permissions
   ).toEqual(['orders:read'])
 })
+
+test('sales grants follow the active module in secure projects', () => {
+  const routes = [{ path: 'sales/customers', meta: { routePath: '/sales/customers', permission: 'crm:read' } }]
+  const grants = ['crm:read', 'crm:create', 'crm:update']
+  expect(assignablePermissionCodes('enterprise', [], routes)).toEqual(expect.arrayContaining(grants))
+  expect(permissionMatrixGroupsForProject('enterprise', routes).find(({ key }) => key === 'crm')?.permissions).toEqual(
+    grants
+  )
+  expect(assignablePermissionCodes('enterprise')).not.toContain('crm:create')
+  expect(assignablePermissionCodes('default')).not.toContain('crm:read')
+})

@@ -1,10 +1,12 @@
 # 技术架构
 
+本文记录当前仓库的实现与运行结构。整体目标、目标目录和渐进迁移顺序以[目标架构](./TARGET_ARCHITECTURE.md)为准。两份文档分别描述现状和目标，目录尚未迁移到目标位置时不会把目标结构表述为现有实现。
+
 ## 产品与应用边界
 
 Pro React Admin 是 React 管理应用工作区，包含组件展示应用、精简企业入口、多个独立项目、Module Federation Host/Remote 和独立 UI 包。它采用 React 19、Ant Design 6、React Router 7 Hash Router、Zustand 5、Webpack 5、TypeScript 6。声明版本见[自动生成参考](../reference/PROJECT_REFERENCE.md)，安装版本以 lockfile 为准。
 
-`default` 保留展示功能；`enterprise` 注册工作台、用户、角色、访问审批、审计、登录验证器、认证和错误页。两者都默认装配一组业务页面模板，其申请记录只在当前模块实例的内存中。应用壳复用，但入口、路由、状态命名空间与产物独立。真实企业后端有单实例 SQLite 自托管，以及独立 Vercel API + Neon PostgreSQL 两条路径：提供租户账号、RBAC、TOTP、持久化用户/角色、会话撤销与事务审计。前端仍可通过 Provider 接入其它业务服务。
+`default` 保留展示功能、通知和内存 CRM/页面模板；`enterprise` 在真实 API 模式下注册组织管理、审批、审计、登录验证器和持久化销售模块。设置 `REACT_APP_USE_MOCK=true` 时，企业构建只保留组织管理演示。两者入口、路由和产物独立。企业后端支持单实例 SQLite 自托管及独立 Vercel API + Neon PostgreSQL，真实模式为租户账号、RBAC、TOTP、客户/跟进/商机、会话撤销和事务审计提供持久化。
 
 ```mermaid
 flowchart TD
@@ -61,7 +63,7 @@ flowchart TD
 
 ## 数据与功能
 
-`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。default 选择组织管理、通知与业务页面模板；enterprise 选择组织管理与业务页面模板。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
+`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。default 选择组织管理、通知、CRM 演示与业务页面模板；enterprise 真实 API 模式选择组织管理与持久化销售模块，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
 `platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 
@@ -83,12 +85,12 @@ Sentry 在启用时动态加载；设置抽屉、鼠标效果、轨迹按需加�
 
 以下是仓库当前实现，不代表已部署环境完成验收。测试入口与报告见[质量门禁](../development/QUALITY.md)，上线前输入见[恢复 runbook](../runbooks/ENTERPRISE_RECOVERY.md)。
 
-| 领域       | 当前实现                                                                                                                                                                      | 尚未覆盖的边界                                                                |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 身份与数据 | 身份和组织成员分离，支持活动组织切换；SQLite schema v5 有离线迁移、校验备份、恢复及旧 schema 回滚演练；PostgreSQL 有独立的版本化迁移与 API                                    | 旧 fixture 不代表真实部署库；没有账号关联/解绑运营流程、OIDC 或获批的 RPO/RTO |
-| 资源更新   | SQLite API 写入后发布租户和权限过滤的资源失效事件；PostgreSQL API 使用 `LISTEN/NOTIFY` 与审计游标轮询回退；客户端清理缓存                                                     | SQLite 事件日志只在进程内；没有记录内容订阅、后台刷新或乐观更新               |
-| 模块扩展   | 静态 manifest v2 声明能力、宿主 SemVer 范围、迁移边界和卸载策略；旧 v1 直接拒绝                                                                                               | 清单只声明迁移要求，不执行迁移；没有运行期加载、来源信任或插件沙箱            |
-| 类型与体验 | 新业务核心、平台/共享层、Tabs 和 Sider 有独立 strict 门禁；企业工作区补充键盘与对比度检查，en/zh 资源和 JSX 文案回归门禁已加入 `ci:quality`；Web Vitals 采集及 p75 汇总已实现 | 根 strict 仍为 false；演示页面本地化尚未完成，真实设备性能基线仍待部署流量    |
+| 领域       | 当前实现                                                                                                                                                                      | 尚未覆盖的边界                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 身份与数据 | 身份和组织成员分离，支持活动组织切换；SQLite schema v6 有离线迁移、校验备份、恢复及旧 schema 回滚演练；PostgreSQL 有独立的版本化迁移与 API                                    | 旧 fixture 不代表真实部署库；没有账号关联/解绑运营流程、OIDC 或获批的 RPO/RTO             |
+| 资源更新   | SQLite API 写入后发布租户和权限过滤的资源失效事件；PostgreSQL API 使用 `LISTEN/NOTIFY` 与审计游标轮询回退；客户端清理缓存                                                     | SQLite 事件日志只在进程内；没有记录内容订阅、后台刷新或乐观更新                           |
+| 模块扩展   | 静态 manifest v2 声明能力、宿主 SemVer 范围、迁移边界和卸载策略；旧 v1 直接拒绝                                                                                               | 清单只声明迁移要求，不执行迁移；没有运行期加载、来源信任或插件沙箱                        |
+| 类型与体验 | 新业务核心、平台/共享层、Tabs 和 Sider 有独立 strict 门禁；企业工作区补充键盘与对比度检查，en/zh 资源和 JSX 文案回归门禁已加入 `ci:quality`；Web Vitals 采集及 p75 汇总已实现 | 全局 TypeScript strict 已开启；部分历史展示页本地化尚未完成，真实设备性能基线仍待部署流量 |
 
 当前 i18n scanner v2 仍保留历史展示页的本地化基线；企业管理、身份登录和新增业务页面模板采用 en/zh 文案。覆盖率以 `pnpm run check:i18n` 当次输出为准。扫描是 AST 启发式，不能代表所有运行时文案；历史 v1 基线与 v2 不可直接比较。Web Vitals 的本地汇总也不能推定真实设备阈值。
 

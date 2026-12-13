@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { PostgresEnterpriseStore } from './postgres-store.mts'
+import { CRM_SCHEMA_SQL } from './crm-schema.mts'
 
 // PostgreSQL starts at version 1 with the complete SQLite v5 business model.
 // Later changes belong in a new entry; never edit a migration already deployed.
@@ -188,8 +189,8 @@ const EVENT_SCHEMA_SQL = [
     FOR EACH ROW EXECUTE FUNCTION enterprise_notify_audit()`,
 ] as const
 
-export const POSTGRES_SCHEMA_VERSION = 2
-const migrations = [SCHEMA_SQL, EVENT_SCHEMA_SQL] as const
+export const POSTGRES_SCHEMA_VERSION = 3
+const migrations = [SCHEMA_SQL, EVENT_SCHEMA_SQL, CRM_SCHEMA_SQL] as const
 const checksums = migrations.map((statements) => createHash('sha256').update(statements.join('\n')).digest('hex'))
 
 export async function migratePostgresEnterpriseDatabase(store: PostgresEnterpriseStore) {
@@ -225,12 +226,12 @@ export async function migratePostgresEnterpriseDatabase(store: PostgresEnterpris
 
 export async function verifyPostgresEnterpriseDatabase(
   store: PostgresEnterpriseStore,
-  { allowVersionOne = false } = {}
+  { allowPrevious = false } = {}
 ) {
-  let row
+  let rows
   try {
-    row = await store.one<{ version: number; checksum: string }>(
-      `SELECT version, checksum FROM enterprise_schema_migrations ORDER BY version DESC LIMIT 1`
+    rows = await store.all<{ version: number; checksum: string }>(
+      'SELECT version, checksum FROM enterprise_schema_migrations ORDER BY version'
     )
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === '42P01')
@@ -238,10 +239,10 @@ export async function verifyPostgresEnterpriseDatabase(
     throw error
   }
   if (
-    !row ||
-    row.checksum !== checksums[row.version - 1] ||
-    (row.version !== POSTGRES_SCHEMA_VERSION && !(allowVersionOne && row.version === 1))
+    rows.length === 0 ||
+    rows.some((row, index) => row.version !== index + 1 || row.checksum !== checksums[index]) ||
+    (!allowPrevious && rows.length !== POSTGRES_SCHEMA_VERSION)
   )
     throw new Error('Enterprise PostgreSQL schema needs migration; run api:pg migrate')
-  return { version: row.version }
+  return { version: rows.length }
 }

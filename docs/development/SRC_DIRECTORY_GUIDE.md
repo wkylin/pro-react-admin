@@ -1,5 +1,7 @@
 # 源码职责与扩展入口
 
+本文描述当前路径，整体目标和逐步迁移映射见[目标架构](../architecture/TARGET_ARCHITECTURE.md)。下文的 `src/` 结构是现状，不等同于目标工作区布局。
+
 ```text
 src/
   app/

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
+import { CRM_SCHEMA_SQL } from './crm-schema.mts'
 
 interface Migration {
   version: number
@@ -171,6 +172,7 @@ export const ENTERPRISE_MIGRATIONS = [
   defineMigration(3, 'role-scopes-and-access-requests', ACCESS_CONTROL_V3_SQL),
   defineMigration(4, 'totp-authenticators-and-recovery-codes', TOTP_V4_SQL),
   defineMigration(5, 'platform-admins', PLATFORM_ADMINS_V5_SQL),
+  defineMigration(6, 'crm-customers-follow-ups-and-opportunities', CRM_SCHEMA_SQL.join(';\n') + ';'),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -676,6 +678,20 @@ function validateVersion5Structure(db: DatabaseSync) {
     throw new Error('Enterprise platform administrator foreign key is unsupported')
 }
 
+function validateVersion6Structure(db: DatabaseSync) {
+  validateVersion5Structure(db)
+  // Compare the stored definitions to the immutable DDL, including composite foreign keys,
+  // check constraints and index ordering that table_info alone cannot verify.
+  const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
+  for (const statement of CRM_SCHEMA_SQL) {
+    const name = /^CREATE (?:TABLE|INDEX) (\w+)/.exec(statement)?.[1]
+    if (!name) throw new Error('Unsupported CRM migration statement')
+    const stored = lookup.get(name)
+    if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(statement))
+      throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
+  }
+}
+
 function validateLegacyV1(db: DatabaseSync) {
   const requiredTables = ['tenants', 'roles', 'users', 'sessions', 'audit']
   const names = new Set(tableNames(db))
@@ -782,6 +798,7 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 3) validateVersion3Structure(db)
   else if (userVersion === 4) validateVersion4Structure(db)
   else if (userVersion === 5) validateVersion5Structure(db)
+  else if (userVersion === 6) validateVersion6Structure(db)
 
   return {
     userVersion,

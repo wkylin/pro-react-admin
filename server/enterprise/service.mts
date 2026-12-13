@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
+import { crmDetail, crmMutation, crmRecord, listCrm, type CrmResource } from './crm.mts'
 import { EnterpriseStore } from './store.mts'
 import {
   base32,
@@ -16,7 +17,6 @@ import {
   scopeFor,
   scopedDecision,
   type ResourceScopes,
-  type ResourceScope,
   type ScopedResource,
 } from '../../src/platform/auth/model/accessDecision.ts'
 import {
@@ -28,6 +28,12 @@ import {
   email,
   password,
   onlyFields,
+  parseScopes,
+  storedScopes,
+  reviewerGroups,
+  countReviewers,
+  pendingAccessRequestSql,
+  type ReviewerGroup,
   permits,
   canDelegate,
   hashPassword,
@@ -48,6 +54,9 @@ const permissionCatalog = new Set([
   ),
   'access:read',
   'access:approve',
+  'crm:read',
+  'crm:create',
+  'crm:update',
   'tenant:create',
   'tenant:update',
   'tenant:delete',
@@ -166,41 +175,13 @@ export class EnterpriseService {
       new Date(this.now()).toISOString()
     )
   }
-  private parseScopes(value: unknown): ResourceScopes {
-    if (value === undefined) return {}
-    const input = object(value)
-    onlyFields(input, ['user', 'role'])
-    const scopes: ResourceScopes = {}
-    for (const resource of ['user', 'role'] as const) {
-      if (input[resource] === undefined) continue
-      const candidate = object(input[resource])
-      onlyFields(candidate, ['mode', 'ids'])
-      const ids = candidate.ids
-      if (!Array.isArray(ids)) return fail(400, 'invalid_scope')
-      if (!['global', 'restricted', 'deny'].includes(String(candidate.mode))) return fail(400, 'invalid_scope')
-      if (
-        ids.length > 200 ||
-        !ids.every((id: unknown) => typeof id === 'string' && id.length > 0 && id.length <= 128) ||
-        (candidate.mode === 'restricted' && ids.length === 0) ||
-        (candidate.mode !== 'restricted' && ids.length !== 0)
-      )
-        fail(400, 'invalid_scope')
-      scopes[resource] = { mode: candidate.mode as ResourceScope['mode'], ids: [...new Set(ids as string[])] }
-    }
-    return scopes
-  }
   private roleScopes(tenant: string, code: string): ResourceScopes {
     const row = this.store.one<{ scopes: string }>(
       'SELECT scopes FROM role_scopes WHERE tenant_id=? AND role_code=?',
       tenant,
       code
     )
-    if (!row) return {}
-    try {
-      return this.parseScopes(JSON.parse(row.scopes))
-    } catch {
-      return fail(500, 'invalid_stored_scope')
-    }
+    return storedScopes(row?.scopes)
   }
   private publicRole(tenant: string, row: RoleRow): Role {
     return publicRole(row, this.roleScopes(tenant, row.code))
@@ -841,6 +822,30 @@ export class EnterpriseService {
     if (!row) return fail(400, 'invalid_role')
     return this.publicRole(tenant, row)
   }
+  async listCrm(principal: Principal, resource: CrmResource, value: unknown) {
+    return listCrm(this.store, principal, resource, value)
+  }
+  getCrm(principal: Principal, resource: CrmResource, id: string) {
+    return crmRecord(this.store.one<Record<string, unknown>>(...crmDetail(principal,resource,id)))
+  }
+  writeCrm(principal: Principal, resource: CrmResource, id: string | undefined, value: unknown) {
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      const change = crmMutation(actor, resource, id, value, new Date(this.now()).toISOString())
+      for (const {query,code} of change.checks) {
+        if (!(this.store.one(...query))) return fail(code === 'invalid_owner' ? 400 : 404, code)
+      }
+      for (const statement of change.writes) {
+        const {changes} = this.store.run(...statement)
+        if (changes !== 1) {
+          if (resource === 'opportunities' && id !== undefined) return fail(409,'stale_stage')
+          return fail(404, 'record_not_found')
+        }
+      }
+      this.audit(actor,change.action,change.resource,change.id)
+      return this.getCrm(actor,resource,change.id)
+    })
+  }
   list(principal: Principal, resource: Resource, value: unknown) {
     this.require(principal, `${resourcePermission[resource]}:read`, undefined, true)
     const query = object(value)
@@ -866,7 +871,7 @@ export class EnterpriseService {
     const scope =
       resource === 'audit' ? undefined : scopeFor(principal.role.scopes, resourcePermission[resource] as ScopedResource)
     const selected = scope?.mode === 'restricted' ? scope.ids : undefined
-    const where = `tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} LIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}`
+    const where = `${resource}.tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} LIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}`
     const bindings = [
       principal.tenantId,
       ...(selected ?? []),
@@ -875,15 +880,22 @@ export class EnterpriseService {
     const total =
       this.store.one<{ total: number }>(`SELECT COUNT(*) AS total FROM ${resource} WHERE ${where}`, ...bindings)
         ?.total ?? 0
+    const columns = resource === 'roles' ? `${selects.roles},role_scopes.scopes` : selects[resource]
+    const source =
+      resource === 'roles'
+        ? 'roles LEFT JOIN role_scopes ON role_scopes.tenant_id=roles.tenant_id AND role_scopes.role_code=roles.code'
+        : resource
     const rows = this.store.all<Record<string, unknown>>(
-      `SELECT ${selects[resource]} FROM ${resource} WHERE ${where} ORDER BY ${sort} ${order},id ASC LIMIT ? OFFSET ?`,
+      `SELECT ${columns} FROM ${source} WHERE ${where} ORDER BY ${sort} ${order},id ASC LIMIT ? OFFSET ?`,
       ...bindings,
       pageSize,
       (page - 1) * pageSize
     )
     return {
       items:
-        resource === 'roles' ? rows.map((row) => this.publicRole(principal.tenantId, row as unknown as RoleRow)) : rows,
+        resource === 'roles'
+          ? rows.map((row) => publicRole(row as unknown as RoleRow, storedScopes(row.scopes as string | null)))
+          : rows,
       total,
     }
   }
@@ -897,17 +909,9 @@ export class EnterpriseService {
     if (!row) return fail(404, 'record_not_found')
     return resource === 'roles' ? this.publicRole(principal.tenantId, row as unknown as RoleRow) : row
   }
-  private approvers(tenant: string, exceptUserId?: string, exceptRole?: string): User[] {
-    const users = this.store.all<User>(
-      "SELECT id,name,email,role,status FROM users WHERE tenant_id=? AND status='active' ORDER BY id",
-      tenant
-    )
-    return users.filter(
-      (user) =>
-        user.id !== exceptUserId &&
-        user.role !== exceptRole &&
-        permits(this.role(tenant, user.role).permissions, 'access:approve')
-    )
+  private countApprovers(tenant: string, excludedUsers: string[], excludedRole?: string) {
+    const groups = this.store.all<ReviewerGroup>(...reviewerGroups(tenant, excludedUsers, excludedRole))
+    return countReviewers(groups)
   }
   governance(principal: Principal) {
     if (
@@ -916,8 +920,8 @@ export class EnterpriseService {
       )
     )
       fail(403, 'forbidden')
-    const reviewers = this.approvers(principal.tenantId, principal.user.id)
-    return { requiresApproval: reviewers.length > 0, independentReviewers: reviewers.length }
+    const independentReviewers = this.countApprovers(principal.tenantId, [principal.user.id])
+    return { requiresApproval: independentReviewers > 0, independentReviewers }
   }
   private affectedUsers(tenant: string, kind: AccessKind, targetId: string, roleCode?: string): AffectedUsers {
     const users =
@@ -1050,11 +1054,23 @@ export class EnterpriseService {
       const actor = this.authenticateHash(principal.sessionHash)
       const preview = this.previewAccess(actor, { kind: input.kind, targetId: input.targetId, change: input.change })
       if (preview.fingerprint !== expected) return fail(409, 'stale_access_preview')
-      const excludedRole = preview.kind === 'role' ? (preview.before as Role).code : undefined
-      const reviewers = this.approvers(actor.tenantId, actor.user.id, excludedRole).filter(
-        (user) => preview.kind !== 'user' || user.id !== preview.targetId
+      const pending = this.store.one<AccessRequestRow>(
+        pendingAccessRequestSql,
+        actor.tenantId,
+        actor.user.id,
+        preview.kind,
+        preview.targetId,
+        preview.fingerprint,
+        reason
       )
-      if (!reviewers.length) return fail(409, 'independent_reviewer_required')
+      if (pending) {
+        if (pending.reason !== reason) return fail(409, 'access_request_pending')
+        return this.publicAccessRequest(pending)
+      }
+      const excludedRole = preview.kind === 'role' ? (preview.before as Role).code : undefined
+      const excludedUsers = preview.kind === 'user' ? [actor.user.id, preview.targetId] : [actor.user.id]
+      const reviewers = this.countApprovers(actor.tenantId, excludedUsers, excludedRole)
+      if (!reviewers) return fail(409, 'independent_reviewer_required')
       const id = randomUUID()
       this.store.run(
         `INSERT INTO access_requests
@@ -1189,7 +1205,7 @@ export class EnterpriseService {
       name: text(input.name, 'name'),
       code,
       permissions: [...new Set(input.permissions as string[])],
-      scopes: this.parseScopes(input.scopes),
+      scopes: parseScopes(input.scopes),
     }
   }
   private protectLastAdmin(principal: Principal, old: User, next?: Omit<User, 'id'>) {
@@ -1215,11 +1231,11 @@ export class EnterpriseService {
       (next?.status === 'active' && permits(this.role(tenant, next.role).permissions, 'access:approve'))
     )
       return
-    if (this.approvers(tenant).filter((user) => user.id !== old.id).length < 2) fail(409, 'last_reviewer')
+    if (this.countApprovers(tenant, [old.id]) < 2) fail(409, 'last_reviewer')
   }
   private protectReviewerRole(tenant: string, old: Role, next: Role) {
     if (!permits(old.permissions, 'access:approve') || permits(next.permissions, 'access:approve')) return
-    if (this.approvers(tenant, undefined, old.code).length < 2) fail(409, 'last_reviewer')
+    if (this.countApprovers(tenant, [], old.code) < 2) fail(409, 'last_reviewer')
   }
   async write(
     principal: Principal,
@@ -1269,7 +1285,7 @@ export class EnterpriseService {
             if (!this.canDelegateRole(actor, next as Role)) fail(403, 'grant_escalation')
             if (previous) this.protectReviewerRole(actor.tenantId, previous, { ...previous, ...next })
             if (
-              this.approvers(actor.tenantId, actor.user.id).length > 0 &&
+              this.countApprovers(actor.tenantId, [actor.user.id]) > 0 &&
               ((action === 'create' && next.permissions.length > 0) ||
                 (previous &&
                   JSON.stringify({ permissions: previous.permissions, scopes: previous.scopes }) !==
@@ -1324,7 +1340,7 @@ export class EnterpriseService {
             if (previous) this.protectLastAdmin(actor, previous, next as Omit<User, 'id'>)
             if (previous) this.protectReviewer(actor.tenantId, previous, next as Pick<User, 'role' | 'status'>)
             if (
-              this.approvers(actor.tenantId, actor.user.id).length > 0 &&
+              this.countApprovers(actor.tenantId, [actor.user.id]) > 0 &&
               ((action === 'create' && next.status === 'active' && role.permissions.length > 0) ||
                 (previous &&
                   (next.role !== previous.role || (previous.status === 'disabled' && next.status === 'active'))))

@@ -17,6 +17,15 @@ const t = (key: string) => key
 const i18n = { resolvedLanguage: 'en' }
 let current: UserPermission
 
+jest.doMock('@ant-design/icons', () => ({
+  ArrowRightOutlined: () => null,
+  ReloadOutlined: () => null,
+  SafetyCertificateOutlined: () => null,
+  TeamOutlined: () => null,
+  UserAddOutlined: () => null,
+}))
+jest.doMock('./AccessReviewDialog', () => () => null)
+
 jest.doMock('react-i18next', () => ({
   useTranslation: () => ({ t, i18n }),
 }))
@@ -68,16 +77,31 @@ beforeEach(() => {
 })
 
 test('workspace shows live pending approvals and recent audit entries', async () => {
-  accessList.mockResolvedValue({ items: [{ id: 'request-1' }], total: 2 })
+  accessList.mockResolvedValue({
+    items: [
+      {
+        id: 'request-1',
+        kind: 'user',
+        before: { email: 'pending@example.org' },
+        actor: 'Applicant',
+        reason: 'New hire',
+        createdAt: '2026-10-27T08:01:00Z',
+      },
+    ],
+    total: 2,
+  })
   render(<HomePage />)
 
   expect(await screen.findByText('2')).toBeInTheDocument()
   expect(await screen.findByText('53')).toBeInTheDocument()
   expect(await screen.findByText('7')).toBeInTheDocument()
   expect(screen.getByText('Admin')).toBeInTheDocument()
-  expect(screen.getByText('admin.flow.review.title')).toBeInTheDocument()
+  expect(screen.getByText('pending@example.org')).toBeInTheDocument()
+  expect(screen.getByText('New hire')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'adminOverview.trace' }))
+  expect(navigate).toHaveBeenCalledWith('/administration/audit?search=u-2')
   await waitFor(() => {
-    expect(accessList).toHaveBeenCalledWith({ page: 1, pageSize: 1, status: 'pending' })
+    expect(accessList).toHaveBeenCalledWith({ page: 1, pageSize: 5, status: 'pending' })
     expect(providerList).toHaveBeenCalledWith(
       'audit',
       { page: 1, pageSize: 5, sort: 'at', order: 'desc' },
@@ -90,8 +114,7 @@ test('workspace only presents tasks authorized for a reader', async () => {
   current = { ...current, permissions: ['home:read', 'user:read'] }
   render(<HomePage />)
 
-  expect(screen.getByText('admin.flow.member.title')).toBeInTheDocument()
-  expect(screen.queryByText('admin.flow.review.title')).not.toBeInTheDocument()
+  expect(screen.queryByText('admin.addUser')).not.toBeInTheDocument()
   expect(screen.queryByText('admin.pendingWork')).not.toBeInTheDocument()
   expect(accessList).not.toHaveBeenCalled()
   expect(await screen.findByText('53')).toBeInTheDocument()

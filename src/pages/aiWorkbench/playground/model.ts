@@ -130,7 +130,9 @@ export function validateSearchRequest(value: unknown): TavilySearchRequest {
     search_depth: choice('search_depth', ['ultra-fast', 'fast', 'basic', 'advanced']),
     topic: choice('topic', ['general', 'news', 'finance']),
     max_results: request.max_results,
-    ...(request.time_range === undefined ? {} : { time_range: choice('time_range', ['day', 'week', 'month', 'year']) }),
+    ...(request.time_range === undefined
+      ? {}
+      : { time_range: choice<SearchTimeRange>('time_range', ['day', 'week', 'month', 'year']) }),
     include_answer: includeAnswer,
     include_raw_content: includeRaw,
     include_images: request.include_images,

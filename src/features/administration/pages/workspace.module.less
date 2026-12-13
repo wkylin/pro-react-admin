@@ -32,130 +32,130 @@
   overflow-wrap: anywhere;
 }
 
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--wui-border);
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  flex: 1 1 320px;
+  min-width: 0;
+  gap: 14px;
+  padding: 16px 0;
+
+  > :global(.anticon) {
+    color: var(--wui-color-primary);
+    font-size: 22px;
+  }
+
+  h2 {
+    color: var(--wui-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  strong {
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  > button {
+    margin-inline-start: auto;
+  }
+}
+
 .overviewGrid {
   display: grid;
-  grid-template-columns: minmax(240px, 0.8fr) minmax(320px, 1.2fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 32px;
 }
 
-.summaryGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
-}
-
-.summaryCard {
+.queue {
   min-width: 0;
-
-  :global(.wui-ant-btn-link) {
-    height: auto;
-    padding-inline: 0;
-    white-space: normal;
-    text-align: start;
-  }
-}
-
-.summaryHeading {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.summaryValue {
-  margin-bottom: 8px;
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 36px;
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
 
-.overviewCard {
-  min-width: 0;
-  height: 100%;
-}
-
-.overviewCount:global(.wui-ant-typography) {
-  margin: 0 0 8px;
-  font-size: clamp(34px, 5vw, 48px);
-  line-height: 1.1;
-}
-
-.recentList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
+  header,
+  .line {
     display: flex;
     justify-content: space-between;
-    gap: 16px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--wui-border);
+    align-items: center;
+    gap: 8px;
   }
 
-  li:last-child {
-    border-bottom: 0;
+  header {
+    border-bottom: 1px solid var(--wui-border);
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+
+    span {
+      margin-inline-start: 6px;
+      font-variant-numeric: tabular-nums;
+      color: var(--wui-color-primary);
+    }
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    padding-block: 14px;
+    border-bottom: 1px solid var(--wui-border);
+    font-size: 14px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: var(--wui-text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  time,
+  .line > span {
+    font-size: 13px;
+    color: var(--wui-text-secondary);
   }
 
   time {
     flex: none;
-    color: var(--wui-text-muted);
-    font-size: 12px;
-  }
-}
-
-.flowSection {
-  margin-top: 8px;
-
-  :global(h2.wui-ant-typography) {
-    margin-bottom: 4px;
-    font-size: 20px;
-  }
-}
-
-.flowGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.flowCard {
-  min-width: 0;
-
-  :global(h3.wui-ant-typography) {
-    margin: 8px 0;
-    font-size: 16px;
+    font-variant-numeric: tabular-nums;
   }
 
-  :global(.wui-ant-btn-link) {
+  button {
+    flex-shrink: 0;
     padding-inline: 0;
   }
 }
 
-.flowNumber {
-  color: var(--wui-text-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-}
-
-@media (width < 1100px) {
-  .flowGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (width <= 960px) {
+  .overviewGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (width < 768px) {
-  .overviewGrid {
-    grid-template-columns: minmax(0, 1fr);
+  .metric {
+    padding-block: 8px;
+    gap: 8px;
   }
 
-  .recentList li {
-    flex-direction: column;
-    gap: 2px;
+  .queue .line {
+    flex-wrap: wrap;
   }
 
   .desktopTime {
@@ -197,11 +197,5 @@
     :global(.wui-ant-tag) {
       margin-inline-end: 0;
     }
-  }
-}
-
-@media (width <= 640px) {
-  .flowGrid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

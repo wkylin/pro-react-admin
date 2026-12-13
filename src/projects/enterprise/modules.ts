@@ -1,8 +1,10 @@
 import { createModuleRegistry } from '@platform/modules'
 import { administrationModule } from '@features/administration/module'
-import { pagePatternsModule } from '@features/pagePatterns/module'
-import { crmModule } from '@features/crm/module'
+import { salesModule } from '@features/sales/module'
 
-export const enterpriseModules = createModuleRegistry([administrationModule, pagePatternsModule, crmModule], {
-  hostVersion: __APP_VERSION__,
-})
+export const enterpriseModules = createModuleRegistry(
+  __APP_DEMO__ ? [administrationModule] : [administrationModule, salesModule],
+  {
+    hostVersion: __APP_VERSION__,
+  }
+)

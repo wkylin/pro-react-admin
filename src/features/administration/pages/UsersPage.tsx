@@ -17,6 +17,7 @@ import {
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { useCheckPermission } from '@platform/auth/hooks/usePermission'
 import ResourceWorkspace from './ResourceWorkspace'
 import { useResourceList } from '../model/useResourceList'
@@ -24,6 +25,7 @@ import { useAdministration } from '../model/AdministrationProvider'
 import type { ManagedRole, ManagedUser } from '../model/resources'
 import styles from './workspace.module.less'
 import AccessProposalModal, { type PendingProposal } from './AccessProposalModal'
+import DirectorySelect from './DirectorySelect'
 
 type UserInput = Omit<ManagedUser, 'id'> & { password?: string }
 export default function UsersPage() {
@@ -32,45 +34,38 @@ export default function UsersPage() {
   const { provider, access, demo } = useAdministration()
   const { message } = App.useApp()
   const list = useResourceList('users')
-  const createAllowed = useCheckPermission('user:create').hasPermission
+  const { hasPermission: createAllowed, loading: checkingPermission } = useCheckPermission('user:create')
+  const [params, setParams] = useSearchParams()
   const updateAllowed = useCheckPermission('user:update').hasPermission
   const deleteAllowed = useCheckPermission('user:delete').hasPermission
   const [form] = Form.useForm<UserInput>()
   const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null)
-  const [roles, setRoles] = useState<ManagedRole[]>([])
-  const [roleRevision, setRoleRevision] = useState(0)
+  const [selectedRole, setSelectedRole] = useState<ManagedRole>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState<PendingProposal | null>(null)
-  useEffect(() => provider.subscribe?.('roles', () => setRoleRevision((value) => value + 1)), [provider])
-  useEffect(() => {
-    if (!createAllowed && !updateAllowed) return
-    const controller = new AbortController()
-    void provider.list('roles', { page: 1, pageSize: 200 }, { signal: controller.signal, showError: false }).then(
-      (result) => {
-        if (!controller.signal.aborted) setRoles(result.items)
-      },
-      (reason) => {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : t('admin.loadFailed'))
-      }
-    )
-    return () => controller.abort()
-  }, [provider, t, createAllowed, updateAllowed, roleRevision])
   const open = (user: ManagedUser | 'new') => {
     setError(undefined)
+    setSelectedRole(undefined)
     setEditing(user)
   }
+  useEffect(() => {
+    if (checkingPermission || params.get('create') !== '1') return
+    const next = new URLSearchParams(params)
+    next.delete('create')
+    setParams(next, { replace: true })
+    if (createAllowed) open('new')
+  }, [checkingPermission, createAllowed, params, setParams])
   const save = async () => {
-    if (!editing || (editing === 'new' ? !createAllowed : !updateAllowed)) return
+    if (busy || !editing || (editing === 'new' ? !createAllowed : !updateAllowed)) return
     const input = await form.validateFields().catch(() => null)
     if (!input) return
     if (input.password === '') delete input.password
     setBusy(true)
     try {
-      const role = roles.find((item) => item.code === input.role)
       const accessChanged =
         editing === 'new'
-          ? input.status === 'active' && !!role?.permissions.length
+          ? input.status === 'active' && !!selectedRole?.permissions.length
           : input.role !== editing.role || input.status !== editing.status
       const governed = accessChanged && (await access.governance()).requiresApproval
       if (governed) {
@@ -87,8 +82,7 @@ export default function UsersPage() {
           targetId: target.id,
           change: { role: input.role, status: input.status },
         }
-        const preview = await access.preview(change)
-        setPending({ change, preview })
+        setPending({ change, target: target.email, created: editing === 'new' })
       } else if (editing === 'new') await provider.create('users', input)
       else await provider.update('users', editing.id, input)
       setEditing(null)
@@ -233,7 +227,7 @@ export default function UsersPage() {
           preserve={false}
           initialValues={
             editing === 'new'
-              ? { role: roles[0]?.code, status: 'active' }
+              ? { status: 'active' }
               : editing
                 ? { name: editing.name, email: editing.email, role: editing.role, status: editing.status }
                 : undefined
@@ -255,14 +249,18 @@ export default function UsersPage() {
             </Form.Item>
           )}
           <Form.Item name="role" label={t('admin.role')} rules={[{ required: true }]}>
-            <Select showSearch options={roles.map((role) => ({ value: role.code, label: role.name }))} />
+            <DirectorySelect
+              directory="roleCode"
+              onRoleSelected={setSelectedRole}
+              placeholder={t('admin.chooseRole')}
+            />
           </Form.Item>
           <Form.Item name="status" label={t('admin.status')} rules={[{ required: true }]}>
             <Select options={['active', 'disabled'].map((value) => ({ value, label: t(`admin.${value}`) }))} />
           </Form.Item>
         </Form>
       </Modal>
-      <AccessProposalModal pending={pending} onClose={() => setPending(null)} />
+      {pending && <AccessProposalModal pending={pending} onClose={() => setPending(null)} />}
     </ResourceWorkspace>
   )
 }

@@ -7,7 +7,7 @@ import { enterpriseModules } from '../modules'
 import SignIn from '@pages/signin'
 import { errorRoutes } from '@app/routing/modules/error.routes'
 
-const Home = lazy(() => import('@features/administration/pages/HomePage'))
+const Home = lazy(() => import('@app/modules/EnterpriseWorkspace'))
 const Terms = lazy(() => import('@pages/terms'))
 const Privacy = lazy(() => import('@pages/privacy'))
 const enterpriseAuthRoutes: RouteNode[] = [

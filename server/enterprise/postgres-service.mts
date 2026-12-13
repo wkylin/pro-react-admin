@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
+import { crmDetail, crmMutation, crmRecord, listCrm, type CrmResource } from './crm.mts'
+import { POSTGRES_SCHEMA_VERSION, verifyPostgresEnterpriseDatabase } from './postgres-schema.mts'
 import { PostgresEnterpriseStore } from './postgres-store.mts'
 import {
   base32,
@@ -16,7 +18,6 @@ import {
   scopeFor,
   scopedDecision,
   type ResourceScopes,
-  type ResourceScope,
   type ScopedResource,
 } from '../../src/platform/auth/model/accessDecision.ts'
 import {
@@ -28,6 +29,12 @@ import {
   email,
   password,
   onlyFields,
+  parseScopes,
+  storedScopes,
+  reviewerGroups,
+  countReviewers,
+  pendingAccessRequestSql,
+  type ReviewerGroup,
   permits,
   canDelegate,
   hashPassword,
@@ -48,6 +55,9 @@ const permissionCatalog = new Set([
   ),
   'access:read',
   'access:approve',
+  'crm:read',
+  'crm:create',
+  'crm:update',
   'tenant:create',
   'tenant:update',
   'tenant:delete',
@@ -125,21 +135,25 @@ export class PostgresEnterpriseService {
   sessionTtlMs: number
   now: () => number
   totpKey?: Buffer
+  private schemaVersion: number
   constructor(
     store: PostgresEnterpriseStore,
     {
       sessionTtlMs = 8 * 60 * 60 * 1000,
       now = Date.now,
       totpKey,
+      schemaVersion = POSTGRES_SCHEMA_VERSION,
     }: {
       sessionTtlMs?: number
       now?: () => number
       totpKey?: Buffer
+      schemaVersion?: number
     } = {}
   ) {
     if (!Number.isInteger(sessionTtlMs) || sessionTtlMs < 300_000 || sessionTtlMs > 7 * 24 * 60 * 60 * 1000)
       throw new Error('Session TTL must be between 5 minutes and 7 days')
     this.store = store
+    this.schemaVersion = schemaVersion
     this.sessionTtlMs = sessionTtlMs
     this.now = now
     if (totpKey && totpKey.length !== 32) throw new Error('TOTP encryption key must be 32 bytes')
@@ -170,41 +184,13 @@ export class PostgresEnterpriseService {
       new Date(this.now()).toISOString()
     )
   }
-  private parseScopes(value: unknown): ResourceScopes {
-    if (value === undefined) return {}
-    const input = object(value)
-    onlyFields(input, ['user', 'role'])
-    const scopes: ResourceScopes = {}
-    for (const resource of ['user', 'role'] as const) {
-      if (input[resource] === undefined) continue
-      const candidate = object(input[resource])
-      onlyFields(candidate, ['mode', 'ids'])
-      const ids = candidate.ids
-      if (!Array.isArray(ids)) return fail(400, 'invalid_scope')
-      if (!['global', 'restricted', 'deny'].includes(String(candidate.mode))) return fail(400, 'invalid_scope')
-      if (
-        ids.length > 200 ||
-        !ids.every((id: unknown) => typeof id === 'string' && id.length > 0 && id.length <= 128) ||
-        (candidate.mode === 'restricted' && ids.length === 0) ||
-        (candidate.mode !== 'restricted' && ids.length !== 0)
-      )
-        fail(400, 'invalid_scope')
-      scopes[resource] = { mode: candidate.mode as ResourceScope['mode'], ids: [...new Set(ids as string[])] }
-    }
-    return scopes
-  }
   private async roleScopes(tenant: string, code: string): Promise<ResourceScopes> {
     const row = await this.store.one<{ scopes: string }>(
       'SELECT scopes FROM role_scopes WHERE tenant_id=? AND role_code=?',
       tenant,
       code
     )
-    if (!row) return {}
-    try {
-      return this.parseScopes(JSON.parse(row.scopes))
-    } catch {
-      return fail(500, 'invalid_stored_scope')
-    }
+    return storedScopes(row?.scopes)
   }
   private async publicRole(tenant: string, row: RoleRow): Promise<Role> {
     return publicRole(row, await this.roleScopes(tenant, row.code))
@@ -1013,6 +999,40 @@ export class PostgresEnterpriseService {
     if (!row) return fail(400, 'invalid_role')
     return await this.publicRole(tenant, row)
   }
+  private async ensureCrmReady() {
+    if (this.schemaVersion < POSTGRES_SCHEMA_VERSION) {
+      const { version } = await verifyPostgresEnterpriseDatabase(this.store, { allowPrevious: true })
+      if (version < POSTGRES_SCHEMA_VERSION) return fail(503, 'crm_migration_required')
+      this.schemaVersion = version
+    }
+  }
+  async listCrm(principal: Principal, resource: CrmResource, value: unknown) {
+    await this.ensureCrmReady()
+    return listCrm(this.store, principal, resource, value)
+  }
+  async getCrm(principal: Principal, resource: CrmResource, id: string) {
+    await this.ensureCrmReady()
+    return crmRecord(await this.store.one<Record<string, unknown>>(...crmDetail(principal,resource,id)))
+  }
+  async writeCrm(principal: Principal, resource: CrmResource, id: string | undefined, value: unknown) {
+    await this.ensureCrmReady()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const change = crmMutation(actor, resource, id, value, new Date(this.now()).toISOString())
+      for (const {query,code} of change.checks) {
+        if (!(await this.store.one(...query))) return fail(code === 'invalid_owner' ? 400 : 404, code)
+      }
+      for (const statement of change.writes) {
+        const {changes} = await this.store.run(...statement)
+        if (changes !== 1) {
+          if (resource === 'opportunities' && id !== undefined) return fail(409,'stale_stage')
+          return fail(404, 'record_not_found')
+        }
+      }
+      await this.audit(actor,change.action,change.resource,change.id)
+      return await this.getCrm(actor,resource,change.id)
+    })
+  }
   async list(principal: Principal, resource: Resource, value: unknown) {
     this.require(principal, `${resourcePermission[resource]}:read`, undefined, true)
     const query = object(value)
@@ -1038,7 +1058,7 @@ export class PostgresEnterpriseService {
     const scope =
       resource === 'audit' ? undefined : scopeFor(principal.role.scopes, resourcePermission[resource] as ScopedResource)
     const selected = scope?.mode === 'restricted' ? scope.ids : undefined
-    const where = `tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} ILIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}`
+    const where = `${resource}.tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} ILIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}`
     const bindings = [
       principal.tenantId,
       ...(selected ?? []),
@@ -1047,8 +1067,13 @@ export class PostgresEnterpriseService {
     const total =
       (await this.store.one<{ total: number }>(`SELECT COUNT(*) AS total FROM ${resource} WHERE ${where}`, ...bindings))
         ?.total ?? 0
+    const columns = resource === 'roles' ? `${selects.roles},role_scopes.scopes` : selects[resource]
+    const source =
+      resource === 'roles'
+        ? 'roles LEFT JOIN role_scopes ON role_scopes.tenant_id=roles.tenant_id AND role_scopes.role_code=roles.code'
+        : resource
     const rows = await this.store.all<Record<string, unknown>>(
-      `SELECT ${selects[resource]} FROM ${resource} WHERE ${where} ORDER BY ${sort} ${order},id ASC LIMIT ? OFFSET ?`,
+      `SELECT ${columns} FROM ${source} WHERE ${where} ORDER BY ${sort} ${order},id ASC LIMIT ? OFFSET ?`,
       ...bindings,
       pageSize,
       (page - 1) * pageSize
@@ -1056,7 +1081,7 @@ export class PostgresEnterpriseService {
     return {
       items:
         resource === 'roles'
-          ? await Promise.all(rows.map((row) => this.publicRole(principal.tenantId, row as unknown as RoleRow)))
+          ? rows.map((row) => publicRole(row as unknown as RoleRow, storedScopes(row.scopes as string | null)))
           : rows,
       total,
     }
@@ -1071,21 +1096,9 @@ export class PostgresEnterpriseService {
     if (!row) return fail(404, 'record_not_found')
     return resource === 'roles' ? await this.publicRole(principal.tenantId, row as unknown as RoleRow) : row
   }
-  private async approvers(tenant: string, exceptUserId?: string, exceptRole?: string): Promise<User[]> {
-    const users = await this.store.all<User>(
-      "SELECT id,name,email,role,status FROM users WHERE tenant_id=? AND status='active' ORDER BY id",
-      tenant
-    )
-    const approved: User[] = []
-    for (const user of users) {
-      if (
-        user.id !== exceptUserId &&
-        user.role !== exceptRole &&
-        permits((await this.role(tenant, user.role)).permissions, 'access:approve')
-      )
-        approved.push(user)
-    }
-    return approved
+  private async countApprovers(tenant: string, excludedUsers: string[], excludedRole?: string) {
+    const groups = await this.store.all<ReviewerGroup>(...reviewerGroups(tenant, excludedUsers, excludedRole))
+    return countReviewers(groups)
   }
   async governance(principal: Principal) {
     if (
@@ -1094,8 +1107,8 @@ export class PostgresEnterpriseService {
       )
     )
       fail(403, 'forbidden')
-    const reviewers = await this.approvers(principal.tenantId, principal.user.id)
-    return { requiresApproval: reviewers.length > 0, independentReviewers: reviewers.length }
+    const independentReviewers = await this.countApprovers(principal.tenantId, [principal.user.id])
+    return { requiresApproval: independentReviewers > 0, independentReviewers }
   }
   private async affectedUsers(
     tenant: string,
@@ -1241,11 +1254,23 @@ export class PostgresEnterpriseService {
         change: input.change,
       })
       if (preview.fingerprint !== expected) return fail(409, 'stale_access_preview')
-      const excludedRole = preview.kind === 'role' ? (preview.before as Role).code : undefined
-      const reviewers = (await this.approvers(actor.tenantId, actor.user.id, excludedRole)).filter(
-        (user) => preview.kind !== 'user' || user.id !== preview.targetId
+      const pending = await this.store.one<AccessRequestRow>(
+        pendingAccessRequestSql,
+        actor.tenantId,
+        actor.user.id,
+        preview.kind,
+        preview.targetId,
+        preview.fingerprint,
+        reason
       )
-      if (!reviewers.length) return fail(409, 'independent_reviewer_required')
+      if (pending) {
+        if (pending.reason !== reason) return fail(409, 'access_request_pending')
+        return this.publicAccessRequest(pending)
+      }
+      const excludedRole = preview.kind === 'role' ? (preview.before as Role).code : undefined
+      const excludedUsers = preview.kind === 'user' ? [actor.user.id, preview.targetId] : [actor.user.id]
+      const reviewers = await this.countApprovers(actor.tenantId, excludedUsers, excludedRole)
+      if (!reviewers) return fail(409, 'independent_reviewer_required')
       const id = randomUUID()
       await this.store.run(
         `INSERT INTO access_requests
@@ -1382,7 +1407,7 @@ export class PostgresEnterpriseService {
       name: text(input.name, 'name'),
       code,
       permissions: [...new Set(input.permissions as string[])],
-      scopes: this.parseScopes(input.scopes),
+      scopes: parseScopes(input.scopes),
     }
   }
   private async protectLastAdmin(principal: Principal, old: User, next?: Omit<User, 'id'>) {
@@ -1410,11 +1435,11 @@ export class PostgresEnterpriseService {
       (next?.status === 'active' && permits((await this.role(tenant, next.role)).permissions, 'access:approve'))
     )
       return
-    if ((await this.approvers(tenant)).filter((user) => user.id !== old.id).length < 2) fail(409, 'last_reviewer')
+    if ((await this.countApprovers(tenant, [old.id])) < 2) fail(409, 'last_reviewer')
   }
   private async protectReviewerRole(tenant: string, old: Role, next: Role) {
     if (!permits(old.permissions, 'access:approve') || permits(next.permissions, 'access:approve')) return
-    if ((await this.approvers(tenant, undefined, old.code)).length < 2) fail(409, 'last_reviewer')
+    if ((await this.countApprovers(tenant, [], old.code)) < 2) fail(409, 'last_reviewer')
   }
   async write(
     principal: Principal,
@@ -1464,7 +1489,7 @@ export class PostgresEnterpriseService {
             if (!this.canDelegateRole(actor, next as Role)) fail(403, 'grant_escalation')
             if (previous) await this.protectReviewerRole(actor.tenantId, previous, { ...previous, ...next })
             if (
-              (await this.approvers(actor.tenantId, actor.user.id)).length > 0 &&
+              (await this.countApprovers(actor.tenantId, [actor.user.id])) > 0 &&
               ((action === 'create' && next.permissions.length > 0) ||
                 (previous &&
                   JSON.stringify({ permissions: previous.permissions, scopes: previous.scopes }) !==
@@ -1523,7 +1548,7 @@ export class PostgresEnterpriseService {
             if (previous) await this.protectLastAdmin(actor, previous, next as Omit<User, 'id'>)
             if (previous) await this.protectReviewer(actor.tenantId, previous, next as Pick<User, 'role' | 'status'>)
             if (
-              (await this.approvers(actor.tenantId, actor.user.id)).length > 0 &&
+              (await this.countApprovers(actor.tenantId, [actor.user.id])) > 0 &&
               ((action === 'create' && next.status === 'active' && role.permissions.length > 0) ||
                 (previous &&
                   (next.role !== previous.role || (previous.status === 'disabled' && next.status === 'active'))))

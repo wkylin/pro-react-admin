@@ -53,7 +53,7 @@ module.exports = {
     '^isomorphic-dompurify$': '<rootDir>/node_modules/isomorphic-dompurify/dist/browser.js',
   },
   // Ignore built/distribution files to avoid haste name collisions
-  modulePathIgnorePatterns: ['<rootDir>/packages/wui-react/dist/', '<rootDir>/.delta/', '<rootDir>/.vercel/'],
+  modulePathIgnorePatterns: ['<rootDir>/packages/wui-react/dist/', '<rootDir>/.delta/', '<rootDir>/(?:.*/)?\\.vercel/'],
   testPathIgnorePatterns: ['/tests/e2e/', '/tests/reports/', '/.delta/', '/scripts/'],
   setupFilesAfterEnv: ['<rootDir>/tests/unit/setupTests.js'],
 }

@@ -350,7 +350,7 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build lean enterprise application
+      - name: Build Enterprise demo with browser mocks
         run: pnpm run build:enterprise:stats
         env:
           PUBLIC_URL: /
@@ -363,23 +363,39 @@ jobs:
       - name: Build enterprise test report index
         if: always()
         run: pnpm run test:report:build
-      - uses: actions/upload-artifact@v6
+      - name: Archive Enterprise demo (mock data)
+        uses: actions/upload-artifact@v6
         with:
-          name: enterprise-${{ github.sha }}
+          name: enterprise-demo-mock-${{ github.sha }}
           path: |
             dist-enterprise/
             artifacts/build/webpack/enterprise/
+          if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: enterprise-browser-report-${{ github.run_id }}
+          name: enterprise-demo-mock-browser-report-${{ github.run_id }}
           path: tests/reports/
           if-no-files-found: ignore
 
   enterprise-api:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: enterprise_ci
+          POSTGRES_PASSWORD: ephemeral_ci_only
+          POSTGRES_DB: enterprise_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U enterprise_ci -d enterprise_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
@@ -391,16 +407,30 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify PostgreSQL migrations and concurrent access approvals
+        run: node --test server/enterprise/ci/postgres-concurrency.mjs
+        env:
+          ENTERPRISE_CI_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
       - name: Build application with real tenant authentication
         run: pnpm run build:enterprise:api
         env:
           PUBLIC_URL: /
+          APP_BASE_URL: ''
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verify real login, durable CRUD, audit and tenant switching
         run: pnpm run test:e2e:enterprise:api --repeat-each=5
       - name: Build enterprise API test report index
         if: always()
         run: pnpm run test:report:build
+      - name: Archive Enterprise frontend (real API, same origin)
+        uses: actions/upload-artifact@v6
+        with:
+          name: enterprise-real-api-${{ github.sha }}
+          path: |
+            dist-enterprise/
+            artifacts/build/webpack/enterprise/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v6
         if: always()
         with:

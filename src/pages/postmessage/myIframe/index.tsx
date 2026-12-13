@@ -4,9 +4,9 @@ import { getEnv } from '@platform/config/env'
 
 const MyIFrame = () => {
   const parentOrigin = getEnv('IFRAME_ORIGIN')
-  const [message, setMessage] = useState() // string | undefined
+  const [message, setMessage] = useState<string>()
 
-  const onReceivedMessage = (event) => {
+  const onReceivedMessage = (event: MessageEvent<unknown>) => {
     // check the message source origin as a security measure
     console.log('event.origin', event.origin)
     console.log('parentOrigin', parentOrigin)
@@ -15,7 +15,7 @@ const MyIFrame = () => {
     }
 
     // see notes on checking the data type
-    setMessage(event.data)
+    if (typeof event.data === 'string') setMessage(event.data)
   }
 
   useEffect(() => {

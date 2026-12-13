@@ -27,7 +27,7 @@ const PrismRender = () => (
         {({ style, tokens, getLineProps, getTokenProps }) => (
           <pre className={styles.pre} style={style}>
             {tokens.map((line, i) => (
-              <div className={styles.line} key={i} {...getLineProps({ line })}>
+              <div key={i} {...getLineProps({ line, className: styles.line })}>
                 <span className={styles['line-no']}>{i + 1}</span>
                 {line.map((token, key) => (
                   <span key={key} {...getTokenProps({ token })} />

@@ -10,6 +10,8 @@ import { PostgresEnterpriseService } from './postgres-service.mts'
 import { createPostgresEnterpriseEventsServer } from './postgres-events.mts'
 import { createEnterpriseRouter } from './router.cjs'
 import { totpAtStep } from './totp.mts'
+import { verifyApprovalContract } from './access-contract.mjs'
+import { verifyCrmContract } from './crm-contract.mjs'
 
 const db = new PGlite()
 const pool = {
@@ -57,7 +59,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 2, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 3, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -132,8 +134,9 @@ test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and
     check()
   })
   assert.ok(messages.some((message) => message.type === 'resource.invalidate' && message.resource === 'audit'))
+  const socketClosed = new Promise((resolve) => socket.once('close', resolve))
   socket.close()
-  await new Promise((resolve) => socket.once('close', resolve))
+  await socketClosed
   await new Promise((resolve) => stream.close(resolve))
   const current = await request('/permissions/current', { token })
   assert.equal(current.status, 200)
@@ -291,7 +294,15 @@ test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and
   await assert.rejects(service.chargeLoginLimit('test-client', 20), /login_rate_limited/)
 })
 
-test('schema v1 upgrades to v2 without changing existing tables', async () => {
+test('PostgreSQL CRM contract', async (t) => {
+  await verifyCrmContract(t, service)
+})
+
+test('PostgreSQL approval contract', async (t) => {
+  await verifyApprovalContract(t, service)
+})
+
+test('schema v1 and v2 upgrade to v3 without changing existing rows', async () => {
   const isolated = new PGlite()
   const testPool = {
     query: (sql, values) => isolated.query(sql, values),
@@ -301,15 +312,24 @@ test('schema v1 upgrades to v2 without changing existing tables', async () => {
   const testStore = new PostgresEnterpriseStore('', testPool)
   try {
     await migratePostgresEnterpriseDatabase(testStore)
+    await testStore.run("INSERT INTO tenants VALUES ('legacy','Legacy','active')")
+    await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
+    await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 3, applied: true })
+    await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     await testStore.query('DROP TRIGGER audit_notify_insert ON audit')
     await testStore.query('DROP FUNCTION enterprise_notify_audit()')
     await testStore.query('DROP TABLE event_ticket_limits')
     await testStore.query('DROP TABLE event_tickets')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowVersionOne: true }), { version: 1 })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 2, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 2 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 3, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 3 })
+    assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()
   }

@@ -61,7 +61,7 @@ const Section: React.FC<{ title: string; tags: string[]; highlight?: boolean; ex
   </div>
 )
 
-const Phase05: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement> }> = ({
+const Phase05: React.FC<{ isLeft: boolean; scrollContainerRef?: React.RefObject<HTMLElement | null> }> = ({
   isLeft,
   scrollContainerRef,
 }) => {

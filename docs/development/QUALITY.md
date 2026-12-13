@@ -52,10 +52,10 @@ pnpm run test:e2e:typecheck
 pnpm run test:e2e
 pnpm run build:vite
 pnpm run test:e2e:vite
-pnpm run build:enterprise:stats
+pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run build:enterprise:stats
 node scripts/check-bundle-budget.mjs artifacts/build/webpack/enterprise/stats.json enterprise
 pnpm run test:e2e:enterprise --repeat-each=5
-pnpm run build:enterprise:api
+pnpm exec cross-env APP_BASE_URL= pnpm run build:enterprise:api
 pnpm run test:e2e:enterprise:api --repeat-each=5
 pnpm run build-storybook
 pnpm run prepare:lib:release
@@ -69,6 +69,19 @@ pnpm run test:e2e:mfe
 Playwright 用例位于 `tests/e2e/`，配置位于 `tests/e2e/config/`：`app.config.ts` 验证 Webpack/Vite 默认应用，`enterprise-demo.config.ts` 验证企业演示，`enterprise-api.config.ts` 验证真实企业 API，`mfe.config.ts` 验证微前端；`shared.ts` 统一测试根路径、Chromium 默认项和报告输出。业务页面模板的 `page-patterns.spec.ts` 在默认应用与企业演示两套配置中运行，覆盖基础和分步表单到列表、详情的流程；数据逻辑由领域单测补充。四套配置分别服务 dist:5000（Vite 时为 dist-vite）、dist-enterprise:5090、dist-enterprise:5091、dist-vercel:5080。真实企业配置启动临时数据库/Express 和静态资源，验证完整登录/持久化 CRUD/审计/注销/租户切换，不 mock 业务 API。它要求先 build:enterprise:api；同一个 dist-enterprise 目录不能在两种模式的测试运行期间重新构建。各场景的 JSON、HTML、截图和 trace 分别位于 `tests/reports/e2e/<场景>/`；总览可跳转到 Playwright 原生 HTML 报告。浏览器测试结果不并入 Jest 代码覆盖率。关键权限与 Tab 流程重复验证；locator 使用可见角色与 label，不以固定 sleep 或 networkidle 代替就绪信号。
 
 .github/workflows/build-ci.yml 分 quality、vite、enterprise、enterprise-api、storybook、library、microfrontends jobs；quality 包含脚本、Markdown、源码格式、国际化检查、Webpack、strict API、真实 HTTP 集成测试及 Jest 覆盖率，vite 验证应用、微前端、Storybook 和组件库的另一套构建，enterprise-api 构建真实模式并重复浏览器回归。运行后上传 `tests/reports/` 作为各 job 的测试报告工件；Webpack 的 `artifacts/build/webpack/default/` 也单独上传。CI 配置不是本地执行结果，以对应 workflow 的实际状态和报告为准。
+
+### Enterprise 交付检查
+
+两套浏览器回归各跑五轮。各任务通过后分别归档前端目录 `dist-enterprise/` 和 Webpack 构建统计，保留 14 天。
+
+| CI 任务          | 产物名称                     | 用途                                                   |
+| ---------------- | ---------------------------- | ------------------------------------------------------ |
+| `enterprise`     | `enterprise-demo-mock-<sha>` | 浏览器 Mock 演示，仅用于静态展示                       |
+| `enterprise-api` | `enterprise-real-api-<sha>`  | 真实 API 前端，需同源提供 `/api`。归档不含后端和数据库 |
+
+`enterprise-api` 的浏览器回归使用临时 SQLite。该任务还会启动独立的 PostgreSQL 17 容器，通过 `pg` 驱动运行 [并发测试](../../server/enterprise/ci/postgres-concurrency.mjs)。测试验证空库迁移及重复迁移，在两个独立连接都取得事务快照后同时提交相同的申请，检查只产生一条待办和一条申请审计。并发批准同一申请时，应只有一次成功，另一次返回 409，最终角色权限与批准内容一致且只有一条批准审计。
+
+该用例只连接 GitHub Actions 分配的本机临时端口，不读取业务数据库连接串。普通 `pnpm run test:api` 使用 SQLite 和 PGlite，不运行该用例。
 
 ## 新架构回归
 

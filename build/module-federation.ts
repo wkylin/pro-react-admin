@@ -26,7 +26,7 @@ export function createFederationPlugins(options: {
   if (role === 'host') {
     if (!selected.project.mfeHost) throw new Error(`${project} is not a registered federation host`)
     const remotes = Object.fromEntries(
-      registry.remotes.map((remote) => {
+      registry.remotes.map((remote: { name: string; envKey: string; devUrl: string; prodPath: string }) => {
         const entry = (env[remote.envKey] || (isDev ? remote.devUrl : remote.prodPath)).trim()
         const url = new URL(entry, 'https://same-origin.invalid')
         const relative = entry.startsWith('/') && !entry.startsWith('//')

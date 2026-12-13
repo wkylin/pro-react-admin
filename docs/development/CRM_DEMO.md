@@ -1,18 +1,16 @@
-# CRM 演示：客户、跟进与商机
+# 展示版 CRM 演示：客户、跟进与商机
 
-CRM 演示把客户列表、客户详情、跟进记录和商机阶段连成同一条流程。它作为独立模块装配在默认展示应用与现有 Enterprise 展示入口中，在“业务页面模板”下只增加一个“CRM 演示”入口。生成 Enterprise 项目预设仍只注册原有组织管理模块，需要 CRM 示例时再显式装配。
+CRM 演示把客户列表、客户详情、跟进记录和商机阶段连成同一条流程。此模块作为演示功能保留在默认展示应用，在“业务页面模板”下提供一个“CRM 演示”入口。Enterprise 不注册这个内存模块。实际租户使用的持久化销售功能见[企业销售模块](./SALES.md)。
 
 ## 运行与体验
 
-在仓库根目录启动默认展示应用，或启动使用真实租户身份的 Enterprise 本地入口：
+在仓库根目录启动默认展示应用，无需切换到 Enterprise 真实 API。
 
 ```bash
 pnpm start
-# 或
-pnpm run start:enterprise
 ```
 
-按终端打印的地址登录，打开“业务页面模板 → CRM 演示”。入口、演示账户与本地服务说明见[快速上手](./GETTING_STARTED.md)。当前[公开访问管理预览](https://pro-react-admin.vercel.app/#/preview/access)只展示成员、审批和审计；CRM 演示需要登录本地工作区。本次源码变化是否已在公开站点部署，应另行验收。
+按终端打印的地址登录默认展示应用，打开“业务页面模板 → CRM 演示”。Enterprise 真实模式提供独立的销售菜单，不使用这些演示数据。入口、演示账户与本地服务说明见[快速上手](./GETTING_STARTED.md)。当前[公开访问管理预览](https://pro-react-admin.vercel.app/#/preview/access)只展示成员、审批和审计；CRM 演示需要登录本地工作区。本次源码变化是否已在公开站点部署，应另行验收。
 
 可以依次完成下面的任务：
 
@@ -38,7 +36,7 @@ pnpm run start:enterprise
 
 - [领域类型](../../src/features/crm/model/types.ts)定义客户、跟进、商机及其关联字段；[状态与业务动作](../../src/features/crm/model/crmStore.ts)校验输入、维护关联、推进阶段并计算商机汇总。
 - [CrmProvider](../../src/features/crm/model/CrmProvider.tsx)为每个模块实例创建独立状态，页面订阅同一份客户、跟进与商机集合。
-- [模块入口](../../src/features/crm/module.ts)组合 [manifest v2](../../src/features/crm/manifest.ts)、Provider 与[按需路由](../../src/features/crm/routes.tsx)；[默认展示清单](../../src/app/modules/default.ts)和 [Enterprise 展示清单](../../src/projects/enterprise/modules.ts)负责装配。
+- [模块入口](../../src/features/crm/module.ts)组合 [manifest v2](../../src/features/crm/manifest.ts)、Provider 与[按需路由](../../src/features/crm/routes.tsx)；[默认展示清单](../../src/app/modules/default.ts)负责装配。
 - [展示策略](../../config/route-policy.json)与[企业策略](../../config/route-policy.enterprise.json)登记标题、菜单和访问权限；中英文操作文案位于 `src/i18n/locales/` 的 `crm` 命名空间。
 
 ## 业务校验
@@ -57,9 +55,9 @@ pnpm run start:enterprise
 
 公司、联系人、跟进与商机均为虚构示例。CRM 使用每个模块实例自己的内存状态：切页共享，刷新或卸载模块后重置，不同实例互相隔离。种子记录时间由模块创建时的时钟生成，不依赖固定历史日期。
 
-即使从连接真实 Enterprise API 的入口打开，CRM 也不请求该 API，不写数据库、`localStorage` 或服务端审计。组织管理页面的真实用户、角色、审批和审计仍沿用原有服务端资源；二者不能混称为真实业务数据。
+此模块只使用虚构数据和内存状态，不调用企业 API、不写数据库或服务端审计。实际工作场景请使用[企业销售模块](./SALES.md)。
 
-三个 CRM 路由使用现有业务模板的 `home:read`。这是演示入口的访问策略，不代表生产 CRM 的查看、跟进和商机写权限。改成真实业务时，应新建自己的领域模块与 Provider，在服务端实现租户隔离、字段校验、细分权限、审计及并发控制，再调整路由和操作权限。参考[业务模块](../architecture/MODULES.md)、[页面模板接入说明](./PAGE_PATTERNS.md#将模板改成实际业务模块)与[企业资源指南](../operations/ENTERPRISE.md)。
+三个演示 CRM 路由使用 `home:read`。这是展示入口的访问策略，不代表企业数据授权。生产业务使用独立的 `crm:read`、`crm:create` 和 `crm:update` 权限，并由服务端校验。参考[业务模块](../architecture/MODULES.md)、[页面模板接入说明](./PAGE_PATTERNS.md#将模板改成实际业务模块)与[企业资源指南](../operations/ENTERPRISE.md)。
 
 ## 验证命令
 

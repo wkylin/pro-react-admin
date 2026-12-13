@@ -264,6 +264,22 @@ function createEnterpriseRouter(
     if (events) events.publish(req.principal.tenantId, 'access_requests')
     res.json(result)
   })
+  for (const resource of ['customers', 'follow-ups', 'opportunities']) {
+    const path = `/admin/crm/${resource}`
+    router.get(path, async (req, res) => res.json(await service.listCrm(req.principal, resource, req.query)))
+    router.post(path, async (req, res) => {
+      const result = await service.writeCrm(req.principal, resource, undefined, req.body)
+      if (events) events.publish(req.principal.tenantId, 'audit')
+      res.status(201).json(result)
+    })
+    if (resource === 'follow-ups') continue
+    router.get(`${path}/:id`, async (req, res) => res.json(await service.getCrm(req.principal, resource, req.params.id)))
+    router.patch(`${path}/:id`, async (req, res) => {
+      const result = await service.writeCrm(req.principal, resource, req.params.id, req.body)
+      if (events) events.publish(req.principal.tenantId, 'audit')
+      res.json(result)
+    })
+  }
   for (const resource of ['users', 'roles', 'audit']) {
     const path = `/admin/${resource}`
     router.get(path, async (req, res) => res.json(await service.list(req.principal, resource, req.query)))
