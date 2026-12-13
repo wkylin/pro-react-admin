@@ -42,7 +42,7 @@ test('Pages rejects unsafe output paths, credentials and unsupported targets', (
 test('Pages multi showcase excludes tenant-backed generated starters', () => {
   const registry = structuredClone(loadProjectRegistry())
   registry.projects.customerAdmin = {
-    sourceRoot: 'projects/customerAdmin',
+    sourceRoot: 'src/projects/customerAdmin',
     entry: 'index.tsx',
     routers: 'routers',
     output: 'dist-customerAdmin',

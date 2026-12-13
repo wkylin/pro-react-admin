@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import {
   loadProjectRegistry,
   validateProjectRegistry,
   resolveProject,
   createBuildPlan,
+  workspaceRoot,
 } from '../config/project-registry.mjs'
 const registry = loadProjectRegistry()
 test('development, build and preview share registered output paths', () => {
@@ -16,6 +18,29 @@ test('development, build and preview share registered output paths', () => {
     resolveProject('projectB', changed).output
   )
   assert.ok(resolveProject('projectB', changed).output.endsWith('/artifacts/customer-console'))
+})
+test('project source paths resolve from the workspace root and reject escapes', () => {
+  const changed = structuredClone(registry)
+  changed.projects.admin = {
+    sourceRoot: 'apps/admin/src',
+    entry: 'index.tsx',
+    routers: 'routers',
+    mfeExpose: 'mfe/App.tsx',
+    output: 'dist-admin',
+  }
+  validateProjectRegistry(changed)
+  const project = resolveProject('admin', changed)
+  assert.equal(project.sourceRoot, path.join(workspaceRoot, 'apps/admin/src'))
+  assert.equal(project.entry, path.join(workspaceRoot, 'apps/admin/src/index.tsx'))
+  assert.equal(project.routers, path.join(workspaceRoot, 'apps/admin/src/routers'))
+  assert.equal(project.mfeExpose, path.join(workspaceRoot, 'apps/admin/src/mfe/App.tsx'))
+
+  for (const sourceRoot of [path.resolve(workspaceRoot, 'apps/admin/src'), '../outside']) {
+    const invalid = structuredClone(changed)
+    invalid.projects.admin.sourceRoot = sourceRoot
+    assert.throws(() => resolveProject('admin', invalid))
+    assert.throws(() => validateProjectRegistry(invalid))
+  }
 })
 test('rejects traversal, source output, overlapping output and duplicate remote ports', () => {
   for (const output of ['.', 'src', '../dist', 'dist/../src']) {

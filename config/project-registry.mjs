@@ -28,7 +28,7 @@ export function validateProjectRegistry(registry) {
       throw new Error(`Unsupported default build tool for ${name}: ${project.defaultBuildTool}`)
     if (project.authentication === 'enterprise' && (project.mfeExpose || project.mfeHost))
       throw new Error(`Enterprise authentication requires a standalone project: ${name}`)
-    const source = resolveInside(path.join(workspaceRoot, 'src'), project.sourceRoot, `${name}.sourceRoot`)
+    const source = resolveInside(workspaceRoot, project.sourceRoot, `${name}.sourceRoot`)
     for (const key of ['entry', 'routers', ...(project.mfeExpose ? ['mfeExpose'] : [])])
       resolveInside(source, project[key], `${name}.${key}`)
     const output = resolveInside(workspaceRoot, project.output, `${name}.output`)
@@ -82,7 +82,7 @@ export function resolveProject(projectName = 'default', registry = loadProjectRe
   if (!Object.hasOwn(registry.projects, name))
     throw new Error(`Unknown project "${name}". Registered: ${Object.keys(registry.projects).join(', ')}`)
   const project = registry.projects[name]
-  const sourceRoot = resolveInside(path.join(workspaceRoot, 'src'), project.sourceRoot, `${name}.sourceRoot`)
+  const sourceRoot = resolveInside(workspaceRoot, project.sourceRoot, `${name}.sourceRoot`)
   return {
     name,
     project,

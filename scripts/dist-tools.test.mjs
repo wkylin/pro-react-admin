@@ -6,7 +6,7 @@ import { resolveDistTarget } from './dist-tools.mjs'
 test('preview and clean resolve the same registered default build output', () => {
   const registry = structuredClone(loadProjectRegistry())
   registry.projects.customerAdmin = {
-    sourceRoot: 'projects/customerAdmin',
+    sourceRoot: 'src/projects/customerAdmin',
     entry: 'index.tsx',
     routers: 'routers',
     output: 'dist-customerAdmin',

@@ -6,7 +6,6 @@ import { assertClientEnvKeys, clientEnvKeys } from '../build/client-env.js'
 import { getMfeSharedDependencies } from '../config/mfe-contract.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const sourceRoot = path.join(root, 'src')
 const registry = loadProjectRegistry()
 const mfeProtocol = JSON.parse(fs.readFileSync(path.join(root, 'config/mfe-protocol.json'), 'utf8'))
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -22,7 +21,7 @@ assertClientEnvKeys(clientEnvKeys)
 
 for (const name of projectNames) {
   const project = registry.projects[name]
-  const projectRoot = resolveInside(sourceRoot, project.sourceRoot, 'projects.' + name + '.sourceRoot')
+  const projectRoot = resolveInside(root, project.sourceRoot, 'projects.' + name + '.sourceRoot')
   const entry = resolveInside(projectRoot, project.entry, 'projects.' + name + '.entry')
   const routers = resolveInside(projectRoot, project.routers, 'projects.' + name + '.routers')
   const output = resolveInside(root, project.output, 'projects.' + name + '.output')
@@ -81,7 +80,7 @@ for (const remote of remotes) {
   envKeys.add(remote.envKey)
 }
 
-const shellEntry = fs.readFileSync(path.join(sourceRoot, 'projects/shell/remote-components.tsx'), 'utf8')
+const shellEntry = fs.readFileSync(path.join(root, 'src/projects/shell/remote-components.tsx'), 'utf8')
 const federationTypes = fs.readFileSync(path.join(root, 'typings/module-federation.d.ts'), 'utf8')
 const staticImports = Array.from(shellEntry.matchAll(/import\(['"]([^'"]+)\/App['"]\)/g), (match) => match[1]).sort()
 const typeDeclarations = Array.from(

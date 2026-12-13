@@ -33,7 +33,7 @@ export function createProjectDraft(
   if (!remote && port !== undefined) throw new Error('--port requires --remote')
   const next = structuredClone(registry)
   next.projects[name] = {
-    sourceRoot: `projects/${name}`,
+    sourceRoot: `src/projects/${name}`,
     entry: 'index.tsx',
     routers: 'routers',
     output: `dist-${name}`,
@@ -90,7 +90,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else throw new Error(usage)
   }
   const draft = createProjectDraft(name, { remote, port, preset })
-  const directory = path.join(workspaceRoot, 'src/projects', name)
+  const directory = path.resolve(workspaceRoot, draft.registry.projects[name].sourceRoot)
   if (fs.existsSync(directory)) throw new Error(`Refusing to overwrite ${directory}`)
   if (dryRun)
     console.log(

@@ -1,34 +1,34 @@
 {
   "projects": {
     "default": {
-      "sourceRoot": ".",
+      "sourceRoot": "src",
       "entry": "index.tsx",
       "routers": "app/routing",
       "output": "dist"
     },
     "projectA": {
-      "sourceRoot": "projects/projectA",
+      "sourceRoot": "src/projects/projectA",
       "entry": "index.tsx",
       "routers": "routers",
       "mfeExpose": "mfe/App.tsx",
       "output": "dist-projectA"
     },
     "projectB": {
-      "sourceRoot": "projects/projectB",
+      "sourceRoot": "src/projects/projectB",
       "entry": "index.tsx",
       "routers": "routers",
       "mfeExpose": "mfe/App.tsx",
       "output": "dist-projectB"
     },
     "shell": {
-      "sourceRoot": "projects/shell",
+      "sourceRoot": "src/projects/shell",
       "entry": "index.tsx",
       "routers": "routers",
       "output": "dist-shell",
       "mfeHost": true
     },
     "enterprise": {
-      "sourceRoot": "projects/enterprise",
+      "sourceRoot": "src/projects/enterprise",
       "entry": "index.tsx",
       "routers": "routers",
       "output": "dist-enterprise",
