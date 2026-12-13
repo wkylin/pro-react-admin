@@ -82,7 +82,6 @@ const main = async () => {
   const ports = buildPortList()
   for (const port of ports) {
     const url = `http://localhost:${port}`
-    // eslint-disable-next-line no-await-in-loop
     const ok = await fetchOk(url)
     if (ok) {
       runLighthouse(url)

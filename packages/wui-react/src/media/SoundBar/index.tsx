@@ -33,7 +33,8 @@ const SoundBar = ({
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const generation = useRef(0)
   useEffect(() => {
-    generation.current++
+    const generationRef = generation
+    generationRef.current++
     const audio = audioRef.current
     if (audio) {
       audio.src = src
@@ -41,7 +42,7 @@ const SoundBar = ({
     }
     setIsPlaying(false)
     return () => {
-      generation.current++
+      generationRef.current++
       audio?.pause()
       audio?.removeAttribute('src')
       audio?.load()

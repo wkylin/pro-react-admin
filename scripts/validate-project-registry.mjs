@@ -7,7 +7,6 @@ import { getMfeSharedDependencies } from '../config/mfe-contract.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sourceRoot = path.join(root, 'src')
-const registryPath = path.join(sourceRoot, 'projects/registry.json')
 const registry = loadProjectRegistry()
 const mfeProtocol = JSON.parse(fs.readFileSync(path.join(root, 'config/mfe-protocol.json'), 'utf8'))
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))

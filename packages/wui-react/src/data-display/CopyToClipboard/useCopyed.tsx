@@ -16,10 +16,11 @@ export function useCopyToClipboard({ isCopiedDelay = 2000, onError }: ClipboardO
   const request = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
+    const requestRef = request
     mounted.current = true
     return () => {
       mounted.current = false
-      request.current++
+      requestRef.current++
       if (timer.current) clearTimeout(timer.current)
     }
   }, [])

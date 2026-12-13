@@ -22,7 +22,7 @@ export function getStoredSvpUiLanguage() {
     if (typeof window === 'undefined') return null
     const raw = window.localStorage?.getItem?.(SVP_UI_LANGUAGE_STORAGE_KEY)
     return normalizeLang(raw)
-  } catch (error) {
+  } catch {
     return null
   }
 }
@@ -33,7 +33,9 @@ export function setStoredSvpUiLanguage(lang: string) {
   try {
     if (typeof window === 'undefined') return
     window.localStorage?.setItem?.(SVP_UI_LANGUAGE_STORAGE_KEY, normalized)
-  } catch (error) {}
+  } catch {
+    // Storage may be unavailable (private mode); language persistence is optional.
+  }
 }
 
 /**

@@ -89,7 +89,7 @@ const toLegacyRgb = (color) => {
 const legacyScrollbarVariables = (mode) => {
   const values = paletteVariables(mode)
   return Object.fromEntries(
-    Object.entries(scrollbarNames).map(([key, cssName]) => [cssName, toLegacyRgb(values[cssName])])
+    Object.entries(scrollbarNames).map(([, cssName]) => [cssName, toLegacyRgb(values[cssName])])
   )
 }
 

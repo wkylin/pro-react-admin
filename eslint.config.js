@@ -18,11 +18,22 @@ export default [
   {
     ignores: [
       'node_modules/',
-      'dist/',
+      /* Build output and tool caches: generated, minified bundles produce
+         thousands of meaningless warnings when the whole repo is linted. */
+      'dist*/',
       'packages/wui-react/dist/',
       'build/',
       'coverage/',
       'tests/reports/',
+      'storybook-static*/',
+      '.vite-cache/',
+      '**/.vite-cache/',
+      'artifacts/',
+      '.cache/',
+      '.vercel/',
+      '**/.vercel/',
+      '.delta/',
+      '.github/modernize/.runtime/',
       'CHANGELOG.md',
       'package-lock.json',
     ],
@@ -36,7 +47,7 @@ export default [
 
   // 主项目配置
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
+    files: ['**/*.{js,jsx,ts,tsx,mjs,cjs}'],
     plugins: {
       'react-hooks': reactHooks,
       import: importPlugin,

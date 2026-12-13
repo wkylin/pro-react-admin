@@ -119,7 +119,7 @@ const HistoryGroup = ({
       className={styles.transferHistoryContainer}
       style={{ overflowX: 'auto', background: isDark ? '#181c24' : '#fff' }}
     >
-      {transferData.map((item, index) => (
+      {transferData.map((item) => (
         <div key={item.id} className={styles.historyItem}>
           {
             <div className={styles.levelOne}>

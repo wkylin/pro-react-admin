@@ -7,7 +7,7 @@ const path = require('node:path')
 let depcheck
 try {
   depcheck = require('depcheck')
-} catch (e) {
+} catch {
   console.error('[depcheck] not installed. Run: npm i -D depcheck')
   process.exit(2)
 }
@@ -18,7 +18,7 @@ const readPackageJson = () => {
   try {
     const raw = fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')
     return JSON.parse(raw)
-  } catch (e) {
+  } catch {
     return null
   }
 }
@@ -82,7 +82,7 @@ const walkFiles = (dir, out, depth = 0) => {
   let entries
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true })
-  } catch (e) {
+  } catch {
     return
   }
   for (const ent of entries) {
@@ -100,7 +100,7 @@ const readIfExists = (p) => {
   try {
     if (!fs.existsSync(p)) return ''
     return fs.readFileSync(p, 'utf8')
-  } catch (e) {
+  } catch {
     return ''
   }
 }
@@ -264,7 +264,7 @@ for (const name of toolingConventionDeps) {
   }
 }
 
-const report = await new Promise((resolve, reject) => {
+const report = await new Promise((resolve) => {
   depcheck(
     cwd,
     {

@@ -131,14 +131,15 @@ async function optimizeOne({ inputPath, inputBaseDir, outputBaseDir }) {
   await ensureDir(path.dirname(outputPath))
 
   const dir = path.dirname(outputPath)
-  const base = path.basename(outputPath)
   const stem = path.basename(outputPath, ext)
   const tmpPath = path.join(dir, `${stem}.tmp${ext}`)
 
   // Clean up stale temp files from previous runs
   try {
     await fs.unlink(tmpPath)
-  } catch {}
+  } catch {
+    // No stale temp file to clean up.
+  }
 
   const commonArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-i', inputPath, '-map_metadata', '0']
 

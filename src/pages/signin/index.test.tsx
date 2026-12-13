@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from 'antd'
 
+// Demo password verification runs real PBKDF2-SHA256 at 600k iterations, ~4.5s per sign-in flow.
+// Jest's 5s default leaves no headroom under full-suite load or coverage instrumentation.
+jest.setTimeout(20_000)
+
 const redirectTo = jest.fn()
 const setTestAccountAuthenticated = jest.fn().mockResolvedValue(undefined)
 const getAccessibleRoutes = jest.fn().mockResolvedValue(['/'])

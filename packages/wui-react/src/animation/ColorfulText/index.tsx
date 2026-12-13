@@ -20,7 +20,7 @@ export interface ColorfulTextProps {
   interval?: number
 }
 const ColorfulText = ({ text, colors: palette = defaultColors, interval: intervalMs = 5000 }: ColorfulTextProps) => {
-  const colors = palette.length ? palette : defaultColors
+  const colors = React.useMemo(() => (palette.length ? palette : defaultColors), [palette])
   const [currentColors, setCurrentColors] = React.useState(colors)
   const [count, setCount] = React.useState(0)
 
@@ -35,7 +35,7 @@ const ColorfulText = ({ text, colors: palette = defaultColors, interval: interva
     )
 
     return () => clearInterval(interval)
-  }, [palette, intervalMs])
+  }, [colors, intervalMs])
 
   return (
     <span>

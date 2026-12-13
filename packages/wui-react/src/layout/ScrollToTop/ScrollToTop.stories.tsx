@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { Link, useLocation } from 'react-router-dom'
 import Component from './index'
@@ -49,6 +50,15 @@ function ScrollToTopDemo() {
   )
 }
 
+function ScrollToTopStory(args: ComponentProps<typeof Component>) {
+  const { pathname } = useLocation()
+  return (
+    <Component {...args} resetKey={pathname}>
+      <ScrollToTopDemo />
+    </Component>
+  )
+}
+
 const meta = {
   title: 'Components/Stateless/ScrollToTop',
   component: Component,
@@ -60,14 +70,7 @@ const meta = {
       </div>
     ),
   ],
-  render: (args) => {
-    const { pathname } = useLocation()
-    return (
-      <Component {...args} resetKey={pathname}>
-        <ScrollToTopDemo />
-      </Component>
-    )
-  },
+  render: (args) => <ScrollToTopStory {...args} />,
   args: {},
 } satisfies Meta<typeof Component>
 

@@ -154,9 +154,13 @@ export default function MusicPlayer({
     if (active) requestPlay()
   }, [playRequest, active])
 
+  const activeRef = useRef(active)
+  activeRef.current = active
+
   useEffect(() => {
     const element = audio.current
-    const token = ++generation.current
+    const generationRef = generation
+    const token = ++generationRef.current
     setTime(0)
     setDuration(0)
     setPlaying(false)
@@ -164,9 +168,9 @@ export default function MusicPlayer({
     if (!element) return
     if (track?.src) element.src = track.src
     element.load()
-    if (active && playIntent.current) requestPlay()
+    if (activeRef.current && playIntent.current) requestPlay()
     return () => {
-      if (generation.current === token) generation.current++
+      if (generationRef.current === token) generationRef.current++
       element.pause()
       element.removeAttribute('src')
       element.load()

@@ -307,12 +307,16 @@ export default function SmartChat({
       mounted.current = false
       cancel()
     }
+    // cancel() only touches refs; re-subscribing on every render would leak readers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     cancel()
     setStreaming(false)
     setError('')
     setMessages(initialMessages.map(createMessage))
+    // Same as above: cancel() is stable in behaviour, not identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialMessages])
   useEffect(() => {
     onMessagesChange?.(messages)

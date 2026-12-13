@@ -14,10 +14,13 @@ const indexFilePattern = /^index\.(?:[cm]?[jt]sx?)$/
 const sourceFilePattern = /\.(?:[cm]?[jt]sx?)$/
 const styleFilePattern = /\.(?:less|css|scss)$/
 
+// Editor/OS metadata is local noise; ignore it so counts match a clean checkout.
+const junkFilePattern = /^(?:\.DS_Store|Thumbs\.db|desktop\.ini)$/i
 const collectFiles = (directory) =>
   fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const absolutePath = path.join(directory, entry.name)
-    return entry.isDirectory() ? collectFiles(absolutePath) : [absolutePath]
+    if (entry.isDirectory()) return collectFiles(absolutePath)
+    return junkFilePattern.test(entry.name) ? [] : [absolutePath]
   })
 
 const relative = (filePath) => path.relative(root, filePath).split(path.sep).join('/')
