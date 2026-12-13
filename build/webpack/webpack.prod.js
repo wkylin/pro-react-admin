@@ -97,7 +97,7 @@ const prodWebpackConfig = merge(common, {
       ignoreOrder: true,
     }),
     new PurgeCSSPlugin({
-      paths: glob.sync(`${path.join(root, 'src')}/**/*`, { nodir: true }),
+      paths: glob.sync([`${path.join(root, 'src')}/**/*`, `${paths.appDir}/**/*`], { nodir: true }),
       only: ['bundle', 'vendor', 'dist'],
       safelist: {
         standard: [/^ant-/],

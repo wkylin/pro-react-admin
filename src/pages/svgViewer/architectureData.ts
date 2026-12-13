@@ -90,7 +90,7 @@ export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
     subtitle: '独立 root · projectId',
     category: 'application',
     description: '每个项目有自己的入口和路由选择。默认展示应用注册 PWA 与开发态埋点，其它项目入口按各自需要装配。',
-    files: ['src/index.tsx', 'src/projects/enterprise/index.tsx', 'src/projects/shell/index.tsx'],
+    files: ['src/index.tsx', 'apps/admin/src/index.tsx', 'src/projects/shell/index.tsx'],
     note: '不要将默认展示入口的可选能力误认为所有项目入口都自动启用。',
   },
   root: {
@@ -129,7 +129,7 @@ export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
     category: 'platform',
     description:
       '静态模块契约 v2 声明路由、资源、Provider、依赖和 Header 插槽，注册时校验能力、宿主版本范围、迁移与卸载声明、重复路由及精确权限。',
-    files: ['src/platform/modules/index.tsx', 'src/app/modules/default.ts', 'src/projects/enterprise/modules.ts'],
+    files: ['src/platform/modules/index.tsx', 'src/app/modules/default.ts', 'apps/admin/src/modules.ts'],
     note: 'default 装配组织管理和通知；enterprise 只装配组织管理。清单随宿主编译，不会自动执行数据迁移。',
   },
   layout: {
@@ -266,11 +266,7 @@ export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
     category: 'application',
     description:
       '企业入口只装配工作台、用户、角色、审计、认证和错误页面；使用独立路由、状态命名空间与 dist-enterprise/。',
-    files: [
-      'src/projects/enterprise/index.tsx',
-      'src/projects/enterprise/routers/index.tsx',
-      'src/projects/enterprise/modules.ts',
-    ],
+    files: ['apps/admin/src/index.tsx', 'apps/admin/src/routers/index.tsx', 'apps/admin/src/modules.ts'],
     note: '可在 demo Provider 和真实企业 API 间切换；后者需独立配置并部署。',
   },
   shell: {

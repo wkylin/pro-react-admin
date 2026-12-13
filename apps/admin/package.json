@@ -1,0 +1,8 @@
+{
+  "name": "@pro-react-admin/admin",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --dir ../.. run project:dev enterprise",
+    "build": "pnpm --dir ../.. run project:build enterprise"
+  }
+}

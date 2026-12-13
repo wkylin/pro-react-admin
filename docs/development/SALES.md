@@ -1,6 +1,6 @@
 # 企业销售工作区
 
-销售工作区在真实 Enterprise API 模式下提供租户隔离的客户、沟通跟进和商机流程。内置 Enterprise 与 `--preset enterprise` 新项目会装配该模块；`REACT_APP_USE_MOCK=true` 的演示构建不装配生产销售页面。展示应用现有的[内存 CRM 演示](./CRM_DEMO.md)仍独立保留。
+销售工作区是内置 Enterprise 应用的业务模块，在真实 Enterprise API 模式下提供租户隔离的客户、沟通跟进和商机流程。`REACT_APP_USE_MOCK=true` 的演示构建不装配生产销售页面。由 `--preset enterprise` 生成的项目包含组织管理模块，业务模块可由项目团队独立注册。展示应用现有的[内存 CRM 演示](./CRM_DEMO.md)仍独立保留。
 
 ## 业务流程
 

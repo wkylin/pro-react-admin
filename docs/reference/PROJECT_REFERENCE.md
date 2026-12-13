@@ -28,7 +28,7 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`6.1.1`；�
 | projectA   | src/projects/projectA    | index.tsx | routers     | dist-projectA   |
 | projectB   | src/projects/projectB    | index.tsx | routers     | dist-projectB   |
 | shell      | src/projects/shell       | index.tsx | routers     | dist-shell      |
-| enterprise | src/projects/enterprise  | index.tsx | routers     | dist-enterprise |
+| enterprise | apps/admin/src           | index.tsx | routers     | dist-enterprise |
 
 ## Remote
 
@@ -155,9 +155,9 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`6.1.1`；�
 | /profile                        | Profile          | profile:read            | src/app/routing/modules/ui.routes.tsx       |
 | /qrcode                         | Qr Generate      | qrcode:read             | src/app/routing/modules/ui.routes.tsx       |
 | /reading                        | Reading          | home:read               | src/app/routing/modules/ui.routes.tsx       |
-| /sales/customers                | 客户管理         | crm:read                | src/features/sales/routes.tsx               |
-| /sales/customers/:id            | 客户详情         | crm:read                | src/features/sales/routes.tsx               |
-| /sales/opportunities            | 商机管理         | crm:read                | src/features/sales/routes.tsx               |
+| /sales/customers                | 客户管理         | crm:read                | apps/admin/src/features/sales/routes.tsx    |
+| /sales/customers/:id            | 客户详情         | crm:read                | apps/admin/src/features/sales/routes.tsx    |
+| /sales/opportunities            | 商机管理         | crm:read                | apps/admin/src/features/sales/routes.tsx    |
 | /signin                         | 登录             | system:read             | src/app/routing/modules/auth.routes.tsx     |
 | /signup                         | 注册             | system:read             | src/app/routing/modules/auth.routes.tsx     |
 | /svg-viewer                     | SVG Viewer       | svg-viewer:read         | src/app/routing/modules/chart.routes.tsx    |

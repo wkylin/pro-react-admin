@@ -3,6 +3,7 @@ packages:
   - api
   - server
   - apps/enterprise-api
+  - apps/admin
   - packages/wui-react
 
 onlyBuiltDependencies:

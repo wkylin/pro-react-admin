@@ -23,6 +23,8 @@
       "@shared/*": ["./src/shared/*"],
       "@features": ["./src/features"],
       "@features/*": ["./src/features/*"],
+      "@admin": ["./apps/admin/src"],
+      "@admin/*": ["./apps/admin/src/*"],
       "@platform": ["./src/platform"],
       "@platform/*": ["./src/platform/*"],
       "@assets": ["./src/assets"],

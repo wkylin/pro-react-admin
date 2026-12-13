@@ -252,7 +252,11 @@ const config = {
       },
     }),
     new ESLintWebpackPlugin({
-      context: path.join(root, 'src'),
+      context: root,
+      files: [
+        path.relative(root, paths.src) + '/**/*.{js,jsx,ts,tsx}',
+        path.relative(root, paths.appDir) + '/**/*.{js,jsx,ts,tsx}',
+      ],
       exclude: 'node_modules', // 默认值
       cache: false, // 禁用/开启缓存
       cacheLocation: path.join(root, 'node_modules/.cache/.eslintcache'), // 缓存目录

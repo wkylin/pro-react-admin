@@ -28,7 +28,7 @@
       "mfeHost": true
     },
     "enterprise": {
-      "sourceRoot": "src/projects/enterprise",
+      "sourceRoot": "apps/admin/src",
       "entry": "index.tsx",
       "routers": "routers",
       "output": "dist-enterprise",

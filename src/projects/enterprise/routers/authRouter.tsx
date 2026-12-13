@@ -1,1 +1,1 @@
-export { default } from '@app/routing/shared/AuthRouterBase'
+export { default } from '@admin/routers/authRouter'

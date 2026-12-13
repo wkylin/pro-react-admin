@@ -7,7 +7,7 @@
 | 入口       | 清单文件                           | 启用模块                                     |
 | ---------- | ---------------------------------- | -------------------------------------------- |
 | default    | src/app/modules/default.ts         | administration、notifications、page-patterns |
-| enterprise | src/projects/enterprise/modules.ts | 真实 API：administration、sales；Mock：administration |
+| enterprise | apps/admin/src/modules.ts | 真实 API：administration、sales；Mock：administration |
 
 ```mermaid
 flowchart LR
