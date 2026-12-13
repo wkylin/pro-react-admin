@@ -6,7 +6,7 @@ import { describeProp } from '../.storybook/prop-meanings.mjs'
 
 const outputFile = '.storybook/component-props.generated.json'
 const roots = ['packages/wui-react/src', 'src/components/stateless', 'src/components/stateful', 'src/shared/ui']
-const sourceRoots = ['packages/wui-react/src/', 'src/']
+const sourceRoots = ['packages/wui-react/src/', 'src/', 'apps/admin/src/']
 
 function storiesUnder(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

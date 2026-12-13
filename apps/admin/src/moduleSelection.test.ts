@@ -5,9 +5,7 @@ describe('Enterprise module selection', () => {
   const salesModule = { id: 'sales' }
 
   it('selects only administration in demo mode', () => {
-    expect(selectEnterpriseModules({ isDemo: true, administrationModule, salesModule })).toEqual([
-      administrationModule,
-    ])
+    expect(selectEnterpriseModules({ isDemo: true, administrationModule, salesModule })).toEqual([administrationModule])
   })
 
   it('selects administration and sales for the real API mode', () => {

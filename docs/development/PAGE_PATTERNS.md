@@ -29,7 +29,7 @@ pnpm run start:enterprise
 
 ## 找到一条完整的数据链
 
-1. [模块入口](../../src/features/pagePatterns/module.ts)声明路由和 Provider；[两个应用清单](../../src/app/modules/default.ts)与 [Enterprise 清单](../../src/projects/enterprise/modules.ts)都装配该模块。Provider 随当前应用根和身份工作区创建、销毁。
+1. [模块入口](../../src/features/pagePatterns/module.ts)声明路由和 Provider；[default 应用清单](../../src/app/modules/default.ts)与 [Enterprise 兼容导出](../../src/projects/enterprise/modules.ts)都装配该模块。Enterprise 组合现归 `apps/admin/src`，该导出维持原构建路径。Provider 随当前应用根和身份工作区创建、销毁。
 2. [演示 Provider](../../src/features/pagePatterns/model/requests.ts)实现 `DataProvider` 的列表、单条、创建、更新、删除契约，另加带状态筛选的领域查询方法。记录保存在这个 Provider 的内存中。页面通过[上下文](../../src/features/pagePatterns/model/ExampleRequestsProvider.tsx)获得同一实例。[查询表格](../../src/features/pagePatterns/pages/RequestsPage.tsx)复用组件包的 [ResponsiveTable](../components/RESPONSIVE_TABLE.md)，将 Provider 的分页结果交给 `fetchData`，同时使用查询工具栏、列设置、序号和查看操作；切换查询时取消旧请求。
 3. [页面路由](../../src/features/pagePatterns/routes.tsx)按需加载。菜单标题与权限分别在[展示策略](../../config/route-policy.json)和[企业策略](../../config/route-policy.enterprise.json)中登记；中英文文案在 `src/i18n/locales/`。这些示例页使用已有的 `home:read`，只供已授权用户学习界面模式；它不是申请业务的服务端权限。
 4. 表单调用 `createRequest`，结果页依据返回的编号查询详情，列表订阅 Provider 变更。状态更新仍在该实例内，不代表企业审计。

@@ -22,6 +22,7 @@ module.exports = {
   coverageReporters: ['text-summary', 'json-summary', 'lcov'],
   collectCoverageFrom: [
     'src/**/*.{js,jsx,ts,tsx}',
+    'apps/admin/src/**/*.{js,jsx,ts,tsx}',
     'packages/wui-react/src/**/*.{js,jsx,ts,tsx}',
     '!**/*.{test,spec,stories}.{js,jsx,ts,tsx}',
     '!**/*.d.ts',

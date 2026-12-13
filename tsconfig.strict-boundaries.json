@@ -22,7 +22,9 @@
     "src/app/layouts/proTabs/index.tsx",
     "src/app/layouts/proSider/index.tsx",
     "src/app/layouts/registry.ts",
-    "src/app/layouts/types.ts"
+    "src/app/layouts/types.ts",
+    "apps/admin/src/**/*.ts",
+    "apps/admin/src/**/*.tsx"
   ],
   "exclude": [
     "node_modules",

@@ -1,6 +1,6 @@
 # 源码职责与扩展入口
 
-本文描述当前路径，整体目标和逐步迁移映射见[目标架构](../architecture/TARGET_ARCHITECTURE.md)。下文的 `src/` 结构是现状，不等同于目标工作区布局。
+本文描述当前路径，整体目标和逐步迁移映射见[目标架构](../architecture/TARGET_ARCHITECTURE.md)。下文记录当前仍由根 `src/` 承担的共享代码。Enterprise 组合和销售 feature 已迁到 `apps/admin/src`。
 
 ```text
 src/
@@ -19,13 +19,16 @@ src/
   platform/
     auth/ api/ data/ modules/ navigation/ keep-alive/ mfe/ pwa/ tracking/
   shared/             通用组件与纯工具
-  projects/           注册表和项目专有 entry/router/page/remote
+  projects/           注册表及旧 Enterprise 路径的兼容导出
   pages/ components/  展示与历史组件，逐步按业务迁移
 packages/wui-react/   独立可发布 UI 包
 server/enterprise/       租户身份、RBAC、SQLite 持久化与事务审计；独立 strict 核心
 config/               项目、路由菜单、别名、预算、MFE 与组件库契约
 scripts/              契约检查、生成、工程 CLI、产物组合
+apps/admin/src/       Enterprise 组合、后台路由与销售 feature
 ```
+
+`src/app/bootstrap`、`src/app/layouts`、`src/features/administration` 和 `src/platform` 仍是 Enterprise 迁移期间使用的共享依赖。`src/projects/enterprise` 的兼容导出让现有构建入口继续有效。
 
 ## 新增业务
 

@@ -110,16 +110,16 @@ flowchart TD
 
 ## 现有代码迁移映射
 
-| 现有实现                                                               | 目标位置                      | 迁移规则                                                                           |
-| ---------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `packages/wui-react/src`                                               | `packages/ui/src`             | 保持现有 npm 名、子路径 exports 和 CSS 入口。迁移目录不触发公开 API 的破坏性改变   |
-| `src/platform/auth/model` 与部分 `services`、`hooks`                   | `packages/auth`               | 先定义 browser auth interface。服务端身份、租户、角色和审计仍留在 `apps/api`       |
-| `src/platform/data/provider.ts`、`cache.ts`、`resourceEvents.ts`       | `packages/data`               | 先用公开构造接口接入一个 feature，再迁其它数据消费者。请求层可通过 adapter 注入    |
-| `src/platform/modules`、`navigation`、`mfe`、部分 `app/bootstrap` 能力 | `packages/platform`           | 保留 app 私有布局与项目选择。只抽多个 app 实际共享的宿主逻辑                       |
-| `src/shared/ui` 中跨模块可复用且无身份依赖的业务控件                   | `packages/business-ui`        | 逐个确认两个消费者和 prop 接口。剩余通用函数分别归 app 内部或相应平台包            |
-| `src/features/administration`、`src/features/sales`                    | `apps/admin/src/features`     | 保留业务流程、数据模型和页面的所有权。只将真实跨应用的视觉元素提取到 `business-ui` |
-| `src/features/crm` 与 `pagePatterns`                                   | `apps/showcase` 或 `examples` | 先按演示价值与复用目的归属，演示 mock 和企业持久化 API 不共享隐式状态              |
-| API request/response 和事件定义                                        | `packages/contracts`          | 从实际稳定的调用中提取，使用运行时 schema 验证。先维护兼容的版本策略               |
+| 现有实现                                                               | 目标位置                      | 迁移规则                                                                                         |
+| ---------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/wui-react/src`                                               | `packages/ui/src`             | 保持现有 npm 名、子路径 exports 和 CSS 入口。迁移目录不触发公开 API 的破坏性改变                 |
+| `src/platform/auth/model` 与部分 `services`、`hooks`                   | `packages/auth`               | 先定义 browser auth interface。服务端身份、租户、角色和审计仍留在 `apps/api`                     |
+| `src/platform/data/provider.ts`、`cache.ts`、`resourceEvents.ts`       | `packages/data`               | 先用公开构造接口接入一个 feature，再迁其它数据消费者。请求层可通过 adapter 注入                  |
+| `src/platform/modules`、`navigation`、`mfe`、部分 `app/bootstrap` 能力 | `packages/platform`           | 保留 app 私有布局与项目选择。只抽多个 app 实际共享的宿主逻辑                                     |
+| `src/shared/ui` 中跨模块可复用且无身份依赖的业务控件                   | `packages/business-ui`        | 逐个确认两个消费者和 prop 接口。剩余通用函数分别归 app 内部或相应平台包                          |
+| `src/features/administration`、`apps/admin/src/features/sales`         | `apps/admin/src/features`     | administration 仍从 `src` 共享；sales 已迁入 admin。保留业务流程所有权，只提取真实跨应用视觉元素 |
+| `src/features/crm` 与 `pagePatterns`                                   | `apps/showcase` 或 `examples` | 先按演示价值与复用目的归属，演示 mock 和企业持久化 API 不共享隐式状态                            |
+| API request/response 和事件定义                                        | `packages/contracts`          | 从实际稳定的调用中提取，使用运行时 schema 验证。先维护兼容的版本策略                             |
 
 `src/shared` 不是目标包。提取时逐个看拥有者、运行环境和消费者。仅仅因为代码“看起来通用”不构成建立包接口的理由。
 

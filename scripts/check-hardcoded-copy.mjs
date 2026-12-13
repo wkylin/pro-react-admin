@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sourceRoot = resolve(root, 'src')
+const appSourceRoot = resolve(root, 'apps/admin/src')
 const baselineFile = resolve(root, 'scripts/hardcoded-copy-baseline.json')
 const extensions = new Set(['.js', '.jsx', '.ts', '.tsx'])
 const excluded = /(?:^|\/)(?:i18n\/locales|.*\.(?:test|spec|stories)\.[jt]sx?$|.*\.d\.ts)$/
@@ -164,8 +165,9 @@ function collect(sourceFile) {
   return { hardcoded, localized }
 }
 
-export function scanUiCopy(directory = sourceRoot) {
-  const files = walk(directory)
+export function scanUiCopy(directories = [sourceRoot, appSourceRoot]) {
+  const roots = Array.isArray(directories) ? directories : [directories]
+  const files = roots.flatMap(walk)
   const byFile = {}
   let hardcoded = 0
   let localized = 0

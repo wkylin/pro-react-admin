@@ -82,20 +82,20 @@ flowchart TD
 
 ## 当前结构与目标映射
 
-当前仓库已经有 `src/app`、`src/features`、`src/platform`、`src/shared` 的分层，`packages/wui-react` 是可独立构建的 UI 包，`server`、`api` 和 `apps/enterprise-api` 分担服务端实现与部署入口。目录位置与目标边界尚未对齐，根工作区仍直接承担多应用装配。
+当前仓库已经有 `apps/admin/src` 的 Enterprise 组合与销售 feature，`src/projects/enterprise` 保留兼容导出。共享 bootstrap、layout、administration、platform 及展示代码仍在根 `src`；`packages/wui-react` 是可独立构建的 UI 包，`server`、`api` 和 `apps/enterprise-api` 分担服务端实现与部署入口。目标边界尚未完全对齐。
 
-| 当前路径                                                     | 目标归属                            | 迁移判断                                                                            |
-| ------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `src/projects/enterprise`、企业路由和 `src/app` 通用壳       | `apps/admin` 与 `packages/platform` | 先拆出清晰应用组合根，再将被第二个应用真实复用的壳能力提到 platform                 |
-| `src/pages`、默认路由和项目演示入口                          | `apps/showcase` 或 `examples/`      | 先盘点内容类型。普通页面归 showcase，完整独立示例才进入 examples                    |
-| `src/features/administration`、`src/features/sales`          | `apps/admin/src/features`           | 领域流程由 admin 拥有。通用交互部件在出现第二个真实调用方后再抽到 business-ui       |
-| `src/platform/auth`                                          | `packages/auth`                     | 仅迁浏览器安全的会话和授权客户端。服务端认证留在 API                                |
-| `src/platform/data`                                          | `packages/data`                     | 以公开 Provider/Client 接口为迁移边界，避免抽取 app 实例状态                        |
-| `src/platform/navigation`、`modules`、`mfe`、`app/bootstrap` | `packages/platform`                 | 按当前消费者逐项提取。没有消费者的功能仍留在所属应用                                |
-| `packages/wui-react`                                         | `packages/ui`                       | 目录可逐步调整，npm 包名和公开导出需保持兼容，避免无意中破坏已发布使用方            |
-| `api/`、`server/enterprise/`、`apps/enterprise-api/`         | `apps/api`                          | 先明确共享领域用例和 SQLite/PostgreSQL 适配器，再统一部署入口，不合并掉独立部署能力 |
-| `docs/`、根 Storybook 配置                                   | 根 `docs/` 与 `apps/docs`           | 工程文档继续留根。文档 UI 和组件预览迁入独立应用                                    |
-| `config/`、`scripts/`、`build/`                              | 根工具链，长期归 `tooling/`         | 等项目注册和命令不再依赖 `src` 假设后再移动                                         |
+| 当前路径                                                                | 目标归属                            | 迁移判断                                                                                                     |
+| ----------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `apps/admin/src`；`src/projects/enterprise` 兼容导出及 `src/app` 共享壳 | `apps/admin` 与 `packages/platform` | 应用组合根和销售链路已迁入 admin；再将被第二个应用真实复用的壳能力提到 platform                              |
+| `src/pages`、默认路由和项目演示入口                                     | `apps/showcase` 或 `examples/`      | 先盘点内容类型。普通页面归 showcase，完整独立示例才进入 examples                                             |
+| `src/features/administration`；`apps/admin/src/features/sales`          | `apps/admin/src/features`           | administration 仍是共享迁移依赖，sales 已由 admin 拥有。通用交互部件出现第二个真实调用方后再抽到 business-ui |
+| `src/platform/auth`                                                     | `packages/auth`                     | 仅迁浏览器安全的会话和授权客户端。服务端认证留在 API                                                         |
+| `src/platform/data`                                                     | `packages/data`                     | 以公开 Provider/Client 接口为迁移边界，避免抽取 app 实例状态                                                 |
+| `src/platform/navigation`、`modules`、`mfe`、`app/bootstrap`            | `packages/platform`                 | 按当前消费者逐项提取。没有消费者的功能仍留在所属应用                                                         |
+| `packages/wui-react`                                                    | `packages/ui`                       | 目录可逐步调整，npm 包名和公开导出需保持兼容，避免无意中破坏已发布使用方                                     |
+| `api/`、`server/enterprise/`、`apps/enterprise-api/`                    | `apps/api`                          | 先明确共享领域用例和 SQLite/PostgreSQL 适配器，再统一部署入口，不合并掉独立部署能力                          |
+| `docs/`、根 Storybook 配置                                              | 根 `docs/` 与 `apps/docs`           | 工程文档继续留根。文档 UI 和组件预览迁入独立应用                                                             |
+| `config/`、`scripts/`、`build/`                                         | 根工具链，长期归 `tooling/`         | 等项目注册和命令不再依赖 `src` 假设后再移动                                                                  |
 
 迁移时保持 `src` 兼容层短期存在，避免项目注册、构建器、路由策略、Storybook、MFE 和部署配置同时断裂。映射细节分别见[应用工作区目标](./TARGET_APPS.md)、[包边界目标](./TARGET_PACKAGES.md)和[API 目标](./TARGET_API.md)。
 
@@ -111,7 +111,7 @@ flowchart TD
 
 1. 先完成 `apps/admin` 和 `apps/showcase` 的责任清单与入口配置。
 2. 用注册表显式指向应用根目录，删除“所有项目源码必须位于 `src` 下”的隐含假设。
-3. 以销售领域作为第一条端到端迁移切片，贯通页面、权限策略、契约、API 用例、数据库适配器和测试。
+3. 销售页面与 feature 已作为首条应用代码迁移切片进入 `apps/admin/src`；权限策略、契约、API 用例、数据库适配器和共享 administration/platform 仍通过现有路径提供。
 4. 保持现有 URL、角色行为、Mock/真实 API 分流和部署产物语义。
 
 ### 阶段三，按真实复用提取 packages

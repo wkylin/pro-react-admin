@@ -105,7 +105,7 @@ export default [
   },
 
   {
-    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    files: ['src/**/*.{js,jsx,ts,tsx}', 'apps/admin/src/**/*.{js,jsx,ts,tsx}'],
     ignores: ['src/platform/config/env.ts', 'src/**/*.test.{js,jsx,ts,tsx}', 'src/**/*.spec.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-syntax': [

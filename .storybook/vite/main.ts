@@ -10,6 +10,8 @@ const config: StorybookConfig = {
     '../stories/**/*.mdx',
     '../../src/**/*.mdx',
     '../../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../../apps/admin/src/**/*.mdx',
+    '../../apps/admin/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
     '../../packages/wui-react/src/*/*.mdx',
     '../../packages/wui-react/src/*/*/*.mdx',
     '../../packages/wui-react/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',

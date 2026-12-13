@@ -144,14 +144,14 @@
     "ci:quality": "pnpm run check:scripts && pnpm run check:theme-tokens && pnpm run markdownlint && pnpm run lint && pnpm run check:aliases && pnpm run check:import-boundaries && pnpm run check:route-contract && pnpm run check:docs && pnpm run check:i18n && pnpm run typecheck && pnpm run typecheck:boundaries && pnpm run typecheck:api && pnpm run typecheck:lib && pnpm run test:e2e:typecheck && pnpm run test && pnpm run test:tooling && pnpm run test:api",
     "lint:fix": "pnpm run eslint:fix && pnpm run stylelint:fix && pnpm run prettier:fix",
     "lint": "pnpm run eslint && pnpm run stylelint && pnpm run prettier:check",
-    "lint:errors": "eslint --cache --quiet \"src/**/*.{js,jsx,ts,tsx}\"",
-    "stylelint": "stylelint \"src/**/*.(less|css|scss)\" --custom-syntax postcss-less",
-    "stylelint:fix": "stylelint \"src/**/*.(less|css|scss)\" --fix --custom-syntax postcss-less",
-    "prettier:check": "prettier --check \"src/**/*\" --end-of-line auto --ignore-unknown",
-    "prettier:fix": "prettier --write \"src/**/*\" --end-of-line auto --ignore-unknown",
+    "lint:errors": "eslint --cache --quiet \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
+    "stylelint": "stylelint \"src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" --custom-syntax postcss-less",
+    "stylelint:fix": "stylelint \"src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" --fix --custom-syntax postcss-less",
+    "prettier:check": "prettier --check \"src/**/*\" \"apps/admin/src/**/*\" --end-of-line auto --ignore-unknown",
+    "prettier:fix": "prettier --write \"src/**/*\" \"apps/admin/src/**/*\" --end-of-line auto --ignore-unknown",
     "prettier:fix:all": "prettier --write . --end-of-line auto --ignore-unknown",
-    "eslint": "eslint --cache \"src/**/*.{js,jsx,ts,tsx}\"",
-    "eslint:fix": "eslint --fix --cache \"src/**/*.{js,jsx,ts,tsx}\"",
+    "eslint": "eslint --cache \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
+    "eslint:fix": "eslint --fix --cache \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
     "markdownlint": "markdownlint \"*.md\" \"docs/**/*.md\" \"api/**/*.md\"",
     "markdownlint:fix": "markdownlint --fix \"*.md\" \"docs/**/*.md\" \"api/**/*.md\"",
     "check:component-catalog": "node scripts/generate-component-catalog.mjs --check",
@@ -585,7 +585,14 @@
       "prettier --write",
       "eslint --fix"
     ],
+    "apps/admin/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
     "src/**/*.{json,css,scss,md}": [
+      "prettier --write"
+    ],
+    "apps/admin/src/**/*.{json,css,scss,md}": [
       "prettier --write"
     ]
   },

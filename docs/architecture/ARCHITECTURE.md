@@ -37,15 +37,18 @@ flowchart TD
 | src/app/layouts        | 导航、搜索、面包屑、Tabs、布局预设                       | 使用项目路由和共享权限快照                |
 | src/app/model          | 应用壳 Store 工厂与 Provider                             | 每个根实例独立，持久化按 projectId 命名   |
 | src/features           | 按领域组织 pages/api/model/hooks                         | 页面通过领域 API 或 DataProvider 访问数据 |
+| apps/admin/src         | Enterprise 应用组合、后台路由与销售 feature              | 共享管理能力和平台仍从 `src` 引用         |
 | src/platform           | 请求、授权、导航、缓存、MFE、PWA、Tracking               | 不导入 app、features、pages、projects     |
 | src/shared             | 通用组件和纯工具                                         | 不反向依赖平台或业务                      |
-| src/projects           | 项目入口与路由差异                                       | 复用装配与平台，不复制基础算法            |
+| src/projects           | 项目入口与路由差异；Enterprise 路径保留兼容导出          | 复用装配与平台，不复制基础算法            |
 | packages/wui-react     | 可发布 UI 组件                                           | 自包含，禁止导入应用 src                  |
 | server/enterprise      | SQLite / PostgreSQL 业务服务与存储、显式租户初始化       | 业务核心 strict；授权和审计在服务端执行   |
 | apps/enterprise-api    | 独立 Vercel PostgreSQL API 入口                          | 不复用 SQLite 运行时                      |
 | src/pages / components | 展示页面和待迁移组件                                     | 新业务优先进入 features；按业务变化迁移   |
 
 `config/path-aliases.json` 派生 TS/Jest/Webpack 别名。`@routers` 是构建时项目路由别名；`@app/routing` 明确指共享装配与展示路由，不等于当前项目。导入方向由 `check:import-boundaries` 强制检查。
+
+Enterprise 的应用组合和销售 feature 已迁至 `apps/admin/src`。`src/projects/enterprise` 保留短兼容导出；共享 bootstrap、layout、administration feature 与 platform 仍位于 `src`，作为分阶段迁移中的依赖。
 
 ## 路由、菜单与授权
 

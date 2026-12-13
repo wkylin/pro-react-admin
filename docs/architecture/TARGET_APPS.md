@@ -54,16 +54,16 @@ tooling/                    # 稳定后可逐步归集共享构建与校验工�
 
 ## 当前实现位置
 
-当前代码仍主要在仓库根和 `src/`，目标结构是长期方向，不能把下表理解成已完成的目录搬迁。
+目标结构仍是长期方向。Enterprise 组合和 sales 已迁至 `apps/admin/src`，旧 Enterprise 路径提供兼容导出；共享 bootstrap、layouts、administration 和 platform 仍在 `src/`。
 
-| 目标位置                  | 当前来源                                                                                                               | 主要耦合                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `apps/admin`              | `src/projects/enterprise`、`src/app/bootstrap`、`src/app/layouts`、`src/features/administration`、`src/features/sales` | 多个入口共享 `src/` 别名、应用布局、权限策略和构建插件                        |
-| `apps/showcase`           | `src` 根入口、`src/app/routing`、`src/pages` 中的展示页和 `src/features` 中的演示模块                                  | 默认项目把壳层、路由、演示功能和部分业务模板共同装配                          |
-| `apps/api`                | `api/server.js`、`api/github*.cjs`、`server/enterprise`、`apps/enterprise-api`                                         | SQLite 与 PostgreSQL 入口分离，API 包还承载前端请求目录，部署脚本依赖当前路径 |
-| `apps/docs`               | 根目录 Storybook 配置、`packages/wui-react` 的 stories、`docs/` 文档内容                                               | Storybook 共享根级依赖，组件包构建和文档站构建尚未独立                        |
-| `examples/micro-frontend` | `src/projects/shell`、`src/projects/projectA`、`src/projects/projectB`                                                 | Project Registry、Module Federation 插件、Remote URL 和静态部署路径共同配置   |
-| `examples/*`              | `src/pages` 的多媒体、交互和实验页面                                                                                   | 默认入口路由、页面权限、资产目录和展示资源相互关联                            |
+| 目标位置                  | 当前来源                                                                                                                                                                        | 主要耦合                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `apps/admin`              | `apps/admin/src`（组合、路由、sales）；`src/app/bootstrap`、`src/app/layouts`、`src/features/administration`、`src/platform`（共享依赖）；`src/projects/enterprise`（兼容导出） | 多个入口共享 `src/` 别名、应用布局、权限策略和构建插件                        |
+| `apps/showcase`           | `src` 根入口、`src/app/routing`、`src/pages` 中的展示页和 `src/features` 中的演示模块                                                                                           | 默认项目把壳层、路由、演示功能和部分业务模板共同装配                          |
+| `apps/api`                | `api/server.js`、`api/github*.cjs`、`server/enterprise`、`apps/enterprise-api`                                                                                                  | SQLite 与 PostgreSQL 入口分离，API 包还承载前端请求目录，部署脚本依赖当前路径 |
+| `apps/docs`               | 根目录 Storybook 配置、`packages/wui-react` 的 stories、`docs/` 文档内容                                                                                                        | Storybook 共享根级依赖，组件包构建和文档站构建尚未独立                        |
+| `examples/micro-frontend` | `src/projects/shell`、`src/projects/projectA`、`src/projects/projectB`                                                                                                          | Project Registry、Module Federation 插件、Remote URL 和静态部署路径共同配置   |
+| `examples/*`              | `src/pages` 的多媒体、交互和实验页面                                                                                                                                            | 默认入口路由、页面权限、资产目录和展示资源相互关联                            |
 
 代码归属按产品使用方式决定。`features/sales` 的客户与商机流程属于管理后台业务模块，不能因其包含可复用表格就整体移入 `packages/business-ui`。跨多个应用复用的表单布局、字段组件或空状态才适合提炼为业务 UI 包。
 
@@ -89,7 +89,7 @@ tooling/                    # 稳定后可逐步归集共享构建与校验工�
 
 ### 阶段二，迁移企业后台入口
 
-以 `enterprise` 为迁移试点，将入口、路由、应用布局和销售 feature 逐步迁到 `apps/admin`。先迁一条完整销售纵向链路，验证前端路由、API 契约、租户授权、审计和数据库迁移仍然一致，再扩展到其他后台模块。
+以 `enterprise` 为迁移试点。入口组合、后台路由和销售 feature 已迁到 `apps/admin/src`，旧路径保留兼容导出；共享布局、administration 和 platform 仍使用 `src`。后续沿完整销售纵向链路继续迁移权限策略、API 契约、租户授权、审计及数据库边界，再扩展到其他后台模块。
 
 完成条件是 admin 可独立开发和构建，企业构建不再解析展示页路由，演示登录不会请求真实租户数据，真实 API 的身份与租户上下文仍由服务端验证。
 

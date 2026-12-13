@@ -1492,7 +1492,7 @@
     },
     {
       "name": "onClick",
-      "type": "MouseEventHandler<HTMLAnchorElement>",
+      "type": "MouseEventHandler<HTMLAnchorElement> | undefined",
       "required": false,
       "description": "点击时调用的回调。"
     },
@@ -1505,31 +1505,31 @@
     },
     {
       "name": "className",
-      "type": "string",
+      "type": "string | undefined",
       "required": false,
       "description": "追加到组件根元素的 CSS 类名。"
     },
     {
       "name": "rel",
-      "type": "string",
+      "type": "string | undefined",
       "required": false,
       "description": "链接目标与当前页面的关系；新窗口链接可配置 noreferrer、noopener。"
     },
     {
       "name": "aria-label",
-      "type": "string",
+      "type": "string | undefined",
       "required": false,
       "description": "没有可见文字时供辅助技术识别的名称。"
     },
     {
       "name": "target",
-      "type": "HTMLAttributeAnchorTarget",
+      "type": "HTMLAttributeAnchorTarget | undefined",
       "required": false,
       "description": "链接打开的位置，例如新窗口。"
     },
     {
       "name": "href",
-      "type": "string",
+      "type": "string | undefined",
       "required": false,
       "description": "链接点击后前往的 URL 地址。"
     }
@@ -6116,7 +6116,7 @@
   "DeploymentFlow": [
     {
       "name": "scrollContainerRef",
-      "type": "React.RefObject<HTMLElement>",
+      "type": "React.RefObject<HTMLElement | null>",
       "required": false,
       "description": "指定要监听的滚动容器；嵌套滚动时传入对应元素 ref。"
     }
