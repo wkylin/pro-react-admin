@@ -11,6 +11,7 @@ import ForkTsCheckerWebpackPlugin from 'fork-ts-checker-webpack-plugin'
 import ESLintWebpackPlugin from 'eslint-webpack-plugin'
 import WebpackCodeInspectorPlugin from '@code-inspector/webpack'
 import webpack from 'webpack'
+import MonacoEditorWebpackPlugin from 'monaco-editor-webpack-plugin'
 import paths from './paths.js'
 import { createPathAliases } from '../aliases.js'
 import { generateRemotesConfig } from './mfe.config.js'
@@ -198,6 +199,14 @@ const config = {
       __APP_DEMO__: isDemoBuild,
       __APP_ENTERPRISE__: paths.projectName === 'enterprise',
     }),
+    ...(paths.projectName === 'default'
+      ? [
+          new MonacoEditorWebpackPlugin({
+            languages: ['typescript', 'javascript', 'json', 'css', 'html', 'markdown'],
+            filename: 'monaco/[name].worker.js',
+          }),
+        ]
+      : []),
     new WebpackCodeInspectorPlugin({
       bundler: 'webpack',
       output: dirname(require.resolve('@code-inspector/webpack')),

@@ -9,9 +9,9 @@ const RichTextEditor = () => {
   const { t } = useTranslation()
   return (
     <FixTabPanel showScrollProgress={false}>
-      <section className={styles.page} aria-label={t('menu.textEditor')}>
+      <section className={styles.page} aria-label={t('menu.editorTiptap')}>
         <ProMdxEditor
-          title={t('menu.textEditor')}
+          title={t('menu.editorTiptap')}
           theme={resolvedTheme}
           onThemeChange={(themeMode) => updateSettings({ themeMode })}
         />

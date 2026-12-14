@@ -166,6 +166,17 @@ test('grouped navigation filters unauthorized leaves and pages missing from the 
   ])
 })
 
+test('groups markdown, tiptap, sandpack, and monaco under one editors menu', () => {
+  const components = createNavigationTree(canonical).find((item) => item.path === '/examples/components')
+  const editors = components?.children?.find((item) => item.path === '/examples/editors')
+  expect(editors?.children?.map((item) => item.path)).toEqual([
+    '/editors/markdown',
+    '/text-editor',
+    '/editors/sandpack',
+    '/editors/monaco',
+  ])
+})
+
 test('CRM adds one page-pattern entry and keeps its detail and opportunity routes in that menu', () => {
   const tree = createNavigationTree(canonical)
   expect(

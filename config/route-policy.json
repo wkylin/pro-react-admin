@@ -173,6 +173,36 @@
       "parent": "/examples/engineering"
     }
   },
+  "/editors/markdown": {
+    "permission": "text-editor:read",
+    "title": "Markdown",
+    "i18nKey": "menu.editorMarkdown",
+    "menu": {
+      "parent": "/examples/editors",
+      "order": 0,
+      "icon": "FileTextOutlined"
+    }
+  },
+  "/editors/monaco": {
+    "permission": "text-editor:read",
+    "title": "Monaco Editor",
+    "i18nKey": "menu.editorMonaco",
+    "menu": {
+      "parent": "/examples/editors",
+      "order": 3,
+      "icon": "CodeOutlined"
+    }
+  },
+  "/editors/sandpack": {
+    "permission": "text-editor:read",
+    "title": "Sandpack",
+    "i18nKey": "menu.editorSandpack",
+    "menu": {
+      "parent": "/examples/editors",
+      "order": 2,
+      "icon": "CodeOutlined"
+    }
+  },
   "/echarts": {
     "permission": "echarts:read",
     "title": "Echarts",
@@ -514,12 +544,12 @@
   },
   "/text-editor": {
     "permission": "text-editor:read",
-    "title": "Text Editor",
-    "i18nKey": "menu.textEditor",
+    "title": "Tiptap",
+    "i18nKey": "menu.editorTiptap",
     "menu": {
-      "order": 5,
-      "icon": "FileTextOutlined",
-      "parent": "/examples/components"
+      "parent": "/examples/editors",
+      "order": 1,
+      "icon": "HighlightOutlined"
     }
   },
   "/tilt": {
@@ -710,6 +740,16 @@
     "permission": "home:read",
     "title": "商机工作区",
     "i18nKey": "crm.opportunitiesTitle"
+  },
+  "/examples/editors": {
+    "title": "编辑器",
+    "i18nKey": "menu.editors",
+    "menuGroup": true,
+    "menu": {
+      "parent": "/examples/components",
+      "order": 5,
+      "icon": "EditOutlined"
+    }
   },
   "/examples/components": {
     "title": "组件与交互",

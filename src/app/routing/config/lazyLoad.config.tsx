@@ -52,6 +52,9 @@ export const lazyComponents = {
   ZustandDemo: lazyLoad(() => import('@pages/zustand')),
   AutoDeploy: lazyLoad(() => import('@pages/autoDeploy')),
   RichTextEditor: lazyLoad(() => import('@pages/richTextEditor')),
+  MarkdownEditor: lazyLoad(() => import('@pages/editors/markdown')),
+  SandpackEditor: lazyLoad(() => import('@pages/editors/sandpack')),
+  MonacoEditor: lazyLoad(() => import('@pages/editors/monaco')),
   DeployFlow: lazyLoad(() => import('@pages/deployFlow')),
   DeploymentGuide: lazyLoad(() => import('@pages/deploymentGuide')),
 

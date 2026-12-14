@@ -114,10 +114,28 @@ export const uiRoutes = [
     element: <lazyComponents.Dependencies />,
   },
   {
+    path: 'editors/markdown',
+    name: 'Markdown',
+    i18nKey: 'menu.editorMarkdown',
+    element: <lazyComponents.MarkdownEditor />,
+  },
+  {
     path: 'text-editor',
-    name: '文本编辑器',
-    i18nKey: 'menu.textEditor',
+    name: 'Tiptap',
+    i18nKey: 'menu.editorTiptap',
     element: <lazyComponents.RichTextEditor />,
+  },
+  {
+    path: 'editors/sandpack',
+    name: 'Sandpack',
+    i18nKey: 'menu.editorSandpack',
+    element: <lazyComponents.SandpackEditor />,
+  },
+  {
+    path: 'editors/monaco',
+    name: 'Monaco Editor',
+    i18nKey: 'menu.editorMonaco',
+    element: <lazyComponents.MonacoEditor />,
   },
   {
     path: 'deploy-flow',

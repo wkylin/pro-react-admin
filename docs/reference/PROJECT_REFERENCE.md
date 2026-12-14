@@ -126,6 +126,9 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`6.1.1`；�
 | /deploy-flow                    | Deploy Flow      | deploy-flow:read        | src/app/routing/modules/ui.routes.tsx       |
 | /deployment-guide               | 部署指南         | home:read               | src/app/routing/modules/ui.routes.tsx       |
 | /echarts                        | Echarts          | echarts:read            | src/app/routing/modules/chart.routes.tsx    |
+| /editors/markdown               | Markdown         | text-editor:read        | src/app/routing/modules/ui.routes.tsx       |
+| /editors/monaco                 | Monaco Editor    | text-editor:read        | src/app/routing/modules/ui.routes.tsx       |
+| /editors/sandpack               | Sandpack         | text-editor:read        | src/app/routing/modules/ui.routes.tsx       |
 | /error                          | ErrorBoundary    | error:read              | src/app/routing/modules/error.routes.tsx    |
 | /geo                            | Geo Chart        | geo:read                | src/app/routing/modules/chart.routes.tsx    |
 | /mermaid                        | Mermaid          | mermaid:read            | src/app/routing/modules/chart.routes.tsx    |
@@ -177,7 +180,7 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`6.1.1`；�
 | /tech/frontend/react            | React            | tech:read               | src/app/routing/modules/nested.routes.tsx   |
 | /tech/frontend/vue              | Vue              | tech:read               | src/app/routing/modules/nested.routes.tsx   |
 | /terms                          | 用户协议         | system:read             | src/app/routing/modules/auth.routes.tsx     |
-| /text-editor                    | Text Editor      | text-editor:read        | src/app/routing/modules/ui.routes.tsx       |
+| /text-editor                    | Tiptap           | text-editor:read        | src/app/routing/modules/ui.routes.tsx       |
 | /tilt                           | React Tilt       | tilt:read               | src/app/routing/modules/ui.routes.tsx       |
 | /topology                       | Topology         | topology:read           | src/app/routing/modules/chart.routes.tsx    |
 | /tracking                       | 埋点数据看板     | tracking:read           | src/app/routing/modules/ui.routes.tsx       |

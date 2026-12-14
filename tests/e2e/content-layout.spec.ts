@@ -47,7 +47,7 @@ for (const width of [1440, 390]) {
   test(`editor themes, view modes and cached draft stay in sync at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 956 })
     await page.goto('/#/text-editor')
-    const editor = page.getByRole('textbox', { name: 'Text Editor', exact: true })
+    const editor = page.getByRole('textbox', { name: 'Tiptap', exact: true })
     await editor.fill('Draft preserved across themes')
     await page.getByRole('button', { name: 'Dark mode', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -90,7 +90,7 @@ for (const width of [1440, 390]) {
     await expect(frame.locator('footer')).toBeInViewport()
     await page.getByRole('button', { name: 'Go to home page', exact: true }).click()
     await expect(page).toHaveURL(/#\/$/)
-    await page.getByRole('tab', { name: 'Text Editor', exact: true }).click()
+    await page.getByRole('tab', { name: 'Tiptap', exact: true }).click()
     await expect(editor).toContainText('Draft preserved across themes')
     if (width === 1440) {
       const downloadReady = page.waitForEvent('download')

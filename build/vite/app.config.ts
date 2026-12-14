@@ -6,6 +6,7 @@ import compression from 'vite-plugin-compression'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import monacoEditorPlugin from 'vite-plugin-monaco-editor-esm'
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -145,6 +146,27 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       svgr({ include: '**/*.svg', svgrOptions: { icon: true, exportType: 'default' } }),
       react(),
+      ...(project === 'default'
+        ? [
+            monacoEditorPlugin({
+              // monaco-editor 0.58 exports block the plugin's extensionless worker specifiers.
+              languageWorkers: [],
+              customWorkers: (
+                [
+                  ['editorWorkerService', 'editor/editor.worker.js'],
+                  ['typescript', 'language/typescript/ts.worker.js'],
+                  ['json', 'language/json/json.worker.js'],
+                  ['css', 'language/css/css.worker.js'],
+                  ['html', 'language/html/html.worker.js'],
+                ] as const
+              ).map(([label, worker]) => ({
+                label,
+                entry: path.join(root, 'node_modules/monaco-editor/esm/vs', worker),
+              })),
+              customDistPath: (_root, outputDirectory) => path.join(outputDirectory, 'monacoeditorwork'),
+            }),
+          ]
+        : []),
       applicationHtml,
       versionManifest,
       ...(copyTargets.length ? viteStaticCopy({ targets: copyTargets, silent: true }) : []),
@@ -156,7 +178,7 @@ export default defineConfig(({ mode, command }) => {
         injectionPoint: 'self.__SW_MANIFEST',
         rollupFormat: 'iife',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json,txt,woff,woff2}'],
-        globIgnores: ['**/*.map', '**/*.gz', '**/*.br', 'version.json', '.vite/**'],
+        globIgnores: ['**/*.map', '**/*.gz', '**/*.br', 'version.json', '.vite/**', 'monacoeditorwork/**'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       }),
       ...(useAnalyze

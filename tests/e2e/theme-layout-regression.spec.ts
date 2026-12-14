@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test('theme switches never paint old tab or editor colors and retain hover feedback', async ({ page }) => {
   await page.goto('/#/text-editor')
-  const editor = page.getByRole('textbox', { name: 'Text Editor', exact: true })
+  const editor = page.getByRole('textbox', { name: 'Tiptap', exact: true })
   await editor.fill('Preserve the draft during immediate theme changes')
 
   for (const target of ['dark', 'light'] as const) {

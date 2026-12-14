@@ -145,6 +145,7 @@ const prodWebpackConfig = merge(common, {
         /asset-manifest\.json$/,
         /version\.json$/,
         /\.(mp3|mp4|wav|webm)$/i,
+        /monaco\/.*\.worker\.js$/,
       ],
       include: [/\.(js|css|html|ico|png|svg|webp|json|txt|woff|woff2)$/i],
     }),
