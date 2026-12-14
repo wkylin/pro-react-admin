@@ -23,6 +23,12 @@ export function databaseLockPath(databasePath: string) {
   return `${canonicalPath}.runtime.lock`
 }
 
+export function readDatabaseLock(databasePath: string): LockRecord | null {
+  const lockPath = databaseLockPath(databasePath)
+  if (!existsSync(lockPath)) return null
+  return readLockRecord(lockPath)
+}
+
 function processIsAlive(pid: number) {
   try {
     process.kill(pid, 0)
@@ -30,6 +36,32 @@ function processIsAlive(pid: number) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ESRCH') return false
     return true
+  }
+}
+
+function readLockRecord(lockPath: string): LockRecord {
+  let existing: LockRecord
+  try {
+    existing = JSON.parse(readFileSync(lockPath, 'utf8')) as LockRecord
+  } catch {
+    throw new Error(
+      `Enterprise database lock is unreadable; inspect and remove ${lockPath} only after confirming no API is running`
+    )
+  }
+  if (!Number.isSafeInteger(existing.pid) || existing.pid < 1 || typeof existing.token !== 'string') {
+    throw new Error(
+      `Enterprise database lock is invalid; inspect and remove ${lockPath} only after confirming no API is running`
+    )
+  }
+  return existing
+}
+
+function removeLockIfOwned(lockPath: string, record: LockRecord) {
+  try {
+    const current = JSON.parse(readFileSync(lockPath, 'utf8')) as Partial<LockRecord>
+    if (current.pid === record.pid && current.token === record.token) unlinkSync(lockPath)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
 }
 
@@ -41,33 +73,27 @@ export function acquireDatabaseLease(databasePath: string): () => void {
   mkdirSync(dirname(lockPath), { recursive: true, mode: 0o700 })
   const token = randomUUID()
   const record: LockRecord = { pid: process.pid, token, startedAt: new Date().toISOString() }
-  let descriptor: number
+  let descriptor: number | undefined
 
-  try {
-    descriptor = openSync(lockPath, 'wx', 0o600)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-
-    let existing: LockRecord
+  for (let attempt = 0; attempt < 2 && descriptor === undefined; attempt += 1) {
     try {
-      existing = JSON.parse(readFileSync(lockPath, 'utf8')) as LockRecord
-    } catch {
-      throw new Error(
-        `Enterprise database lock is unreadable; inspect and remove ${lockPath} only after confirming no API is running`
-      )
+      descriptor = openSync(lockPath, 'wx', 0o600)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      const existing = readLockRecord(lockPath)
+      if (processIsAlive(existing.pid)) {
+        throw new Error(`Enterprise database is already in use by process ${existing.pid}`)
+      }
+      // The owner has exited, so the lease cannot still protect a writer.
+      if (attempt === 1) {
+        throw new Error(
+          `Enterprise database lock belongs to stopped process ${existing.pid}; confirm no API or maintenance process is running, then remove ${lockPath}`
+        )
+      }
+      removeLockIfOwned(lockPath, existing)
     }
-    if (!Number.isSafeInteger(existing.pid) || existing.pid < 1 || typeof existing.token !== 'string') {
-      throw new Error(
-        `Enterprise database lock is invalid; inspect and remove ${lockPath} only after confirming no API is running`
-      )
-    }
-    if (processIsAlive(existing.pid)) {
-      throw new Error(`Enterprise database is already in use by process ${existing.pid}`)
-    }
-    throw new Error(
-      `Enterprise database lock belongs to stopped process ${existing.pid}; confirm no API or maintenance process is running, then remove ${lockPath}`
-    )
   }
+  if (descriptor === undefined) throw new Error(`Enterprise database lock could not be acquired at ${lockPath}`)
 
   try {
     writeSync(descriptor, JSON.stringify(record))

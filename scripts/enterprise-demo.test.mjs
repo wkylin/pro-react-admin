@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import demoAccount from '../config/enterprise-demo.json' with { type: 'json' }
+import { databaseLockPath } from '../server/enterprise/database-lock.mts'
 import { openEnterpriseService } from '../server/enterprise/runtime.cjs'
 import { migrateEnterpriseDatabase } from '../server/enterprise/database-ops.mts'
 import {
   prepareLocalEnterpriseDemo,
+  reclaimLocalEnterpriseDemoLock,
   shouldUseLocalEnterpriseDemo,
   validateLocalEnterpriseDemoMode,
 } from './enterprise-demo.mjs'
@@ -173,6 +176,148 @@ test('a second local Enterprise starter gets its own database while the first in
   } finally {
     firstService.store.close()
   }
+})
+
+function processIsAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code !== 'ESRCH'
+  }
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function waitFor(check, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (check()) return
+    await delay(50)
+  }
+  throw new Error('timed out waiting for the demo lock holder')
+}
+
+function stopProcess(pid) {
+  if (!pid || !processIsAlive(pid)) return
+  try {
+    process.kill(pid, 'SIGKILL')
+  } catch {
+    // The holder may already have exited.
+  }
+}
+
+test('startup drops a demo lock left by a stopped process and reuses that database', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'enterprise-demo-stale-lock-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
+  mkdirSync(path.dirname(databasePath), { recursive: true })
+  const holder = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' })
+  const deadPid = await new Promise((resolve, reject) => {
+    holder.once('exit', () => resolve(holder.pid))
+    holder.once('error', reject)
+  })
+  assert.equal(processIsAlive(deadPid), false)
+  writeFileSync(
+    databaseLockPath(databasePath),
+    JSON.stringify({ pid: deadPid, token: 'stale-token', startedAt: new Date().toISOString() })
+  )
+
+  const env = { NODE_ENV: 'development', REACT_APP_USE_MOCK: 'false', TRACKING_API_PORT: '5200' }
+  const demo = await prepareLocalEnterpriseDemo(root, env)
+  assert.equal(demo.databasePath, databasePath)
+  assert.equal(existsSync(databaseLockPath(databasePath)), false)
+})
+
+test('startup stops a previous dev API that still holds the demo database', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'enterprise-demo-live-api-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
+  const lockPath = databaseLockPath(databasePath)
+  mkdirSync(path.dirname(lockPath), { recursive: true })
+  const serverPath = path.join(root, 'api/server.js')
+  writeFileSync(
+    serverPath,
+    `const fs = require('node:fs')
+fs.writeFileSync(${JSON.stringify(lockPath)}, JSON.stringify({
+  pid: process.pid,
+  token: 'held-by-test',
+  startedAt: new Date().toISOString(),
+}))
+process.on('SIGTERM', () => setTimeout(() => process.exit(0), 30))
+setInterval(() => {}, 1000)
+`
+  )
+  const wrapper = spawn(process.execPath, ['--watch', serverPath], { stdio: 'ignore' })
+  t.after(() => stopProcess(wrapper.pid))
+  await waitFor(() => existsSync(lockPath))
+  const ownerPid = JSON.parse(readFileSync(lockPath, 'utf8')).pid
+  t.after(() => stopProcess(ownerPid))
+
+  assert.equal(await reclaimLocalEnterpriseDemoLock(databasePath), 'stopped')
+  assert.equal(processIsAlive(ownerPid), false)
+  assert.equal(processIsAlive(wrapper.pid), false)
+  assert.equal(existsSync(lockPath), false)
+
+  const env = { NODE_ENV: 'development', REACT_APP_USE_MOCK: 'false', TRACKING_API_PORT: '5200' }
+  const demo = await prepareLocalEnterpriseDemo(root, env)
+  assert.equal(demo.databasePath, databasePath)
+})
+
+test('startup force-stops a dev API that ignores SIGTERM', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'enterprise-demo-stubborn-api-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
+  const lockPath = databaseLockPath(databasePath)
+  mkdirSync(path.dirname(lockPath), { recursive: true })
+  const serverPath = path.join(root, 'api/server.js')
+  writeFileSync(
+    serverPath,
+    `const fs = require('node:fs')
+fs.writeFileSync(${JSON.stringify(lockPath)}, JSON.stringify({
+  pid: process.pid,
+  token: 'stubborn',
+  startedAt: new Date().toISOString(),
+}))
+process.on('SIGTERM', () => {})
+setInterval(() => {}, 1000)
+`
+  )
+  const api = spawn(process.execPath, [serverPath], { stdio: 'ignore' })
+  t.after(() => stopProcess(api.pid))
+  await waitFor(() => existsSync(lockPath))
+
+  assert.equal(await reclaimLocalEnterpriseDemoLock(databasePath, { termTimeoutMs: 200, killTimeoutMs: 2000 }), 'stopped')
+  assert.equal(processIsAlive(api.pid), false)
+  assert.equal(existsSync(lockPath), false)
+})
+
+test('startup leaves a non-API lock holder running and uses another demo file', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'enterprise-demo-foreign-lock-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
+  const lockPath = databaseLockPath(databasePath)
+  mkdirSync(path.dirname(lockPath), { recursive: true })
+  const holder = spawn(
+    process.execPath,
+    [
+      '-e',
+      `require('node:fs').writeFileSync(process.argv[1], JSON.stringify({ pid: process.pid, token: 'foreign', startedAt: new Date().toISOString() }))
+setInterval(() => {}, 1000)`,
+      lockPath,
+    ],
+    { stdio: 'ignore' }
+  )
+  t.after(() => stopProcess(holder.pid))
+  await waitFor(() => existsSync(lockPath))
+
+  const env = { NODE_ENV: 'development', REACT_APP_USE_MOCK: 'false', TRACKING_API_PORT: '5200' }
+  const demo = await prepareLocalEnterpriseDemo(root, env)
+  assert.equal(demo.databasePath, path.join(root, 'api/data/enterprise-demo-5200.sqlite'))
+  assert.equal(processIsAlive(holder.pid), true)
+  assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).pid, holder.pid)
 })
 
 test('local Enterprise starter does not provision custom or production databases', async (t) => {

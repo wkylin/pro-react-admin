@@ -9,6 +9,8 @@ import { applyWorkspaceEnv } from '../build/load-env.js'
 import {
   getDevelopmentEnvSkipKeys,
   prepareLocalEnterpriseDemo,
+  reclaimLocalEnterpriseDemoLock,
+  shouldUseLocalEnterpriseDemo,
   validateLocalEnterpriseDemoMode,
 } from './enterprise-demo.mjs'
 import { resolveProject } from '../config/project-registry.mjs'
@@ -28,6 +30,11 @@ if (enterpriseProject) {
   process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO = 'false'
   if (process.env.REACT_APP_USE_MOCK !== 'true' && !process.env.APP_BASE_URL && !process.env.ENTERPRISE_API_TARGET)
     process.env.ENTERPRISE_ENABLED = 'true'
+}
+const demoStartup = explicitLocalDemo || (enterpriseProject && process.env.ENTERPRISE_ENABLED === 'true')
+if (demoStartup && shouldUseLocalEnterpriseDemo(root, process.env)) {
+  // Free the demo database and its listen port before selecting a port for this start.
+  await reclaimLocalEnterpriseDemoLock(path.join(root, 'api/data/enterprise-demo.sqlite'))
 }
 const requestedApiPort = Number(process.env.TRACKING_API_PORT || 5200)
 if (!Number.isInteger(requestedApiPort) || requestedApiPort < 1 || requestedApiPort > 65535) {

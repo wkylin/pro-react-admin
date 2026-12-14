@@ -1,7 +1,9 @@
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import demoAccount from '../config/enterprise-demo.json' with { type: 'json' }
+import { databaseLockPath, readDatabaseLock } from '../server/enterprise/database-lock.mts'
 import { migrateEnterpriseDatabase, verifyEnterpriseMigrationStatus } from '../server/enterprise/database-ops.mts'
 import { openEnterpriseService } from '../server/enterprise/runtime.cjs'
 
@@ -38,6 +40,97 @@ export function shouldUseLocalEnterpriseDemo(root, env) {
   return !existsSync(path.join(root, 'api/data/enterprise.sqlite'))
 }
 
+function processIsAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code !== 'ESRCH'
+  }
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function waitUntilStopped(pid, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (!processIsAlive(pid)) return true
+    await delay(50)
+  }
+  return !processIsAlive(pid)
+}
+
+function processCommand(pid) {
+  const result = spawnSync('ps', ['-p', String(pid), '-o', 'ppid=,args='], { encoding: 'utf8' })
+  if (result.status !== 0) return null
+  const line = result.stdout.trim()
+  const match = /^(\d+)\s+([\s\S]+)$/.exec(line)
+  if (!match) return null
+  return { ppid: Number(match[1]), command: match[2].trim() }
+}
+
+function isLocalApiServer(command) {
+  return /(?:^|[\s/'"])api\/server\.js(?:$|[\s'"])/.test(command)
+}
+
+function signal(pid, name) {
+  try {
+    process.kill(pid, name)
+  } catch (error) {
+    if (error?.code !== 'ESRCH') throw error
+  }
+}
+
+function removeOwnedLock(databasePath, record) {
+  const lockPath = databaseLockPath(databasePath)
+  try {
+    const current = JSON.parse(readFileSync(lockPath, 'utf8'))
+    if (current.pid === record.pid && current.token === record.token) unlinkSync(lockPath)
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+}
+
+/**
+ * Dev startup takes the demo database back from a previous local API.
+ * A dead owner is dropped. A live api/server.js is stopped, including its node --watch parent,
+ * so the watcher cannot start it again. Any other live process is left untouched.
+ */
+export async function reclaimLocalEnterpriseDemoLock(databasePath, options = {}) {
+  const termTimeoutMs = options.termTimeoutMs ?? 4000
+  const killTimeoutMs = options.killTimeoutMs ?? 2000
+  const record = readDatabaseLock(databasePath)
+  if (!record) return 'absent'
+  if (record.pid === process.pid) return 'self'
+  if (!processIsAlive(record.pid)) {
+    removeOwnedLock(databasePath, record)
+    console.log(`Removed stale Enterprise demo lock left by stopped process ${record.pid}.`)
+    return 'stale'
+  }
+
+  const info = processCommand(record.pid)
+  if (!info || !isLocalApiServer(info.command)) return 'busy'
+  const parent = info.ppid > 1 ? processCommand(info.ppid) : null
+  const watchPid = parent && parent.command.includes('--watch') && isLocalApiServer(parent.command) ? info.ppid : null
+  const targets = [...new Set([watchPid, record.pid].filter((pid) => pid && pid !== process.pid))]
+  console.log(`Stopping Enterprise demo process ${record.pid} so development startup can use ${databasePath}.`)
+  for (const pid of targets) signal(pid, 'SIGTERM')
+  let stopped = await waitUntilStopped(record.pid, termTimeoutMs)
+  if (!stopped) {
+    for (const pid of targets) signal(pid, 'SIGKILL')
+    stopped = await waitUntilStopped(record.pid, killTimeoutMs)
+  }
+  if (watchPid && watchPid !== process.pid && processIsAlive(watchPid)) {
+    signal(watchPid, 'SIGKILL')
+    await waitUntilStopped(watchPid, killTimeoutMs)
+  }
+  if (!stopped) throw new Error(`Enterprise demo process ${record.pid} did not exit`)
+  removeOwnedLock(databasePath, record)
+  return 'stopped'
+}
+
 /** Local starters may provision this isolated, gitignored database; default mock mode requires explicit opt-in. */
 export async function prepareLocalEnterpriseDemo(root, env) {
   if (!shouldUseLocalEnterpriseDemo(root, env)) {
@@ -68,6 +161,7 @@ export async function prepareLocalEnterpriseDemo(root, env) {
     const suffix = slot === 0 ? '' : slot === 1 ? `-${apiPort}` : `-${apiPort}-${slot}`
     const databasePath = path.join(directory, `enterprise-demo${suffix}.sqlite`)
     env.ENTERPRISE_DB_PATH = databasePath
+    await reclaimLocalEnterpriseDemoLock(databasePath)
     try {
       const seeded = !existsSync(databasePath)
       if (seeded) await migrateEnterpriseDatabase(databasePath)
