@@ -349,7 +349,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "video.js": "^8.24.2",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vite-plugin-compression": "^0.5.1",
     "vite-plugin-monaco-editor-esm": "^2.0.3",
     "vite-plugin-static-copy": "^4.1.1",
