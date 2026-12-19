@@ -49,42 +49,43 @@ function stopProcess(child) {
 
 test('admin independent start renders the tenant sign-in page', async () => {
   let child
+  let browser
   let adminUrl = process.env.ADMIN_DEV_URL
 
-  if (!adminUrl) {
-    const defaultOrigin = 'http://127.0.0.1:8080'
-    if (await isReachable(defaultOrigin)) {
-      adminUrl = `${defaultOrigin}/#/signin`
-    } else {
-      const port = await allocatePort()
-      const origin = `http://127.0.0.1:${port}`
-      child = spawn('pnpm', ['--filter', '@pro-react-admin/admin', 'dev'], {
-        cwd: repoRoot,
-        env: { ...process.env, PORT: String(port) },
-        detached: true,
-        stdio: 'ignore',
-      })
-      await waitForOrigin(origin, 120000)
-      adminUrl = `${origin}/#/signin`
-    }
-  }
-
-  const browser = await chromium.launch({ headless: true })
-  const page = await browser.newPage()
-  const pageErrors = []
-  page.on('pageerror', (error) => pageErrors.push(error.message))
-
   try {
+    if (!adminUrl) {
+      const defaultOrigin = 'http://127.0.0.1:8080'
+      if (await isReachable(defaultOrigin)) {
+        adminUrl = `${defaultOrigin}/#/signin`
+      } else {
+        const port = await allocatePort()
+        const origin = `http://127.0.0.1:${port}`
+        child = spawn('pnpm', ['--filter', '@pro-react-admin/admin', 'dev'], {
+          cwd: repoRoot,
+          env: { ...process.env, REACT_APP_USE_MOCK: 'false', PORT: String(port) },
+          detached: true,
+          stdio: 'ignore',
+        })
+        await waitForOrigin(origin, 120000)
+        adminUrl = `${origin}/#/signin`
+      }
+    }
+
+    browser = await chromium.launch({ headless: true })
+    const page = await browser.newPage()
+    const pageErrors = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+
     await page.goto(adminUrl, { waitUntil: 'domcontentloaded' })
     const signInHeading = page.getByRole('heading', { name: 'Sign in to your workspace' })
     await signInHeading.waitFor({ timeout: 15000 })
     assert.equal(
       pageErrors.some((message) => message.includes("Cannot access 'Layout' before initialization")),
-      false,
+      false
     )
     assert.equal(await signInHeading.isVisible(), true)
   } finally {
-    await browser.close()
+    await browser?.close()
     stopProcess(child)
   }
 })

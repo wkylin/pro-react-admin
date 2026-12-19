@@ -11,6 +11,7 @@ const config: StorybookConfig = {
     './stories/**/*.mdx',
     '../../../apps/admin/src/**/*.mdx',
     '../../../apps/admin/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../../../apps/showcase/src/**/*.mdx',
     '../../../apps/showcase/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
     '../../../packages/theme/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
     '../../../packages/i18n/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',

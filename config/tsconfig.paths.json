@@ -141,6 +141,8 @@
       "@host/*": ["../packages/platform/src/*"],
       "@pro-react-admin/platform": ["../packages/platform/src"],
       "@pro-react-admin/platform/*": ["../packages/platform/src/*"],
+      "@pro-react-admin/contracts": ["../packages/contracts/src"],
+      "@pro-react-admin/contracts/*": ["../packages/contracts/src/*"],
       "@pro-react-admin/business-ui": ["../packages/business-ui/src"],
       "@pro-react-admin/business-ui/*": ["../packages/business-ui/src/*"],
       "@pro-react-admin/app-shell": ["../packages/app-shell/src"],

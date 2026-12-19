@@ -95,6 +95,9 @@ jobs:
       - name: Type-check browser test cases and configuration
         run: pnpm run test:e2e:typecheck
 
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Test project tooling and scaffolding
         run: pnpm run test:tooling
 
@@ -112,9 +115,6 @@ jobs:
 
       - name: Enforce initial bundle budget
         run: pnpm run check:bundle-budget
-
-      - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run browser end-to-end checks
         run: pnpm run test:e2e

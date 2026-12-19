@@ -11,9 +11,9 @@
     "storybook:vite": "storybook dev -c .storybook/vite -p 6008",
     "storybook:clean": "rimraf ../../node_modules/.cache/storybook ../../node_modules/.cache/.storybook ../../node_modules/.cache/storybook-babel",
     "storybook:reset": "pnpm run storybook:clean && pnpm run storybook",
-    "build": "cross-env STORYBOOK_BUILD=1 storybook build -o ../../storybook-static",
+    "build": "cd ../.. && cross-env STORYBOOK_BUILD=1 storybook build -c apps/storybook/.storybook -o storybook-static",
     "build-storybook": "pnpm run build",
-    "build:vite": "cross-env STORYBOOK_BUILD=1 storybook build -c .storybook/vite -o ../../storybook-static-vite",
+    "build:vite": "cd ../.. && cross-env STORYBOOK_BUILD=1 storybook build -c apps/storybook/.storybook/vite -o storybook-static-vite",
     "typecheck": "tsc6 --project tsconfig.json"
   },
   "dependencies": {
