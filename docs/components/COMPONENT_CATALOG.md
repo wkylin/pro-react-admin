@@ -14,7 +14,7 @@
 | CSS Modules                   |   57 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  161 | `*.stories.*`                                                       |
 | TS/JS 测试文件                |  120 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
-| 根 package scripts            |  102 | `package.json#scripts` 命令数                                       |
+| 根 package scripts            |  106 | `package.json#scripts` 命令数                                       |
 | pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 
 ## 可复用模块分类
