@@ -14,7 +14,7 @@ export function createDevProxy(env: Record<string, string | undefined>): Record<
         response.end(
           JSON.stringify({
             error: 'enterprise_api_unavailable',
-            message: '企业 API 未响应。请运行 pnpm start:enterprise，并打开终端输出的 Enterprise 地址。',
+            message: '企业 API 未响应。请运行 pnpm --filter @pro-react-admin/admin-api dev 与 pnpm --filter @pro-react-admin/admin dev，并打开终端输出的地址。',
           })
         )
       })
@@ -39,7 +39,7 @@ export function createDevProxy(env: Record<string, string | undefined>): Record<
           if (response.headersSent) return response.end()
           response.writeHead(502, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' })
           response.end(
-            JSON.stringify({ error: 'tracking_api_unavailable', message: '请运行 pnpm start 启动前端和 API。' })
+            JSON.stringify({ error: 'tracking_api_unavailable', message: '请分别启动前端应用和 pnpm --filter @pro-react-admin/admin-api dev。' })
           )
         })
       },

@@ -1,0 +1,59 @@
+{
+  "name": "@pro-react-admin/data",
+  "version": "1.0.0",
+  "description": "Shared DataProvider contract, REST adapter, in-memory sandbox adapter, and scope-isolated TTL cache.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./cache": {
+      "types": "./dist/cache.d.ts",
+      "source": "./src/cache.ts",
+      "import": "./dist/cache.js",
+      "default": "./dist/cache.js"
+    },
+    "./rest": {
+      "types": "./dist/restProvider.d.ts",
+      "source": "./src/restProvider.ts",
+      "import": "./dist/restProvider.js",
+      "default": "./dist/restProvider.js"
+    },
+    "./memory": {
+      "types": "./dist/memoryProvider.d.ts",
+      "source": "./src/memoryProvider.ts",
+      "import": "./dist/memoryProvider.js",
+      "default": "./dist/memoryProvider.js"
+    },
+    "./browser": {
+      "types": "./src/browser.ts",
+      "source": "./src/browser.ts",
+      "import": "./src/browser.ts",
+      "default": "./src/browser.ts"
+    }
+  },
+  "dependencies": {
+    "@pro-react-admin/contracts": "workspace:*",
+    "axios": "^1.21.0",
+    "crypto-js": "^4.2.0",
+    "jsencrypt": "^3.5.4",
+    "qs": "^6.17.1",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "build": "tsc6 --project tsconfig.build.json",
+    "typecheck": "tsc6 --noEmit --project tsconfig.json && tsc6 --noEmit --project tsconfig.browser.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

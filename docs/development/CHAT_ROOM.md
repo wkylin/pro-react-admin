@@ -43,7 +43,7 @@
 
 `/chat` 沿用原加密实验室的 `crypto:read` 权限；默认普通用户原已可访问 `/crypto`，其演示路由白名单相应增加 `/chat`，其余角色不扩大原有权限。Enterprise 精简入口不会自动注册这个默认应用页面。
 
-- `src/features/chatRoom/model.ts`：真实字段、删除/加密占位与消息合并。
+- `apps/showcase/src/features/chatRoom/model.ts`：真实字段、删除/加密占位与消息合并。
 - `api.ts`：有取消和响应体超时的 REST 请求、临时会话清理。
 - `useChatRoomChannel.ts`：临时 SASL、MUC 确认、实时消息与有界重连。
 - `useChatWorkspace.ts`：房间选择、历史、草稿、新消息和账号隔离。
@@ -56,7 +56,7 @@
 ## 验证
 
 ```bash
-pnpm run test:jest --runInBand --runTestsByPath src/features/chatRoom/model.test.ts src/features/chatRoom/composerModel.test.ts src/features/chatRoom/api.test.ts src/features/chatRoom/useChatRoomChannel.test.tsx src/features/chatRoom/useChatWorkspace.test.tsx
+pnpm run test:jest --runInBand --runTestsByPath apps/showcase/src/features/chatRoom/model.test.ts apps/showcase/src/features/chatRoom/composerModel.test.ts apps/showcase/src/features/chatRoom/api.test.ts apps/showcase/src/features/chatRoom/useChatRoomChannel.test.tsx apps/showcase/src/features/chatRoom/useChatWorkspace.test.tsx
 pnpm run test:e2e tests/e2e/chat-room.spec.ts tests/e2e/chat-composer.spec.ts
 ```
 

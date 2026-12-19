@@ -9,7 +9,7 @@ import { collectRouteDeclarations } from './route-contract.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const library = JSON.parse(fs.readFileSync(path.join(root, 'packages/wui-react/package.json'), 'utf8'))
-const registry = JSON.parse(fs.readFileSync(path.join(root, 'src/projects/registry.json'), 'utf8'))
+const registry = JSON.parse(fs.readFileSync(path.join(root, 'config/project-registry.json'), 'utf8'))
 const policy = JSON.parse(fs.readFileSync(path.join(root, 'config/route-policy.json'), 'utf8'))
 const budget = JSON.parse(fs.readFileSync(path.join(root, 'config/bundle-budget.json'), 'utf8'))
 const rows = (items) =>

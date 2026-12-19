@@ -1,6 +1,6 @@
 # 根目录文件职责
 
-根目录仅保留工具按约定查找的配置、工作区入口、部署目标配置和项目说明。业务代码在 `src/`；Webpack/Vite 配置在 `build/`；跨构建器契约在 `config/`；一次性命令在 `scripts/`；镜像配置在 `deploy/`。新增业务模块不需要复制根目录配置。
+根目录仅保留工具按约定查找的配置、工作区入口、部署目标配置和项目说明。业务代码在各应用和公共包自己的 `src/`；Webpack/Vite 配置在 `build/`；跨构建器契约在 `config/`；一次性命令在 `scripts/`；镜像配置在 `deploy/`。新增业务模块不需要复制根目录配置。
 
 下表列出仓库跟踪的根目录文件。本机的 `.env.local`、`.env.development.local`、`.vercel/`、`.delta/`、`node_modules/` 和 `.DS_Store` 不属于仓库配置，不应提交或在整理时删除用户数据。
 
@@ -37,12 +37,7 @@
 | `qodana.yaml`                              | Qodana GitHub Actions 的扫描配置。             |
 | `skills-lock.json`                         | 仓库 Agent 技能版本记录；不参与应用构建。      |
 | `sonar-project.properties`                 | `pnpm run scanner` 的 Sonar 项目与覆盖率配置。 |
-| `tsconfig.api.json`                        | 企业 API 类型检查。                            |
 | `tsconfig.json`                            | 应用类型检查。                                 |
-| `tsconfig.lib.json`                        | 组件库类型声明与类型检查。                     |
-| `tsconfig.paths.json`                      | TypeScript 路径别名的共享底座。                |
-| `tsconfig.storybook.json`                  | Storybook 类型检查。                           |
-| `tsconfig.strict-boundaries.json`          | 核心架构边界的严格类型检查。                   |
 | `vercel.json`                              | 默认应用的 Vercel 构建与响应头。               |
 | `vercel.mfe.json`                          | 聚合微前端的 Vercel 构建与响应头。             |
 | `vercel.projectA.json`                     | ProjectA 独立部署目标。                        |
@@ -59,17 +54,18 @@
 | `.agents/`、`agent/`、`.qoder/` | Agent 技能的不同工具格式及 Qoder 链接；不参与应用构建。 |
 | `.github/`                      | CI、Pages、发布和安全扫描工作流。                       |
 | `.husky/`                       | 提交前运行 lint-staged。                                |
-| `.storybook/`                   | Webpack/Vite Storybook 配置和专用支持组件。             |
+| `apps/storybook/`               | Storybook 宿主，配置在 `.storybook/`，不另建空的 `src/`。 |
 | `.vscode/`                      | 可选的编辑器启动与工作区设置。                          |
-| `api/`                          | 企业 API 与持久化业务服务。                             |
+| `api/`                          | 默认站点 Vercel GitHub OAuth Function，以及本地 SQLite 演示库目录。 |
+| `server/`                       | Node 领域包 `@pro-react-admin/server`，源码在 `server/src/`。 |
 | `build/`                        | Webpack/Vite 配置、HTML 入口及共享构建辅助代码。        |
-| `config/`                       | 项目注册表及跨构建器规则。                              |
+| `config/`                       | 项目注册表、路径别名、边界类型检查及跨构建器规则。      |
 | `deploy/`                       | 静态站点、企业 API 镜像和网关配置。                     |
 | `docs/`                         | 按开发、架构、组件、运维、部署和参考分组的项目说明。    |
-| `packages/`                     | 可独立发布的 UI 组件包。                                |
+| `apps/`                         | 可独立安装、启动和构建的应用，各自保留 `src/`。         |
+| `packages/`                     | 公共包，各自保留 `src/`。                               |
 | `public/`                       | 不经模块打包的图标、语言包等静态资源。                  |
 | `scripts/`                      | 开发、校验、构建和部署命令的实现。                      |
-| `src/`                          | 应用和共享业务源码。                                    |
 | `tests/`                        | 单测基础设施、E2E 用例与配置、测试报告总览生成器。      |
 | `typings/`                      | 全局及第三方模块类型声明。                              |
 

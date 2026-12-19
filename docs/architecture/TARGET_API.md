@@ -9,7 +9,7 @@ API 以一个模块化单体承载身份、组织管理、销售和其它服务�
 同一 API 实现应能通过多个宿主运行。宿主可以是长期运行的 Node HTTP 服务，也可以是 Vercel Function。宿主差异集中在启动、连接生命周期、路由适配与部署设置中，不复制用户、角色、审批或销售规则。
 
 ```text
-apps/api/
+apps/admin-api/
 ├── src/
 │   ├── bootstrap/
 │   │   ├── self-hosted.ts          # 持久进程与 SQLite 组合
@@ -56,7 +56,7 @@ apps/api/
 
 依赖应从宿主与适配器指向领域用例所定义的接口。领域规则不读取环境变量，不导入 Express、Vercel SDK、SQLite 或 PostgreSQL 驱动。传输层不能自行推导角色或租户权限。存储适配器不能决定用户是否有权执行某个业务动作。
 
-当前跨端权限模型由 `server/enterprise` 直接导入 `src/platform/auth`。迁移时应将服务端所需的权限值、主体信息与共享请求/响应模式移至 `packages/contracts`，或由 API 领域模块拥有服务端规则。浏览器认证界面和服务端授权实现不应通过共享客户端实现耦合。
+当前跨端权限模型由 `server/src/enterprise` 导入 `packages/auth` 的同构决策函数。后续应将服务端所需的权限值、主体信息与共享请求/响应模式继续收敛到 `packages/contracts`，或由 API 领域模块拥有服务端规则。浏览器认证界面和服务端授权实现不应通过共享客户端实现耦合。
 
 ## 领域模块边界
 
@@ -98,20 +98,20 @@ apps/api/
 
 | 当前路径                                                          | 当前职责                                                                    | 目标位置                                                          |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `api/server.js`                                                   | 合并演示 OAuth、企业路由、Tracking、MongoDB 和传统 `/apis` 路由的自托管入口 | `apps/api/src/bootstrap/self-hosted.ts` 及各领域模块              |
-| `api/github-demo.cjs`、`api/github.js`、`server/github-oauth.cjs` | OAuth 示例路由和回调辅助                                                    | `modules/github-demo`，保留独立部署开关                           |
-| `api/tracking-collect.js` 与 `api/server.js` 中的 Tracking 路由   | Tracking 处理、MongoDB 模型、速率限制和管理令牌                             | `modules/tracking` 与 Tracking 存储适配器                         |
-| `api/axios/`                                                      | 浏览器 HTTP 请求客户端                                                      | 迁入 `packages/data` 的 HTTP adapter，仍由客户端数据包拥有        |
-| `server/enterprise/domain.mts`                                    | 验证、权限、主体与业务错误等服务端核心规则                                  | 拆入 `modules/identity`、`modules/administration` 和公共 contract |
-| `server/enterprise/service.mts`                                   | SQLite 服务端用例和事务                                                     | 按领域模块拆分用例，接入 SQLite adapter                           |
-| `server/enterprise/postgres-service.mts`                          | PostgreSQL 服务端用例和事务，含与 SQLite 重复的规则                         | 与 SQLite 使用相同领域用例，差异留在 PostgreSQL adapter           |
-| `server/enterprise/store.mts`、`postgres-store.mts`               | SQLite/PostgreSQL store 与事务执行                                          | `adapters/sqlite`、`adapters/postgres`                            |
-| `server/enterprise/crm.mts`、`crm-schema.mts`                     | 销售查询、校验、schema 定义和持久化写入语句                                 | `modules/sales` 的用例/领域模式及两种数据库 adapter               |
-| `server/enterprise/router.cjs`                                    | 企业 HTTP 路由、认证中间件、限流、AI 与销售请求映射                         | `transport/http`，路由按领域注册                                  |
-| `server/enterprise/runtime.cjs`、`postgres-runtime.mts`           | 环境校验和数据库服务组装                                                    | `bootstrap/self-hosted.ts`、`bootstrap/vercel.ts`                 |
-| `server/enterprise/events.*`、`postgres-events.*`                 | 各宿主的资源事件机制                                                        | 事件接口放在 API platform，传输/发布实现放入对应 adapter          |
-| `apps/enterprise-api/api/*`                                       | Vercel HTTP catch-all、PostgreSQL 组装和独立资源流                          | `apps/api` 的 Vercel bootstrap/adapter 入口                       |
-| `server/enterprise/*-db-admin.mjs`、`migrations.mts`              | 数据库管理、迁移、备份和恢复                                                | `apps/api` 下 migration 与运维 CLI，运行时能力仍受部署约束        |
+| `apps/admin-api/src/bootstrap/self-hosted.cjs` | 合并演示 OAuth、企业路由、Tracking、MongoDB 和传统 `/apis` 路由的自托管入口 | 再按领域拆出模块；当前文件仍直接组合 `server/src/enterprise`         |
+| `apps/admin-api/src/modules/github-demo`、`api/github.js`、`server/src/github-oauth.cjs` | 自托管 OAuth 路由已迁入 API 应用；`api/github.js` 仍是默认站点 Function | 保留独立部署开关，不并入企业登录                                 |
+| `apps/admin-api/src/modules/tracking/tracking-collect.js` 与自托管入口中的 Tracking 路由 | Tracking 处理、MongoDB 模型、速率限制和管理令牌                    | 存储适配器仍与自托管入口放在一起                                  |
+| `packages/data/src/browser`                                       | 浏览器 HTTP 请求客户端                                                      | 继续由客户端数据包拥有                                            |
+| `server/src/enterprise/domain.mts`                                    | 验证、权限、主体与业务错误等服务端核心规则                                  | 拆入 `modules/identity`、`modules/administration` 和公共 contract |
+| `server/src/enterprise/service.mts`                                   | SQLite 服务端用例和事务                                                     | 按领域模块拆分用例，接入 SQLite adapter                           |
+| `server/src/enterprise/postgres-service.mts`                          | PostgreSQL 服务端用例和事务，含与 SQLite 重复的规则                         | 与 SQLite 使用相同领域用例，差异留在 PostgreSQL adapter           |
+| `server/src/enterprise/store.mts`、`postgres-store.mts`               | SQLite/PostgreSQL store 与事务执行                                          | `adapters/sqlite`、`adapters/postgres`                            |
+| `server/src/enterprise/crm.mts`、`crm-schema.mts`                     | 销售查询、校验、schema 定义和持久化写入语句                                 | `modules/sales` 的用例/领域模式及两种数据库 adapter               |
+| `server/src/enterprise/router.cjs`                                    | 企业 HTTP 路由、认证中间件、限流、AI 与销售请求映射                         | `transport/http`，路由按领域注册                                  |
+| `server/src/enterprise/runtime.cjs`、`postgres-runtime.mts`           | 环境校验和数据库服务组装                                                    | `bootstrap/self-hosted.ts`、`bootstrap/vercel.ts`                 |
+| `server/src/enterprise/events.*`、`postgres-events.*`                 | 各宿主的资源事件机制                                                        | 事件接口放在 API platform，传输/发布实现放入对应 adapter          |
+| `apps/admin-api/src/bootstrap/vercel.ts`、`apps/admin-api/src/transport/vercel/resource-stream.ts` | Vercel HTTP catch-all 与资源流的实现；`apps/admin-api-vercel/api/*` 重新导出 | 部署根目录在兼容期仍是 `apps/admin-api-vercel`                      |
+| `server/src/enterprise/*-db-admin.mjs`、`migrations.mts`              | 数据库管理、迁移、备份和恢复                                                | `apps/admin-api` 下 migration 与运维 CLI，运行时能力仍受部署约束        |
 
 迁移期间可以保留现有 package name 和入口文件，将新模块逐步导出到旧入口。稳定后再更新 workspace、部署配置与 CLI。移动路径前须先盘点 Vercel 输出、Docker Compose、开发代理、测试路径和 `.env` 文件加载规则。
 
@@ -133,7 +133,7 @@ apps/api/
 
 ### 收敛宿主和旧包
 
-SQLite Node 服务和 Vercel PostgreSQL Function 最后改为从 `apps/api` 载入各自 bootstrap。保留部署入口可观察到的健康检查、WebSocket/SSE、头部、错误码、限流和 CORS 行为。所有消费者与 CI 更新完成后，删除 `api` 和 `server` 中的旧业务实现与跨目录引用。
+SQLite Node 服务和 Vercel PostgreSQL Function 最后改为从 `apps/admin-api` 载入各自 bootstrap。保留部署入口可观察到的健康检查、WebSocket/SSE、头部、错误码、限流和 CORS 行为。所有消费者与 CI 更新完成后，删除 `api` 和 `server` 中的旧业务实现与跨目录引用。
 
 ## 验收标准
 

@@ -1,5 +1,5 @@
 import { useApplicationModules } from '@platform/modules'
-import AdministrationHome from '@features/administration/pages/HomePage'
+import AdministrationHome from '../features/administration/pages/HomePage'
 import SalesOverview from '@admin/features/sales/SalesOverview'
 import { useSalesAccess, refreshSales } from '@admin/features/sales/model/useSales'
 

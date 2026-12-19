@@ -1,4 +1,4 @@
-import { TRACKS } from '@/pages/mediaAdapters/MusicPlayerData'
+import { TRACKS } from '@pages/mediaAdapters/MusicPlayerData'
 import type { Meta, StoryObj } from '@storybook/react'
 import Component from './index'
 

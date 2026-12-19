@@ -1,0 +1,33 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    ".storybook",
+    "../admin/src",
+    "../showcase/src",
+    "../../packages/wui-react/src",
+    "../../packages/business-ui/src",
+    "../../packages/theme/src",
+    "../../packages/i18n/src",
+    "../../packages/app-shell/src",
+    "../../typings"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/dist",
+    "coverage",
+    "../admin/src/**/*.test.ts",
+    "../admin/src/**/*.test.tsx",
+    "../showcase/src/**/*.test.ts",
+    "../showcase/src/**/*.test.tsx",
+    "../../packages/wui-react/src/**/*.test.ts",
+    "../../packages/wui-react/src/**/*.test.tsx",
+    "../../packages/business-ui/src/**/*.test.ts",
+    "../../packages/business-ui/src/**/*.test.tsx",
+    "../../packages/theme/src/**/*.test.ts",
+    "../../packages/theme/src/**/*.test.tsx",
+    "../../packages/i18n/src/**/*.test.ts",
+    "../../packages/i18n/src/**/*.test.tsx",
+    "../../packages/app-shell/src/**/*.test.ts",
+    "../../packages/app-shell/src/**/*.test.tsx"
+  ]
+}

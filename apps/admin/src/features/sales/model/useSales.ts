@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
-import { usePermission } from '@platform/auth/hooks/usePermission'
-import { hasEffectivePermission } from '@platform/auth/model/policy'
-import { useSessionIdentity } from '@platform/auth/hooks/useSessionIdentity'
+import { usePermission } from '@pro-react-admin/auth/browser'
+import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
+import { useSessionIdentity } from '@pro-react-admin/auth/browser'
 import { errorKey } from '../api/sales'
 
 // Keep-alive pages share only a change counter. Customer records stay scoped to the current session.

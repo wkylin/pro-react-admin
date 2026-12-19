@@ -7,17 +7,21 @@ import {
   resolveProject,
   createBuildPlan,
   workspaceRoot,
+  registryFile,
 } from '../config/project-registry.mjs'
 const registry = loadProjectRegistry()
+test('registry file lives in config', () => {
+  assert.equal(registryFile, path.join(workspaceRoot, 'config/project-registry.json'))
+})
 test('development, build and preview share registered output paths', () => {
   const changed = structuredClone(registry)
-  changed.projects.projectB.output = 'artifacts/customer-console'
+  changed.projects['project-b'].output = 'artifacts/customer-console'
   validateProjectRegistry(changed)
   assert.equal(
-    createBuildPlan('build', 'projectB', {}, changed).selected.output,
-    resolveProject('projectB', changed).output
+    createBuildPlan('build', 'project-b', {}, changed).selected.output,
+    resolveProject('project-b', changed).output
   )
-  assert.ok(resolveProject('projectB', changed).output.endsWith('/artifacts/customer-console'))
+  assert.ok(resolveProject('project-b', changed).output.endsWith('/artifacts/customer-console'))
 })
 test('project source paths resolve from the workspace root and reject escapes', () => {
   const changed = structuredClone(registry)
@@ -45,46 +49,46 @@ test('project source paths resolve from the workspace root and reject escapes', 
 test('rejects traversal, source output, overlapping output and duplicate remote ports', () => {
   for (const output of ['.', 'src', '../dist', 'dist/../src']) {
     const changed = structuredClone(registry)
-    changed.projects.default.output = output
+    changed.projects.showcase.output = output
     assert.throws(() => validateProjectRegistry(changed))
   }
   const overlap = structuredClone(registry)
-  overlap.projects.projectB.output = 'dist-projectA/nested'
+  overlap.projects['project-b'].output = 'dist-projectA/nested'
   assert.throws(() => validateProjectRegistry(overlap), /Overlapping/)
   const ports = structuredClone(registry)
   ports.remotes[1].devPort = ports.remotes[0].devPort
   ports.remotes[1].devUrl = ports.remotes[0].devUrl
   assert.throws(() => validateProjectRegistry(ports), /Duplicate/)
   const unsupportedAuthentication = structuredClone(registry)
-  unsupportedAuthentication.projects.projectB.authentication = 'demo'
+  unsupportedAuthentication.projects['project-b'].authentication = 'demo'
   assert.throws(() => validateProjectRegistry(unsupportedAuthentication), /Unsupported authentication/)
   const unsupportedBuildTool = structuredClone(registry)
-  unsupportedBuildTool.projects.projectB.defaultBuildTool = 'rollup'
+  unsupportedBuildTool.projects['project-b'].defaultBuildTool = 'rollup'
   assert.throws(() => validateProjectRegistry(unsupportedBuildTool), /Unsupported default build tool/)
 })
 test('MFE plans preserve explicit URL overrides and default remote public paths', () => {
-  assert.equal(createBuildPlan('mfe-build', 'projectB', {}, registry).env.PUBLIC_URL, '/projectB/')
-  assert.equal(createBuildPlan('mfe-build-standalone', 'projectB', {}, registry).env.PUBLIC_URL, '/')
+  assert.equal(createBuildPlan('mfe-build', 'project-b', {}, registry).env.PUBLIC_URL, '/projectB/')
+  assert.equal(createBuildPlan('mfe-build-standalone', 'project-b', {}, registry).env.PUBLIC_URL, '/')
   assert.equal(
     createBuildPlan('mfe-dev', 'shell', { MFE_PROJECTA_URL: 'http://localhost:9000/remoteEntry.js' }, registry).env
       .MFE_PROJECTA_URL,
     'http://localhost:9000/remoteEntry.js'
   )
-  assert.equal(createBuildPlan('build', 'default', { MFE_ROLE: 'remote' }, registry).env.MFE_ROLE, undefined)
-  assert.throws(() => createBuildPlan('mfe-build', 'default', {}, registry), /not a registered/)
+  assert.equal(createBuildPlan('build', 'showcase', { MFE_ROLE: 'remote' }, registry).env.MFE_ROLE, undefined)
+  assert.throws(() => createBuildPlan('mfe-build', 'showcase', {}, registry), /not a registered/)
   assert.throws(() => resolveProject('unknown', registry), /Unknown project/)
 })
 
 test('build plans select either bundler without changing project or MFE contracts', () => {
-  const webpack = createBuildPlan('mfe-build', 'projectA', {}, registry)
-  const vite = createBuildPlan('mfe-build', 'projectA', { BUILD_TOOL: 'vite' }, registry)
+  const webpack = createBuildPlan('mfe-build', 'project-a', {}, registry)
+  const vite = createBuildPlan('mfe-build', 'project-a', { BUILD_TOOL: 'vite' }, registry)
   assert.equal(webpack.bundler, 'webpack')
   assert.equal(webpack.output, 'dist-projectA')
   assert.match(webpack.args.join(' '), /webpack\.prod\.js/)
   assert.equal(vite.bundler, 'vite')
   assert.equal(vite.output, 'dist-vite-projectA')
   assert.deepEqual(vite.args, ['build', '--config', './build/vite/app.config.ts'])
-  assert.deepEqual(createBuildPlan('build', 'default', { BUILD_TOOL: 'vite', BUILD_GOAL: 'dev' }, registry).args, [
+  assert.deepEqual(createBuildPlan('build', 'showcase', { BUILD_TOOL: 'vite', BUILD_GOAL: 'dev' }, registry).args, [
     'build',
     '--config',
     './build/vite/app.config.ts',
@@ -94,14 +98,14 @@ test('build plans select either bundler without changing project or MFE contract
   assert.equal(vite.env.PUBLIC_URL, webpack.env.PUBLIC_URL)
   assert.equal(vite.env.MFE_ROLE, webpack.env.MFE_ROLE)
   assert.deepEqual(
-    createBuildPlan('dev', 'enterprise', { BUILD_TOOL: 'vite', HOST: '127.0.0.1' }, registry).args.slice(0, 2),
+    createBuildPlan('dev', 'admin', { BUILD_TOOL: 'vite', HOST: '127.0.0.1' }, registry).args.slice(0, 2),
     ['--host', '127.0.0.1']
   )
   assert.equal(
-    createBuildPlan('build', 'default', { BUILD_TOOL: 'vite', VITE_OUT_DIR: 'dist-pages' }, registry).output,
+    createBuildPlan('build', 'showcase', { BUILD_TOOL: 'vite', VITE_OUT_DIR: 'dist-pages' }, registry).output,
     'dist-pages'
   )
-  assert.throws(() => createBuildPlan('build', 'default', { BUILD_TOOL: 'rollup' }, registry), /Unknown build tool/)
+  assert.throws(() => createBuildPlan('build', 'showcase', { BUILD_TOOL: 'rollup' }, registry), /Unknown build tool/)
 })
 
 test('project scaffolding creates a registered standalone and remote without hand edits', async () => {
@@ -118,19 +122,31 @@ test('project scaffolding creates a registered standalone and remote without han
 
 test('enterprise preset creates a protected, tenant-backed Vite starter', async () => {
   const { createProjectDraft } = await import('./create-project.mjs')
-  const builtIn = createBuildPlan('build', 'enterprise', {}, registry)
+  const builtIn = createBuildPlan('build', 'admin', {}, registry)
   assert.equal(builtIn.bundler, 'webpack')
   assert.equal(builtIn.env.REACT_APP_USE_MOCK, 'false')
   const starter = createProjectDraft('customerAdmin', { preset: 'enterprise' }, registry)
   const project = starter.registry.projects.customerAdmin
   assert.equal(project.authentication, 'enterprise')
   assert.equal(project.defaultBuildTool, 'vite')
+  assert.equal(typeof starter.appFiles?.['package.json'], 'string')
+  const generated = JSON.parse(starter.appFiles['package.json'])
+  for (const script of ['dev', 'build', 'typecheck']) {
+    assert.equal(typeof generated.scripts?.[script], 'string', `generated app missing ${script}`)
+    assert.doesNotMatch(generated.scripts[script], /pnpm --dir \.\.\/\.\. run /)
+  }
+  assert.match(starter.appFiles['vite.config.ts'], /PROJECT = "customerAdmin"/)
+  assert.match(starter.files['index.tsx'], /@pro-react-admin\/app-shell/)
+  assert.doesNotMatch(starter.files['index.tsx'], /@app\/bootstrap/)
   assert.match(starter.files['routers/index.tsx'], /<ProtectedRoute>/)
   assert.match(starter.files['routers/index.tsx'], /administrationModules\.routes/)
-  assert.match(starter.files['routers/authRouter.tsx'], /AuthRouterBase/)
-  assert.match(starter.files['modules.ts'], /administrationModule/)
-  assert.match(starter.files['pages/Home.tsx'], /@features\/administration\/pages\/HomePage/)
-  assert.doesNotMatch(Object.values(starter.files).join('\n'), /salesModule|@admin/)
+  assert.match(starter.files['routers/index.tsx'], /@pro-react-admin\/app-shell/)
+  assert.doesNotMatch(starter.files['routers/index.tsx'], /@pages\/signin|@pages\/terms|@pages\/privacy|@app\/routing/)
+  assert.match(starter.files['routers/authRouter.tsx'], /AuthRouter/)
+  assert.doesNotMatch(starter.files['routers/authRouter.tsx'], /AuthRouterBase|@app\/routing/)
+  assert.match(starter.files['modules.ts'], /@admin\/features\/administration\/module/)
+  assert.match(starter.files['pages/Home.tsx'], /@admin\/features\/administration\/pages\/HomePage/)
+  assert.doesNotMatch(Object.values(starter.files).join('\n'), /salesModule|@features\/administration|@app\/bootstrap/)
   assert.match(starter.files['routers/index.tsx'], /path: 'signin', name: 'Sign in', auth: false/)
   const dev = createBuildPlan('dev', 'customerAdmin', {}, starter.registry)
   assert.equal(dev.bundler, 'vite')
@@ -147,12 +163,27 @@ test('enterprise preset creates a protected, tenant-backed Vite starter', async 
   )
 })
 
+test('registry uses application names and keeps remote runtime contracts', () => {
+  assert.equal(resolveProject().name, 'showcase')
+  assert.equal(resolveProject('project-a').sourceRoot, path.join(workspaceRoot, 'apps/project-a/src'))
+  assert.equal(resolveProject('project-b').sourceRoot, path.join(workspaceRoot, 'apps/project-b/src'))
+  assert.equal(resolveProject('admin').sourceRoot, path.join(workspaceRoot, 'apps/admin/src'))
+  assert.equal(registry.remotes[0].name, 'projectA')
+  assert.equal(registry.remotes[0].project, 'project-a')
+  assert.equal(registry.remotes[1].name, 'projectB')
+  assert.equal(registry.remotes[1].project, 'project-b')
+  assert.equal(createBuildPlan('mfe-build', 'project-a', {}, registry).env.PUBLIC_URL, '/projectA/')
+  assert.throws(() => resolveProject('default', registry), /Unknown project/)
+  assert.throws(() => resolveProject('enterprise', registry), /Unknown project/)
+  assert.throws(() => resolveProject('projectA', registry), /Unknown project/)
+})
+
 test('shared application aliases stay fixed when the selected project router changes', async () => {
   const { createPathAliases } = await import('../build/aliases.js')
   const { workspaceRoot } = await import('../config/project-registry.mjs')
-  const enterprise = resolveProject('enterprise', registry)
+  const enterprise = resolveProject('admin', registry)
   const aliases = createPathAliases(workspaceRoot, { '@routers': enterprise.routers })
-  assert.ok(aliases['@app'].endsWith('/src/app'))
+  assert.equal(aliases['@app'], path.join(workspaceRoot, 'packages/app-shell/src'))
   assert.equal(aliases['@admin'], path.join(workspaceRoot, 'apps/admin/src'))
   assert.equal(aliases['@routers'], path.join(workspaceRoot, 'apps/admin/src/routers'))
   assert.equal(enterprise.sourceRoot, path.join(workspaceRoot, 'apps/admin/src'))

@@ -1,6 +1,6 @@
 # Storybook 本地预览与部署
 
-Storybook 10.6 是组件开发与文档站，Webpack5 和 Vite builder 直接编译同一份组件源码与 stories；不读取 `packages/wui-react/dist`。组件 story 与源码同目录，`.storybook/main.ts` 是 Webpack 配置，`.storybook/vite/main.ts` 是 Vite 配置，两者共用 `.storybook/preview.tsx` 的 Provider。查看或修改组件无需先构建 lib。
+Storybook 10.6 是组件开发与文档站，Webpack5 和 Vite builder 直接编译同一份组件源码与 stories；不读取 `packages/wui-react/dist`。组件 story 与源码同目录，`apps/storybook/.storybook/main.ts` 是 Webpack 配置，`apps/storybook/.storybook/vite/main.ts` 是 Vite 配置，两者共用 `apps/storybook/.storybook/preview.tsx` 的 Provider。查看或修改组件无需先构建 lib。
 
 Storybook 的静态目录用于预览，不是可安装的 npm 包。要构建和发布 `@w.ui/wui-react`，请走[组件包发布指南](../deployment/LIBRARY_PUBLISH_GUIDE.md)；站点的手动发布步骤见[手动部署指南](../deployment/MANUAL_DEPLOYMENT.md)。
 
@@ -10,8 +10,8 @@ Storybook 的静态目录用于预览，不是可安装的 npm 包。要构建�
 
 | 任务                   | Webpack（默认）                             | Vite                                                               |
 | ---------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
-| 开发并自动刷新         | `pnpm run storybook:webpack`，端口 6006     | `pnpm run storybook:vite`，端口 6008                               |
-| 构建静态站             | `pnpm run build-storybook:webpack`          | `pnpm run build-storybook:vite`                                    |
+| 开发并自动刷新         | `pnpm --filter @pro-react-admin/storybook storybook`，端口 6006 | `pnpm --filter @pro-react-admin/storybook storybook:vite`，端口 6008 |
+| 构建静态站             | `pnpm --filter @pro-react-admin/storybook build` | `pnpm --filter @pro-react-admin/storybook build:vite` |
 | 构建输出               | `storybook-static/`                         | `storybook-static-vite/`                                           |
 | 本地预览已构建的文件   | `pnpm run serve:storybook`，端口 6007       | `python3 -m http.server -p HTTP/1.1 6009 -d storybook-static-vite` |
 | 检查实际构建的组件索引 | `node scripts/validate-stories.mjs --built` | `node scripts/validate-stories.mjs --built=storybook-static-vite`  |
@@ -23,19 +23,19 @@ Storybook 的静态目录用于预览，不是可安装的 npm 包。要构建�
 端口被占用时可以选择另一个端口：
 
 ```bash
-pnpm exec cross-env BABEL_ENV=storybook storybook dev -p 6010 --no-open
+pnpm --filter @pro-react-admin/storybook exec cross-env BABEL_ENV=storybook storybook dev -p 6010 --no-open
 ```
 
-上例只用于改 Webpack 开发端口；Vite 使用 `pnpm exec storybook dev -c .storybook/vite -p 6010 --no-open`。`$RefreshSig$ is not defined` 的原因是根 Babel 开发配置注入了 React Refresh，但 Storybook 没有应用的 Refresh runtime。`.storybook/main.ts` 为 Babel loader 指定独立的 `envName: storybook`，`storybook:webpack` 也通过 cross-env 显式设置 `BABEL_ENV=storybook`；应用开发构建继续保留 Refresh。
+上例只用于改 Webpack 开发端口；Vite 使用 `pnpm --filter @pro-react-admin/storybook exec storybook dev -c .storybook/vite -p 6010 --no-open`。`$RefreshSig$ is not defined` 的原因是根 Babel 开发配置注入了 React Refresh，但 Storybook 没有应用的 Refresh runtime。`apps/storybook/.storybook/main.ts` 为 Babel loader 指定独立的 `envName: storybook`，Storybook 的 `storybook` 脚本也通过 cross-env 显式设置 `BABEL_ENV=storybook`；应用开发构建继续保留 Refresh。
 
 已经运行的进程不会自动采用新的启动环境或主配置。更新配置后，先在旧终端按 Ctrl+C 停止 Storybook，再清理专用缓存并重新启动：
 
 ```bash
-pnpm run storybook:reset
+pnpm --filter @pro-react-admin/storybook storybook:reset
 # 打开 http://localhost:6006，并刷新原来的浏览器页面
 ```
 
-单独清理缓存使用 `pnpm run storybook:clean`。不要在服务运行时清缓存；同一工作区同时启动多个 Storybook 进程会共享开发输出目录，可能引起 HMR 持续重载，应先停止旧进程再改端口。不要给 window 写空的 Refresh 函数来遮蔽异常。生产静态构建不走相同的开发运行时，构建通过还需要验证开发预览。
+单独清理缓存使用 `pnpm --filter @pro-react-admin/storybook storybook:clean`。不要在服务运行时清缓存；同一工作区同时启动多个 Storybook 进程会共享开发输出目录，可能引起 HMR 持续重载，应先停止旧进程再改端口。不要给 window 写空的 Refresh 函数来遮蔽异常。生产静态构建不走相同的开发运行时，构建通过还需要验证开发预览。
 
 根 Babel 的类型导入应显式使用 `import type`。例如 ECharts 的 GeoJSON 类型没有可执行 `.js` 文件，不能让 Babel 将它保留为运行时 import。
 
@@ -43,14 +43,14 @@ pnpm run storybook:reset
 
 | 分组                   | 当前源码                   | 内容                                                                               |
 | ---------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| WUI / Components       | `packages/wui-react/src`   | 12 个公开组件，契约以 `config/library-contract.mjs` 为准                           |
-| Shared                 | `src/shared/ui`            | FixTabPanel、ScrollProgressBar                                                     |
-| Components / Stateless | `src/components/stateless` | 139 个直接 UI 入口，包括图表、动画、代码、编辑器、媒体、页面片段和命令式 Watermark |
-| Components / Stateful  | `src/components/stateful`  | CheckableTags、TreeList、markmap、mermaidHooks                                     |
+| WUI / Components       | `packages/wui-react/src`   | 15 个公开组件，契约以 `config/library-contract.mjs` 为准                           |
+| Shared                 | `packages/business-ui/src` | BusinessPage、FixTabPanel、ScrollProgressBar                                       |
+| Components / Stateless | `packages/wui-react/src`、`packages/app-shell/src/components`、`apps/showcase/src/components` | 组件库实现，以及仍由壳层或展示应用拥有的适配层，例如 NoMatch、LandingPage、SettingDrawer |
+| Components / Stateful  | `packages/wui-react/src`   | CheckableTags、TreeList、markmap、mermaidHooks 已迁入组件库                       |
 
 合计 157 个 UI 入口都有 stories 和对应 Docs：141 个使用组件专属 Autodocs 指南，16 个使用同目录的手写 MDX。编辑器示例内容目录中的 MDX 是测试数据，不进入 Storybook 导航。Hooks 不是独立可渲染的组件，通过使用它们的示例展示；编辑器内部 Header/Toolbar、部署流程的阶段卡片等私有实现由父组件示例覆盖，不将内部辅助组件作为独立公开 API。
 
-Storybook 全局提供应用 store、翻译、MemoryRouter、主题、Ant Design ConfigProvider/App。样式使用应用 Tailwind 源文件，Less 的 CSS Modules 保留默认导出，SVG 组件按应用规则转译。示例不启动企业 API；TreeList 和 SmartChat 提供本地模拟响应。外部视频、图片、IP 和 Sandpack 示例仍可能访问第三方服务，离线浏览不保证这些资源可用。
+Storybook 全局提供翻译、MemoryRouter、主题、Ant Design ConfigProvider/App。样式使用应用 Tailwind 源文件，Less 的 CSS Modules 保留默认导出，SVG 组件按应用规则转译。示例不启动企业 API；TreeList 和 SmartChat 提供本地模拟响应。外部视频、图片、IP 和 Sandpack 示例仍可能访问第三方服务，离线浏览不保证这些资源可用。
 
 ScrollableSections 的 Default 示例自动识别最近的滚动容器，滚动到哪个区块就高亮对应导航；Explicit Container 示例通过 `scrollContainerRef` 指定嵌套容器。无滚动祖先时组件监听窗口。点击导航会在吸顶导航下方留出 20px 间距并平滑定位，滚到最后一个区块时导航保持可见。
 
@@ -68,7 +68,7 @@ ShootingStars 的 Default 自动在深色区域生成流星，无需鼠标操作
 pnpm run check:stories
 pnpm run typecheck:storybook
 pnpm run test:tooling
-pnpm run build-storybook:webpack
+pnpm --filter @pro-react-admin/storybook build
 node scripts/validate-stories.mjs --built
 pnpm run serve:storybook
 ```
@@ -78,10 +78,10 @@ pnpm run serve:storybook
 正常环境优先使用 package scripts；包管理器启动器出现异常时，可以用已安装的 Node CLI 复现：
 
 ```bash
-node node_modules/storybook/dist/bin/dispatcher.js dev -p 6006 --no-open
-NODE_ENV=production node node_modules/storybook/dist/bin/dispatcher.js build -o storybook-static
+pnpm --filter @pro-react-admin/storybook exec storybook dev -p 6006 --no-open
+NODE_ENV=production pnpm --filter @pro-react-admin/storybook exec storybook build -o ../../storybook-static
 node scripts/add-storybook-base.cjs
-node node_modules/typescript/bin/tsc6 --project tsconfig.storybook.json
+node node_modules/typescript/bin/tsc6 --project apps/storybook/tsconfig.json
 ```
 
 ## 新增或修改示例
@@ -104,11 +104,11 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 ```
 
-未单独编写 MDX 的 Story 使用 `.storybook/preview.tsx` 的统一 Autodocs 模板，按“适用场景 → 在示例中试试 → 使用注意 → 交互预览 → Props 说明 → 示例参数 → 更多示例”展示。新增此类 Story 时，在 `.storybook/component-docs.json` 填写 `purpose` 和 `preview`，在 `.storybook/component-cautions.json` 填写使用边界。`scripts/generate-storybook-props.mjs` 从 Story 绑定的组件类型生成 `.storybook/component-props.generated.json`：修改 Props 后运行 `node scripts/generate-storybook-props.mjs`，并在 `.storybook/prop-meanings.mjs` 补充中文解释。源码默认值仅在能从组件参数直接确认时显示；`check:stories` 会检查索引和说明是否齐全。手写 MDX 使用 `@storybook/addon-docs/blocks` 的 Meta、Canvas、ArgTypes 和共享的 `PropReference`，绑定同目录导出的 Story；写了 MDX 后移除该 Story 的 `autodocs` tag，避免出现两份 Docs。手写页沿用相同的标题区和三张指南卡，再按“01 交互预览 → 02 详细示例与接入 → 03 Props 说明”编排，保留组件特有的多个 Canvas、最短接入代码、选型表、状态对照、交互边界与无障碍说明。页面卡片、提示块和响应式表格样式统一放在 `.storybook/preview.css`。MDX 中的对照表使用 JSX `<table className="wui-doc-table">`，当前编译器会把管道式 Markdown 表格显示为普通文字。
+未单独编写 MDX 的 Story 使用 `apps/storybook/.storybook/preview.tsx` 的统一 Autodocs 模板，按“适用场景 → 在示例中试试 → 使用注意 → 交互预览 → Props 说明 → 示例参数 → 更多示例”展示。新增此类 Story 时，在 `apps/storybook/.storybook/component-docs.json` 填写 `purpose` 和 `preview`，在 `apps/storybook/.storybook/component-cautions.json` 填写使用边界。`scripts/generate-storybook-props.mjs` 从 Story 绑定的组件类型生成 `apps/storybook/.storybook/component-props.generated.json`：修改 Props 后运行 `node scripts/generate-storybook-props.mjs`，并在 `apps/storybook/.storybook/prop-meanings.mjs` 补充中文解释。源码默认值仅在能从组件参数直接确认时显示；`check:stories` 会检查索引和说明是否齐全。手写 MDX 使用 `@storybook/addon-docs/blocks` 的 Meta、Canvas、ArgTypes 和共享的 `PropReference`，绑定同目录导出的 Story；写了 MDX 后移除该 Story 的 `autodocs` tag，避免出现两份 Docs。手写页沿用相同的标题区和三张指南卡，再按“01 交互预览 → 02 详细示例与接入 → 03 Props 说明”编排，保留组件特有的多个 Canvas、最短接入代码、选型表、状态对照、交互边界与无障碍说明。页面卡片、提示块和响应式表格样式统一放在 `apps/storybook/.storybook/preview.css`。MDX 中的对照表使用 JSX `<table className="wui-doc-table">`，当前编译器会把管道式 Markdown 表格显示为普通文字。
 
 ```mdx
 import { Meta, Canvas, ArgTypes } from '@storybook/addon-docs/blocks'
-import { PropReference } from '../../../../.storybook/PropReference'
+import { PropReference } from '../../../../apps/storybook/.storybook/PropReference'
 import * as Stories from './Example.stories'
 
 <Meta of={Stories} />
@@ -195,7 +195,7 @@ pnpm run check:pages
 
 ```bash
 # 在域名根部署，不设置 STORYBOOK_BASE_HREF
-pnpm run build-storybook:webpack
+pnpm --filter @pro-react-admin/storybook build
 pnpm run vercel:prepare:storybook
 
 # CLI 未登录时执行；已登录无需重复
@@ -206,4 +206,4 @@ npx vercel deploy --cwd artifacts/vercel-storybook --prebuilt --prod
 
 准备命令固定读取 Webpack 的 `storybook-static/`，只写入 Git 忽略的 `artifacts/vercel-storybook/.vercel/output`，保留根应用关联；`storybook-static-vite/` 目前仅供本地构建与预览。若产物包含 Pages base，准备命令会拒绝它，需先取消终端中的 `STORYBOOK_BASE_HREF` 并重建。把部署命令返回的真实 production URL 加入 README；未实际部署前不填猜测域名。
 
-也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `pnpm install --frozen-lockfile`、`pnpm run build-storybook` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。
+也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `pnpm install --frozen-lockfile`、`pnpm --filter @pro-react-admin/storybook build` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。

@@ -1,0 +1,306 @@
+import AnimatedIcon from '@wui/AnimatedIcon'
+import React from 'react'
+import useSafeNavigate from '@platform/navigation/useSafeNavigate'
+import { Form, Input, Button, Checkbox, Typography, Select, Layout, Space, App } from 'antd'
+import { selectIsMobile, useAppStore } from '@app/model'
+import { Navigate } from 'react-router-dom'
+import {
+  UserOutlined,
+  LockOutlined,
+  EyeInvisibleOutlined,
+  EyeTwoTone,
+  MailOutlined,
+  PhoneOutlined,
+} from '@ant-design/icons'
+
+import { setLocalStorage } from '@app/lib/publicFn'
+import { isDemoPermissionMode } from '@pro-react-admin/auth/browser'
+import { clearSession } from '@pro-react-admin/auth/browser'
+import { authService } from '@pro-react-admin/auth/browser'
+import { permissionService } from '@pro-react-admin/auth/browser'
+import AuthShowcase, { AuthBackdrop } from '@platform/auth/components/AuthShowcase'
+import styles from './index.module.less'
+
+const { Title, Text, Link } = Typography
+const { Content } = Layout
+const DEMO_ACCOUNT = 'user@test.com'
+// responsive handled by global Zustand `isMobile`
+
+interface SignUpFormValues {
+  username: string
+  email: string
+  prefix: string
+  phone: string
+  password: string
+  confirmPassword: string
+  agreement: boolean
+}
+
+const passwordIconRender = (visible: boolean): React.ReactNode =>
+  visible ? (
+    <AnimatedIcon variant="spin" mode="hover">
+      <EyeTwoTone />
+    </AnimatedIcon>
+  ) : (
+    <AnimatedIcon variant="spin" mode="hover">
+      <EyeInvisibleOutlined />
+    </AnimatedIcon>
+  )
+
+const SignUp = () => {
+  const { redirectTo } = useSafeNavigate()
+  const { message } = App.useApp()
+  const isMobile = useAppStore(selectIsMobile)
+  const [submitting, setSubmitting] = React.useState(false)
+
+  const [form] = Form.useForm<SignUpFormValues>()
+
+  const onFinish = async () => {
+    setSubmitting(true)
+    try {
+      localStorage.removeItem('user_role')
+      setLocalStorage('token', { token: DEMO_ACCOUNT })
+      await authService.setTestAccountAuthenticated(DEMO_ACCOUNT)
+      const routes = await permissionService.getAccessibleRoutes(true)
+      if (!routes.includes('/')) throw new Error('演示权限不可用')
+      redirectTo('/')
+    } catch {
+      clearSession()
+      message.error('暂时无法进入演示工作台，请使用测试账号登录')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (!isDemoPermissionMode()) return <Navigate to="/signin" replace />
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Content className={styles.root}>
+        <AuthBackdrop variant="signup" />
+        <div className={styles.grid}>
+          <div className={styles.hero}>
+            <AuthShowcase variant="signup" headingLevel={1} />
+          </div>
+
+          <section className={styles.panel}>
+            <div className={styles.card}>
+              <div className={styles.titleBox}>
+                <Title level={2} className={styles.title}>
+                  注册表单演示
+                </Title>
+                <Text type="secondary">提交后进入演示工作台，不会创建可再次登录的账号</Text>
+              </div>
+
+              <Form
+                form={form}
+                name="register"
+                initialValues={{
+                  agreement: true,
+                }}
+                onFinish={onFinish}
+                autoComplete="off"
+                size="large"
+                layout={isMobile ? 'vertical' : 'horizontal'}
+                labelCol={isMobile ? undefined : { span: 6 }}
+                wrapperCol={isMobile ? undefined : { span: 18 }}
+                scrollToFirstError
+              >
+                {/* 用户名 */}
+                <Form.Item
+                  label="用户名"
+                  name="username"
+                  rules={[
+                    { required: true, message: '请输入用户名!' },
+                    { min: 3, message: '用户名至少需要3个字符!' },
+                    { max: 20, message: '用户名不能超过20个字符!' },
+                    {
+                      pattern: /^[a-zA-Z0-9._\u4e00-\u9fa5]+$/,
+                      message: '用户名只能包含字母、数字、下划线、半角.和中文!',
+                    },
+                  ]}
+                >
+                  <Input
+                    prefix={
+                      <AnimatedIcon variant="spin" mode="hover">
+                        <UserOutlined />
+                      </AnimatedIcon>
+                    }
+                    placeholder="请输入用户名"
+                    style={{ height: 44 }}
+                  />
+                </Form.Item>
+
+                {/* 邮箱 */}
+                <Form.Item
+                  label="邮箱地址"
+                  name="email"
+                  rules={[
+                    { required: true, message: '请输入邮箱地址!' },
+                    { type: 'email', message: '请输入有效的邮箱地址!' },
+                  ]}
+                >
+                  <Input
+                    prefix={
+                      <AnimatedIcon variant="spin" mode="hover">
+                        <MailOutlined />
+                      </AnimatedIcon>
+                    }
+                    placeholder="请输入邮箱地址"
+                    style={{ height: 44 }}
+                  />
+                </Form.Item>
+
+                {/* 手机号 */}
+                <Form.Item label="手机号码" required>
+                  <Space.Compact style={{ width: '100%' }}>
+                    <Form.Item name="prefix" noStyle initialValue="86">
+                      <Select
+                        style={{ width: 90, height: 44 }}
+                        size="large"
+                        classNames={{ popup: { root: styles.countryPopup } }}
+                        options={[
+                          { value: '86', label: '+86' },
+                          { value: '44', label: '+44' },
+                        ]}
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      name="phone"
+                      noStyle
+                      rules={[
+                        { required: true, message: '请输入手机号码!' },
+                        {
+                          pattern: /^1[3-9]\d{9}$/,
+                          message: '请输入有效的手机号码!',
+                        },
+                      ]}
+                    >
+                      <Input
+                        prefix={
+                          <AnimatedIcon variant="spin" mode="hover">
+                            <PhoneOutlined />
+                          </AnimatedIcon>
+                        }
+                        placeholder="请输入手机号码"
+                        style={{ height: 44, width: 'calc(100% - 90px)' }}
+                      />
+                    </Form.Item>
+                  </Space.Compact>
+                </Form.Item>
+
+                {/* 密码 */}
+                <Form.Item
+                  label="密码"
+                  name="password"
+                  rules={[
+                    { required: true, message: '请输入密码!' },
+                    { min: 8, message: '密码至少需要8个字符!' },
+                    {
+                      // pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{8,}$/
+                      // pattern: /^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z\d@$!%*?&.]{8,}$/,
+                      pattern: /^(?=.*[a-zA-Z])[a-zA-Z\d@$!%*?&.]{8,}$/,
+                      message: '密码必须包含大或小写字母或数字!',
+                    },
+                  ]}
+                  hasFeedback
+                >
+                  <Input.Password
+                    autoComplete="new-password"
+                    prefix={
+                      <AnimatedIcon variant="spin" mode="hover">
+                        <LockOutlined />
+                      </AnimatedIcon>
+                    }
+                    placeholder="请输入密码"
+                    iconRender={passwordIconRender}
+                    style={{ height: 44 }}
+                  />
+                </Form.Item>
+
+                {/* 确认密码 */}
+                <Form.Item
+                  label="确认密码"
+                  name="confirmPassword"
+                  dependencies={['password']}
+                  hasFeedback
+                  rules={[
+                    { required: true, message: '请确认密码!' },
+                    ({ getFieldValue }) => ({
+                      validator(_, value: unknown) {
+                        if (!value || getFieldValue('password') === value) {
+                          return Promise.resolve()
+                        }
+                        return Promise.reject(new Error('两次输入的密码不一致!'))
+                      },
+                    }),
+                  ]}
+                >
+                  <Input.Password
+                    autoComplete="new-password"
+                    prefix={
+                      <AnimatedIcon variant="spin" mode="hover">
+                        <LockOutlined />
+                      </AnimatedIcon>
+                    }
+                    placeholder="请再次输入密码"
+                    iconRender={passwordIconRender}
+                    style={{ height: 44 }}
+                  />
+                </Form.Item>
+
+                {/* 同意条款 */}
+                <Form.Item
+                  name="agreement"
+                  valuePropName="checked"
+                  wrapperCol={isMobile ? undefined : { offset: 6, span: 18 }}
+                  rules={[
+                    {
+                      validator: (_, value: unknown) =>
+                        value ? Promise.resolve() : Promise.reject(new Error('请同意用户协议和隐私政策')),
+                    },
+                  ]}
+                  style={{ marginBottom: 16 }}
+                >
+                  <Checkbox style={{ fontSize: isMobile ? '13px' : '14px' }}>我已阅读并同意用户协议和隐私政策</Checkbox>
+                </Form.Item>
+
+                {/* 注册按钮 */}
+                <Form.Item style={{ marginBottom: 16 }} wrapperCol={isMobile ? undefined : { offset: 6, span: 18 }}>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    block
+                    loading={submitting}
+                    className={styles.submitBtn}
+                    style={{
+                      height: 44,
+                      border: 'none',
+                      borderRadius: 12,
+                      fontSize: 16,
+                      fontWeight: 600,
+                    }}
+                  >
+                    提交并体验
+                  </Button>
+                </Form.Item>
+
+                {/* 登录链接 */}
+                <div style={{ textAlign: 'center' }}>
+                  <Text type="secondary" style={{ fontSize: 14 }}>
+                    想使用预置账号？
+                    <Link href="#/signin" style={{ fontWeight: 500 }}>
+                      前往登录
+                    </Link>
+                  </Text>
+                </div>
+              </Form>
+            </div>
+          </section>
+        </div>
+      </Content>
+    </Layout>
+  )
+}
+
+export default SignUp

@@ -32,7 +32,11 @@ export function renderAudit(roster) {
     return `| ${[
       entry.name === 'FixMusicPlayer'
         ? `\`${entry.name}\` (${entry.kind}，已合并至 MusicPlayer)`
-        : `[${entry.name}](../../${entry.source}) (${entry.kind})`,
+        : `[${entry.name}](../../${
+            fs.existsSync(path.join(root, entry.source))
+              ? entry.source
+              : (entry.destination?.source ?? entry.source)
+          }) (${entry.kind})`,
       dependencies,
       entry.classification,
       entry.requiredAdaptation.join(' '),
@@ -44,7 +48,7 @@ export function renderAudit(roster) {
   })
   return (
     `# WUI React 6.1.0 组件迁移审核\n\n` +
-    `本清单冻结于 ${roster.auditedAt}，源码基线为 \`${roster.baselineCommit}\`。依据[批准的迁移设计](../superpowers/specs/2026-10-28-wui-react-component-migration-design.md)，审核全部 **143** 个直接目录：139 个 stateless、4 个 stateful。\n\n` +
+    `本清单冻结于 ${roster.auditedAt}，源码基线为 \`${roster.baselineCommit}\`。基于该源码基线审核全部 **143** 个直接目录：139 个 stateless、4 个 stateful。\n\n` +
     `结论：**${counts.migrate} migrate**、**${counts['adapt then migrate']} adapt then migrate**、**${counts['keep in app']} keep in app**。前两类合计 **${counts.migrate + counts['adapt then migrate']}** 个目录均属于同一次 6.1.0 发布范围；“改造后迁入”不是延期或已通过发布质量检查的声明。\n\n` +
     `## 证据与检查\n\n` +
     `机器清单是 [config/wui-migration-roster.json](../../config/wui-migration-roster.json)。每个条目记录直接目录、当前依赖、逐文件 SHA-256、import 的文件及行号、具体接口改造、目标分组和判定理由。依赖从 TypeScript AST 提取，包括嵌套实现的静态 import、re-export、动态 import 和 require；忽略注释、故事、测试与手写声明中的 import。type-only import 在证据中单独标记；表中 packages 是当前引用的包，并非最终 runtime/peer 声明。\n\n` +
@@ -152,12 +156,14 @@ export function validateRoster(roster) {
 function checkSource(roster) {
   const issues = []
   const actual = ['stateless', 'stateful']
-    .flatMap((kind) =>
-      fs
-        .readdirSync(path.join(root, 'src/components', kind), { withFileTypes: true })
+    .flatMap((kind) => {
+      const directory = path.join(root, 'src/components', kind)
+      if (!fs.existsSync(directory)) return []
+      return fs
+        .readdirSync(directory, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => `src/components/${kind}/${entry.name}`)
-    )
+    })
     .sort()
   const expected = roster.entries.map((entry) => entry.source).sort()
   if (JSON.stringify(actual) !== JSON.stringify(expected))

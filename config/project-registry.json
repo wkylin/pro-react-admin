@@ -1,0 +1,60 @@
+{
+  "projects": {
+    "showcase": {
+      "sourceRoot": "apps/showcase/src",
+      "entry": "index.tsx",
+      "routers": "app/routing",
+      "output": "dist"
+    },
+    "project-a": {
+      "sourceRoot": "apps/project-a/src",
+      "entry": "index.tsx",
+      "routers": "routers",
+      "mfeExpose": "mfe/App.tsx",
+      "output": "dist-projectA"
+    },
+    "project-b": {
+      "sourceRoot": "apps/project-b/src",
+      "entry": "index.tsx",
+      "routers": "routers",
+      "mfeExpose": "mfe/App.tsx",
+      "output": "dist-projectB"
+    },
+    "shell": {
+      "sourceRoot": "apps/shell/src",
+      "entry": "index.tsx",
+      "routers": "routers",
+      "output": "dist-shell",
+      "mfeHost": true
+    },
+    "admin": {
+      "sourceRoot": "apps/admin/src",
+      "entry": "index.tsx",
+      "routers": "routers",
+      "output": "dist-enterprise",
+      "authentication": "enterprise"
+    }
+  },
+  "remotes": [
+    {
+      "name": "projectA",
+      "project": "project-a",
+      "label": "ProjectA",
+      "routePath": "/projectA",
+      "devPort": 8081,
+      "devUrl": "http://localhost:8081/remoteEntry.js",
+      "prodPath": "/projectA/remoteEntry.js",
+      "envKey": "MFE_PROJECTA_URL"
+    },
+    {
+      "name": "projectB",
+      "project": "project-b",
+      "label": "ProjectB",
+      "routePath": "/projectB",
+      "devPort": 8082,
+      "devUrl": "http://localhost:8082/remoteEntry.js",
+      "prodPath": "/projectB/remoteEntry.js",
+      "envKey": "MFE_PROJECTB_URL"
+    }
+  ]
+}

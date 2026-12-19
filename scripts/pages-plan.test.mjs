@@ -21,7 +21,7 @@ test('Pages supports a custom domain root and a selected enterprise demo', () =>
   const plan = createPagesPlan({ target: 'enterprise', basePath: '', siteUrl: 'https://admin.example.com' })
   assert.deepEqual(
     plan.tasks.map((task) => task.name),
-    ['enterprise', 'storybook']
+    ['admin', 'storybook']
   )
   assert.equal(plan.tasks[0].env.PUBLIC_URL, '/enterprise/')
   assert.equal(plan.tasks[0].env.REACT_APP_USE_MOCK, 'true')
@@ -50,15 +50,15 @@ test('Pages multi showcase excludes tenant-backed generated starters', () => {
     defaultBuildTool: 'vite',
   }
   const plan = createPagesPlan({ target: 'multi' }, registry)
-  assert.ok(plan.tasks.some((task) => task.name === 'projectA'))
+  assert.ok(plan.tasks.some((task) => task.name === 'project-a'))
   assert.ok(!plan.tasks.some((task) => task.name === 'customerAdmin'))
 })
 
 test('Pages builds a Vite-default public project into its registered copy source', () => {
   const registry = structuredClone(loadProjectRegistry())
-  registry.projects.projectB.defaultBuildTool = 'vite'
+  registry.projects['project-b'].defaultBuildTool = 'vite'
   const plan = createPagesPlan({ target: 'multi' }, registry)
-  const task = plan.tasks.find((item) => item.name === 'projectB')
+  const task = plan.tasks.find((item) => item.name === 'project-b')
   assert.equal(task.bundler, 'vite')
   assert.equal(task.env.BUILD_TOOL, 'vite')
   assert.ok(task.source.endsWith('/dist-projectB'))
@@ -70,7 +70,7 @@ test('Pages builds a Vite-default public project into its registered copy source
   assert.equal(getPagesEntryBundler({ bundler: 'vite' }, { bundler: 'mixed' }), 'vite')
   assert.equal(getPagesEntryBundler({}, { bundler: 'webpack' }), 'webpack')
 
-  const remote = createPagesPlan({ target: 'mfe' }, registry).tasks.find((item) => item.name === 'projectB')
+  const remote = createPagesPlan({ target: 'mfe' }, registry).tasks.find((item) => item.name === 'project-b')
   const remoteEnv = createPagesTaskEnv(remote)
   assert.equal(remote.bundler, 'vite')
   assert.equal(
@@ -79,7 +79,7 @@ test('Pages builds a Vite-default public project into its registered copy source
   )
 
   const forced = createPagesPlan({ target: 'multi', buildTool: 'webpack' }, registry)
-  const webpackTask = forced.tasks.find((item) => item.name === 'projectB')
+  const webpackTask = forced.tasks.find((item) => item.name === 'project-b')
   assert.equal(webpackTask.bundler, 'webpack')
   assert.equal(createPagesTaskEnv(webpackTask, { VITE_OUT_DIR: 'dist-old' }).VITE_OUT_DIR, undefined)
 })

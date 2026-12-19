@@ -1,0 +1,20 @@
+import { ProThemeIndex as ThemeIndex } from '@pro-react-admin/app-shell'
+import { ProThemeProvider } from '@theme/hooks'
+import WatermarkProvider from '@wui/WatermarkProvider'
+import { renderApp, configureAppShell } from '@pro-react-admin/app-shell'
+import rootRouter from './routers'
+import AuthRouter from './routers/authRouter'
+
+configureAppShell({ router: rootRouter, AuthRouter })
+
+renderApp({
+  projectId: 'projectA',
+  identifierPrefix: 'wuiA',
+  children: (
+    <ProThemeProvider projectId="projectA">
+      <WatermarkProvider content="Project A">
+        <ThemeIndex />
+      </WatermarkProvider>
+    </ProThemeProvider>
+  ),
+})

@@ -7,7 +7,7 @@ CRM 演示把客户列表、客户详情、跟进记录和商机阶段连成同�
 在仓库根目录启动默认展示应用，无需切换到 Enterprise 真实 API。
 
 ```bash
-pnpm start
+pnpm --filter @pro-react-admin/showcase dev
 ```
 
 按终端打印的地址登录默认展示应用，打开“业务页面模板 → CRM 演示”。Enterprise 真实模式提供独立的销售菜单，不使用这些演示数据。入口、演示账户与本地服务说明见[快速上手](./GETTING_STARTED.md)。当前[公开访问管理预览](https://pro-react-admin.vercel.app/#/preview/access)只展示成员、审批和审计；CRM 演示需要登录本地工作区。本次源码变化是否已在公开站点部署，应另行验收。
@@ -26,18 +26,18 @@ pnpm start
 
 | 页面                             | 路由                            | 关键源码                                                                  |
 | -------------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
-| 客户工作区：查找、新建与编辑客户 | `/#/patterns/crm`               | [CustomersPage](../../src/features/crm/pages/CustomersPage.tsx)           |
-| 客户详情：跟进时间线与关联商机   | `/#/patterns/crm/customers/:id` | [CustomerDetailPage](../../src/features/crm/pages/CustomerDetailPage.tsx) |
-| 商机工作区：阶段、金额与推进操作 | `/#/patterns/crm/opportunities` | [OpportunitiesPage](../../src/features/crm/pages/OpportunitiesPage.tsx)   |
+| 客户工作区：查找、新建与编辑客户 | `/#/patterns/crm`               | [CustomersPage](../../apps/showcase/src/features/crm/pages/CustomersPage.tsx)           |
+| 客户详情：跟进时间线与关联商机   | `/#/patterns/crm/customers/:id` | [CustomerDetailPage](../../apps/showcase/src/features/crm/pages/CustomerDetailPage.tsx) |
+| 商机工作区：阶段、金额与推进操作 | `/#/patterns/crm/opportunities` | [OpportunitiesPage](../../apps/showcase/src/features/crm/pages/OpportunitiesPage.tsx)   |
 
-详情与商机路由从 CRM 页面内进入，不再增加侧栏条目；两者在侧栏仍选中 CRM 入口。页面复用 [BusinessPage 与 BusinessToolbar](../../src/shared/ui/BusinessPage/index.tsx)，沿用共享明暗主题和响应式布局。
+详情与商机路由从 CRM 页面内进入，不再增加侧栏条目；两者在侧栏仍选中 CRM 入口。页面复用 [BusinessPage 与 BusinessToolbar](../../packages/business-ui/src/BusinessPage/index.tsx)，沿用共享明暗主题和响应式布局。
 
 数据与装配可以沿以下路径阅读：
 
-- [领域类型](../../src/features/crm/model/types.ts)定义客户、跟进、商机及其关联字段；[状态与业务动作](../../src/features/crm/model/crmStore.ts)校验输入、维护关联、推进阶段并计算商机汇总。
-- [CrmProvider](../../src/features/crm/model/CrmProvider.tsx)为每个模块实例创建独立状态，页面订阅同一份客户、跟进与商机集合。
-- [模块入口](../../src/features/crm/module.ts)组合 [manifest v2](../../src/features/crm/manifest.ts)、Provider 与[按需路由](../../src/features/crm/routes.tsx)；[默认展示清单](../../src/app/modules/default.ts)负责装配。
-- [展示策略](../../config/route-policy.json)与[企业策略](../../config/route-policy.enterprise.json)登记标题、菜单和访问权限；中英文操作文案位于 `src/i18n/locales/` 的 `crm` 命名空间。
+- [领域类型](../../apps/showcase/src/features/crm/model/types.ts)定义客户、跟进、商机及其关联字段；[状态与业务动作](../../apps/showcase/src/features/crm/model/crmStore.ts)校验输入、维护关联、推进阶段并计算商机汇总。
+- [CrmProvider](../../apps/showcase/src/features/crm/model/CrmProvider.tsx)为每个模块实例创建独立状态，页面订阅同一份客户、跟进与商机集合。
+- [模块入口](../../apps/showcase/src/features/crm/module.ts)组合 [manifest v2](../../apps/showcase/src/features/crm/manifest.ts)、Provider 与[按需路由](../../apps/showcase/src/features/crm/routes.tsx)；[默认展示清单](../../apps/showcase/src/app/modules/default.ts)负责装配。
+- [展示策略](../../config/route-policy.json)与[企业策略](../../config/route-policy.enterprise.json)登记标题、菜单和访问权限；中英文操作文案位于 `packages/i18n/src/locales/` 的 `crm` 命名空间。
 
 ## 业务校验
 
@@ -64,7 +64,7 @@ pnpm start
 领域与导航检查：
 
 ```bash
-pnpm exec jest --config tests/unit/config.cjs --runInBand src/features/crm/model/crmStore.test.ts src/platform/navigation/menu.test.ts
+pnpm exec jest --config tests/unit/config.cjs --runInBand apps/showcase/src/features/crm/model/crmStore.test.ts packages/app-shell/src/platform/navigation/menu.test.ts
 pnpm run typecheck
 pnpm run check:i18n
 pnpm run check:route-contract
@@ -75,14 +75,14 @@ pnpm run check:docs
 默认应用浏览器场景先构建，再运行 CRM 用例：
 
 ```bash
-pnpm run build:webpack
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 pnpm exec playwright test --config tests/e2e/config/app.config.ts tests/e2e/crm.spec.ts
 ```
 
 Enterprise 演示使用 Mock 身份构建；CRM 本身继续使用相同内存演示数据：
 
 ```bash
-pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run build:enterprise
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin build
 pnpm exec playwright test --config tests/e2e/config/enterprise-demo.config.ts tests/e2e/crm.spec.ts
 ```
 

@@ -1,0 +1,44 @@
+{
+  "name": "@pro-react-admin/app-shell",
+  "version": "1.0.0",
+  "description": "Shared application bootstrap and admin layout for workspace apps.",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "**/*.less",
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "antd": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@pro-react-admin/business-ui": "workspace:*",
+    "@pro-react-admin/auth": "workspace:*",
+    "@pro-react-admin/data": "workspace:*",
+    "@pro-react-admin/platform": "workspace:*",
+    "@pro-react-admin/i18n": "workspace:*",
+    "@pro-react-admin/theme": "workspace:*",
+    "@w.ui/wui-react": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

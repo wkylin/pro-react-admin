@@ -1,6 +1,6 @@
 # Tracking SDK
 
-SDK 已从 src/lib/tracking 迁到 src/platform/tracking，应用从 `@platform/tracking` 导入。该 SDK 不在 @w.ui/wui-react 的公开包内。
+SDK 位于 `packages/app-shell/src/platform/tracking`，应用从 `@platform/tracking` 导入。该 SDK 不在 @w.ui/wui-react 的公开包内。
 
 ## 模块
 
@@ -29,7 +29,7 @@ tracker.track('order_opened', { orderId: 'example' })
 tracker.destroy()
 ```
 
-默认应用入口只在 development 自动安装 PageViewPlugin，生产不会自动建立该实例。features/tracking 是采集数据展示功能，与底层 SDK 分开；pnpm start 提供本地 collector。
+默认应用入口只在 development 自动安装 PageViewPlugin，生产不会自动建立该实例。features/tracking 是采集数据展示功能，与底层 SDK 分开；`pnpm --filter @pro-react-admin/admin-api dev` 提供本地 collector。
 
 ## 集成边界
 

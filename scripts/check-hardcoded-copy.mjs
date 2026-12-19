@@ -5,8 +5,13 @@ import ts from 'typescript'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const sourceRoot = resolve(root, 'src')
 const appSourceRoot = resolve(root, 'apps/admin/src')
+const showcaseSourceRoot = resolve(root, 'apps/showcase/src')
+const shellSourceRoot = resolve(root, 'apps/shell/src')
+const projectASourceRoot = resolve(root, 'apps/project-a/src')
+const projectBSourceRoot = resolve(root, 'apps/project-b/src')
+const appShellSourceRoot = resolve(root, 'packages/app-shell/src')
+const i18nSourceRoot = resolve(root, 'packages/i18n/src')
 const baselineFile = resolve(root, 'scripts/hardcoded-copy-baseline.json')
 const extensions = new Set(['.js', '.jsx', '.ts', '.tsx'])
 const excluded = /(?:^|\/)(?:i18n\/locales|.*\.(?:test|spec|stories)\.[jt]sx?$|.*\.d\.ts)$/
@@ -30,6 +35,7 @@ const userFacingAttributes = new Set([
 const translationFunctions = new Set(['t', 'formatMessage', 'i18n.t', 'intl.formatMessage'])
 
 function walk(directory) {
+  if (!existsSync(directory)) return []
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(directory, entry.name)
     if (entry.isDirectory()) return walk(path)
@@ -165,7 +171,17 @@ function collect(sourceFile) {
   return { hardcoded, localized }
 }
 
-export function scanUiCopy(directories = [sourceRoot, appSourceRoot]) {
+export function scanUiCopy(
+  directories = [
+    appSourceRoot,
+    showcaseSourceRoot,
+    shellSourceRoot,
+    projectASourceRoot,
+    projectBSourceRoot,
+    appShellSourceRoot,
+    i18nSourceRoot,
+  ]
+) {
   const roots = Array.isArray(directories) ? directories : [directories]
   const files = roots.flatMap(walk)
   const byFile = {}

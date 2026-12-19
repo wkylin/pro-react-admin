@@ -66,6 +66,29 @@ test('slideshow clears timers and reports automated selection', () => {
   view.unmount()
   expect(jest.getTimerCount()).toBe(0)
 })
+const mockCompareRect = (root: HTMLElement, width = 200) => {
+  jest.spyOn(root, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: width,
+    bottom: 100,
+    width,
+    height: 100,
+    toJSON() {
+      return {}
+    },
+  })
+}
+const firePointer = (target: Element, type: string, clientX: number) => {
+  const init = { bubbles: true, cancelable: true, clientX, pointerId: 1, buttons: type.endsWith('up') ? 0 : 1 }
+  const event =
+    typeof PointerEvent === 'function'
+      ? new PointerEvent(type, init)
+      : Object.assign(new MouseEvent(type, init), { pointerId: 1 })
+  fireEvent(target, event)
+}
 test('comparison has a named keyboard range and clamps initial value', () => {
   const change = jest.fn()
   render(<CompareAll initialSliderPercentage={150} onChange={change} />)
@@ -73,6 +96,35 @@ test('comparison has a named keyboard range and clamps initial value', () => {
   expect(range).toHaveValue('100')
   fireEvent.change(range, { target: { value: '40' } })
   expect(change).toHaveBeenCalledWith(40)
+})
+test('comparison range stays at the edge when the pointer is still over the inset track', () => {
+  const change = jest.fn()
+  const view = render(<CompareAll slideMode="drag" onChange={change} />)
+  const root = view.container.firstElementChild as HTMLElement
+  mockCompareRect(root)
+  const range = screen.getByRole('slider', { name: 'Image comparison' })
+  firePointer(range, 'pointerdown', 100)
+  fireEvent.change(range, { target: { value: '0' } })
+  change.mockClear()
+  firePointer(range, 'pointermove', 10)
+  firePointer(range, 'pointermove', 10)
+  expect(range).toHaveValue('0')
+  expect(change).not.toHaveBeenCalled()
+})
+test('comparison does not keep reporting the same edge value while dragging past the boundary', () => {
+  const change = jest.fn()
+  const view = render(<CompareAll slideMode="drag" onChange={change} />)
+  const root = view.container.firstElementChild as HTMLElement
+  mockCompareRect(root)
+  const range = screen.getByRole('slider', { name: 'Image comparison' })
+  firePointer(root, 'pointerdown', 20)
+  firePointer(root, 'pointermove', -10)
+  expect(range).toHaveValue('0')
+  change.mockClear()
+  firePointer(root, 'pointermove', -24)
+  firePointer(root, 'pointermove', -8)
+  expect(range).toHaveValue('0')
+  expect(change).not.toHaveBeenCalled()
 })
 test('carousel shrinks safely and renders caller empty content', () => {
   const view = render(<FixCarouse items={['a', 'b']} renderItem={(x) => x} itemsPerPage={1} />)

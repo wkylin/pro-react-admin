@@ -36,16 +36,17 @@ export function createPagesPlan(
       },
     })
   }
-  if (selected('default')) app('default', '')
-  if (selected('enterprise')) app('enterprise', 'enterprise')
+  if (selected('default')) app('showcase', '')
+  if (selected('enterprise')) app('admin', 'enterprise')
   if (selected('multi')) {
     for (const name of Object.keys(registry.projects).filter(
       (name) =>
-        !['default', 'enterprise'].includes(name) &&
+        !['showcase', 'admin'].includes(name) &&
         !registry.projects[name].mfeHost &&
         registry.projects[name].authentication !== 'enterprise'
     )) {
-      app(name, `projects/${name}`)
+      const destinationName = registry.remotes.find((remote) => remote.project === name)?.name ?? name
+      app(name, `projects/${destinationName}`)
     }
   }
   if (selected('mfe')) {
@@ -60,7 +61,7 @@ export function createPagesPlan(
         target === 'all' && remote.name === 'projectB'
           ? { PROJECTB_STANDALONE_BASE_URL: `${site.origin}${base}projects/projectB/` }
           : {}
-      app(remote.name, 'mfe' + remote.prodPath.replace(/\/remoteEntry\.js$/, ''), 'mfe-build', {
+      app(remote.project ?? remote.name, 'mfe' + remote.prodPath.replace(/\/remoteEntry\.js$/, ''), 'mfe-build', {
         ...remotes,
         ...standaloneProjectB,
       })

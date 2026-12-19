@@ -148,7 +148,7 @@ const config = {
     environment: {
       asyncFunction: true,
     },
-    uniqueName: isMfeEnabled ? toMfeName(paths.projectName) : undefined,
+    uniqueName: isMfeEnabled ? toMfeName(paths.federationName) : undefined,
     // Only the Federation container exports a global; the standalone app must
     // not overwrite that container when its entry executes.
     filename: isDev ? 'static/js/[name].js' : 'static/js/[name].[contenthash].js',
@@ -162,18 +162,18 @@ const config = {
   resolve: {
     extensions: ['.mjs', '.js', '.ts', '.tsx', '...'],
     alias: {
-      ...(paths.projectName === 'enterprise' && !isDemoBuild
+      ...(paths.project.authentication === 'enterprise' && !isDemoBuild
         ? {
-            '@pages/signin$': path.resolve(root, 'src/platform/auth/components/EnterpriseSignIn.tsx'),
-            '@platform/auth/mocks/permission$': path.resolve(root, 'src/platform/auth/mocks/permission.enterprise.ts'),
+            '@pages/signin$': path.resolve(root, 'packages/app-shell/src/auth/components/EnterpriseSignIn.tsx'),
+            '@platform/auth/mocks/permission$': path.resolve(root, 'packages/auth/src/browser/mocks/permission.enterprise.ts'),
             '@platform/auth/mocks/enterpriseDemo$': path.resolve(
               root,
-              'src/platform/auth/mocks/enterpriseDemo.empty.ts'
+              'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
             ),
           }
         : {}),
       ...(paths.project.authentication === 'enterprise'
-        ? { '@stateless/SoundBar$': path.resolve(root, 'src/app/layouts/proHeader/NoSoundBar.tsx') }
+        ? { '@stateless/SoundBar$': path.resolve(root, 'packages/app-shell/src/layouts/proHeader/NoSoundBar.tsx') }
         : {}),
       ...createPathAliases(root, {
         '@routers': paths.routersDir,
@@ -190,16 +190,16 @@ const config = {
     // @xmpp/resolve includes Node DNS discovery; the browser tool only accepts explicit ws(s) URLs.
     new webpack.NormalModuleReplacementPlugin(
       /^node:dns$/,
-      path.join(root, 'src/features/secureCommunication/browserDns.ts')
+      path.join(root, 'apps/showcase/src/features/secureCommunication/browserDns.ts')
     ),
     new webpack.DefinePlugin({
       'process.env': JSON.stringify(clientEnv),
       __APP_ENV__: JSON.stringify(clientEnv),
       __APP_VERSION__: JSON.stringify(packageJson.version || '0.0.0'),
       __APP_DEMO__: isDemoBuild,
-      __APP_ENTERPRISE__: paths.projectName === 'enterprise',
+      __APP_ENTERPRISE__: paths.project.authentication === 'enterprise',
     }),
-    ...(paths.projectName === 'default'
+    ...(paths.projectName === 'showcase'
       ? [
           new MonacoEditorWebpackPlugin({
             languages: ['typescript', 'javascript', 'json', 'css', 'html', 'markdown'],
@@ -214,7 +214,7 @@ const config = {
     new HtmlWebpackPlugin({
       title:
         (isDev ? 'Pro React Dev' : 'Pro React Admin') +
-        (paths.projectName && paths.projectName !== 'default' ? ` (${paths.projectName})` : ''),
+        (paths.projectName && paths.projectName !== 'showcase' ? ` (${paths.projectName})` : ''),
       template: paths.htmlTemplate,
       favicon: paths.favicon,
       filename: 'index.html',
@@ -263,8 +263,10 @@ const config = {
     new ESLintWebpackPlugin({
       context: root,
       files: [
-        path.relative(root, paths.src) + '/**/*.{js,jsx,ts,tsx}',
         path.relative(root, paths.appDir) + '/**/*.{js,jsx,ts,tsx}',
+        'packages/app-shell/src/**/*.{js,jsx,ts,tsx}',
+        'packages/theme/src/**/*.{js,jsx,ts,tsx}',
+        'packages/i18n/src/**/*.{js,jsx,ts,tsx}',
       ],
       exclude: 'node_modules', // 默认值
       cache: false, // 禁用/开启缓存
@@ -273,7 +275,7 @@ const config = {
     ...(isMfeRemote
       ? [
           new RemoteManifestPlugin({
-            projectName: paths.projectName,
+            projectName: paths.federationName,
             version: packageJson.version,
             sharedDependencies: mfeSharedDependencies,
           }),
@@ -484,7 +486,7 @@ const config = {
 
 if (isMfeEnabled) {
   const ModuleFederationPlugin = webpack.container.ModuleFederationPlugin
-  const mfeName = toMfeName(paths.projectName)
+  const mfeName = toMfeName(paths.federationName)
 
   // 使用动态配置生成 remotes
   // 注意：即使当前构建目标是 remote，也可能会编译到 Host 的路由/页面文件。
@@ -527,7 +529,7 @@ if (isMfeEnabled) {
 }
 
 if (isAnalyze) {
-  const reportDir = path.join(root, 'artifacts/build/webpack', paths.projectName || 'default')
+  const reportDir = path.join(root, 'artifacts/build/webpack', paths.projectName || 'showcase')
   fs.mkdirSync(reportDir, { recursive: true })
   config.plugins.push(
     new BundleAnalyzerPlugin({

@@ -23,6 +23,6 @@ test('preview and clean resolve the same registered default build output', () =>
 
   const viteOverride = resolveDistTarget('customerAdmin', { VITE_OUT_DIR: 'dist-preview' }, registry)
   assert.ok(viteOverride.output.endsWith('/dist-preview'))
-  assert.ok(resolveDistTarget('default', {}, registry).output.endsWith('/dist'))
+  assert.ok(resolveDistTarget('showcase', {}, registry).output.endsWith('/dist'))
   assert.throws(() => resolveDistTarget('customerAdmin', { BUILD_TOOL: 'rollup' }, registry), /Unknown build tool/)
 })

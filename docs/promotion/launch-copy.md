@@ -50,7 +50,7 @@
 
 1. **先看到结果**：截图展示“列表 → 基础表单 → 结果 → 详情 → 回到列表”，说明使用同一组申请记录。引用[业务页面模板指南](../development/PAGE_PATTERNS.md)。
 2. **运行这组页面**：使用下面的命令启动既有 Enterprise 入口，记录实际运行环境和终端输出。登录后打开“业务页面模板”，依次提交和查找申请。
-3. **找到页面与数据的连接处**：从 `src/features/pagePatterns/module.ts` 进入，查看 `pages/RequestsPage.tsx`、`pages/BasicFormPage.tsx` 与 `model/requests.ts`；解释共享 Provider 为什么让提交结果能回到列表。
+3. **找到页面与数据的连接处**：从 `apps/showcase/src/features/pagePatterns/module.ts` 进入，查看 `pages/RequestsPage.tsx`、`pages/BasicFormPage.tsx` 与 `model/requests.ts`；解释共享 Provider 为什么让提交结果能回到列表。
 4. **新增一个业务字段**：说明类型与解析器、表单、详情、列表、双语文案分别要改什么。提供实际 diff 后再发布这一节，不用伪代码冒充已验证实现。
 5. **把演示数据换成 API**：复制为自己的业务模块，定义列表、单条、创建与状态变更的契约；服务端处理租户范围、输入校验和权限。区分菜单隐藏与服务端授权。
 6. **迁入自己的项目**：用 Enterprise 预设生成独立项目。预设默认只注册组织管理模块，需要在新项目的 `modules.ts` 显式注册自己的业务模块；说明如何把前面的模板作为参考，而不声称预设已包含所有展示页面。
@@ -62,17 +62,19 @@
 git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
-pnpm run start:enterprise
+pnpm --filter @pro-react-admin/admin dev
 ```
 
 完成页面体验后，停止服务，再创建独立项目：
 
 ```bash
 pnpm run project:create myApp --preset enterprise
-PROJECT=myApp pnpm start
+pnpm install
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/myApp dev
 ```
 
-环境要求以仓库 README 为准，当前为 Node.js >=24.15.0 且 <25、pnpm 12.16.1。上面的 `PROJECT=...` 写法适用于 macOS/Linux；Windows 使用 `pnpm exec cross-env PROJECT=myApp pnpm start`。首次启动会创建本地 SQLite 演示租户；使用终端打印的地址和登录页提供的本地演示账号。
+环境要求以仓库 README 为准，当前为 Node.js >=24.15.0 且 <25、pnpm 12.16.1。分别启动本地 API 与生成的应用。首次启动 API 会创建本地 SQLite 演示租户；使用终端打印的地址和登录页提供的本地演示账号。
 
 编辑备注：本文目前只完成提纲与开头，新增字段的具体改动和文章截图尚待按当前提交制作。页面模板不调用企业业务 API，也不生成服务端业务审计。发布前跟随[项目预设指南](../development/MULTI_PROJECT.md)与[业务页面模板指南](../development/PAGE_PATTERNS.md)完整复跑，写明实际验证版本。
 

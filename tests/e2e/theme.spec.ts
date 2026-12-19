@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { getContrastRatio } from '../../src/theme/contrast'
+import { getContrastRatio } from '../../packages/theme/src/contrast'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -100,16 +100,16 @@ for (const mode of ['dark', 'light'] as const) {
     await page.screenshot({ animations: 'disabled', path: info.outputPath('guide.png') })
 
     await page.evaluate(() => {
-      window.location.hash = '/administration/users'
+      window.location.hash = '/patterns/crm'
     })
-    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible()
-    await expect(page.getByRole('row').filter({ hasText: 'admin@example.com' })).toBeVisible()
-    await page.screenshot({ animations: 'disabled', path: info.outputPath('users.png') })
-    await page.getByRole('button', { name: 'Add user', exact: true }).click()
-    const modal = page.getByRole('dialog', { name: 'Add user', exact: true })
-    const modalColors = await readableColors(modal.getByText('Add user', { exact: true }))
+    await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: 'yening@example.test' })).toBeVisible()
+    await page.screenshot({ animations: 'disabled', path: info.outputPath('customers.png') })
+    await page.getByRole('button', { name: 'New customer', exact: true }).click()
+    const modal = page.getByRole('dialog', { name: 'New customer', exact: true })
+    const modalColors = await readableColors(modal.getByText('New customer', { exact: true }))
     expect(modalColors.background).toBe(mode === 'dark' ? 'rgb(39, 39, 39)' : 'rgb(255, 255, 255)')
-    await modal.getByRole('combobox', { name: /Role/ }).click()
+    await modal.getByRole('combobox', { name: /Owner/ }).click()
     const option = page.locator('.wui-ant-select-dropdown:visible .wui-ant-select-item-option-content').first()
     await readableColors(option)
     await page.screenshot({ animations: 'disabled', path: info.outputPath('modal-dropdown.png') })

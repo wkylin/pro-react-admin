@@ -68,7 +68,7 @@ const devWebpackConfig = merge(common, {
           response.end(
             JSON.stringify({
               error: 'tracking_api_unavailable',
-              message: '埋点 API 路由未接通。请运行 pnpm start 启动前端和本地 API。',
+              message: '埋点 API 路由未接通。请分别启动前端应用和 pnpm --filter @pro-react-admin/admin-api dev。',
             })
           )
         },

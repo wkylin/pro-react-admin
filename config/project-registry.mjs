@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const registryFile = path.join(workspaceRoot, 'src/projects/registry.json')
+export const registryFile = path.join(workspaceRoot, 'config/project-registry.json')
 export function loadProjectRegistry(file = registryFile) {
   const registry = JSON.parse(fs.readFileSync(file, 'utf8'))
   validateProjectRegistry(registry)
@@ -17,8 +17,8 @@ export function resolveInside(base, relative, label) {
   return resolved
 }
 export function validateProjectRegistry(registry) {
-  if (!registry || typeof registry.projects !== 'object' || !registry.projects.default)
-    throw new Error('Registry requires a default project')
+  if (!registry || typeof registry.projects !== 'object' || !registry.projects.showcase)
+    throw new Error('Registry requires a showcase project')
   const outputs = []
   for (const [name, project] of Object.entries(registry.projects)) {
     if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) throw new Error(`Invalid project name: ${name}`)
@@ -49,7 +49,8 @@ export function validateProjectRegistry(registry) {
     ports = new Set(),
     prodPaths = new Set()
   for (const remote of registry.remotes ?? []) {
-    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(remote.name) || !registry.projects[remote.name]?.mfeExpose)
+    const remoteProject = remote.project ?? remote.name
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(remote.name) || !registry.projects[remoteProject]?.mfeExpose)
       throw new Error(`Invalid remote project: ${remote.name}`)
     const devUrl = new URL(remote.devUrl)
     if (
@@ -77,8 +78,8 @@ export function validateProjectRegistry(registry) {
     }
   }
 }
-export function resolveProject(projectName = 'default', registry = loadProjectRegistry()) {
-  const name = projectName.trim() || 'default'
+export function resolveProject(projectName = 'showcase', registry = loadProjectRegistry()) {
+  const name = projectName.trim() || 'showcase'
   if (!Object.hasOwn(registry.projects, name))
     throw new Error(`Unknown project "${name}". Registered: ${Object.keys(registry.projects).join(', ')}`)
   const project = registry.projects[name]
@@ -91,7 +92,7 @@ export function resolveProject(projectName = 'default', registry = loadProjectRe
     routers: resolveInside(sourceRoot, project.routers, `${name}.routers`),
     output: resolveInside(workspaceRoot, project.output, `${name}.output`),
     mfeExpose: project.mfeExpose ? resolveInside(sourceRoot, project.mfeExpose, `${name}.mfeExpose`) : undefined,
-    remote: registry.remotes?.find((remote) => remote.name === name),
+    remote: registry.remotes?.find((remote) => remote.name === name || remote.project === name),
   }
 }
 export function createBuildPlan(action, name, inherited = {}, registry = loadProjectRegistry()) {
@@ -150,7 +151,14 @@ export function createBuildPlan(action, name, inherited = {}, registry = loadPro
 
 export function resolveBuildOutput(selected, override, bundler = 'webpack') {
   if (bundler === 'webpack') return selected.output
-  const relative = override?.trim() || `dist-vite${selected.name === 'default' ? '' : `-${selected.name}`}`
+  const viteOutputNames = {
+    showcase: 'dist-vite',
+    admin: 'dist-vite-enterprise',
+    'project-a': 'dist-vite-projectA',
+    'project-b': 'dist-vite-projectB',
+    shell: 'dist-vite-shell',
+  }
+  const relative = override?.trim() || viteOutputNames[selected.name] || `dist-vite-${selected.name}`
   const output = resolveInside(workspaceRoot, relative, 'VITE_OUT_DIR')
   if (!/^(?:dist(?:[-/]|$)|artifacts\/)/.test(path.relative(workspaceRoot, output)))
     throw new Error('VITE_OUT_DIR must be inside dist*, dist/, or artifacts/')

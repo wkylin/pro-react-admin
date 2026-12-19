@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.paths.json",
+  "extends": "./config/tsconfig.paths.json",
   "compilerOptions": {
     /* 基础选项 */
     "target": "ES2022",
@@ -9,6 +9,7 @@
     "types": ["node", "jest", "@testing-library/jest-dom"],
     /* 模块解析 */
     "moduleResolution": "bundler",
+    "customConditions": ["source"],
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
@@ -29,6 +30,21 @@
     "forceConsistentCasingInFileNames": true,
     "allowJs": true
   },
-  "include": ["src", "apps/admin/src", "typings", "build/vite/app.config.ts"],
+  "include": [
+    "packages/app-shell/src",
+    "packages/i18n/src",
+    "packages/theme/src",
+    "packages/auth/src",
+    "packages/data/src",
+    "apps/admin/src",
+    "apps/showcase/src",
+    "apps/shell/src",
+    "apps/project-a/src",
+    "apps/project-b/src",
+    "typings",
+    "build/vite/app.config.ts",
+    "build/vite/vite-env.d.ts",
+    "build/sw.ts"
+  ],
   "exclude": ["node_modules", "dist", "coverage"]
 }

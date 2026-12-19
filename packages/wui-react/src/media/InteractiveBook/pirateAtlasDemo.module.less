@@ -51,6 +51,7 @@
   :global([class*='innerContent'])::before {
     display: none;
   }
+
   :global([class*='pageText']) {
     color: #ead9b8;
     -webkit-text-stroke: 0.9px #211911;
@@ -59,6 +60,7 @@
       0 1px 1px rgb(33 25 17 / 80%),
       0 0 2px rgb(33 25 17 / 65%);
   }
+
   :global([class*='pageTitle']),
   :global([class*='runningHead']),
   :global([class*='pageFooter']) {
@@ -83,10 +85,11 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .stage {
     padding: 32px 12px 24px;
   }
+
   .book {
     padding-right: 16px;
     padding-left: 16px;
@@ -107,9 +110,6 @@
   box-sizing: border-box;
   background-position: center;
   background-size: cover;
-}
-.jacketFront,
-.jacketBack {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -119,15 +119,18 @@
   text-align: center;
   font-family: 'Songti SC', Georgia, serif;
   text-shadow: 0 1px 3px #172829;
+
   span {
     font-size: 10px;
     letter-spacing: 0.12em;
   }
+
   strong {
     font-size: 15px;
     line-height: 1.4;
   }
 }
+
 /* Illustrated pastedowns keep their printed copy readable over the scene. */
 .book :global([data-book-binding='front-inside-cover']) :global([class*='plate']),
 .book :global([data-book-binding='back-inside-cover']) :global([class*='plate']) {
@@ -164,9 +167,7 @@
     transparent
   );
   backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   mask-image: linear-gradient(90deg, transparent, #000 36%, #000 64%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 36%, #000 64%, transparent);
 }
 
 /* A single page shows the one visible side of the same fold at its binding edge. */
@@ -180,9 +181,7 @@
   pointer-events: none;
   background: linear-gradient(90deg, rgb(255 250 232 / 9%), rgb(255 250 232 / 52%) 35%, transparent);
   backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   mask-image: linear-gradient(90deg, #000, transparent);
-  -webkit-mask-image: linear-gradient(90deg, #000, transparent);
 }
 
 /* Apply the same readable ink to all text printed on the illustrated pages. */

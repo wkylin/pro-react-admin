@@ -1,5 +1,5 @@
 # Frontend Vercel projects expose only the demo GitHub OAuth Function.
-# Enterprise service modules live under server/enterprise and remain available to its API project.
+# Enterprise service modules live under server/src/enterprise and remain available to its API project.
 api/*
 !api/github.js
 !api/package.json

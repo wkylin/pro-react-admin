@@ -2,6 +2,11 @@
   background: #282c34;
   border-radius: 4px;
   color: #fff;
+
+  :global {
+    /* stylelint-disable-next-line at-rule-prelude-no-invalid -- Less import keeps highlight.js CSS local to this module */
+    @import (less) 'highlight.js/styles/github.css';
+  }
 }
 
 .loadingIcon {
@@ -39,11 +44,5 @@
 
   code {
     margin-bottom: 5px;
-  }
-}
-
-.markdownBody {
-  :global {
-    @import (less) 'highlight.js/styles/github.css';
   }
 }

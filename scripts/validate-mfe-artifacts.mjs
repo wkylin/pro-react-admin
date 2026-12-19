@@ -10,7 +10,7 @@ import {
 } from '../config/mfe-contract.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const registry = JSON.parse(fs.readFileSync(path.join(root, 'src/projects/registry.json'), 'utf8'))
+const registry = JSON.parse(fs.readFileSync(path.join(root, 'config/project-registry.json'), 'utf8'))
 const mfeProtocol = JSON.parse(fs.readFileSync(path.join(root, 'config/mfe-protocol.json'), 'utf8'))
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const sharedDependencies = getMfeSharedDependencies({
@@ -36,7 +36,7 @@ for (const remote of registry.remotes) {
     throw new Error(`Missing Remote manifest: dist-vercel/${remote.name}/remote-manifest.json`)
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-  const expectedExpose = registry.projects[remote.name]?.mfeExpose
+  const expectedExpose = registry.projects[remote.project ?? remote.name]?.mfeExpose
   if (
     manifest.schemaVersion !== MFE_MANIFEST_SCHEMA_VERSION ||
     manifest.name !== remote.name ||

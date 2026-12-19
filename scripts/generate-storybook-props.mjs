@@ -2,11 +2,29 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import ts from 'typescript'
-import { describeProp } from '../.storybook/prop-meanings.mjs'
+import { describeProp } from '../apps/storybook/.storybook/prop-meanings.mjs'
 
-const outputFile = '.storybook/component-props.generated.json'
-const roots = ['packages/wui-react/src', 'src/components/stateless', 'src/components/stateful', 'src/shared/ui']
-const sourceRoots = ['packages/wui-react/src/', 'src/', 'apps/admin/src/']
+const outputFile = 'apps/storybook/.storybook/component-props.generated.json'
+const roots = [
+  'packages/wui-react/src',
+  'packages/business-ui/src',
+  'packages/app-shell/src',
+  'packages/theme/src',
+  'packages/i18n/src',
+  'apps/showcase/src',
+].filter((directory) => fs.existsSync(directory))
+const sourceRoots = [
+  'packages/wui-react/src/',
+  'packages/business-ui/src/',
+  'packages/app-shell/src/',
+  'packages/theme/src/',
+  'packages/i18n/src/',
+  'apps/admin/src/',
+  'apps/showcase/src/',
+  'apps/shell/src/',
+  'apps/project-a/src/',
+  'apps/project-b/src/',
+]
 
 function storiesUnder(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -25,9 +43,9 @@ const stories = roots
     return file === primary || !fs.existsSync(primary)
   })
   .sort()
-const config = ts.readConfigFile('tsconfig.storybook.json', ts.sys.readFile)
+const config = ts.readConfigFile('apps/storybook/tsconfig.json', ts.sys.readFile)
 if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'))
-const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.')
+const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, 'apps/storybook')
 const program = ts.createProgram(stories, parsed.options)
 const checker = program.getTypeChecker()
 const optionTypes = { Watermark: 'WatermarkOptions' }

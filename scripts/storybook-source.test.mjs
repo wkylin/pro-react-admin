@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sourceSnippet } from '../.storybook/sourceSnippet.mjs'
+import { sourceSnippet } from '../apps/storybook/.storybook/sourceSnippet.mjs'
 
 test('Storybook gets a copyable JSX example when its builder returns blank source', () => {
   const snippet = sourceSnippet('', {

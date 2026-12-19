@@ -41,12 +41,12 @@ REACT_APP_WEB3FORMS_ACCESS_KEY=
 
 环境文件按 `.env`、`.env.local`、`.env.<mode>`、`.env.<mode>.local` 覆盖，已存在的 shell/CI 变量优先，空值也会保留。开发覆盖通常放在 `.env.development.local`，生产覆盖放在 `.env.production.local` 或部署平台的构建环境变量。更改后需要重启开发服务或重新构建；静态部署不会在运行时重新读取环境文件。
 
-该变量加入 [共用浏览器白名单](../../build/client-env.js)，Webpack 与 Vite 都通过 `__APP_ENV__` 注入，业务代码使用 [getEnv](../../src/platform/config/env.ts) 读取。不要将邮箱密码、服务端 API 凭据或私钥填入该变量；其他环境契约见[构建指南](./BUILD.md)。
+该变量加入 [共用浏览器白名单](../../build/client-env.js)，Webpack 与 Vite 都通过 `__APP_ENV__` 注入，业务代码使用 [getEnv](../../packages/app-shell/src/platform/config/env.ts) 读取。不要将邮箱密码、服务端 API 凭据或私钥填入该变量；其他环境契约见[构建指南](./BUILD.md)。
 
 ## API 与路由边界
 
 - 本页保留既有 `https://api.web3forms.com/submit` 客户端 POST 链路，不新增项目后端邮件接口、数据库、CRM 记录或工单资源，也不调用管理员通知接口。
-- [页面](../../src/pages/contact/index.tsx)负责渠道、标签、校验反馈、发送状态和会话内草稿；[模型与发送适配](../../src/pages/contact/model.ts)负责字段校验、白名单载荷、响应解析、超时与取消，不发送登录 token 或权限信息。
+- [页面](../../apps/showcase/src/pages/contact/index.tsx)负责渠道、标签、校验反馈、发送状态和会话内草稿；[模型与发送适配](../../apps/showcase/src/pages/contact/model.ts)负责字段校验、白名单载荷、响应解析、超时与取消，不发送登录 token 或权限信息。
 - 本页只在默认展示应用注册，继续使用 `/contact` 路由与 `contact:read` 策略；本轮不扩展 Enterprise 应用路由或权限。
 - 接收对象由部署者配置的 Web3Forms 表单决定。页面上的公开项目邮箱与该表单的实际收件配置是两件事，代码无法核实服务商后台配置或邮件最终投递结果。
 
@@ -56,7 +56,7 @@ REACT_APP_WEB3FORMS_ACCESS_KEY=
 
 ```bash
 node --test scripts/env.test.mjs
-pnpm exec jest --config tests/unit/config.cjs --runInBand src/pages/contact/model.test.ts
+pnpm exec jest --config tests/unit/config.cjs --runInBand apps/showcase/src/pages/contact/model.test.ts
 pnpm run typecheck
 pnpm run test:e2e:typecheck
 pnpm run check:i18n
@@ -67,7 +67,7 @@ pnpm run check:docs
 默认应用先构建，再执行拦截请求的浏览器场景：
 
 ```bash
-pnpm run build:webpack
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 pnpm exec playwright test --config tests/e2e/config/app.config.ts tests/e2e/contact.spec.ts tests/e2e/route-tabs.spec.ts
 ```
 

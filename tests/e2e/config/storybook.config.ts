@@ -18,7 +18,7 @@ export default defineConfig({
   webServer: process.env.STORYBOOK_URL
     ? undefined
     : {
-        command: 'pnpm exec storybook dev -c .storybook/vite -p 6008 --ci',
+        command: 'pnpm --filter @pro-react-admin/storybook storybook:vite -- --ci',
         cwd: workspaceRoot,
         url: baseURL,
         reuseExistingServer: !process.env.CI,

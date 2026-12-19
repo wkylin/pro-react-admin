@@ -36,7 +36,9 @@ for (const entry of deployment.entries) {
     const relative = decodeURIComponent(url.pathname.slice(deployment.base.length))
     if (!fs.existsSync(path.join(output, relative))) throw new Error(`Missing ${entry.name} asset: ${url.pathname}`)
   }
-  const remote = registry.remotes.find(({ name }) => entry.action === 'mfe-build' && name === entry.name)
+  const remote = registry.remotes.find(
+    ({ name, project }) => entry.action === 'mfe-build' && (name === entry.name || project === entry.name)
+  )
   if (remote) {
     const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'remote-manifest.json'), 'utf8'))
     if (

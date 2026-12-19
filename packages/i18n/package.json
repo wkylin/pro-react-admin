@@ -1,0 +1,35 @@
+{
+  "name": "@pro-react-admin/i18n",
+  "version": "1.0.0",
+  "description": "Shared zh/en i18n runtime and the i18n-bound language switcher.",
+  "type": "module",
+  "private": true,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@w.ui/wui-react": "workspace:*",
+    "i18next": "^26.5.12",
+    "i18next-browser-languagedetector": "^8.2.4",
+    "react-i18next": "^17.1.9"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

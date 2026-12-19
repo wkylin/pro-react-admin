@@ -3,7 +3,7 @@ import { Button, Descriptions, Empty, Input, Pagination, Skeleton, Tag, Timeline
 import { LeftOutlined, PlusOutlined } from '@ant-design/icons'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import BusinessPage from '@shared/ui/BusinessPage'
+import { BusinessPage } from '@pro-react-admin/business-ui'
 import { sales } from '../api/sales'
 import { useListFilters, useSales, useSalesAccess } from '../model/useSales'
 import { LoadError } from '../components/Common'

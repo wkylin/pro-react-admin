@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const registry = JSON.parse(fs.readFileSync(path.join(root, 'src/projects/registry.json'), 'utf8'))
+const registry = JSON.parse(fs.readFileSync(path.join(root, 'config/project-registry.json'), 'utf8'))
 const remotes = registry.remotes || []
 
 const typeDeclarations = [
@@ -20,7 +20,7 @@ const typeDeclarations = [
 const remoteComponents = [
   `import React from 'react'`,
   '',
-  `// Generated from src/projects/registry.json. Run pnpm run sync:project-contracts after registry changes.`,
+  `// Generated from config/project-registry.json. Run pnpm run sync:project-contracts after registry changes.`,
   `export const remoteComponents = {`,
   ...remotes.map(({ name }) => `  ${name}: React.lazy(() => import('${name}/App')),`),
   `} as const`,
@@ -31,7 +31,7 @@ const remoteComponents = [
 
 const outputs = new Map([
   [path.join(root, 'typings/module-federation.d.ts'), typeDeclarations],
-  [path.join(root, 'src/projects/shell/remote-components.tsx'), remoteComponents],
+  [path.join(root, 'apps/shell/src/remote-components.tsx'), remoteComponents],
 ])
 const checkOnly = process.argv.includes('--check')
 let stale = false

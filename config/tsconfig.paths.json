@@ -1,0 +1,166 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@app": ["../packages/app-shell/src"],
+      "@app/*": ["../packages/app-shell/src/*"],
+      "@app/model": ["../packages/app-shell/src/model"],
+      "@app/model/*": ["../packages/app-shell/src/model/*"],
+      "@app/bootstrap": ["../packages/app-shell/src/bootstrap"],
+      "@app/bootstrap/*": ["../packages/app-shell/src/bootstrap/*"],
+      "@app/layouts": ["../packages/app-shell/src/layouts"],
+      "@app/layouts/*": ["../packages/app-shell/src/layouts/*"],
+      "@app/routing": ["../apps/showcase/src/app/routing"],
+      "@app/routing/*": ["../apps/showcase/src/app/routing/*"],
+      "@routers": ["../apps/showcase/src/app/routing"],
+      "@routers/*": ["../apps/showcase/src/app/routing/*"],
+      "@assets/audio": ["../apps/showcase/src/assets/audio"],
+      "@assets/audio/*": ["../apps/showcase/src/assets/audio/*"],
+      "@assets/video": ["../apps/showcase/src/assets/video"],
+      "@assets/video/*": ["../apps/showcase/src/assets/video/*"],
+      "@assets/images/pro-logo.png": [
+        "../packages/app-shell/src/assets/images/pro-logo.png"
+      ],
+      "@assets/images/pro-logo.png/*": [
+        "../packages/app-shell/src/assets/images/pro-logo.png/*"
+      ],
+      "@assets/svg/light.svg": [
+        "../packages/app-shell/src/assets/svg/light.svg"
+      ],
+      "@assets/svg/light.svg/*": [
+        "../packages/app-shell/src/assets/svg/light.svg/*"
+      ],
+      "@assets/svg/dark.svg": ["../packages/app-shell/src/assets/svg/dark.svg"],
+      "@assets/svg/dark.svg/*": [
+        "../packages/app-shell/src/assets/svg/dark.svg/*"
+      ],
+      "@stateless": ["../packages/app-shell/src/components"],
+      "@stateless/*": ["../packages/app-shell/src/components/*"],
+      "@stateless/NoMatch": ["../packages/app-shell/src/components/NoMatch"],
+      "@stateless/NoMatch/*": [
+        "../packages/app-shell/src/components/NoMatch/*"
+      ],
+      "@stateless/SettingDrawer": [
+        "../packages/app-shell/src/components/SettingDrawer"
+      ],
+      "@stateless/SettingDrawer/*": [
+        "../packages/app-shell/src/components/SettingDrawer/*"
+      ],
+      "@stateless/ScrollToTop": [
+        "../packages/app-shell/src/components/ScrollToTop"
+      ],
+      "@stateless/ScrollToTop/*": [
+        "../packages/app-shell/src/components/ScrollToTop/*"
+      ],
+      "@stateless/SafeLink": ["../packages/app-shell/src/components/SafeLink"],
+      "@stateless/SafeLink/*": [
+        "../packages/app-shell/src/components/SafeLink/*"
+      ],
+      "@hooks": ["../packages/app-shell/src/hooks"],
+      "@hooks/*": ["../packages/app-shell/src/hooks/*"],
+      "@hooks/useRemoveGlobalLoader": [
+        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.js"
+      ],
+      "@hooks/useRemoveGlobalLoader/*": [
+        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.js/*"
+      ],
+      "@features": ["../apps/showcase/src/features"],
+      "@features/*": ["../apps/showcase/src/features/*"],
+      "@admin": ["../apps/admin/src"],
+      "@admin/*": ["../apps/admin/src/*"],
+      "@platform": ["../packages/app-shell/src/platform"],
+      "@platform/*": ["../packages/app-shell/src/platform/*"],
+      "@platform/api": ["../packages/data/src/browser"],
+      "@platform/api/*": ["../packages/data/src/browser/*"],
+      "@platform/data/cache": ["../packages/data/src/cache.ts"],
+      "@platform/data/cache/*": ["../packages/data/src/cache.ts/*"],
+      "@platform/data/provider": ["../packages/data/src/index.ts"],
+      "@platform/data/provider/*": ["../packages/data/src/index.ts/*"],
+      "@platform/data/resourceEvents": [
+        "../packages/data/src/browser/resourceEvents.ts"
+      ],
+      "@platform/data/resourceEvents/*": [
+        "../packages/data/src/browser/resourceEvents.ts/*"
+      ],
+      "@platform/auth/pages/signin": ["../packages/app-shell/src/auth/signin"],
+      "@platform/auth/pages/signin/*": [
+        "../packages/app-shell/src/auth/signin/*"
+      ],
+      "@platform/auth/model": ["../packages/auth/src/browser/model"],
+      "@platform/auth/model/*": ["../packages/auth/src/browser/model/*"],
+      "@platform/auth/services": ["../packages/auth/src/browser/services"],
+      "@platform/auth/services/*": ["../packages/auth/src/browser/services/*"],
+      "@platform/auth/hooks": ["../packages/auth/src/browser/hooks"],
+      "@platform/auth/hooks/*": ["../packages/auth/src/browser/hooks/*"],
+      "@platform/auth/api": ["../packages/auth/src/browser/api"],
+      "@platform/auth/api/*": ["../packages/auth/src/browser/api/*"],
+      "@platform/auth/mocks": ["../packages/auth/src/browser/mocks"],
+      "@platform/auth/mocks/*": ["../packages/auth/src/browser/mocks/*"],
+      "@platform/auth/components/ProtectedRoute": [
+        "../packages/app-shell/src/auth/components/ProtectedRoute.tsx"
+      ],
+      "@platform/auth/components/ProtectedRoute/*": [
+        "../packages/app-shell/src/auth/components/ProtectedRoute.tsx/*"
+      ],
+      "@platform/auth/components/AuthButton": [
+        "../packages/app-shell/src/auth/components/AuthButton.tsx"
+      ],
+      "@platform/auth/components/AuthButton/*": [
+        "../packages/app-shell/src/auth/components/AuthButton.tsx/*"
+      ],
+      "@platform/auth/components/PermissionGuard": [
+        "../packages/app-shell/src/auth/components/PermissionGuard.tsx"
+      ],
+      "@platform/auth/components/PermissionGuard/*": [
+        "../packages/app-shell/src/auth/components/PermissionGuard.tsx/*"
+      ],
+      "@platform/auth/components/AuthShowcase": [
+        "../packages/app-shell/src/auth/components/AuthShowcase.tsx"
+      ],
+      "@platform/auth/components/AuthShowcase/*": [
+        "../packages/app-shell/src/auth/components/AuthShowcase.tsx/*"
+      ],
+      "@platform/auth/components/EnterpriseSignIn": [
+        "../packages/app-shell/src/auth/components/EnterpriseSignIn.tsx"
+      ],
+      "@platform/auth/components/EnterpriseSignIn/*": [
+        "../packages/app-shell/src/auth/components/EnterpriseSignIn.tsx/*"
+      ],
+      "@assets": ["../apps/showcase/src/assets"],
+      "@assets/*": ["../apps/showcase/src/assets/*"],
+      "@layouts": ["../packages/app-shell/src/layouts"],
+      "@layouts/*": ["../packages/app-shell/src/layouts/*"],
+      "@wui": ["../packages/wui-react/src"],
+      "@wui/*": ["../packages/wui-react/src/*"],
+      "@contracts": ["../packages/contracts/src"],
+      "@contracts/*": ["../packages/contracts/src/*"],
+      "@auth": ["../packages/auth/src"],
+      "@auth/*": ["../packages/auth/src/*"],
+      "@data": ["../packages/data/src"],
+      "@data/*": ["../packages/data/src/*"],
+      "@host": ["../packages/platform/src"],
+      "@host/*": ["../packages/platform/src/*"],
+      "@pro-react-admin/platform": ["../packages/platform/src"],
+      "@pro-react-admin/platform/*": ["../packages/platform/src/*"],
+      "@pro-react-admin/business-ui": ["../packages/business-ui/src"],
+      "@pro-react-admin/business-ui/*": ["../packages/business-ui/src/*"],
+      "@pro-react-admin/app-shell": ["../packages/app-shell/src"],
+      "@pro-react-admin/app-shell/*": ["../packages/app-shell/src/*"],
+      "@pro-react-admin/i18n": ["../packages/i18n/src"],
+      "@pro-react-admin/i18n/*": ["../packages/i18n/src/*"],
+      "@pro-react-admin/auth": ["../packages/auth/src"],
+      "@pro-react-admin/auth/*": ["../packages/auth/src/*"],
+      "@pro-react-admin/auth/browser": ["../packages/auth/src/browser.ts"],
+      "@pro-react-admin/auth/browser/*": ["../packages/auth/src/browser.ts/*"],
+      "@pro-react-admin/data": ["../packages/data/src"],
+      "@pro-react-admin/data/*": ["../packages/data/src/*"],
+      "@pro-react-admin/data/browser": ["../packages/data/src/browser.ts"],
+      "@pro-react-admin/data/browser/*": ["../packages/data/src/browser.ts/*"],
+      "@pro-react-admin/theme": ["../packages/theme/src"],
+      "@pro-react-admin/theme/*": ["../packages/theme/src/*"],
+      "@pages": ["../apps/showcase/src/pages"],
+      "@pages/*": ["../apps/showcase/src/pages/*"],
+      "@theme": ["../packages/theme/src"],
+      "@theme/*": ["../packages/theme/src/*"]
+    }
+  }
+}

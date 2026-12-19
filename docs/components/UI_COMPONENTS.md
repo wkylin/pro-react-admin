@@ -4,7 +4,7 @@
 
 ## Markdown 编辑器
 
-src/components/stateless/MdxEditor 用 Tiptap、lowlight 与 Markdown/HTML 转换实现编辑、源码及分栏视图。props 为 initialMarkdown、onChange(markdown)、readOnly。名称保留 MdxEditor，但不提供运行任意 JSX 的 MDX 执行环境。转换会受扩展节点支持范围限制，不能假设任意 Markdown/HTML 都能无损往返。
+`packages/wui-react/src/editor/MdxEditor` 用 Tiptap、lowlight 与 Markdown/HTML 转换实现编辑、源码及分栏视图。props 为 initialMarkdown、onChange(markdown)、readOnly。名称保留 MdxEditor，但不提供运行任意 JSX 的 MDX 执行环境。转换会受扩展节点支持范围限制，不能假设任意 Markdown/HTML 都能无损往返。
 
 ## 视频
 

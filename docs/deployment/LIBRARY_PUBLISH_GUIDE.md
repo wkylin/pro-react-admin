@@ -8,7 +8,7 @@
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm run storybook:webpack      # http://localhost:6006；Vite 可改用 storybook:vite（6008）
+pnpm --filter @pro-react-admin/storybook storybook      # http://localhost:6006；Vite 可改用 storybook:vite（6008）
 # 停止 Storybook 后执行以下发布前检查
 pnpm run check:lib-release
 pnpm run prepare:lib:release    # 默认用 Webpack 构建并验证组件包
@@ -19,7 +19,7 @@ npm pack ./packages/wui-react --dry-run --ignore-scripts
 
 | 操作                                        | 结果与去向                                           | 是否发布到 npm |
 | ------------------------------------------- | ---------------------------------------------------- | -------------- |
-| `storybook:webpack` / `storybook:vite`      | 本地组件开发服务，直接读取源码                       | 否             |
+| docs `storybook` / `storybook:vite`         | 本地组件开发服务，直接读取源码                       | 否             |
 | `prepare:lib:release`                       | `packages/wui-react/dist`，供本地检查和 npm 打包     | 否             |
 | `npm pack --dry-run`                        | 只列出将进入 npm 包的文件，不生成 tarball            | 否             |
 | `npm pack --pack-destination artifacts/npm` | 生成本地 `.tgz`；`v*` 应用 Release 可附带同类文件    | 否             |
@@ -39,7 +39,7 @@ pnpm --version
 pnpm install --frozen-lockfile
 ```
 
-源码位于 `packages/wui-react/src`。`config/library-contract.mjs` 定义原有 12 个公开组件与七个分组（layout、animation、data-display、forms、media、visualization、editor）、子路径、类型、peer、externals 与体积预算。根应用通过 `@wui` 消费源码，启动后台不能代替对 npm 包产物的验证。
+源码位于 `packages/wui-react/src`。`config/library-contract.mjs` 定义 15 个公开组件与七个分组（layout、animation、data-display、forms、media、visualization、editor）、子路径、类型、peer、externals 与体积预算。根应用通过 `@wui` 消费源码，启动后台不能代替对 npm 包产物的验证。
 
 | 产物                      | 路径                                       |
 | ------------------------- | ------------------------------------------ |
@@ -83,12 +83,12 @@ pnpm run check:lib-size
 
 Vite 分步构建将第一行换成 `pnpm run build:lib:vite`。Windows 可通过 `pnpm exec cross-env BUILD_TOOL=vite pnpm run prepare:lib:release` 选择构建器。
 
-`build:lib` 会清理旧 dist。组件和根入口分别导出；`check:lib-smoke` 在临时消费目录验证根导出、12 个组件子路径、七个分组命名导出、样式和 manifest 解析。`check:lib-size` 使用实际 npm 打包清单检查文件、体积及禁止发布的路径。上述步骤均不向 npmjs 发布。
+`build:lib` 会清理旧 dist。组件和根入口分别导出；`check:lib-smoke` 在临时消费目录验证根导出、15 个组件子路径、七个分组命名导出、样式和 manifest 解析。`check:lib-size` 使用实际 npm 打包清单检查文件、体积及禁止发布的路径。上述步骤均不向 npmjs 发布。
 
 查看组件示例：
 
 ```bash
-pnpm run storybook
+pnpm --filter @pro-react-admin/storybook storybook
 ```
 
 访问 http://localhost:6006。新增组件先解除应用 imports、定义 props 类型和 Story，再更新 library-contract、包 manifest 和类型入口，运行组件目录生成与发布检查。
@@ -100,7 +100,7 @@ pnpm run storybook
 ```bash
 node --input-type=module -e "import fs from 'node:fs'; fs.rmSync('packages/wui-react/dist', {recursive:true, force:true})"
 NODE_ENV=production node node_modules/webpack-cli/bin/cli.js --config ./build/webpack/webpack.lib.js
-node node_modules/typescript/bin/tsc6 --project tsconfig.lib.json
+node node_modules/typescript/bin/tsc6 --project packages/wui-react/tsconfig.lib.json
 node scripts/finalize-lib-build.mjs
 node scripts/prepare-lib-publish.mjs
 node scripts/validate-lib-release.mjs
@@ -123,15 +123,15 @@ npm view @w.ui/wui-react versions dist-tags --json --registry=https://registry.n
 npm 已发布的同名同版本不能覆盖。发布新版本前选择合适的增量，例如：
 
 ```bash
-# 补丁版本，例如 6.0.0 -> 6.0.1；不自动创建 Git tag
+# 补丁版本，例如 7.0.0 -> 7.0.1；不自动创建 Git tag
 pnpm run release:lib:patch
 # 增加兼容功能时，改用 pnpm run release:lib:minor
 pnpm run check:lib-release
 ```
 
-当前门禁只接受 `6.x`。稳定版本发布到 `latest`；含 `-beta.` 的预发布版本使用 `beta`，其它预发布使用 `next`。`WUI_DIST_TAG` / `npm_config_tag` 与版本通道不符会被拒绝。进入新的主版本前需要同步修改发布契约和迁移说明。
+当前门禁只接受 `7.x`。稳定版本发布到 `latest`；含 `-beta.` 的预发布版本使用 `beta`，其它预发布使用 `next`。`WUI_DIST_TAG` / `npm_config_tag` 与版本通道不符会被拒绝。进入新的主版本前需要同步修改发布契约和迁移说明。
 
-版本修改后必须重新构建、验证和打包，不能上传旧版本产物。v6 的公开入口、12 个基础组件及 peer 范围见[包用法](../../NPM_README.md)；MdxEditor、SmartVideoPlayer 和 InteractiveBook 从 editor/media 分组导入，使用前需安装对应的可选 peer。
+版本修改后必须重新构建、验证和打包，不能上传旧版本产物。v7 的公开入口、15 个基础组件及 peer 范围见[包用法](../../NPM_README.md)；MdxEditor、SmartVideoPlayer 和 InteractiveBook 从 editor/media 分组导入，使用前需安装对应的可选 peer。
 
 ## 登录 npmjs
 
@@ -157,14 +157,14 @@ npm profile enable-2fa auth-and-writes
 然后重新发布固定 tarball，按 CLI 提示完成认证。若需要 OTP，在自己终端执行，并把占位值替换为当前验证码：
 
 ```bash
-npm publish ./artifacts/npm/w.ui-wui-react-6.0.0.tgz --access public --tag latest --registry=https://registry.npmjs.org/ --ignore-scripts --otp="你的当前验证码"
+npm publish ./artifacts/npm/w.ui-wui-react-7.0.0.tgz --access public --tag latest --registry=https://registry.npmjs.org/ --ignore-scripts --otp="你的当前验证码"
 ```
 
 另一种认证方式是 npmjs 中具有该包写权限、允许 bypass 2FA 的 granular access token；GitHub Actions 优先使用下面的 Trusted Publishing。无论使用哪种方式，都要在发布后通过 registry 核验，不能把登录成功或 tarball 生成当成发布成功。
 
 ## 打包并发布同一份产物
 
-先完成上面的构建和所有检查。下面以稳定版 **6.0.0** 为例，后续发布时用本地 manifest 对应的真实版本替换文件名。
+先完成上面的构建和所有检查。下面以稳定版 **7.0.0** 为例，后续发布时用本地 manifest 对应的真实版本替换文件名。
 
 仅查看打包清单：
 
@@ -179,17 +179,17 @@ node --input-type=module -e "import fs from 'node:fs'; fs.mkdirSync('artifacts/n
 npm pack ./packages/wui-react --pack-destination artifacts/npm --ignore-scripts
 ```
 
-生成 `artifacts/npm/w.ui-wui-react-6.0.0.tgz`；具体文件名以 npm 输出为准。`artifacts/` 被 Git 忽略，不会污染源码提交。
+生成 `artifacts/npm/w.ui-wui-react-7.0.0.tgz`；具体文件名以 npm 输出为准。`artifacts/` 被 Git 忽略，不会污染源码提交。
 
 上传刚才生成的 tarball：
 
 ```bash
-npm publish ./artifacts/npm/w.ui-wui-react-6.0.0.tgz --access public --tag latest --registry=https://registry.npmjs.org/ --ignore-scripts
+npm publish ./artifacts/npm/w.ui-wui-react-7.0.0.tgz --access public --tag latest --registry=https://registry.npmjs.org/ --ignore-scripts
 ```
 
 这里的 `--ignore-scripts` 用于发布**已经完成构建和完整验证**的固定 tarball，避免上传时再次运行生命周期脚本、重建另一份包。它不代替发布前检查。使用 tarball 也不依赖全局 pnpm 启动器。
 
-发布预发布包时，先将 manifest 改成对应版本，再完整准备和打包，例如 `6.1.0-beta.0` 应使用该文件名和 `--tag beta`。不能将稳定版本随意发布到 beta，也不能将 beta 版本放到 latest。
+发布预发布包时，先将 manifest 改成对应版本，再完整准备和打包，例如 `7.1.0-beta.0` 应使用该文件名和 `--tag beta`。不能将稳定版本随意发布到 beta，也不能将 beta 版本放到 latest。
 
 ### 从工作区直接发布
 
@@ -204,10 +204,10 @@ pnpm run pub
 
 ## 发布后核验与使用
 
-以 6.0.0 为例：
+以 7.0.0 为例：
 
 ```bash
-npm view @w.ui/wui-react@6.0.0 version dist.integrity dist.tarball --json --registry=https://registry.npmjs.org/
+npm view @w.ui/wui-react@7.0.0 version dist.integrity dist.tarball --json --registry=https://registry.npmjs.org/
 npm dist-tag ls @w.ui/wui-react --registry=https://registry.npmjs.org/
 ```
 
@@ -216,7 +216,7 @@ npm dist-tag ls @w.ui/wui-react --registry=https://registry.npmjs.org/
 在独立 React 项目安装，以下范围与包 peer 契约一致：
 
 ```bash
-pnpm add @w.ui/wui-react@6.0.0 "react@^19" "react-dom@^19" "antd@^6" "framer-motion@^12"
+pnpm add @w.ui/wui-react@7.0.0 "react@^19" "react-dom@^19" "antd@^6" "framer-motion@^12"
 ```
 
 ```tsx
@@ -239,8 +239,8 @@ export function CodeInput() {
 在版本和源码已提交后，用与 manifest 一致的标签触发，例如：
 
 ```bash
-git tag wui-react-v6.0.0
-git push origin wui-react-v6.0.0
+git tag wui-react-v7.0.0
+git push origin wui-react-v7.0.0
 ```
 
 不要为已通过本机发布的同一版本再次触发发布；工作流会拒绝重复版本。发布来源和标签必须对应最终包源码。

@@ -1,4 +1,4 @@
-import { testimonials } from '@/pages/mediaAdapters/TestimonialCarouselData'
+import { testimonials } from '@pages/mediaAdapters/TestimonialCarouselData'
 import type { Meta, StoryObj } from '@storybook/react'
 import Component from './index'
 

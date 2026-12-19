@@ -3,7 +3,7 @@ import path from 'node:path'
 import { log } from 'node:console'
 import { resolveProject, workspaceRoot } from '../config/project-registry.mjs'
 
-const project = resolveProject('enterprise')
+const project = resolveProject('admin')
 if (!fs.existsSync(path.join(project.output, 'index.html'))) {
   throw new Error('Build enterprise before preparing Vercel output')
 }

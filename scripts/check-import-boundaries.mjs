@@ -3,50 +3,146 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const sourceRoot = path.join(root, 'src')
 const packageSourceRoot = path.join(root, 'packages/wui-react/src')
+const contractsSourceRoot = path.join(root, 'packages/contracts/src')
+const authSourceRoot = path.join(root, 'packages/auth/src')
+const dataSourceRoot = path.join(root, 'packages/data/src')
+const platformSourceRoot = path.join(root, 'packages/platform/src')
+const businessUiSourceRoot = path.join(root, 'packages/business-ui/src')
+const appShellSourceRoot = path.join(root, 'packages/app-shell/src')
+const i18nSourceRoot = path.join(root, 'packages/i18n/src')
+const themeSourceRoot = path.join(root, 'packages/theme/src')
+const starterSourceRoot = path.join(root, 'apps/starter/src')
 const aliases = JSON.parse(fs.readFileSync(path.join(root, 'config/path-aliases.json'), 'utf8'))
 const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 const layerRules = [
   {
-    name: 'shared',
-    directory: path.join(sourceRoot, 'shared'),
-    forbiddenTargetPrefixes: [
-      'src/app/',
-      'src/app-hooks/',
-      'src/components/',
-      'src/features/',
-      'src/layouts/',
-      'src/pages/',
-      'src/platform/',
-      'src/projects/',
-      'src/routers/',
-    ],
-  },
-  {
-    name: 'platform',
-    directory: path.join(sourceRoot, 'platform'),
-    forbiddenTargetPrefixes: [
-      'src/app/',
-      'src/app-hooks/',
-      'src/components/',
-      'src/features/',
-      'src/layouts/',
-      'src/pages/',
-      'src/projects/',
-      'src/routers/',
-    ],
-  },
-  {
     name: 'wui-react package',
     directory: packageSourceRoot,
-    forbiddenTargetPrefixes: ['src/'],
+    forbiddenTargetPrefixes: ['src/', 'apps/'],
+  },
+  {
+    name: 'contracts package',
+    directory: contractsSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/wui-react/', 'packages/auth/', 'packages/data/', 'packages/platform/'],
+  },
+  {
+    name: 'auth package',
+    directory: authSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/wui-react/', 'packages/platform/'],
+  },
+  {
+    name: 'data package',
+    directory: dataSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/wui-react/', 'packages/auth/', 'packages/platform/'],
+  },
+  {
+    name: 'platform package',
+    directory: platformSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/wui-react/', 'packages/auth/', 'packages/data/'],
+  },
+  {
+    name: 'business-ui package',
+    directory: businessUiSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/'],
+  },
+  {
+    name: 'app-shell package',
+    directory: appShellSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/'],
+  },
+  {
+    name: 'i18n package',
+    directory: i18nSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/app-shell/'],
+  },
+  {
+    name: 'theme package',
+    directory: themeSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/', 'packages/app-shell/'],
+  },
+  {
+    name: 'admin app',
+    directory: path.join(root, 'apps/admin/src'),
+    forbiddenTargetPrefixes: [
+      'apps/showcase/',
+      'apps/shell/',
+      'apps/project-a/',
+      'apps/project-b/',
+      'apps/starter/',
+      'src/',
+    ],
+  },
+  {
+    name: 'showcase app',
+    directory: path.join(root, 'apps/showcase/src'),
+    forbiddenTargetPrefixes: [
+      'apps/admin/',
+      'apps/shell/',
+      'apps/project-a/',
+      'apps/project-b/',
+      'apps/starter/',
+      'src/',
+    ],
+  },
+  {
+    name: 'shell app',
+    directory: path.join(root, 'apps/shell/src'),
+    forbiddenTargetPrefixes: [
+      'apps/admin/',
+      'apps/showcase/',
+      'apps/project-a/',
+      'apps/project-b/',
+      'apps/starter/',
+      'src/',
+    ],
+  },
+  {
+    name: 'project-a app',
+    directory: path.join(root, 'apps/project-a/src'),
+    forbiddenTargetPrefixes: [
+      'apps/admin/',
+      'apps/showcase/',
+      'apps/shell/',
+      'apps/project-b/',
+      'apps/starter/',
+      'src/',
+    ],
+  },
+  {
+    name: 'project-b app',
+    directory: path.join(root, 'apps/project-b/src'),
+    forbiddenTargetPrefixes: [
+      'apps/admin/',
+      'apps/showcase/',
+      'apps/shell/',
+      'apps/project-a/',
+      'apps/starter/',
+      'src/',
+    ],
+  },
+  {
+    name: 'starter app',
+    directory: starterSourceRoot,
+    forbiddenTargetPrefixes: ['src/', 'apps/admin/', 'apps/admin-api/', 'server/', 'api/'],
+  },
+  {
+    name: 'api app',
+    directory: path.join(root, 'apps/admin-api/src'),
+    forbiddenTargetPrefixes: [
+      'src/',
+      'apps/admin/',
+      'apps/starter/',
+      'apps/admin-api-vercel/',
+      'packages/wui-react/',
+    ],
   },
 ]
 const importPattern =
   /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 
 function collectFiles(directory) {
+  if (!fs.existsSync(directory)) return []
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const absolutePath = path.join(directory, entry.name)
     return entry.isDirectory() ? collectFiles(absolutePath) : [absolutePath]

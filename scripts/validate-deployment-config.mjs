@@ -81,10 +81,14 @@ for (const [configName, config] of [
 for (const name of ['shell', 'projectA', 'projectB']) {
   const file = `vercel.${name}.json`
   const config = configs[file]
-  const expectedCommand = packageJson.scripts[name === 'shell' ? 'build:mf:shell' : `build:mf:${name}:standalone`]
-  const expectedOutput = registry.projects[name].output
-  if (config.buildCommand !== `pnpm run ${name === 'shell' ? 'build:mf:shell' : `build:mf:${name}:standalone`}`) {
-    throw new Error(`${file} build command does not match the package script (${expectedCommand})`)
+  const projectKey = name === 'projectA' ? 'project-a' : name === 'projectB' ? 'project-b' : name
+  const expectedCommand =
+    name === 'shell'
+      ? 'BUILD_TOOL=webpack pnpm --filter @pro-react-admin/shell build'
+      : `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/${projectKey} build -- --standalone`
+  const expectedOutput = registry.projects[projectKey].output
+  if (config.buildCommand !== expectedCommand) {
+    throw new Error(`${file} build command does not match the app build (${expectedCommand})`)
   }
   if (config.outputDirectory !== expectedOutput) throw new Error(`${file} outputDirectory must be ${expectedOutput}`)
   assertHeader(file, config, '/static/(.*)', 'Cache-Control', 'immutable')

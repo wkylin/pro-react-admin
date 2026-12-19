@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import BusinessPage from '@shared/ui/BusinessPage'
+import { BusinessPage } from '@pro-react-admin/business-ui'
 import Opportunities from '../components/Opportunities'
 
 export default function OpportunitiesPage() {

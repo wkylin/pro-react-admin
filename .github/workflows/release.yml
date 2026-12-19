@@ -51,7 +51,7 @@ jobs:
         run: pnpm run prepare:lib:release
       - name: Build and validate Storybook
         run: |
-          pnpm run build-storybook
+          pnpm --filter @pro-react-admin/storybook build
           node scripts/validate-stories.mjs --built
       - name: Pack verified library and create checksums
         run: |

@@ -33,7 +33,7 @@ SQLite 新 schema 为 v6，既有数据库不会随 API 启动自动升级。上
 ## 验证
 
 - API 单测与 SQLite 回归：`pnpm run test:api`
-- 真实 Enterprise 前端：`pnpm run build:enterprise:api`
+- 真实 Enterprise 前端：`BUILD_TOOL=webpack REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats`
 - 本机隔离 SQLite 浏览器全流程：`pnpm run test:e2e:enterprise:api`
 - PostgreSQL 两连接并发审批只在隔离的 PostgreSQL 17 CI 容器中运行
 - `pnpm run typecheck`、`pnpm run typecheck:api`、`pnpm run check:route-contract`、`pnpm run check:i18n`

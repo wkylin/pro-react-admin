@@ -297,19 +297,22 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .currentBox {
     padding: 0 8px;
   }
+
   .childWrapper {
     min-width: 80px;
     padding: 0 4px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .animated {
     animation: none;
   }
+
   .currentBox,
   .expandIcon {
     transition: none;

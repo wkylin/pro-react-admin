@@ -9,6 +9,8 @@ export const pathAliasManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'
 
 export function createPathAliases(root = rootDir, overrides = {}) {
   return Object.fromEntries(
-    Object.entries({ ...pathAliasManifest, ...overrides }).map(([alias, target]) => [alias, path.resolve(root, target)])
+    Object.entries({ ...pathAliasManifest, ...overrides })
+      .sort(([left], [right]) => right.length - left.length)
+      .map(([alias, target]) => [alias, path.resolve(root, target)])
   )
 }

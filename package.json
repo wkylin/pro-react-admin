@@ -1,6 +1,6 @@
 {
   "name": "pro-react-admin",
-  "version": "6.1.1",
+  "version": "7.0.0",
   "type": "module",
   "private": true,
   "description": "Multi-project React admin framework and microfrontend examples.",
@@ -20,82 +20,28 @@
   ],
   "homepage": "https://wkylin.github.io/pro-react-admin",
   "sideEffects": [
-    "src/styles/**",
+    "packages/theme/src/**",
+    "packages/app-shell/src/**/*.css",
     "**/*.css",
     "**/*.less"
   ],
   "scripts": {
-    "preprod:serve": "pnpm run optimize:media",
-    "prebuild:production": "node scripts/prebuild-production.mjs",
-    "prebuild:production:zip": "node scripts/prebuild-production.mjs",
-    "prebuild:stats": "node scripts/prebuild-production.mjs",
     "prepare": "husky",
-    "devtools": "react-devtools",
-    "dev": "pnpm run start",
-    "dev:webpack": "cross-env BUILD_TOOL=webpack node scripts/dev-tracking.mjs",
-    "dev:vite": "cross-env BUILD_TOOL=vite node scripts/dev-tracking.mjs",
-    "dev:tracking": "node scripts/dev-tracking.mjs",
-    "project:dev": "node scripts/project-command.mjs dev",
-    "mfe:dev": "node scripts/project-command.mjs mfe-dev",
-    "start": "node scripts/dev-tracking.mjs",
-    "start:web": "node scripts/project-command.mjs dev",
-    "start:projectA": "node scripts/project-command.mjs dev projectA",
-    "start:projectB": "node scripts/project-command.mjs dev projectB",
-    "start:mf:shell": "node scripts/project-command.mjs mfe-dev shell",
-    "start:mf:projectA": "node scripts/project-command.mjs mfe-dev projectA",
-    "start:mf:projectB": "node scripts/project-command.mjs mfe-dev projectB",
-    "start:enterprise:full": "cross-env PROJECT=enterprise node scripts/dev-tracking.mjs",
     "project:list": "node scripts/project-command.mjs list",
     "project:doctor": "node scripts/project-command.mjs doctor",
     "project:create": "node scripts/create-project.mjs",
-    "start:enterprise": "cross-env PROJECT=enterprise node scripts/dev-tracking.mjs",
-    "project:build": "node scripts/project-command.mjs build",
-    "mfe:build": "node scripts/project-command.mjs mfe-build",
-    "mfe:build:standalone": "node scripts/project-command.mjs mfe-build-standalone",
-    "build:production": "cross-env SENTRY_SOURCE_MAP=map BUILD_GOAL=production NODE_ENV=production NODE_OPTIONS=--trace-deprecation webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:webpack": "cross-env BUILD_TOOL=webpack node scripts/project-command.mjs build",
-    "build:vite": "cross-env BUILD_TOOL=vite node scripts/project-command.mjs build",
-    "build:production:zip": "cross-env DIST_ZIP=1 SENTRY_SOURCE_MAP=map BUILD_GOAL=production NODE_ENV=production NODE_OPTIONS=--trace-deprecation webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:production:projectA": "node scripts/project-command.mjs build projectA",
-    "build:production:projectB": "node scripts/project-command.mjs build projectB",
-    "build:mf:shell": "node scripts/project-command.mjs mfe-build shell",
-    "build:mf:projectA": "node scripts/project-command.mjs mfe-build projectA",
-    "build:mf:projectB": "node scripts/project-command.mjs mfe-build projectB",
-    "build:mf:projectA:standalone": "node scripts/project-command.mjs mfe-build-standalone projectA",
-    "build:mf:projectB:standalone": "node scripts/project-command.mjs mfe-build-standalone projectB",
     "build:mf:vercel": "node scripts/build-mfe.mjs",
     "vercel-build": "pnpm run build:mf:vercel",
-    "build:production:zip:projectA": "cross-env PROJECT=projectA DIST_ZIP=1 SENTRY_SOURCE_MAP=map BUILD_GOAL=production NODE_ENV=production NODE_OPTIONS=--trace-deprecation webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:production:zip:projectB": "cross-env PROJECT=projectB DIST_ZIP=1 SENTRY_SOURCE_MAP=map BUILD_GOAL=production NODE_ENV=production NODE_OPTIONS=--trace-deprecation webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:test": "cross-env SENTRY_SOURCE_MAP=no BUILD_GOAL=test NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:dev": "cross-env SENTRY_SOURCE_MAP=no BUILD_GOAL=dev NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "build:enterprise": "node scripts/project-command.mjs build enterprise",
-    "build:enterprise:api": "cross-env REACT_APP_USE_MOCK=false node scripts/project-command.mjs build enterprise --stats",
-    "build:enterprise:stats": "node scripts/project-command.mjs build enterprise --stats",
     "build:pages": "node scripts/build-pages.mjs",
-    "build:stats:vite": "cross-env BUILD_TOOL=vite node scripts/project-command.mjs build default --stats",
-    "build:stats": "node scripts/project-command.mjs build default --stats",
-    "analyze:build": "pnpm run build:stats",
-    "analyze:build:vite": "pnpm run build:stats:vite",
     "analyze:report": "serve artifacts/build -l 8766",
     "check:bundle-budget": "node scripts/check-bundle-budget.mjs",
-    "storybook": "cross-env BABEL_ENV=storybook storybook dev -p 6006",
-    "storybook:webpack": "pnpm run storybook",
-    "storybook:vite": "storybook dev -c .storybook/vite -p 6008",
-    "storybook:clean": "rimraf node_modules/.cache/storybook node_modules/.cache/.storybook node_modules/.cache/storybook-babel",
-    "storybook:reset": "npm run storybook:clean && npm run storybook",
-    "build-storybook": "cross-env STORYBOOK_BUILD=1 storybook build -o storybook-static",
-    "build-storybook:webpack": "pnpm run build-storybook",
-    "build-storybook:vite": "cross-env STORYBOOK_BUILD=1 storybook build -c .storybook/vite -o storybook-static-vite",
-    "postbuild-storybook": "node ./scripts/add-storybook-base.cjs",
     "serve:storybook": "serve storybook-static -p 6007",
-    "serve:storybook:http": "cd storybook-static && pnpm exec http-server -p 6006 -o",
-    "typecheck:storybook": "tsc6 --project tsconfig.storybook.json",
+    "typecheck:storybook": "tsc6 --project apps/storybook/tsconfig.json",
     "vercel:prepare:storybook": "node scripts/prepare-vercel-storybook.mjs",
     "build:lib": "rimraf packages/wui-react/dist && cross-env NODE_ENV=production webpack --config ./build/webpack/webpack.lib.js && pnpm run build:lib:types && node scripts/finalize-lib-build.mjs",
     "build:lib:webpack": "pnpm run build:lib",
     "build:lib:vite": "vite build --config build/vite/lib.config.ts && pnpm run build:lib:types && node scripts/finalize-lib-build.mjs",
-    "build:lib:types": "tsc6 --project tsconfig.lib.json && node scripts/bundle-lib-types.mjs",
+    "build:lib:types": "tsc6 --project packages/wui-react/tsconfig.lib.json && node scripts/bundle-lib-types.mjs",
     "prepare:lib:publish": "node scripts/prepare-lib-publish.mjs",
     "check:lib-package": "node scripts/validate-lib-package.mjs",
     "check:lib-smoke": "node scripts/smoke-lib-package.mjs",
@@ -104,30 +50,14 @@
     "prepare:lib:release": "node scripts/prepare-lib-release.mjs",
     "pack:lib:dry-run": "pnpm run prepare:lib:release && npm pack ./packages/wui-react --dry-run --ignore-scripts",
     "build:lib:analyze": "cross-env USE_ANALYZE=1 pnpm run build:lib",
-    "analyze:lib": "pnpm run build:lib:analyze",
     "pub": "cross-env WUI_DIST_TAG=latest pnpm --dir packages/wui-react publish --access public",
     "pub:beta": "cross-env WUI_DIST_TAG=beta pnpm --dir packages/wui-react publish --tag beta --access public",
     "release:lib:patch": "npm --prefix packages/wui-react version patch --no-git-tag-version",
     "release:lib:minor": "npm --prefix packages/wui-react version minor --no-git-tag-version",
     "release:lib:major": "npm --prefix packages/wui-react version major --no-git-tag-version",
     "preview:vite": "vite preview --host --config build/vite/app.config.ts",
-    "prod:serve": "cross-env SENTRY_SOURCE_MAP=no BUILD_SERVE=prod BUILD_GOAL=production NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "prod:serve:projectA": "cross-env PROJECT=projectA SENTRY_SOURCE_MAP=no BUILD_SERVE=prod BUILD_GOAL=production NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "prod:serve:projectB": "cross-env PROJECT=projectB SENTRY_SOURCE_MAP=no BUILD_SERVE=prod BUILD_GOAL=production NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "prod:serve:debug": "cross-env DEBUG_PROD=1 pnpm run prod:serve",
-    "dev:serve": "cross-env SENTRY_SOURCE_MAP=no BUILD_SERVE=prod BUILD_GOAL=dev NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
-    "test:serve": "cross-env SENTRY_SOURCE_MAP=no BUILD_SERVE=prod BUILD_GOAL=test NODE_ENV=production webpack --config ./build/webpack/webpack.prod.js --stats-error-details",
     "serve:dist": "node scripts/dist-tools.mjs serve --port 5000",
-    "serve:dist:test": "node scripts/dist-tools.mjs serve --port 7000",
-    "serve:prod": "pnpm run clean:dist:current && pnpm run prod:serve && pnpm run serve:dist",
-    "serve:dev": "pnpm run clean:dist:current && pnpm run dev:serve && pnpm run serve:dist",
-    "serve:test": "pnpm run clean:dist:current && pnpm run test:serve && pnpm run serve:dist:test",
-    "http:dev": "pnpm run clean:dist:current && pnpm run dev:serve && pnpm run http-server",
-    "http:prod": "pnpm run clean:dist:current && pnpm run prod:serve && pnpm run http-server",
-    "http:test": "pnpm run clean:dist:current && pnpm run test:serve && pnpm run http-server",
-    "http-server": "node scripts/dist-tools.mjs http -- -p 9090 --proxy https://my-json-server.typicode.com -o --cors --log-ip --gzip",
     "lighthouse": "node scripts/run-lighthouse.mjs",
-    "test": "pnpm run test:coverage",
     "test:jest": "jest --config=tests/unit/config.cjs",
     "test:coverage": "jest --config=tests/unit/config.cjs --coverage",
     "test:e2e": "playwright test --config=tests/e2e/config/app.config.ts",
@@ -137,38 +67,39 @@
     "test:watch": "jest --config=tests/unit/config.cjs --watch",
     "test:report": "pnpm run test:report:build && serve tests/reports -l 8765",
     "test:report:build": "node tests/report.mjs",
-    "test:api": "node --test api/*.test.mjs server/enterprise/*.test.mjs",
+    "test:api": "node --test apps/admin-api/src/modules/github-demo/*.test.mjs apps/admin-api/src/bootstrap/*.test.mjs server/src/enterprise/*.test.mjs",
     "test:tooling": "node --test scripts/*.test.mjs",
     "test:e2e:enterprise": "playwright test --config=tests/e2e/config/enterprise-demo.config.ts",
     "test:e2e:enterprise:api": "playwright test --config=tests/e2e/config/enterprise-api.config.ts",
-    "ci:quality": "pnpm run check:scripts && pnpm run check:theme-tokens && pnpm run markdownlint && pnpm run lint && pnpm run check:aliases && pnpm run check:import-boundaries && pnpm run check:route-contract && pnpm run check:docs && pnpm run check:i18n && pnpm run typecheck && pnpm run typecheck:boundaries && pnpm run typecheck:api && pnpm run typecheck:lib && pnpm run test:e2e:typecheck && pnpm run test && pnpm run test:tooling && pnpm run test:api",
+    "ci:quality": "pnpm run check:scripts && pnpm run check:theme-tokens && pnpm run markdownlint && pnpm run lint && pnpm run check:aliases && pnpm run check:import-boundaries && pnpm run check:route-contract && pnpm run check:docs && pnpm run check:i18n && pnpm run workspace:check && pnpm run typecheck && pnpm run typecheck:boundaries && pnpm run typecheck:api && pnpm run typecheck:lib && pnpm run test:e2e:typecheck && pnpm run test:coverage && pnpm run test:tooling && pnpm run test:api",
+    "workspace:check": "pnpm --filter @pro-react-admin/contracts typecheck && pnpm --filter @pro-react-admin/contracts test && pnpm --filter @pro-react-admin/contracts build && pnpm --filter @pro-react-admin/auth typecheck && pnpm --filter @pro-react-admin/auth test && pnpm --filter @pro-react-admin/auth build && pnpm --filter @pro-react-admin/data typecheck && pnpm --filter @pro-react-admin/data test && pnpm --filter @pro-react-admin/data build && pnpm --filter @pro-react-admin/platform typecheck && pnpm --filter @pro-react-admin/platform test && pnpm --filter @pro-react-admin/platform build && pnpm --filter @pro-react-admin/theme typecheck && pnpm --filter @pro-react-admin/theme test && pnpm --filter @pro-react-admin/i18n typecheck && pnpm --filter @pro-react-admin/i18n test && pnpm --filter @pro-react-admin/business-ui typecheck && pnpm --filter @pro-react-admin/business-ui test && pnpm --filter @pro-react-admin/app-shell typecheck && pnpm --filter @pro-react-admin/app-shell test && pnpm --filter @pro-react-admin/starter typecheck",
     "lint:fix": "pnpm run eslint:fix && pnpm run stylelint:fix && pnpm run prettier:fix",
     "lint": "pnpm run eslint && pnpm run stylelint && pnpm run prettier:check",
-    "lint:errors": "eslint --cache --quiet \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
-    "stylelint": "stylelint \"src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" --custom-syntax postcss-less",
-    "stylelint:fix": "stylelint \"src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" --fix --custom-syntax postcss-less",
-    "prettier:check": "prettier --check \"src/**/*\" \"apps/admin/src/**/*\" --end-of-line auto --ignore-unknown",
-    "prettier:fix": "prettier --write \"src/**/*\" \"apps/admin/src/**/*\" --end-of-line auto --ignore-unknown",
+    "lint:errors": "eslint --cache --quiet \"packages/app-shell/src/**/*.{js,jsx,ts,tsx}\" \"packages/theme/src/**/*.{js,jsx,ts,tsx}\" \"packages/i18n/src/**/*.{js,jsx,ts,tsx}\" \"packages/auth/src/**/*.{js,jsx,ts,tsx}\" \"packages/data/src/**/*.{js,jsx,ts,tsx}\" \"packages/contracts/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/platform/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/business-ui/src/**/*.{js,jsx,ts,tsx}\" \"packages/wui-react/src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\" \"apps/showcase/src/**/*.{js,jsx,ts,tsx}\" \"apps/shell/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-a/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-b/src/**/*.{js,jsx,ts,tsx}\" \"apps/starter/src/**/*.{js,jsx,ts,tsx}\" \"apps/storybook/.storybook/**/*.{js,jsx,ts,tsx}\" \"apps/admin-api/src/**/*.{js,jsx,ts,tsx,mjs,cjs}\"",
+    "stylelint": "stylelint \"packages/app-shell/src/**/*.(less|css|scss)\" \"packages/theme/src/**/*.(less|css|scss)\" \"packages/i18n/src/**/*.(less|css|scss)\" \"packages/business-ui/src/**/*.(less|css|scss)\" \"packages/wui-react/src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" \"apps/showcase/src/**/*.(less|css|scss)\" \"apps/shell/src/**/*.(less|css|scss)\" \"apps/project-a/src/**/*.(less|css|scss)\" \"apps/project-b/src/**/*.(less|css|scss)\" \"apps/starter/src/**/*.(less|css|scss)\" \"apps/storybook/.storybook/**/*.(less|css|scss)\" --custom-syntax postcss-less",
+    "stylelint:fix": "stylelint \"packages/app-shell/src/**/*.(less|css|scss)\" \"packages/theme/src/**/*.(less|css|scss)\" \"packages/i18n/src/**/*.(less|css|scss)\" \"packages/business-ui/src/**/*.(less|css|scss)\" \"packages/wui-react/src/**/*.(less|css|scss)\" \"apps/admin/src/**/*.(less|css|scss)\" \"apps/showcase/src/**/*.(less|css|scss)\" \"apps/shell/src/**/*.(less|css|scss)\" \"apps/project-a/src/**/*.(less|css|scss)\" \"apps/project-b/src/**/*.(less|css|scss)\" \"apps/starter/src/**/*.(less|css|scss)\" \"apps/storybook/.storybook/**/*.(less|css|scss)\" --fix --custom-syntax postcss-less",
+    "prettier:check": "prettier --check \"packages/app-shell/src/**/*\" \"packages/theme/src/**/*\" \"packages/i18n/src/**/*\" \"packages/auth/src/**/*\" \"packages/data/src/**/*\" \"packages/contracts/src/**/*\" \"packages/platform/src/**/*\" \"packages/business-ui/src/**/*\" \"packages/wui-react/src/**/*\" \"apps/admin/src/**/*\" \"apps/showcase/src/**/*\" \"apps/shell/src/**/*\" \"apps/project-a/src/**/*\" \"apps/project-b/src/**/*\" \"apps/starter/src/**/*\" \"apps/storybook/.storybook/**/*\" \"apps/admin-api/src/**/*\" --end-of-line auto --ignore-unknown",
+    "prettier:fix": "prettier --write \"packages/app-shell/src/**/*\" \"packages/theme/src/**/*\" \"packages/i18n/src/**/*\" \"packages/auth/src/**/*\" \"packages/data/src/**/*\" \"packages/contracts/src/**/*\" \"packages/platform/src/**/*\" \"packages/business-ui/src/**/*\" \"packages/wui-react/src/**/*\" \"apps/admin/src/**/*\" \"apps/showcase/src/**/*\" \"apps/shell/src/**/*\" \"apps/project-a/src/**/*\" \"apps/project-b/src/**/*\" \"apps/starter/src/**/*\" \"apps/storybook/.storybook/**/*\" \"apps/admin-api/src/**/*\" --end-of-line auto --ignore-unknown",
     "prettier:fix:all": "prettier --write . --end-of-line auto --ignore-unknown",
-    "eslint": "eslint --cache \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
-    "eslint:fix": "eslint --fix --cache \"src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\"",
+    "eslint": "eslint --cache \"packages/app-shell/src/**/*.{js,jsx,ts,tsx}\" \"packages/theme/src/**/*.{js,jsx,ts,tsx}\" \"packages/i18n/src/**/*.{js,jsx,ts,tsx}\" \"packages/auth/src/**/*.{js,jsx,ts,tsx}\" \"packages/data/src/**/*.{js,jsx,ts,tsx}\" \"packages/contracts/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/platform/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/business-ui/src/**/*.{js,jsx,ts,tsx}\" \"packages/wui-react/src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\" \"apps/showcase/src/**/*.{js,jsx,ts,tsx}\" \"apps/shell/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-a/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-b/src/**/*.{js,jsx,ts,tsx}\" \"apps/starter/src/**/*.{js,jsx,ts,tsx}\" \"apps/storybook/.storybook/**/*.{js,jsx,ts,tsx}\" \"apps/admin-api/src/**/*.{js,jsx,ts,tsx,mjs,cjs}\"",
+    "eslint:fix": "eslint --fix --cache \"packages/app-shell/src/**/*.{js,jsx,ts,tsx}\" \"packages/theme/src/**/*.{js,jsx,ts,tsx}\" \"packages/i18n/src/**/*.{js,jsx,ts,tsx}\" \"packages/auth/src/**/*.{js,jsx,ts,tsx}\" \"packages/data/src/**/*.{js,jsx,ts,tsx}\" \"packages/contracts/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/platform/src/**/*.{js,jsx,ts,tsx,mjs}\" \"packages/business-ui/src/**/*.{js,jsx,ts,tsx}\" \"packages/wui-react/src/**/*.{js,jsx,ts,tsx}\" \"apps/admin/src/**/*.{js,jsx,ts,tsx}\" \"apps/showcase/src/**/*.{js,jsx,ts,tsx}\" \"apps/shell/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-a/src/**/*.{js,jsx,ts,tsx}\" \"apps/project-b/src/**/*.{js,jsx,ts,tsx}\" \"apps/starter/src/**/*.{js,jsx,ts,tsx}\" \"apps/storybook/.storybook/**/*.{js,jsx,ts,tsx}\" \"apps/admin-api/src/**/*.{js,jsx,ts,tsx,mjs,cjs}\"",
     "markdownlint": "markdownlint \"*.md\" \"docs/**/*.md\" \"api/**/*.md\"",
     "markdownlint:fix": "markdownlint --fix \"*.md\" \"docs/**/*.md\" \"api/**/*.md\"",
     "check:component-catalog": "node scripts/generate-component-catalog.mjs --check",
     "check:i18n": "node scripts/validate-i18n.mjs && node scripts/check-hardcoded-copy.mjs",
     "check:import-boundaries": "node scripts/check-import-boundaries.mjs",
     "typecheck": "tsc6 --noEmit --project tsconfig.json",
-    "typecheck:boundaries": "tsc6 --noEmit --project tsconfig.strict-boundaries.json",
-    "typecheck:api": "tsc6 --project tsconfig.api.json",
+    "typecheck:boundaries": "tsc6 --noEmit --project config/tsconfig.strict-boundaries.json",
+    "typecheck:api": "tsc6 --project server/tsconfig.json",
     "check:project-registry": "node scripts/validate-project-registry.mjs",
     "check:mfe-artifacts": "node scripts/validate-mfe-artifacts.mjs",
     "check:deployment-config": "node scripts/validate-deployment-config.mjs",
     "check:aliases": "node scripts/sync-path-aliases.mjs --check",
     "check:project-contracts": "node scripts/sync-project-contracts.mjs --check",
-    "scanner": "pnpm run test && node scripts/run-sonar-scanner.cjs",
+    "scanner": "pnpm run test:coverage && node scripts/run-sonar-scanner.cjs",
     "check:route-contract": "node scripts/validate-route-contract.mjs",
     "check:theme-tokens": "node scripts/generate-theme-token-css.mjs --check",
-    "typecheck:lib": "tsc6 --noEmit --emitDeclarationOnly false --project tsconfig.lib.json",
+    "typecheck:lib": "tsc6 --noEmit --emitDeclarationOnly false --project packages/wui-react/tsconfig.lib.json",
     "check:docs": "node scripts/generate-project-reference.mjs --check && node scripts/validate-docs.mjs",
     "check:scripts": "node scripts/check-package-scripts.mjs",
     "check:deployment-contracts": "node scripts/sync-deployment-config.mjs --check",
@@ -182,24 +113,18 @@
     "sync:deployment": "node scripts/sync-deployment-config.mjs",
     "vercel:prepare:enterprise": "node scripts/prepare-vercel-enterprise.mjs",
     "vercel:prepare:default": "node scripts/prepare-vercel-default.mjs",
-    "api:db": "node --env-file-if-exists=.env.development.local server/enterprise/db-admin.mjs",
-    "api:pg": "node --env-file-if-exists=.env.enterprise.postgres.local server/enterprise/postgres-db-admin.mjs",
-    "api:bootstrap": "node --env-file-if-exists=.env.development.local server/enterprise/db-admin.mjs migrate && node --env-file-if-exists=.env.development.local server/enterprise/bootstrap.mjs",
-    "api:platform-admin": "node --env-file-if-exists=.env.development.local server/enterprise/platform-admin.mjs",
+    "api:db": "node --env-file-if-exists=.env.development.local server/src/enterprise/db-admin.mjs",
+    "api:pg": "node --env-file-if-exists=.env.enterprise.postgres.local server/src/enterprise/postgres-db-admin.mjs",
+    "api:bootstrap": "node --env-file-if-exists=.env.development.local server/src/enterprise/db-admin.mjs migrate && node --env-file-if-exists=.env.development.local server/src/enterprise/bootstrap.mjs",
+    "api:platform-admin": "node --env-file-if-exists=.env.development.local server/src/enterprise/platform-admin.mjs",
     "optimize:media": "node scripts/optimize-media.mjs",
     "clean:dist:current": "node scripts/dist-tools.mjs clean",
-    "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
     "release": "standard-version",
     "release:minor": "standard-version --release-as minor",
     "release:patch": "standard-version --release-as patch",
     "release:major": "standard-version --release-as major",
-    "push:tags": "git push --follow-tags origin main",
-    "clean:dist": "rimraf  ./dist",
-    "clean:modules": "rimraf  node_modules",
     "depcheck": "node scripts/depcheck.mjs",
-    "clean": "pnpm prune && rimraf node_modules/.cache",
-    "fresh": "pnpm run clean && rimraf node_modules package-lock.json && pnpm install",
-    "update:pnpm": "pnpm update --latest"
+    "clean": "pnpm prune && rimraf node_modules/.cache"
   },
   "author": "wkylin",
   "contributors": [
@@ -372,6 +297,10 @@
     "@emotion/is-prop-valid": "^1.4.0",
     "@fontsource-variable/geist": "5.3.0",
     "@loadable/component": "^5.16.7",
+    "@pro-react-admin/app-shell": "workspace:*",
+    "@pro-react-admin/business-ui": "workspace:*",
+    "@pro-react-admin/i18n": "workspace:*",
+    "@pro-react-admin/theme": "workspace:*",
     "@mermaid-js/parser": "2.0.1",
     "@number-flow/react": "^0.6.2",
     "@rc-component/input": "1.4.1",
@@ -584,7 +513,39 @@
     ]
   },
   "lint-staged": {
-    "src/**/*.{js,jsx,ts,tsx}": [
+    "packages/app-shell/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/theme/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/i18n/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/auth/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/data/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/contracts/src/**/*.{js,jsx,ts,tsx,mjs}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/platform/src/**/*.{js,jsx,ts,tsx,mjs}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/business-ui/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/wui-react/src/**/*.{js,jsx,ts,tsx}": [
       "prettier --write",
       "eslint --fix"
     ],
@@ -592,10 +553,68 @@
       "prettier --write",
       "eslint --fix"
     ],
-    "src/**/*.{json,css,scss,md}": [
+    "apps/showcase/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/shell/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/project-a/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/project-b/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/starter/src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/storybook/.storybook/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "apps/admin-api/src/**/*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "packages/app-shell/src/**/*.{json,css,scss,md,less}": [
       "prettier --write"
     ],
-    "apps/admin/src/**/*.{json,css,scss,md}": [
+    "packages/theme/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "packages/i18n/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "packages/business-ui/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "packages/wui-react/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/admin/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/showcase/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/shell/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/project-a/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/project-b/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/starter/src/**/*.{json,css,scss,md,less}": [
+      "prettier --write"
+    ],
+    "apps/storybook/.storybook/**/*.{json,css,scss,md,less}": [
       "prettier --write"
     ]
   },

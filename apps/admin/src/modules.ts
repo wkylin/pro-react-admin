@@ -1,5 +1,5 @@
 import { createModuleRegistry } from '@platform/modules'
-import { administrationModule } from '@features/administration/module'
+import { administrationModule } from './features/administration/module'
 import { salesModule } from '@admin/features/sales/module'
 import { selectEnterpriseModules } from './moduleSelection'
 

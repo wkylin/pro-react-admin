@@ -5,9 +5,9 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import process from 'node:process'
 import { URL } from 'node:url'
-import { EnterpriseStore } from '../server/enterprise/store.mts'
-import { EnterpriseService } from '../server/enterprise/service.mts'
-import { createEnterpriseRouter } from '../server/enterprise/router.cjs'
+import { EnterpriseStore } from '../server/src/enterprise/store.mts'
+import { EnterpriseService } from '../server/src/enterprise/service.mts'
+import { createEnterpriseRouter } from '../server/src/enterprise/router.cjs'
 
 const require = createRequire(new URL('../api/package.json', import.meta.url))
 const express = require('express')

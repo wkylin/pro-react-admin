@@ -7,9 +7,10 @@ import { dirname } from 'path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const root = resolve(__dirname, '../..')
-const src = resolve(root, 'src')
-const selected = resolveProject(process.env.PROJECT || 'default')
+const src = resolve(root, 'packages')
+const selected = resolveProject(process.env.PROJECT || 'showcase')
 const { name: projectName, project } = selected
+const federationName = selected.remote?.name ?? projectName
 
 const existsDir = (p) => {
   try {
@@ -29,7 +30,7 @@ const existsFile = (p) => {
 
 const basePublicDir = resolve(root, 'public')
 const projectRootDir = selected.sourceRoot
-const projectPublicDir = projectName === 'default' ? '' : resolve(projectRootDir, 'public')
+const projectPublicDir = projectName === 'showcase' ? '' : resolve(projectRootDir, 'public')
 const projectRoutersDir = selected.routers
 const entry = selected.entry
 const mfeExpose = selected.mfeExpose
@@ -43,7 +44,7 @@ if (!existsDir(projectRoutersDir)) {
 }
 if (process.env.MFE_ROLE === 'remote' && (!mfeExpose || !existsFile(mfeExpose))) {
   throw new Error(
-    '[webpack] PROJECT="' + projectName + '" does not define a valid mfeExpose entry in ' + 'src/projects/registry.json'
+    '[webpack] PROJECT="' + projectName + '" does not define a valid mfeExpose entry in ' + 'config/project-registry.json'
   )
 }
 
@@ -68,6 +69,7 @@ if (projectPublicDir && existsDir(projectPublicDir) && projectPublicDir !== base
 
 export default {
   projectName,
+  federationName,
   project,
   src,
   entry,

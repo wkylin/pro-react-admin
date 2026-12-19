@@ -5,8 +5,8 @@ import prettier from 'prettier'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(scriptDirectory, '..')
-const tokenPath = path.join(projectRoot, 'src/theme/tokens.json')
-const outputPath = path.join(projectRoot, 'src/styles/theme-tokens.generated.css')
+const tokenPath = path.join(projectRoot, 'packages/theme/src/tokens.json')
+const outputPath = path.join(projectRoot, 'packages/theme/src/theme-tokens.generated.css')
 const tokens = JSON.parse(fs.readFileSync(tokenPath, 'utf8'))
 const prettierOptions = (await prettier.resolveConfig(outputPath)) ?? {}
 
@@ -95,7 +95,7 @@ const legacyScrollbarVariables = (mode) => {
 
 const generatedCss = await prettier.format(
   [
-    '/* Generated from src/theme/tokens.json by scripts/generate-theme-token-css.mjs. Do not edit. */',
+    '/* Generated from packages/theme/src/tokens.json by scripts/generate-theme-token-css.mjs. Do not edit. */',
     '/* stylelint-disable custom-property-empty-line-before */',
     declarationBlock(':root', { 'color-scheme': 'light', ...paletteVariables('light') }),
     declarationBlock(":root[data-theme='dark']", { 'color-scheme': 'dark', ...paletteVariables('dark') }),
@@ -115,9 +115,9 @@ if (process.argv.includes('--check')) {
     console.error('[theme-tokens] generated CSS is stale; run pnpm run generate:theme-tokens')
     process.exitCode = 1
   } else {
-    console.log('[theme-tokens] generated CSS matches src/theme/tokens.json')
+    console.log('[theme-tokens] generated CSS matches packages/theme/src/tokens.json')
   }
 } else {
   fs.writeFileSync(outputPath, generatedCss)
-  console.log('[theme-tokens] generated src/styles/theme-tokens.generated.css')
+  console.log('[theme-tokens] generated packages/theme/src/theme-tokens.generated.css')
 }

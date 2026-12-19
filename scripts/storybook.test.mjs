@@ -9,13 +9,13 @@ import { transformFileAsync } from '@babel/core'
 import webpack from 'webpack'
 import { experimental_loadStorybook } from 'storybook/internal/core-server'
 import { webpackFinal as addBabelCompiler } from '@storybook/addon-webpack5-compiler-babel/preset'
-import config from '../.storybook/main.ts'
+import config from '../apps/storybook/.storybook/main.ts'
 
 test('Storybook compiles hooks without application React Refresh globals', async () => {
   const options = await config.babel({})
-  const result = await transformFileAsync('src/app/model/index.tsx', options)
+  const result = await transformFileAsync('packages/app-shell/src/model/index.tsx', options)
   assert.doesNotMatch(result.code, /\$Refresh(?:Sig|Reg)\$/)
-  const app = await transformFileAsync('src/app/model/index.tsx', { envName: 'development' })
+  const app = await transformFileAsync('packages/app-shell/src/model/index.tsx', { envName: 'development' })
   assert.match(app.code, /\$RefreshSig\$/)
 })
 
@@ -24,7 +24,7 @@ test('Storybook development Babel loader bundles and loads the store/theme witho
   t.after(() => fs.rm(outputPath, { recursive: true, force: true }))
   // Resolve the actual presets used by Storybook, rather than calling the main Babel hook alone.
   const options = await experimental_loadStorybook({
-    configDir: path.resolve('.storybook'),
+    configDir: path.resolve('apps/storybook/.storybook'),
     ignorePreview: true,
     disableTelemetry: true,
   })
@@ -33,7 +33,7 @@ test('Storybook development Babel loader bundles and loads the store/theme witho
       mode: 'development',
       target: 'node',
       context: process.cwd(),
-      entry: './src/theme/hooks.tsx',
+      entry: './packages/theme/src/hooks.tsx',
       output: { path: outputPath, filename: 'preview.cjs', library: { type: 'commonjs2' } },
       resolve: { extensions: ['.tsx', '.ts', '.js'] },
       externals: [/^(?:react|zustand)(?:\/|$)/],
@@ -56,6 +56,18 @@ test('Storybook development Babel loader bundles and loads the store/theme witho
   } finally {
     await new Promise((resolve, reject) => compiler.close((error) => (error ? reject(error) : resolve())))
   }
+})
+
+test('Storybook Babel from the docs package cwd still compiles TypeScript stories', async () => {
+  const result = await transformFileAsync(
+    path.resolve('packages/wui-react/src/AnimatedIcon/AnimatedIcon.stories.tsx'),
+    {
+      cwd: path.resolve('apps/storybook'),
+      envName: 'storybook',
+    }
+  )
+  assert.match(result.code, /AnimatedIcon/)
+  assert.doesNotMatch(result.code, /import type/)
 })
 
 test('Storybook CSS Modules expose the default export used by current components', async () => {

@@ -4,14 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { createBuildPlan, loadProjectRegistry, workspaceRoot } from '../config/project-registry.mjs'
 import { localCli, runNodeCli } from './local-cli.mjs'
 
-export function resolveDistTarget(projectName = 'default', env = process.env, registry = loadProjectRegistry()) {
+export function resolveDistTarget(projectName = 'showcase', env = process.env, registry = loadProjectRegistry()) {
   const plan = createBuildPlan('build', projectName, env, registry)
   return { selected: plan.selected, bundler: plan.bundler, output: path.resolve(workspaceRoot, plan.output) }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [action, ...args] = process.argv.slice(2)
-  const { selected, bundler, output } = resolveDistTarget(process.env.PROJECT || 'default')
+  const { selected, bundler, output } = resolveDistTarget(process.env.PROJECT || 'showcase')
   if (action === 'clean') {
     await fs.promises.rm(output, { recursive: true, force: true })
     console.log(`[dist-tools] removed ${output}`)

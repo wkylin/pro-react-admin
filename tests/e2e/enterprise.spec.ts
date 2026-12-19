@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { getContrastRatio } from '../../src/theme/contrast'
+import { getContrastRatio } from '../../packages/theme/src/contrast'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

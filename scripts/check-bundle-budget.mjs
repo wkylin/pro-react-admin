@@ -3,13 +3,15 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const statsPath = path.resolve(root, process.argv[2] || 'artifacts/build/webpack/default/stats.json')
+const statsPath = path.resolve(root, process.argv[2] || 'artifacts/build/webpack/showcase/stats.json')
 const budgets = JSON.parse(fs.readFileSync(path.join(root, 'config/bundle-budget.json'), 'utf8'))
-const projectName = process.argv[3] || process.env.PROJECT || 'default'
+const projectName = process.argv[3] || process.env.PROJECT || 'showcase'
 const budget = { ...budgets, ...budgets.projects?.[projectName] }
 
 if (!fs.existsSync(statsPath)) {
-  throw new Error(`Missing Webpack stats file: ${path.relative(root, statsPath)}. Run pnpm run build:stats first.`)
+  throw new Error(
+    `Missing Webpack stats file: ${path.relative(root, statsPath)}. Run BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats first.`
+  )
 }
 
 const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'))

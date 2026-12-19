@@ -41,7 +41,7 @@ vercel link
 本地构建并生成 Vercel 静态产物：
 
 ```bash
-pnpm exec cross-env REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm run build:enterprise:stats
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 ```
 
@@ -103,13 +103,13 @@ docker compose --env-file .env.enterprise.production.local -f compose.enterprise
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml build api
 
 # 建立或升级 schema；正式迁移前先按运维流程验证离机备份
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/db-admin.mjs migrate
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/db-admin.mjs migrate
 
 # 首次初始化该租户，数据写入同一持久卷
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/bootstrap.mjs
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/bootstrap.mjs
 
 # 将初始化的租户管理员设为平台管理员，才能使用租户管理菜单
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com
 ```
 
 看到 `Tenant provisioned` 后，用编辑器删除配置文件中的五项 `ENTERPRISE_BOOTSTRAP_*`，保留其它配置，并记住初始化密码。已有租户返回冲突，后续升级和重启不再初始化。
@@ -136,7 +136,7 @@ vercel login
 vercel link
 
 # 使用公网 HTTPS API；构建脚本显式关闭 mock
-pnpm exec cross-env APP_BASE_URL=https://api.example.com PUBLIC_URL=/ pnpm run build:enterprise:api
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=https://api.example.com PUBLIC_URL=/ REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod
 ```

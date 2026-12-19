@@ -105,7 +105,7 @@ jobs:
         run: pnpm run test:coverage --runInBand
 
       - name: Build production application and collect Webpack stats
-        run: pnpm run build:stats
+        run: BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats
         env:
           NODE_ENV: production
           PUBLIC_URL: /
@@ -135,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: webpack-stats-${{ github.run_id }}
-          path: artifacts/build/webpack/default/
+          path: artifacts/build/webpack/showcase/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -173,7 +173,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Vite application and bundle report
-        run: pnpm run build:stats:vite
+        run: BUILD_TOOL=vite pnpm --filter @pro-react-admin/showcase build -- --stats
         env:
           PUBLIC_URL: /
 
@@ -190,7 +190,7 @@ jobs:
 
       - name: Build and validate Vite Storybook
         run: |
-          pnpm run build-storybook:vite
+          pnpm --filter @pro-react-admin/storybook build:vite
           node scripts/validate-stories.mjs --built=storybook-static-vite
 
       - name: Build and validate Vite component library
@@ -214,7 +214,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: vite-build-report-${{ github.run_id }}
-          path: artifacts/build/vite/default/
+          path: artifacts/build/vite/showcase/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -248,7 +248,7 @@ jobs:
           pnpm run typecheck:storybook
 
       - name: Build Storybook
-        run: pnpm run build-storybook
+        run: pnpm --filter @pro-react-admin/storybook build
         env:
           NODE_ENV: production
 
@@ -351,12 +351,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build Enterprise demo with browser mocks
-        run: pnpm run build:enterprise:stats
+        run: BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats
         env:
           PUBLIC_URL: /
           REACT_APP_USE_MOCK: 'true'
       - name: Check enterprise bundle
-        run: node scripts/check-bundle-budget.mjs artifacts/build/webpack/enterprise/stats.json enterprise
+        run: node scripts/check-bundle-budget.mjs artifacts/build/webpack/admin/stats.json admin
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verify resource workflows and revocation repeatedly
         run: pnpm run test:e2e:enterprise --repeat-each=5
@@ -369,7 +369,7 @@ jobs:
           name: enterprise-demo-mock-${{ github.sha }}
           path: |
             dist-enterprise/
-            artifacts/build/webpack/enterprise/
+            artifacts/build/webpack/admin/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v6
@@ -408,11 +408,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Verify PostgreSQL migrations and concurrent access approvals
-        run: node --test server/enterprise/ci/postgres-concurrency.mjs
+        run: node --test server/src/enterprise/ci/postgres-concurrency.mjs
         env:
           ENTERPRISE_CI_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
       - name: Build application with real tenant authentication
-        run: pnpm run build:enterprise:api
+        run: BUILD_TOOL=webpack REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
         env:
           PUBLIC_URL: /
           APP_BASE_URL: ''
@@ -428,7 +428,7 @@ jobs:
           name: enterprise-real-api-${{ github.sha }}
           path: |
             dist-enterprise/
-            artifacts/build/webpack/enterprise/
+            artifacts/build/webpack/admin/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v6

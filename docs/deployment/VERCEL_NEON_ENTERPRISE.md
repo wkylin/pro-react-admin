@@ -6,10 +6,10 @@
 
 | 部分             | 文件                                        | 作用                                                            |
 | ---------------- | ------------------------------------------- | --------------------------------------------------------------- |
-| 数据库连接、事务 | `server/enterprise/postgres-store.mts`      | 参数绑定、同连接事务、序列化冲突重试                            |
-| 版本化建表       | `server/enterprise/postgres-schema.mts`     | 17 张表（含迁移表）、外键、唯一约束、审计只追加、事件通知触发器 |
-| 业务接口         | `server/enterprise/postgres-service.mts`    | 账号、会话、租户、角色、用户、权限、审批、TOTP、审计            |
-| Vercel Function  | `apps/enterprise-api/api/[...path].ts`      | `/api/*` 路由、健康检查、CORS、数据库登录限速                   |
+| 数据库连接、事务 | `server/src/enterprise/postgres-store.mts`      | 参数绑定、同连接事务、序列化冲突重试                            |
+| 版本化建表       | `server/src/enterprise/postgres-schema.mts`     | 17 张表（含迁移表）、外键、唯一约束、审计只追加、事件通知触发器 |
+| 业务接口         | `server/src/enterprise/postgres-service.mts`    | 账号、会话、租户、角色、用户、权限、审批、TOTP、审计            |
+| Vercel Function  | `apps/admin-api-vercel/api/[...path].ts`      | 兼容入口，实现在 `apps/admin-api/src/bootstrap/vercel.ts`             |
 | 跨实例更新       | `/api/resource-stream` + `/api/events/poll` | WebSocket 实时推送，连接故障时按审计游标轮询                    |
 | 运维入口         | `pnpm run api:pg`                           | 显式迁移、状态、首个租户、平台管理员授权                        |
 
@@ -24,9 +24,9 @@ API 项目的 `vercel-build` 会先检查类型，再把共享的 TypeScript 模
 
 从本仓库 `wkylin/pro-react-admin` 导入一个新 Vercel 项目，建议命名 `pro-react-admin-enterprise-api`：
 
-1. **Root Directory** 设为 `apps/enterprise-api`，Framework 选 `Other`。
-2. 在项目设置的 Root Directory 区域启用 **Include source files outside of the Root Directory in the Build Step**，使 Function 可读取仓库根的 `api/`、`src/platform/auth/model/` 和 `config/route-policy.json`。Vercel 对新建 monorepo 项目通常默认启用此项，仍要核对。[Vercel monorepo FAQ](https://vercel.com/docs/monorepos/monorepo-faq)
-3. Node.js 版本选 `24.x`。`apps/enterprise-api/package.json` 已声明此版本；使用仓库的 `pnpm-lock.yaml` 安装依赖。[Vercel Node.js Function](https://vercel.com/docs/functions/runtimes/node-js)
+1. **Root Directory** 设为 `apps/admin-api-vercel`，Framework 选 `Other`。
+2. 在项目设置的 Root Directory 区域启用 **Include source files outside of the Root Directory in the Build Step**，使 Function 可读取仓库根的 `api/`、`packages/auth/`、`server/src/enterprise/` 和 `config/route-policy.json`。Vercel 对新建 monorepo 项目通常默认启用此项，仍要核对。[Vercel monorepo FAQ](https://vercel.com/docs/monorepos/monorepo-faq)
+3. Node.js 版本选 `24.x`。`apps/admin-api-vercel/package.json` 已声明此版本；使用仓库的 `pnpm-lock.yaml` 安装依赖。[Vercel Node.js Function](https://vercel.com/docs/functions/runtimes/node-js)
 4. API 项目与现有前端项目保持两个独立的项目关联。不要在仓库根目录执行 `vercel link` 覆盖前端的 `.vercel/project.json`。
 
 ## 2. 创建并关联 Neon 数据库
@@ -71,10 +71,10 @@ pnpm run api:pg grant-platform-admin --tenant acme --email admin@example.com
 
 ## 4. 发布 API 与接入前端
 
-已有 Vercel CLI 且已登录时，在**独立项目目录**关联 Vercel 项目与同一 Git 仓库；确认 `Root Directory` 仍为 `apps/enterprise-api`。将变更推送到项目的生产分支后，Vercel 会从仓库根安装 workspace 依赖并构建 API Function：
+已有 Vercel CLI 且已登录时，在**独立项目目录**关联 Vercel 项目与同一 Git 仓库；确认 `Root Directory` 仍为 `apps/admin-api-vercel`。将变更推送到项目的生产分支后，Vercel 会从仓库根安装 workspace 依赖并构建 API Function：
 
 ```bash
-cd apps/enterprise-api
+cd apps/admin-api-vercel
 vercel link
 vercel git connect https://github.com/wkylin/pro-react-admin.git
 cd ../..
@@ -86,7 +86,7 @@ API 健康检查：`https://<api-project-domain>/api/health` 应返回 `{"status
 在仓库根目录构建现有 Enterprise 前端，将 API **origin**（不含 `/api`）编译进浏览器包：
 
 ```bash
-pnpm exec cross-env APP_BASE_URL=https://<api-project-domain> PUBLIC_URL=/ pnpm run build:enterprise:api
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=https://<api-project-domain> PUBLIC_URL=/ REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod --local-config vercel.enterprise.json --project <enterprise-frontend-project>
 ```
@@ -100,7 +100,7 @@ vercel deploy --prebuilt --prod --local-config vercel.enterprise.json --project 
 ```bash
 pnpm run api:pg status
 pnpm run typecheck:api
-node --test server/enterprise/postgres.test.mjs
+node --test server/src/enterprise/postgres.test.mjs
 ```
 
 集成测试使用内存 PostgreSQL 兼容引擎，覆盖建表、登录、租户、RBAC、独立审批、TOTP 恢复码、审计约束、限速、一次性票据、WebSocket 事件和轮询；上线前还须在目标 Neon 数据库运行 `status` 并用真实前端完成一次登录与管理页验收。对 Neon 数据库启用项目所需的备份 / 恢复策略，并在独立分支或副本验证恢复。数据库迁移是显式操作，按本节顺序升级旧库。

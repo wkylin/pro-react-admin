@@ -22,6 +22,11 @@ export default [
          thousands of meaningless warnings when the whole repo is linted. */
       'dist*/',
       'packages/wui-react/dist/',
+      'packages/contracts/dist/',
+      'packages/auth/dist/',
+      'packages/data/dist/',
+      'packages/platform/dist/',
+      'apps/starter/dist/',
       'build/',
       'coverage/',
       'tests/reports/',
@@ -105,8 +110,21 @@ export default [
   },
 
   {
-    files: ['src/**/*.{js,jsx,ts,tsx}', 'apps/admin/src/**/*.{js,jsx,ts,tsx}'],
-    ignores: ['src/platform/config/env.ts', 'src/**/*.test.{js,jsx,ts,tsx}', 'src/**/*.spec.{js,jsx,ts,tsx}'],
+    files: [
+      'packages/app-shell/src/**/*.{js,jsx,ts,tsx}',
+      'apps/admin/src/**/*.{js,jsx,ts,tsx}',
+      'apps/showcase/src/**/*.{js,jsx,ts,tsx}',
+      'apps/shell/src/**/*.{js,jsx,ts,tsx}',
+      'apps/project-a/src/**/*.{js,jsx,ts,tsx}',
+      'apps/project-b/src/**/*.{js,jsx,ts,tsx}',
+    ],
+    ignores: [
+      'packages/app-shell/src/platform/config/env.ts',
+      'packages/**/*.test.{js,jsx,ts,tsx}',
+      'packages/**/*.spec.{js,jsx,ts,tsx}',
+      'apps/**/*.test.{js,jsx,ts,tsx}',
+      'apps/**/*.spec.{js,jsx,ts,tsx}',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -154,7 +172,7 @@ export default [
   },
 
   {
-    files: ['src/sw.ts'],
+    files: ['build/sw.ts'],
     languageOptions: {
       globals: {
         ...globals.serviceworker,

@@ -6,83 +6,47 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| `src/` 文件                   |  849 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  696 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| 应用与公共包源码文件          |  748 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  611 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
 | `packages/wui-react/src` 文件 |  562 | 组件库源码、stories 与组件文档                                      |
 | 组件库 TS/JS 源文件           |  393 | 组件库自身源码，不含 MDX                                            |
-| 样式文件                      |   61 | Less、CSS、SCSS                                                     |
-| CSS Modules                   |   54 | 文件名含 `.module.`                                                 |
+| 样式文件                      |   63 | Less、CSS、SCSS                                                     |
+| CSS Modules                   |   57 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  161 | `*.stories.*`                                                       |
-| TS/JS 测试文件                |  105 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
-| 根 package scripts            |  175 | `package.json#scripts` 命令数                                       |
-| pnpm workspace 项目           |    6 | `pnpm-workspace.yaml` 中的工作区条目                                |
+| TS/JS 测试文件                |  120 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
+| 根 package scripts            |   99 | `package.json#scripts` 命令数                                       |
+| pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 
 ## 可复用模块分类
 
-| 当前目录                                | 数量 | 说明                                                                           |
-| --------------------------------------- | ---: | ------------------------------------------------------------------------------ |
-| `src/components/stateless`              |  149 | 含 `index.*` 的模块目录（直接子目录 138，嵌套入口 11）；目录名不保证组件无状态 |
-| `src/components/stateful`               |    4 | 含 `index.*` 的直接子目录                                                      |
-| `src/components` 独立目录               |    1 | 未归入现有分类目录的直接子目录                                                 |
-| `src/platform/auth/components` TSX 文件 |    7 | 认证、鉴权和权限守卫相关模块                                                   |
-| `src/components/hooks`                  |   48 | 含入口文件的直接 Hook 模块目录，不含聚合入口                                   |
-| `src/shared/ui`                         |    3 | 应用级共享 UI 模块入口                                                         |
-| `packages/wui-react/src`                |   22 | 已进入独立源码边界的组件库模块                                                 |
-| `src/app/layouts`                       |    9 | 应用壳与直接布局组件入口                                                       |
-| `src/pages` 页面入口                    |   61 | 含 `index.*` 的页面模块目录（直接子目录 43）                                   |
-| `src/features` 业务域                   |    4 | 已建立 feature-first 入口的业务域                                              |
-| `src/projects` 项目入口                 |    8 | 含 `index.*` 的项目模块目录                                                    |
+| 当前目录                                                              | 数量 | 说明                                                      |
+| --------------------------------------------------------------------- | ---: | --------------------------------------------------------- |
+| `apps/showcase/src/components` 与 `packages/app-shell/src/components` |   12 | 含 `index.*` 的模块目录                                   |
+| `apps/showcase/src/components/stateful`                               |    0 | 含 `index.*` 的直接子目录                                 |
+| `apps/showcase/src/components` 独立目录                               |    8 | 未归入现有分类目录的直接子目录                            |
+| `packages/app-shell/src/auth/components` TSX 文件                     |    5 | 认证、鉴权和权限守卫相关模块                              |
+| `apps/showcase/src/hooks` 与 `packages/app-shell/src/hooks`           |   48 | 含入口文件的直接 Hook 模块目录，不含聚合入口              |
+| 已删除的 `src/shared/ui`                                              |    0 | 跨应用控件见 `packages/business-ui`                       |
+| `packages/business-ui/src`                                            |    3 | 跨应用后台页面控件                                        |
+| `packages/wui-react/src`                                              |   22 | 已进入独立源码边界的组件库模块                            |
+| `packages/app-shell/src/layouts`                                      |    9 | 应用壳与直接布局组件入口                                  |
+| `apps/showcase/src/pages` 页面入口                                    |   61 | 含 `index.*` 的页面模块目录（直接子目录 40）              |
+| 业务域                                                                |    4 | 已建立 feature-first 入口的业务域（含 showcase 与 admin） |
+| 项目入口                                                              |   10 | 含 `index.*` 的项目模块目录                               |
 
-## Stateless 目录入口
+## 应用与壳组件入口
 
-以下清单沿用当前目录名；后续迁移时应依据用途重新分类，不应将它们全部视为纯展示组件。
+以下清单按当前目录统计 showcase 与 app-shell 组件。
 
-| 模块                                  | 模块                                     | 模块                                     | 模块                                 |
-| ------------------------------------- | ---------------------------------------- | ---------------------------------------- | ------------------------------------ |
-| `AboutSection`                        | `AdvancedCodeBlock`                      | `AlignCenter`                            | `AlternatingText`                    |
-| `AnimBackground`                      | `AnimGroup`                              | `AnimInView`                             | `AnimInViewBasic`                    |
-| `AnimText`                            | `AnimateOnScreen`                        | `AnimateRipple`                          | `AnimateWave`                        |
-| `AnimatedList`                        | `AnimationTabs`                          | `ApiStateHandler`                        | `AutoLink`                           |
-| `AutoScrollSection`                   | `AutoSlider`                             | `AvatarCard`                             | `BackgroundBeams`                    |
-| `BackgroundBoxes`                     | `BlurFade`                               | `BlurText`                               | `BorderBeam`                         |
-| `BreatheText`                         | `ClockFace`                              | `CodeHighlighter`                        | `ColorfulText`                       |
-| `CompareAll`                          | `ContactSection`                         | `ContentPlaceholder`                     | `CopyToClipboard`                    |
-| `CubeSpinner`                         | `CustomSwitch`                           | `DeploymentFlow`                         | `DeploymentFlow/phases/Phase01_Code` |
-| `DeploymentFlow/phases/Phase02_CICD`  | `DeploymentFlow/phases/Phase03_Env`      | `DeploymentFlow/phases/Phase04_Strategy` | `DeploymentFlow/phases/Phase05_Ops`  |
-| `DeploymentFlow/shared/CardContainer` | `DeploymentFlow/shared/KnowledgeSummary` | `DeploymentFlow/shared/SectionBadge`     | `DeploymentFlow/shared/TimelineDot`  |
-| `DescBox`                             | `DonutCharts`                            | `DottedStepper`                          | `DynamicBackground`                  |
-| `EChart`                              | `EChartsCommon`                          | `EChartsCommon/BaseChart`                | `Exception`                          |
-| `FeatureAny`                          | `FixCarouse`                             | `FixTabs`                                | `FlipLink`                           |
-| `FlipWords`                           | `FloatAny`                               | `FloatingIcon`                           | `Footer`                             |
-| `GradientAnimation`                   | `GradientStats`                          | `GradientTracking`                       | `GradualSpacing`                     |
-| `HorizontalScroll`                    | `IconCloud`                              | `InteractiveBook`                        | `InteractiveGrid`                    |
-| `IntervalInput`                       | `IsometricCard`                          | `LandingPage`                            | `LanguageSwitcher`                   |
-| `LazyLoadImage`                       | `LineBordered`                           | `LinearWrap`                             | `Loading`                            |
-| `LogoSlider`                          | `MagicTrail`                             | `MarketingHero`                          | `MdxEditor`                          |
-| `MemoizedStars`                       | `MeshGradientBackground`                 | `Meteors`                                | `MouseTrail`                         |
-| `MultiColorBorder`                    | `MultiDirectionSlide`                    | `MusicPlayer`                            | `NoMatch`                            |
-| `NumberFlowFix`                       | `NumberViewCard`                         | `OrbitingCircles`                        | `OrgChart`                           |
-| `OrgChart/org-chart`                  | `PDFExport`                              | `PHBarChart`                             | `PageContainer`                      |
-| `PieNestCharts`                       | `PointerMove`                            | `PromptOptimizer`                        | `RadioInput`                         |
-| `ReMarkdown`                          | `ReactSignature`                         | `SafeLink`                               | `SandpackBasic`                      |
-| `ScratchToReveal`                     | `ScriptView`                             | `ScrollAnimation`                        | `ScrollToTop`                        |
-| `ScrollVelocity`                      | `SectionNotFound`                        | `SettingDrawer`                          | `ShiCode`                            |
-| `ShiftingCard`                        | `ShinyText`                              | `ShootingStars`                          | `SkeletonFix`                        |
-| `SlideButton`                         | `SlideLinear`                            | `SlideText`                              | `SmartChat`                          |
-| `SmartVideoPlayer`                    | `SoundBar`                               | `Sparkles`                               | `SparklesText`                       |
-| `Spotlight`                           | `SquaresGrid`                            | `StarBackground`                         | `StarRating`                         |
-| `StaticStepper`                       | `StatisticCard`                          | `StickyCard`                             | `StickyFooter`                       |
-| `SvgPreview`                          | `TagCard`                                | `TagCloud`                               | `TestimonialCarousel`                |
-| `TextClip`                            | `TextComponent`                          | `TextLoader`                             | `TextReveal`                         |
-| `ThreeDCard`                          | `TransferHistory`                        | `TrapezoidTabs`                          | `TypeWriter`                         |
-| `TypedText`                           | `UserIP`                                 | `Video`                                  | `Watermark`                          |
-| `WordRotate`                          |                                          |                                          |                                      |
+| 模块                                           | 模块                                         | 模块                                            | 模块                                              |
+| ---------------------------------------------- | -------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| `apps/showcase/src/components/AnimInViewBasic` | `apps/showcase/src/components/CustomSwitch`  | `apps/showcase/src/components/DeploymentFlow`   | `apps/showcase/src/components/DescBox`            |
+| `apps/showcase/src/components/DottedStepper`   | `apps/showcase/src/components/LandingPage`   | `apps/showcase/src/components/NumberFlowFix`    | `apps/showcase/src/components/SectionNotFound`    |
+| `packages/app-shell/src/components/NoMatch`    | `packages/app-shell/src/components/SafeLink` | `packages/app-shell/src/components/ScrollToTop` | `packages/app-shell/src/components/SettingDrawer` |
 
 ## Stateful 目录入口
 
-| 模块            | 模块       | 模块      | 模块           |
-| --------------- | ---------- | --------- | -------------- |
-| `CheckableTags` | `TreeList` | `markmap` | `mermaidHooks` |
+无
 
 ## Hook 模块
 
@@ -103,9 +67,7 @@
 
 ## Shared UI 模块
 
-| 模块           | 模块          | 模块                | 模块 |
-| -------------- | ------------- | ------------------- | ---- |
-| `BusinessPage` | `FixTabPanel` | `ScrollProgressBar` |      |
+无
 
 ## WUI 组件库模块
 
@@ -218,15 +180,16 @@
 | `proContent`       | `proHeader` | `proSecNav`  | `proSider`   |
 | `proTabs`          |             |              |              |
 
-## 未归类的 components 根目录
+## Showcase 组件目录
 
-| 模块       | 模块 | 模块 | 模块 |
-| ---------- | ---- | ---- | ---- |
-| `adapters` |      |      |      |
+| 模块              | 模块           | 模块             | 模块              |
+| ----------------- | -------------- | ---------------- | ----------------- |
+| `AnimInViewBasic` | `CustomSwitch` | `DeploymentFlow` | `DescBox`         |
+| `DottedStepper`   | `LandingPage`  | `NumberFlowFix`  | `SectionNotFound` |
 
 ## 鉴权与权限组件文件
 
-| 模块               | 模块              | 模块             | 模块                |
-| ------------------ | ----------------- | ---------------- | ------------------- |
-| `AuthButton`       | `AuthCallback`    | `AuthShowcase`   | `AuthenticatorPage` |
-| `EnterpriseSignIn` | `PermissionGuard` | `ProtectedRoute` |                     |
+| 模块             | 模块           | 模块               | 模块              |
+| ---------------- | -------------- | ------------------ | ----------------- |
+| `AuthButton`     | `AuthShowcase` | `EnterpriseSignIn` | `PermissionGuard` |
+| `ProtectedRoute` |                |                    |                   |

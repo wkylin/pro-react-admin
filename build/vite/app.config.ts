@@ -12,7 +12,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { ZipArchive } from 'archiver'
 import packageJson from '../../package.json' with { type: 'json' }
-import { resolveProject, resolveBuildOutput } from '../../config/project-registry.mjs'
+import { loadProjectRegistry, resolveProject, resolveBuildOutput } from '../../config/project-registry.mjs'
 import { createPathAliases } from '../aliases.js'
 import { createPublicEnv } from '../public-env.js'
 import { readWorkspaceEnv } from '../load-env.js'
@@ -20,9 +20,33 @@ import { createFederationPlugins } from '../module-federation.ts'
 import { createDevProxy } from '../dev-proxy.ts'
 import { buildStats } from '../stats.ts'
 import { injectBootSplashHtml } from '../boot-splash.mjs'
+import { resolveDevPort } from './dev-port.mjs'
 
 const configDir = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(configDir, '../..')
+const bootEnv: Record<string, string | undefined> = { ...readWorkspaceEnv('development', root), ...process.env }
+const bootProject = resolveProject(bootEnv.PROJECT || bootEnv.VITE_PROJECT || 'showcase')
+const bootRole = (bootEnv.MFE_ROLE || '').trim()
+const preferredPort = Number(bootEnv.PORT || (bootProject.remote ? bootProject.remote.devPort : 8080))
+const isViteServe = !process.argv.includes('build') && !process.argv.includes('preview')
+let resolvedPort = preferredPort
+if (isViteServe && bootRole !== 'remote') {
+  const reserved =
+    bootRole === 'host'
+      ? loadProjectRegistry()
+          .remotes.map((remote: { devPort: number }) => remote.devPort)
+          .filter((devPort: number) => devPort !== preferredPort)
+      : []
+  resolvedPort = await resolveDevPort(preferredPort, {
+    reserved,
+    cached: process.env.PRA_RESOLVED_DEV_PORT,
+  })
+  if (resolvedPort !== preferredPort) {
+    console.log(`Port ${preferredPort} is in use; using ${resolvedPort} instead.`)
+  }
+  process.env.PORT = String(resolvedPort)
+  process.env.PRA_RESOLVED_DEV_PORT = String(resolvedPort)
+}
 const normalizeBase = (value = '/') => {
   const raw = value.trim()
   if (!raw || raw === '/') return '/'
@@ -33,7 +57,7 @@ const normalizeBase = (value = '/') => {
 
 export default defineConfig(({ mode, command }) => {
   const env: Record<string, string | undefined> = { ...readWorkspaceEnv(mode, root), ...process.env }
-  const selected = resolveProject(env.PROJECT || env.VITE_PROJECT || 'default')
+  const selected = resolveProject(env.PROJECT || env.VITE_PROJECT || 'showcase')
   const { name: project } = selected
   const base = normalizeBase(env.PUBLIC_URL || env.VITE_BASE)
   const outDir = resolveBuildOutput(selected, env.VITE_OUT_DIR, 'vite')
@@ -41,7 +65,7 @@ export default defineConfig(({ mode, command }) => {
   const buildTime = new Date().toISOString()
   const role = (env.MFE_ROLE || '').trim()
   if (role && role !== 'host' && role !== 'remote') throw new Error('MFE_ROLE must be host or remote')
-  const port = Number(env.PORT || (selected.remote ? selected.remote.devPort : 8080))
+  const port = isBuild ? preferredPort : resolvedPort
   const clientEnv = createPublicEnv({ mode, project, source: { ...env, PUBLIC_URL: base, BUILD_TOOL: 'vite' } })
   const isDemoBuild = ['true', '1', 'yes', 'y', 'on'].includes((clientEnv.REACT_APP_USE_MOCK || '').toLowerCase())
   const useSentry = env.SENTRY_SOURCE_MAP === 'map'
@@ -52,19 +76,25 @@ export default defineConfig(({ mode, command }) => {
   const debug = env.DEBUG_PROD === '1'
   const projectPublicDir = path.join(selected.sourceRoot, 'public')
   const aliases = createPathAliases(root, { '@routers': selected.routers })
-  if (project === 'enterprise' && !isDemoBuild) {
-    aliases['@pages/signin'] = path.join(root, 'src/platform/auth/components/EnterpriseSignIn.tsx')
-    aliases['@platform/auth/mocks/permission'] = path.join(root, 'src/platform/auth/mocks/permission.enterprise.ts')
-    aliases['@platform/auth/mocks/enterpriseDemo'] = path.join(root, 'src/platform/auth/mocks/enterpriseDemo.empty.ts')
+  if (selected.project.authentication === 'enterprise' && !isDemoBuild) {
+    aliases['@pages/signin'] = path.join(root, 'packages/app-shell/src/auth/components/EnterpriseSignIn.tsx')
+    aliases['@platform/auth/mocks/permission'] = path.join(
+      root,
+      'packages/auth/src/browser/mocks/permission.enterprise.ts'
+    )
+    aliases['@platform/auth/mocks/enterpriseDemo'] = path.join(
+      root,
+      'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
+    )
   }
   if (selected.project.authentication === 'enterprise')
-    aliases['@stateless/SoundBar'] = path.join(root, 'src/app/layouts/proHeader/NoSoundBar.tsx')
+    aliases['@stateless/SoundBar'] = path.join(root, 'packages/app-shell/src/layouts/proHeader/NoSoundBar.tsx')
   for (const kind of ['audio', 'video']) {
-    const optimized = path.join(root, 'src/assets-optimized', kind)
+    const optimized = path.join(root, 'apps/showcase/src/assets-optimized', kind)
     if (isBuild && fs.existsSync(optimized)) aliases[`@assets/${kind}`] = optimized
   }
   const copyTargets = []
-  if (project !== 'default' && fs.existsSync(projectPublicDir)) {
+  if (project !== 'showcase' && fs.existsSync(projectPublicDir)) {
     copyTargets.push({
       src: [
         `${projectPublicDir}/**/*`,
@@ -87,7 +117,14 @@ export default defineConfig(({ mode, command }) => {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        return injectBootSplashHtml(html.replace('../../src/index.tsx', entryUrl), project)
+        const moduleScript = /<script\b[^>]*\btype=["']module["'][^>]*>\s*<\/script>/
+        const injected = `<script type="module" src="${entryUrl}"></script>`
+        const next = moduleScript.test(html)
+          ? html.replace(moduleScript, injected)
+          : html.includes('</body>')
+            ? html.replace('</body>', `    ${injected}\n  </body>`)
+            : `${html}${injected}`
+        return injectBootSplashHtml(next, project)
       },
     },
   }
@@ -113,7 +150,7 @@ export default defineConfig(({ mode, command }) => {
         const directory = path.join(root, 'dist-zip')
         await fs.promises.mkdir(directory, { recursive: true })
         const output = fs.createWriteStream(
-          path.join(directory, `pro-react-admin${project === 'default' ? '' : `-${project}`}.zip`)
+          path.join(directory, `pro-react-admin${project === 'showcase' ? '' : `-${project}`}.zip`)
         )
         const archive = new ZipArchive({ zlib: { level: 9 } })
         await new Promise<void>((resolve, reject) => {
@@ -146,7 +183,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       svgr({ include: '**/*.svg', svgrOptions: { icon: true, exportType: 'default' } }),
       react(),
-      ...(project === 'default'
+      ...(project === 'showcase'
         ? [
             monacoEditorPlugin({
               // monaco-editor 0.58 exports block the plugin's extensionless worker specifiers.
@@ -172,7 +209,7 @@ export default defineConfig(({ mode, command }) => {
       ...(copyTargets.length ? viteStaticCopy({ targets: copyTargets, silent: true }) : []),
       serwist({
         disable: !isBuild,
-        swSrc: path.join(root, 'src/sw.ts'),
+        swSrc: path.join(root, 'build/sw.ts'),
         swDest: 'sw.js',
         globDirectory: outDir,
         injectionPoint: 'self.__SW_MANIFEST',
@@ -223,7 +260,7 @@ export default defineConfig(({ mode, command }) => {
       __APP_ENV__: JSON.stringify(clientEnv),
       __APP_VERSION__: JSON.stringify(packageJson.version),
       __APP_DEMO__: isDemoBuild,
-      __APP_ENTERPRISE__: project === 'enterprise',
+      __APP_ENTERPRISE__: selected.project.authentication === 'enterprise',
       __APP_BUILD_TIME__: JSON.stringify(buildTime),
     },
     envPrefix: 'VITE_',
@@ -233,7 +270,7 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: [
         ...Object.entries(aliases),
-        ['node:dns', path.join(root, 'src/features/secureCommunication/browserDns.ts')],
+        ['node:dns', path.join(root, 'apps/showcase/src/features/secureCommunication/browserDns.ts')],
       ]
         .sort(([left], [right]) => right.length - left.length)
         .map(([find, replacement]) => ({ find, replacement })),
@@ -246,7 +283,7 @@ export default defineConfig(({ mode, command }) => {
     server: {
       host: true,
       port,
-      strictPort: Boolean(role),
+      strictPort: true,
       fs: { allow: [root] },
       ...(role ? { origin: `http://localhost:${port}`, cors: true } : {}),
       proxy: createDevProxy(env),

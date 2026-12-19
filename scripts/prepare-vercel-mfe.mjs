@@ -10,7 +10,7 @@ const inputs = [
   { name: host[0], source: resolveProject(host[0], registry).output, destination: output },
   ...registry.remotes.map((remote) => ({
     name: remote.name,
-    source: resolveProject(remote.name, registry).output,
+    source: resolveProject(remote.project ?? remote.name, registry).output,
     destination: resolveInside(output, path.posix.dirname(remote.prodPath).slice(1), 'Remote deployment path'),
   })),
 ]

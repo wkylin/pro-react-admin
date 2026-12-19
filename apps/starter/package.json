@@ -1,0 +1,32 @@
+{
+  "name": "@pro-react-admin/starter",
+  "version": "1.0.0",
+  "description": "Lightweight, modern React 19 + Ant Design 6 + Vite admin starter without showcase bloat.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5175",
+    "build": "vite build",
+    "preview": "vite preview --port 4175",
+    "typecheck": "tsc6 --noEmit --project tsconfig.json"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@pro-react-admin/auth": "workspace:*",
+    "@pro-react-admin/contracts": "workspace:*",
+    "@pro-react-admin/data": "workspace:*",
+    "@pro-react-admin/platform": "workspace:*",
+    "antd": "^6.6.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.3.5"
+  }
+}

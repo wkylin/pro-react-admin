@@ -183,7 +183,7 @@ server {
 }
 ```
 
-**PWA 限制：**默认应用当前在 `src/platform/pwa/registerServiceWorker.ts` 固定请求域名根路径的 `/sw.js`、`/version.json`。子路径部署时，页面和微前端可以按上面的静态路径运行，但默认应用的 Service Worker 更新流程不会自动使用 `/pro-react-admin/sw.js`。不要为了绕过这一点把子路径的 SW 随意复制到共享域名根目录；若要在子路径启用 PWA，应先把客户端注册与版本请求改成基于 `PUBLIC_URL` 的路径，并单独核对 SW scope。
+**PWA 限制：**默认应用当前在 `packages/app-shell/src/platform/pwa/registerServiceWorker.ts` 固定请求域名根路径的 `/sw.js`、`/version.json`。子路径部署时，页面和微前端可以按上面的静态路径运行，但默认应用的 Service Worker 更新流程不会自动使用 `/pro-react-admin/sw.js`。不要为了绕过这一点把子路径的 SW 随意复制到共享域名根目录；若要在子路径启用 PWA，应先把客户端注册与版本请求改成基于 `PUBLIC_URL` 的路径，并单独核对 SW scope。
 
 ## 7. 发布核对与常见问题
 

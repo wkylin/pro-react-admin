@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": false,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "outDir": "dist/types",
+    "rootDir": "src",
+    "stripInternal": true,
+    "strict": true,
+    "types": ["node", "react", "react-dom"]
+  },
+  "include": ["src/**/*", "../../typings/**/*.d.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "src/**/*.stories.*",
+    "src/**/*.test.*",
+    "src/**/*.spec.*"
+  ]
+}

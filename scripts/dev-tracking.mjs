@@ -16,7 +16,7 @@ import {
 import { resolveProject } from '../config/project-registry.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const projectName = process.env.PROJECT || 'default'
+const projectName = process.env.PROJECT || 'showcase'
 const enterpriseProject = resolveProject(projectName).project.authentication === 'enterprise'
 
 // Enterprise uses the tenant-backed login by default; browser-only mock remains opt-in.
@@ -80,7 +80,11 @@ if (enterpriseProject) {
 
 const { result } = concurrently(
   [
-    { command: `"${process.execPath}" --watch api/server.js`, name: 'api', prefixColor: 'cyan' },
+    {
+      command: `"${process.execPath}" --watch --env-file-if-exists=.env.development.local apps/admin-api/src/bootstrap/self-hosted.cjs`,
+      name: 'api',
+      prefixColor: 'cyan',
+    },
     // Let Webpack inherit the terminal so WebpackBar can redraw one live progress bar.
     { command: `"${process.execPath}" scripts/project-command.mjs dev`, name: 'web', raw: true },
   ],

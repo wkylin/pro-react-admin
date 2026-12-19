@@ -1,0 +1,52 @@
+{
+  "name": "@pro-react-admin/auth",
+  "version": "1.0.0",
+  "description": "Isomorphic RBAC permission evaluation, delegation, and resource-scope access decision kernel.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./access-decision": {
+      "types": "./dist/accessDecision.d.ts",
+      "source": "./src/accessDecision.ts",
+      "import": "./dist/accessDecision.js",
+      "default": "./dist/accessDecision.js"
+    },
+    "./evaluator": {
+      "types": "./dist/evaluator.d.ts",
+      "source": "./src/evaluator.ts",
+      "import": "./dist/evaluator.js",
+      "default": "./dist/evaluator.js"
+    },
+    "./browser": {
+      "types": "./src/browser.ts",
+      "source": "./src/browser.ts",
+      "import": "./src/browser.ts",
+      "default": "./src/browser.ts"
+    },
+    "./browser/*": "./src/browser/*"
+  },
+  "dependencies": {
+    "@pro-react-admin/contracts": "workspace:*",
+    "@pro-react-admin/data": "workspace:*",
+    "react": "^19.3.1",
+    "react-router-dom": "^7.18.5"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "build": "tsc6 --project tsconfig.build.json",
+    "typecheck": "tsc6 --noEmit --project tsconfig.json && tsc6 --noEmit --project tsconfig.browser.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

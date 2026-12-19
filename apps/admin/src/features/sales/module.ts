@@ -5,7 +5,7 @@ export const salesModule: ApplicationModule = {
   id: 'sales',
   contractVersion: 2,
   version: '1.0.0',
-  compatibility: { application: '>=6.1.1 <7.0.0' },
+  compatibility: { application: '>=6.1.1 <8.0.0' },
   capabilities: ['routes'],
   routes: salesRoutes,
   // All records and schema migrations belong to the Enterprise API.

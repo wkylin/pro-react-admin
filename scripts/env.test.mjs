@@ -36,15 +36,15 @@ test('shared local demo settings apply only to default startup and preserve Ente
   try {
     fs.writeFileSync(path.join(root, '.env.development.local'), 'ENTERPRISE_LOCAL_DEMO=true\nREACT_APP_USE_MOCK=true\n')
     for (const [project, enterprise] of [
-      ['default', false],
-      ['enterprise', true],
-      ['projectA', false],
+      ['showcase', false],
+      ['admin', true],
+      ['project-a', false],
     ]) {
       const env = { NODE_ENV: 'development' }
       applyWorkspaceEnv('development', root, env, getDevelopmentEnvSkipKeys(project, enterprise))
-      assert.equal(env.ENTERPRISE_LOCAL_DEMO, project === 'default' ? 'true' : undefined)
+      assert.equal(env.ENTERPRISE_LOCAL_DEMO, project === 'showcase' ? 'true' : undefined)
       assert.equal(env.REACT_APP_USE_MOCK, enterprise ? undefined : 'true')
-      assert.equal(validateLocalEnterpriseDemoMode(project, env), project === 'default')
+      assert.equal(validateLocalEnterpriseDemoMode(project, env), project === 'showcase')
     }
     for (const custom of [
       { ENTERPRISE_DB_PATH: path.join(root, 'custom.sqlite') },
@@ -52,13 +52,13 @@ test('shared local demo settings apply only to default startup and preserve Ente
       { APP_BASE_URL: 'https://api.example.test' },
     ]) {
       const env = { NODE_ENV: 'development', ...custom }
-      applyWorkspaceEnv('development', root, env, getDevelopmentEnvSkipKeys('enterprise', true))
-      assert.equal(validateLocalEnterpriseDemoMode('enterprise', env), false)
+      applyWorkspaceEnv('development', root, env, getDevelopmentEnvSkipKeys('admin', true))
+      assert.equal(validateLocalEnterpriseDemoMode('admin', env), false)
       assert.equal(await prepareLocalEnterpriseDemo(root, env), null)
     }
     const explicit = { ENTERPRISE_LOCAL_DEMO: 'true' }
-    applyWorkspaceEnv('development', root, explicit, getDevelopmentEnvSkipKeys('enterprise', true))
-    assert.throws(() => validateLocalEnterpriseDemoMode('enterprise', explicit), /only.*default/)
+    applyWorkspaceEnv('development', root, explicit, getDevelopmentEnvSkipKeys('admin', true))
+    assert.throws(() => validateLocalEnterpriseDemoMode('admin', explicit), /only.*showcase/)
     assert.equal(fs.existsSync(path.join(root, 'api/data')), false)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
@@ -68,7 +68,7 @@ test('shared local demo settings apply only to default startup and preserve Ente
 test('only allowlisted values enter the browser environment', () => {
   const result = createPublicEnv({
     mode: 'production',
-    project: 'default',
+    project: 'showcase',
     source: {
       APP_BASE_URL: '/api',
       BUILD_TOOL: 'vite',
@@ -97,7 +97,7 @@ test('an explicit empty contact key disables the shared form configuration', () 
 
     const fromFiles = createPublicEnv({
       mode: 'production',
-      project: 'default',
+      project: 'showcase',
       source: readWorkspaceEnv('production', root),
     })
     assert.equal(fromFiles.REACT_APP_WEB3FORMS_ACCESS_KEY, '')

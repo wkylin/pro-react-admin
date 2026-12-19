@@ -67,7 +67,7 @@ export function createFederationPlugins(options: {
     JSON.stringify(
       {
         schemaVersion: MFE_MANIFEST_SCHEMA_VERSION,
-        name: project,
+        name: selected.remote.name,
         label: selected.remote.label,
         version: packageJson.version,
         gitSha: env.GITHUB_SHA || env.VERCEL_GIT_COMMIT_SHA || null,
@@ -95,7 +95,7 @@ export function createFederationPlugins(options: {
   }
   return [
     federation({
-      name: project,
+      name: selected.remote.name,
       filename: 'remoteEntry.js',
       dts: false,
       exposes: { './App': selected.mfeExpose },

@@ -5,13 +5,13 @@
 | 平台         | 谁构建                                | 本项目的入口                                                              | 构建产物                                | 适合做什么                                 |
 | ------------ | ------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------ |
 | GitHub Pages | GitHub Actions                        | `.github/workflows/deploy-gh-pages.yml` → `build:pages`                   | `dist-combined/`                        | 展示默认应用、企业演示、微前端和 Storybook |
-| Vercel       | 本机 CLI，或连接 Git 后由 Vercel 构建 | `build:production` → `vercel:prepare:default`；Git 构建使用 `vercel.json` | `.vercel/output/`；Git 构建使用 `dist/` | 部署默认后台及 GitHub 演示登录             |
+| Vercel       | 本机 CLI，或连接 Git 后由 Vercel 构建 | showcase Webpack 构建 → `vercel:prepare:default`；Git 构建使用 `node scripts/build-vercel-default.mjs` | `.vercel/output/`；Git 构建使用 `dist/` | 部署默认后台及 GitHub 演示登录             |
 
 GitHub Pages 是静态托管，不能运行本项目的企业 API 或持久化 SQLite。Vercel 的默认后台也只是演示前端；真实租户数据需要独立的持久化 API。先按本文完成静态演示，再看[企业 API 与 SQLite 部署](./VERCEL_SQLITE.md)。
 
 ## 先认识构建产物
 
-源码是 `src/`、`api/` 和配置；构建是把源码转换成浏览器能加载的 HTML、JS、CSS；产物是部署平台实际接收的文件。**`pnpm run build:pages` 或 `pnpm run build:production` 只在本机生成文件，不会自动上传。**
+源码在 `apps/`、`packages/`、根目录 `api/` 和配置中；构建是把源码转换成浏览器能加载的 HTML、JS、CSS；产物是部署平台实际接收的文件。**`pnpm run build:pages` 或 `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build` 只在本机生成文件，不会自动上传。**
 
 本项目使用 Hash 路由，所以登录页地址包含 `/#/signin`。`PUBLIC_URL` 控制静态资源路径：Pages 仓库站点通常是 `/YOUR_REPO/`，Vercel 根域名是 `/`。这个值在构建时写入产物；改了部署路径，就要重新构建。
 
@@ -133,8 +133,8 @@ vercel pull --yes --environment=production
 
 ```bash
 pnpm exec cross-env \
-  PROJECT=default MFE_ROLE= PUBLIC_URL=/ REACT_APP_USE_MOCK=true APP_BASE_URL= \
-  pnpm run build:production
+  PROJECT=showcase MFE_ROLE= PUBLIC_URL=/ REACT_APP_USE_MOCK=true APP_BASE_URL= \
+  BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 
 pnpm run vercel:prepare:default
 ```
@@ -146,7 +146,7 @@ ls dist/index.html dist/version.json
 ls .vercel/output/config.json .vercel/output/static/index.html
 ```
 
-`PUBLIC_URL=/` 与 Vercel 根路径匹配。`PROJECT=default` 和空的 `MFE_ROLE` 避免把此前终端会话的其他项目设置带入构建。`APP_BASE_URL=` 表示同源 API；此演示使用 mock，不依赖企业 API。不要把 `.env.*.local`、`.vercel/` 或真实密钥提交到 Git。
+`PUBLIC_URL=/` 与 Vercel 根路径匹配。`PROJECT=showcase` 和空的 `MFE_ROLE` 避免把此前终端会话的其他项目设置带入构建。`APP_BASE_URL=` 表示同源 API；此演示使用 mock，不依赖企业 API。不要把 `.env.*.local`、`.vercel/` 或真实密钥提交到 Git。
 
 ### 3. 发布这份产物并检查
 
@@ -162,7 +162,7 @@ CLI 返回本次生产 URL。打开 `https://YOUR_PROJECT.vercel.app/#/signin`�
 
 在 Vercel 的 **Add New → Project** 中导入 GitHub 仓库，Root Directory 选仓库根目录，Production Branch 选 `main`，Node.js 选 24.x。对 `pro-react-admin` 项目单独设置 Build Command 为 `node scripts/build-vercel-default.mjs`、Output Directory 为 `dist`；根 `vercel.json` 配置页面及 GitHub OAuth 路由，不覆盖同仓库其他项目的构建设置。脚本设置 `REACT_APP_USE_MOCK=true`、`PUBLIC_URL=/`；Production 有 Sentry 令牌时上传 source map，Preview 无令牌时直接构建。推送到连接的分支后，Vercel 会从 Git 中拉取**已提交**的源码并重新构建。
 
-根 `.vercelignore` 只保留 `api/github.js` 及它的 `api/package.json` 构建清单；企业服务实现位于 `server/enterprise/`，由 `apps/enterprise-api` 项目部署。Preview 来自非生产分支或手动部署，推送 `main` 只更新 Production。首次导入后核对 Functions 清单和 `/api/demo/github/config` 路由。[GitHub 演示登录配置](./VERCEL_GITHUB_LOGIN.md)
+根 `.vercelignore` 只保留 `api/github.js` 及它的 `api/package.json` 构建清单；企业服务实现位于 `server/src/enterprise/`，由 `apps/admin-api-vercel` 项目部署。Preview 来自非生产分支或手动部署，推送 `main` 只更新 Production。首次导入后核对 Functions 清单和 `/api/demo/github/config` 路由。[GitHub 演示登录配置](./VERCEL_GITHUB_LOGIN.md)
 
 ## 其他目标与必要边界
 

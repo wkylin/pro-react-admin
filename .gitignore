@@ -16,7 +16,7 @@ tsconfig.tsbuildinfo
 /artifacts/
 .yarn/cache
 /packagehash.txt
-src/assets-optimized/
+apps/showcase/src/assets-optimized/
 public-optimized/
 public/bit
 api/node_modules
@@ -43,6 +43,11 @@ storybook-static
 storybook-static-vite
 .vite-cache
 /packages/wui-react/dist/
+/packages/contracts/dist/
+/packages/auth/dist/
+/packages/data/dist/
+/packages/platform/dist/
+/apps/starter/dist/
 /packages/wui-react/README.md
 /packages/wui-react/LICENSE
 /dist-zip
@@ -68,14 +73,14 @@ NUL
 
 # Vercel 项目关联、环境变量与本地构建产物
 /.vercel/
-apps/enterprise-api/.vercel/
-/server/enterprise/postgres-runtime.mjs
-/server/enterprise/postgres-store.mjs
-/server/enterprise/postgres-schema.mjs
-/server/enterprise/postgres-service.mjs
-/server/enterprise/postgres-events.mjs
-/server/enterprise/domain.mjs
-/server/enterprise/crm.mjs
-/server/enterprise/crm-schema.mjs
-/server/enterprise/totp.mjs
-/src/platform/auth/model/accessDecision.js
+apps/admin-api-vercel/.vercel/
+/server/src/enterprise/postgres-runtime.mjs
+/server/src/enterprise/postgres-store.mjs
+/server/src/enterprise/postgres-schema.mjs
+/server/src/enterprise/postgres-service.mjs
+/server/src/enterprise/postgres-events.mjs
+/server/src/enterprise/domain.mjs
+/server/src/enterprise/crm.mjs
+/server/src/enterprise/crm-schema.mjs
+/server/src/enterprise/totp.mjs
+/packages/auth/src/accessDecision.js

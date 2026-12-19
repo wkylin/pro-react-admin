@@ -3,15 +3,16 @@
 ## 可运行入口
 
 ```bash
-pnpm run start:enterprise
-pnpm run build:enterprise
-PROJECT=enterprise pnpm run serve:dist
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/admin dev
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build
+PROJECT=admin pnpm run serve:dist
 pnpm run test:e2e:enterprise
 ```
 
 企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器和持久化销售工作区。完整展示应用还提供通知、内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配内存 CRM 或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
 
-Enterprise 开发和构建默认使用真实租户登录。`start:enterprise` 和 `start:enterprise:full` 等效，同时启动 Web 与 Node API；没有自定义数据库或远端 API 时，本地启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
+Enterprise 开发和构建默认使用真实租户登录。分别启动 admin-api 与 admin；没有自定义数据库或远端 API 时，API 启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 
 ## 平台租户与权限管理
 
@@ -23,7 +24,7 @@ Enterprise 开发和构建默认使用真实租户登录。`start:enterprise` �
 pnpm run api:platform-admin grant --tenant acme --email admin@example.com
 ```
 
-命令读取 `.env.development.local` 中的数据库路径；生产主机应在相同服务端环境下直接执行 `node server/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com`。移除平台身份可使用 `revoke`，但最后一位平台管理员不能被移除。平台身份绑定到不可复用的 principal ID，改动立即在后端生效。版本 5 的 `platform_admins` 表需先迁移；现有自建库按下方离线迁移流程操作，本地隔离演示库由启动器自动备份并迁移。
+命令读取 `.env.development.local` 中的数据库路径；生产主机应在相同服务端环境下直接执行 `node server/src/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com`。移除平台身份可使用 `revoke`，但最后一位平台管理员不能被移除。平台身份绑定到不可复用的 principal ID，改动立即在后端生效。版本 5 的 `platform_admins` 表需先迁移；现有自建库按下方离线迁移流程操作，本地隔离演示库由启动器自动备份并迁移。
 
 “权限管理”菜单使用已有角色授权编辑器。权限通过角色分配给租户成员，用户和角色的资源范围及独立审批继续由服务端检查；`tenant:*` 是平台专用授权，不在普通角色编辑选项中。该页面不允许租户管理员扩大自己的平台权限。
 
@@ -33,7 +34,7 @@ pnpm run api:platform-admin grant --tenant acme --email admin@example.com
 
 每次成功演示写操作生成只读审计，最多保留 500 条。列表在卸载或查询变化时取消旧请求，失败展示重试；分页会在删除导致页码失效后调整。修改失败保留表单输入。页面与操作分别检查 user/role/audit 权限，支持中英文与移动端。
 
-浏览器演示审计用于功能验证，不具备服务端不可篡改性。下面的真实模式由 `server/enterprise` 执行账号停用、会话撤销、授权与事务审计。
+浏览器演示审计用于功能验证，不具备服务端不可篡改性。下面的真实模式由 `server/src/enterprise` 执行账号停用、会话撤销、授权与事务审计。
 
 ## 启动真实业务模式
 
@@ -54,7 +55,7 @@ ENTERPRISE_TOTP_KEY=<64位十六进制密钥>
 
 ```bash
 pnpm run api:bootstrap
-pnpm run start:enterprise:full
+pnpm --filter @pro-react-admin/admin-api dev
 ```
 
 初始化命令一次性创建租户和 `tenant-admin`，已有同名租户返回冲突，不重置账号或密码。初始化后删除环境文件中的 `ENTERPRISE_BOOTSTRAP_*`；服务启动不读取这些变量。开发启动器只在没有自建数据库、引导变量或外部 API 时播种隔离的演示库；自建数据库和生产环境不会自动播种。新租户由运营人员重复执行初始化命令，账号按租户独立；相同邮箱在不同租户可有不同密码和权限。登录表单填写 tenant ID、邮箱和密码；退出后可登录另一个租户。
@@ -192,7 +193,7 @@ POST/PATCH 用户额外接受 `password?: string`（12..256 字符，仅写入�
 
 管理 Provider 装饰浏览器内存缓存，15 秒 TTL、最多 100 项，以会话实例和资源/查询/ID 隔离；相同查询共享请求，一个消费者取消不会中断其它消费者。成功写入通知列表和相关审计失效，角色修改同时刷新用户及角色目录；手动刷新绕过缓存。缓存不保存失败、旧身份结果或失效后的在途结果，卸载销毁；不使用 localStorage 保存业务记录。本地 SQLite API 提供 WS 资源失效通知，Vercel PostgreSQL API 通过数据库审计游标约每 10 秒轮询失效；尚未提供记录内容的实时订阅、乐观更新或服务端/分布式查询缓存。
 
-SQLite 后端适合单实例、持久卷自托管。生产显式配置 ENTERPRISE_ENABLED=true、持久卷中的 ENTERPRISE_DB_PATH、CORS_ORIGINS；如不部署 MongoDB，显式 TRACKING_STORE=memory（仅埋点会重启丢失）。业务数据库不会因此变成内存。SQLite 不能部署到 Vercel 临时文件系统，本实现检测 VERCEL 后拒绝开启。需要全 Vercel 部署时使用独立 Enterprise API 项目和 Neon PostgreSQL，后端入口为 `apps/enterprise-api/api/[...path].ts`，不复用 SQLite 运行时。
+SQLite 后端适合单实例、持久卷自托管。生产显式配置 ENTERPRISE_ENABLED=true、持久卷中的 ENTERPRISE_DB_PATH、CORS_ORIGINS；如不部署 MongoDB，显式 TRACKING_STORE=memory（仅埋点会重启丢失）。业务数据库不会因此变成内存。SQLite 不能部署到 Vercel 临时文件系统，本实现检测 VERCEL 后拒绝开启。需要全 Vercel 部署时使用独立 Enterprise API 项目和 Neon PostgreSQL。部署入口仍是 `apps/admin-api-vercel/api/[...path].ts`，实现在 `apps/admin-api/src/bootstrap/vercel.ts`，不复用 SQLite 运行时。
 
 SQLite 生产配置模板为根 `.env.enterprise.production.local.example`，API 镜像与持久卷由 `compose.enterprise.yaml` 管理。包含域名、HTTPS、初始化和只读演示账号的部署命令见[Vercel 与 SQLite 部署](../deployment/VERCEL_SQLITE.md)。PostgreSQL 配置、显式迁移、首个租户和独立 API 项目发布见 [Vercel + Neon 部署](../deployment/VERCEL_NEON_ENTERPRISE.md)。当前文件型 Store 不接受远程数据库 URL；PostgreSQL 使用独立连接层和服务实现。
 

@@ -1,5 +1,5 @@
 import React from 'react'
-import ProMdxEditor from './index'
+import ProMdxEditor, { type MdxEditorProps } from './index'
 import sample from './examples/sample.mdx?raw'
 import sampleAdvanced from './examples/sample-advanced.mdx?raw'
 
@@ -24,7 +24,7 @@ FromFile.storyName = '从文件加载（示例）'
 export const FromFileAdvanced = () => <ProMdxEditor initialMarkdown={sampleAdvanced} />
 FromFileAdvanced.storyName = '从文件加载（高级示例）'
 
-export const Playground = (args) => <ProMdxEditor {...args} />
+export const Playground = (args: MdxEditorProps) => <ProMdxEditor {...args} />
 Playground.args = {
   initialMarkdown: sample,
   readOnly: false,

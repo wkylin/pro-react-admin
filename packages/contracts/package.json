@@ -1,0 +1,45 @@
+{
+  "name": "@pro-react-admin/contracts",
+  "version": "1.0.0",
+  "description": "Shared runtime-validated pagination, API envelope, and module contracts for Pro React Admin.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./pagination": {
+      "types": "./dist/pagination.d.ts",
+      "source": "./src/pagination.ts",
+      "import": "./dist/pagination.js",
+      "default": "./dist/pagination.js"
+    },
+    "./envelope": {
+      "types": "./dist/envelope.d.ts",
+      "source": "./src/envelope.ts",
+      "import": "./dist/envelope.js",
+      "default": "./dist/envelope.js"
+    },
+    "./modules": {
+      "types": "./dist/modules.d.ts",
+      "source": "./src/modules.ts",
+      "import": "./dist/modules.js",
+      "default": "./dist/modules.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc6 --project tsconfig.build.json",
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  }
+}

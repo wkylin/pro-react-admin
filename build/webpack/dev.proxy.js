@@ -23,7 +23,7 @@ export default [
         response.end(
           JSON.stringify({
             error: 'enterprise_api_unavailable',
-            message: '企业 API 未响应。请运行 pnpm start:enterprise，并打开终端输出的 Enterprise 地址。',
+            message: '企业 API 未响应。请运行 pnpm --filter @pro-react-admin/admin-api dev 与 pnpm --filter @pro-react-admin/admin dev，并打开终端输出的地址。',
           })
         )
       },
@@ -58,7 +58,7 @@ export default [
         response.end(
           JSON.stringify({
             error: 'tracking_api_unavailable',
-            message: '本地埋点 API 未启动。请运行 pnpm start 启动前端和 API。',
+            message: '本地埋点 API 未启动。请运行 pnpm --filter @pro-react-admin/admin-api dev。',
           })
         )
       },

@@ -3,7 +3,7 @@ import { createBuildPlan, loadProjectRegistry, resolveProject } from '../config/
 import { localCli, runNodeCli } from './local-cli.mjs'
 
 const [action, ...params] = process.argv.slice(2)
-const projectName = params.find((arg) => !arg.startsWith('--')) || process.env.PROJECT || 'default'
+const projectName = params.find((arg) => !arg.startsWith('--')) || process.env.PROJECT || 'showcase'
 const options = params.filter((arg) => arg !== projectName)
 const bundlerOption = options.find((arg) => arg.startsWith('--bundler='))
 const inherited = { ...process.env, ...(bundlerOption ? { BUILD_TOOL: bundlerOption.slice('--bundler='.length) } : {}) }

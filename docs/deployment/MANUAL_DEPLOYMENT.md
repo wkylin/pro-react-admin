@@ -216,7 +216,7 @@ gh workflow run deploy-gh-pages.yml --ref main -f target=all
 ```bash
 vercel link --project pro-react-admin
 vercel pull --yes --environment=production
-pnpm exec cross-env PROJECT=default MFE_ROLE= PUBLIC_URL=/ REACT_APP_USE_MOCK=true APP_BASE_URL= vercel build --prod --local-config vercel.json
+pnpm exec cross-env PROJECT=showcase MFE_ROLE= PUBLIC_URL=/ REACT_APP_USE_MOCK=true APP_BASE_URL= vercel build --prod --local-config vercel.json
 
 # 审阅生成产物后，上传本次构建的同一份文件
 vercel deploy --prebuilt --prod --local-config vercel.json
@@ -232,7 +232,7 @@ vercel deploy --prebuilt --prod --local-config vercel.json
 
 ```bash
 vercel link --project your-enterprise-project
-pnpm exec cross-env REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm run build:enterprise:stats
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod
 ```
@@ -292,7 +292,7 @@ Storybook 使用独立 Vercel 项目，下面的准备脚本把项目关联与�
 
 ```bash
 # 清除 Pages 构建的路径覆盖，重新生成域名根路径的 Storybook
-pnpm exec cross-env STORYBOOK_BASE_HREF=/ pnpm run build-storybook
+pnpm exec cross-env STORYBOOK_BASE_HREF=/ pnpm --filter @pro-react-admin/storybook build
 node scripts/validate-stories.mjs --built
 pnpm run vercel:prepare:storybook
 vercel link --cwd artifacts/vercel-storybook --project pro-react-admin-storybook
@@ -311,12 +311,12 @@ GitHub Pages 构建固定为公开 mock 演示。真实登录需要单实例 Nod
 
 ```bash
 vercel link --project your-enterprise-project
-pnpm exec cross-env APP_BASE_URL=https://api.example.com PUBLIC_URL=/ pnpm run build:enterprise:api
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=https://api.example.com PUBLIC_URL=/ REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod
 ```
 
-`build:enterprise:api` 显式设置 `REACT_APP_USE_MOCK=false`。API 服务器的 `CORS_ORIGINS` 要与实际前端 origin 一致；数据库路径、bootstrap 密码保留在服务端。用初始化的租户、邮箱、密码登录，创建只读用户并验证重启后数据仍存在。静态页面升级与数据库升级分别管理。
+上面的 admin 构建显式设置 `REACT_APP_USE_MOCK=false`。API 服务器的 `CORS_ORIGINS` 要与实际前端 origin 一致；数据库路径、bootstrap 密码保留在服务端。用初始化的租户、邮箱、密码登录，创建只读用户并验证重启后数据仍存在。静态页面升级与数据库升级分别管理。
 
 ## 6. 手动管理 GitHub Release
 
@@ -398,7 +398,7 @@ gh run rerun RUN_ID --failed
 
 ```bash
 pnpm run prepare:lib:release
-pnpm run build-storybook
+pnpm --filter @pro-react-admin/storybook build
 node scripts/validate-stories.mjs --built
 
 # 创建全新的目录；若该目录已存在，停止并检查，选择新目录后同步修改后续路径

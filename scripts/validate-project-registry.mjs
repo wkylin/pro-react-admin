@@ -51,7 +51,7 @@ for (const remote of remotes) {
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(remote.name)) {
     throw new Error('Invalid Module Federation Remote name: ' + remote.name)
   }
-  if (!registry.projects[remote.name]?.mfeExpose) {
+  if (!registry.projects[remote.project ?? remote.name]?.mfeExpose) {
     throw new Error('Remote ' + remote.name + ' must reference a registered project with mfeExpose')
   }
   if (!remote.label || !Number.isInteger(remote.devPort) || remote.devPort < 1 || remote.devPort > 65535) {
@@ -80,7 +80,7 @@ for (const remote of remotes) {
   envKeys.add(remote.envKey)
 }
 
-const shellEntry = fs.readFileSync(path.join(root, 'src/projects/shell/remote-components.tsx'), 'utf8')
+const shellEntry = fs.readFileSync(path.join(root, 'apps/shell/src/remote-components.tsx'), 'utf8')
 const federationTypes = fs.readFileSync(path.join(root, 'typings/module-federation.d.ts'), 'utf8')
 const staticImports = Array.from(shellEntry.matchAll(/import\(['"]([^'"]+)\/App['"]\)/g), (match) => match[1]).sort()
 const typeDeclarations = Array.from(

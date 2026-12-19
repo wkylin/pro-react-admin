@@ -11,8 +11,9 @@ const issues = []
 const results = []
 const graph = new Map()
 
-const localFilePattern = /\b(?:scripts|tests|api|build|config)\/[\w./*-]+\.(?:[cm]?js|ts|json)\b/g
-const rootConfigPattern = /\btsconfig[\w.-]*\.json\b/g
+const localFilePattern =
+  /(?<![A-Za-z0-9_./-])(?:scripts|tests|api|apps|build|config|server)\/[\w./*-]+\.(?:[cm]?js|ts|json)\b/g
+const rootConfigPattern = /(?:^|[\s"'=])((?:[\w./-]+\/)?tsconfig[\w.-]*\.json)\b/g
 const scriptReferencePattern = /\b(?:pnpm|npm)\s+run\s+([a-zA-Z0-9:_-]+)/g
 
 for (const [name, command] of Object.entries(scripts)) {
@@ -31,7 +32,7 @@ for (const [name, command] of Object.entries(scripts)) {
     if (!globSync(filename, { cwd: root, nodir: true }).length) errors.push(`missing file: ${filename}`)
   }
   for (const match of command.matchAll(rootConfigPattern)) {
-    if (!fs.existsSync(path.join(root, match[0]))) errors.push(`missing config: ${match[0]}`)
+    if (!fs.existsSync(path.join(root, match[1]))) errors.push(`missing config: ${match[1]}`)
   }
   for (const match of command.matchAll(/(?:--config(?:=|\s+)|-c\s+)([^\s]+)/g)) {
     const filename = match[1].replace(/^["']|["']$/g, '')

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm run build-storybook",
+  "buildCommand": "pnpm --filter @pro-react-admin/storybook build",
   "outputDirectory": "storybook-static",
   "headers": [
     { "source": "/index.json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

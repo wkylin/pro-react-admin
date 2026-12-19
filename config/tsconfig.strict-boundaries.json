@@ -1,0 +1,35 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "types": ["node", "jest", "@testing-library/jest-dom"]
+  },
+  "include": [
+    "../apps/showcase/src/app/routing/utils/index.tsx",
+    "../apps/showcase/src/features/**/*.ts",
+    "../apps/showcase/src/features/**/*.tsx",
+    "../packages/app-shell/src/platform/**/*.ts",
+    "../packages/app-shell/src/platform/**/*.tsx",
+    "../typings/**/*.d.ts",
+    "../packages/app-shell/src/model/**/*.ts",
+    "../packages/app-shell/src/model/**/*.tsx",
+    "../packages/app-shell/src/bootstrap/renderApp.tsx",
+    "../packages/app-shell/src/bootstrap/providers/**/*.tsx",
+    "../packages/app-shell/src/layouts/proTabs/context.tsx",
+    "../packages/app-shell/src/layouts/proTabs/index.tsx",
+    "../packages/app-shell/src/layouts/proSider/index.tsx",
+    "../packages/app-shell/src/layouts/registry.ts",
+    "../packages/app-shell/src/layouts/types.ts",
+    "../apps/admin/src/**/*.ts",
+    "../apps/admin/src/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "../dist",
+    "../packages/wui-react/dist",
+    "../coverage",
+    "../packages/app-shell/src/**/*.test.ts",
+    "../packages/app-shell/src/**/*.test.tsx"
+  ]
+}

@@ -50,36 +50,39 @@ git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
 pnpm run project:create myApp --preset enterprise
-PROJECT=myApp pnpm start
+pnpm install
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/myApp dev
 ```
 
-安全预设默认使用 Vite，生成独立项目并启动前端与 Enterprise API。首次启动会创建隔离的本地 SQLite 演示租户；访问终端打印的地址，使用登录页提供的本地演示账号。创建结果、可修改范围和生产配置见[多项目与脚手架](./docs/development/MULTI_PROJECT.md)。
+安全预设默认使用 Vite，生成带独立脚本的项目。分别启动本地 API 与该应用前端。首次启动 API 会创建隔离的本地 SQLite 演示租户；访问终端打印的地址，使用登录页提供的本地演示账号。创建结果、可修改范围和生产配置见[多项目与脚手架](./docs/development/MULTI_PROJECT.md)。
 
 ### 浏览展示应用
 
-只想查看全部演示场景时，在仓库根目录运行 `pnpm start`。访问终端打印的 `/#/signin` 地址，点击 `admin@test.com` 自动填充当前浏览器生成的演示密码，再登录并完成滑块验证；没有统一固定密码。展示应用和本地 API 一起启动，开发埋点使用内存，无需 MongoDB。
+只想查看全部演示场景时，分别运行 `pnpm --filter @pro-react-admin/admin-api dev` 和 `pnpm --filter @pro-react-admin/showcase dev`。访问终端打印的 `/#/signin` 地址，点击 `admin@test.com` 自动填充当前浏览器生成的演示密码，再登录并完成滑块验证；没有统一固定密码。开发埋点使用内存，无需 MongoDB。
 
-演示账号和管理数据由应用内的权限 mock 与 `src/features/administration/api/demoProvider.ts` 提供，不需要额外启动假接口服务；真实租户模式则调用 `server/enterprise/`。
+演示账号和管理数据由应用内的权限 mock 与 `apps/admin/src/features/administration/api/demoProvider.ts` 提供，不需要额外启动假接口服务；真实租户模式则调用 `server/src/enterprise/`。
 
 ### Webpack / Vite 构建选择
 
-同一份应用与组件源码支持两套构建器。展示应用与既有示例默认使用 Webpack；新建的安全项目预设默认使用 Vite。设置 `BUILD_TOOL=vite` 后，`start`、`project:dev`、`project:build`、`mfe:*` 和 `build:pages` 使用 Vite。应用也可在命令后传 `--bundler=vite`，该参数优先于环境变量。
+同一份应用与组件源码支持两套构建器。各应用独立启动默认使用 Vite；设置 `BUILD_TOOL=webpack` 可改用 Webpack。`build:pages` 仍按部署契约选择构建器。
 
 ```bash
-pnpm run dev:webpack                 # Webpack 应用与本地 API
-pnpm run dev:vite                    # Vite 应用与本地 API
-pnpm run build:webpack              # 输出 dist
-pnpm run build:vite                 # 输出 dist-vite
-pnpm run build:stats                # Webpack 统计与交互图
-pnpm run build:stats:vite           # Vite 统计与交互图
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev                 # Webpack 展示前端
+pnpm --filter @pro-react-admin/showcase dev                    # Vite 展示前端
+pnpm --filter @pro-react-admin/admin-api dev                  # 本地 API
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build              # 输出 dist
+pnpm --filter @pro-react-admin/showcase build                 # 输出 dist-vite
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats                # Webpack 统计与交互图
+pnpm --filter @pro-react-admin/showcase build -- --stats           # Vite 统计与交互图
 pnpm run analyze:report             # 预览 http://localhost:8766
 pnpm run preview:vite               # 预览 http://localhost:5174
 pnpm run test:e2e:vite              # 验证 dist-vite
-pnpm run project:build projectA --bundler=vite
+pnpm --filter @pro-react-admin/project-a build
 BUILD_TOOL=vite pnpm run build:mf:vercel
 ```
 
-`dev:webpack` 和 `dev:vite` 都会启动本地 API；只需前端时使用 `pnpm run start:web` 或 `BUILD_TOOL=vite pnpm run start:web`。多项目 Vite 默认输出 `dist-vite-<项目名>`；`BUILD_TOOL=vite pnpm run build:pages` 和微前端聚合构建会按部署契约写入既有发布目录。Storybook 使用 `storybook:vite` / `build-storybook:vite`（端口 6008、输出 `storybook-static-vite`），组件库使用 `build:lib:vite`。这些命令的默认 Webpack 对应项分别是 `storybook` / `build-storybook` 和 `build:lib`。两套组件库构建都写入 `packages/wui-react/dist`，请顺序运行。Windows 下用 `pnpm exec cross-env BUILD_TOOL=vite pnpm run ...` 设置环境变量；更多 Storybook 命令见 [Storybook 指南](./docs/development/STORYBOOK.md)。
+应用 `dev` 只启动该前端；埋点、GitHub 演示登录和企业接口需要另外运行 `pnpm --filter @pro-react-admin/admin-api dev`。多项目 Vite 默认输出 `dist-vite-<项目名>`；`BUILD_TOOL=vite pnpm run build:pages` 和微前端聚合构建会按部署契约写入既有发布目录。Storybook 使用 `pnpm --filter @pro-react-admin/storybook storybook:vite` / `pnpm --filter @pro-react-admin/storybook build:vite`（端口 6008、输出 `storybook-static-vite`），组件库使用 `build:lib:vite`。这些命令的默认 Webpack 对应项分别是 Storybook 的 `storybook` / `build` 和 `build:lib`。两套组件库构建都写入 `packages/wui-react/dist`，请顺序运行。Windows 下用 `pnpm exec cross-env BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev` 设置环境变量；更多 Storybook 命令见 [Storybook 指南](./docs/development/STORYBOOK.md)。
 
 构建统计和交互图位于 `artifacts/build/<webpack|vite>/<项目名>/`，不会提交或部署。生产 Sentry source map 上传需配置服务端 `SENTRY_AUTH_TOKEN`，并显式设置 `SENTRY_SOURCE_MAP=map`；见[构建指南](./docs/development/BUILD.md#sentry-发布)。
 
@@ -93,8 +96,8 @@ BUILD_TOOL=vite pnpm run build:mf:vercel
 pnpm run test:jest                  # 贴近源码的单元测试
 pnpm run test:coverage              # 单元测试与代码覆盖率
 pnpm run test:e2e:typecheck         # 浏览器用例与配置类型检查
-pnpm run test:e2e                   # Webpack 浏览器测试，需先 build:webpack
-pnpm run test:e2e:vite              # Vite 浏览器测试，需先 build:vite
+pnpm run test:e2e                   # Webpack 浏览器测试，需先构建 showcase
+pnpm run test:e2e:vite              # Vite 浏览器测试，需先构建 showcase
 pnpm run test:report                # 浏览 http://localhost:8765
 ```
 
@@ -108,30 +111,30 @@ node --input-type=module -e "import fs from 'node:fs'; if (!fs.existsSync('.env.
 
 实际文件被 Git 忽略；公开演示默认值在共享 `.env` 中，本地模板不包含密码，已有配置会保留。变量说明和开发/生产加载规则见[本地环境文件](./docs/development/GETTING_STARTED.md#本地环境文件)。
 
-| 场景           | 命令                                                                    | 默认地址 / 输出                | 登录账户                                      |
-| -------------- | ----------------------------------------------------------------------- | ------------------------------ | --------------------------------------------- |
-| 默认应用与 API | `pnpm start`                                                            | Web 从 8080 起、API 从 5200 起 | `admin@test.com` 等演示账号，密码由浏览器生成 |
-| 仅默认前端     | `pnpm run start:web`                                                    | 8080                           | 同上                                          |
-| 企业本地全栈   | `pnpm run start:enterprise` 或 `pnpm run start:enterprise:full`         | Web 从 8080 起、API 从 5200 起 | `demo` / `admin@demo.local` / `DemoAdmin123!` |
-| 企业浏览器演示 | `pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run start:enterprise` | Web 从 8080 起、API 从 5200 起 | `admin@test.com` 等浏览器演示账号             |
-| 多项目         | `pnpm run project:dev projectA` / `projectB`                            | 默认 8080，可设置 `PORT`       | projectA 使用演示账号；projectB 无需登录      |
-| 微前端         | 分别启动三个 `start:mf:*`，见下文                                       | Shell 8080、Remote 8081/8082   | 公开通信示例，无需登录                        |
-| 本地 lib       | `pnpm run prepare:lib:release`                                          | `packages/wui-react/dist`      | 不适用                                        |
-| 自建租户登录   | 配置并初始化后 `pnpm run start:enterprise`                              | Web 从 8080 起、API 从 5200 起 | 初始化时设置的租户 ID、邮箱和自选密码         |
+| 场景           | 命令                                                                                            | 默认地址 / 输出                | 登录账户                                         |
+| -------------- | ----------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| 默认应用与 API | `pnpm --filter @pro-react-admin/showcase dev` 与 `pnpm --filter @pro-react-admin/admin-api dev` | Web 从 8080 起、API 从 5200 起 | `admin@test.com` 等演示账号，密码由浏览器生成    |
+| 仅默认前端     | `pnpm --filter @pro-react-admin/showcase dev`                                                   | 8080                           | 同上                                             |
+| 企业本地全栈   | `pnpm --filter @pro-react-admin/admin-api dev` 与 `pnpm --filter @pro-react-admin/admin dev`    | Web 从 8080 起、API 从 5200 起 | `demo` / `admin@demo.local` / `DemoAdmin123!`    |
+| 企业浏览器演示 | `pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin dev`          | Web 从 8080 起                 | `admin@test.com` 等浏览器演示账号                |
+| 多项目         | `pnpm --filter @pro-react-admin/project-a dev` / `project-b`                                    | 默认 8080，可设置 `PORT`       | project-a 无需 showcase 登录；project-b 无需登录 |
+| 微前端         | 分别启动 shell 与两个 Remote，见下文                                                            | Shell 8080、Remote 8081/8082   | 公开通信示例，无需登录                           |
+| 本地 lib       | `pnpm run prepare:lib:release`                                                                  | `packages/wui-react/dist`      | 不适用                                           |
+| 自建租户登录   | 配置并初始化后分别启动 admin-api 与 admin                                                       | Web 从 8080 起、API 从 5200 起 | 初始化时设置的租户 ID、邮箱和自选密码            |
 
 当前开发机的隔离预览账户另记在 Git 忽略的 `docs/LOCAL_PREVIEW.local.md`；该文件不随仓库分发，预览账号也不是项目默认账号。
 
 ### 默认应用和企业演示
 
-默认应用使用共享 `.env` 中的 `REACT_APP_USE_MOCK=true`。Enterprise 开发入口默认使用仓库内的真实 Node API 和隔离的 SQLite 演示库 `api/data/enterprise-demo.sqlite`；首次本地启动自动创建租户 `demo`、邮箱 `admin@demo.local`、密码 `DemoAdmin123!`，登录页可一键填入。数据会在重启后保留，修改密码后应使用新密码。该演示库和验证器密钥被 Git 忽略；默认演示库被另一实例占用时，新实例会按 API 端口使用独立的 `enterprise-demo-<端口>.sqlite`，终端显示实际路径。配置自建数据库、引导租户或外部 API 时不会自动创建或切换数据库。两个企业启动命令等效，都从 5200 开始寻找 API 空闲端口。前端端口也会自动选择；访问终端打印的 `Open Enterprise` 地址，不要继续使用被其它项目占用的旧标签页。
+默认应用使用共享 `.env` 中的 `REACT_APP_USE_MOCK=true`。Enterprise 开发入口默认使用仓库内的真实 Node API 和隔离的 SQLite 演示库 `api/data/enterprise-demo.sqlite`；首次启动 `admin-api` 会创建租户 `demo`、邮箱 `admin@demo.local`、密码 `DemoAdmin123!`，登录页可一键填入。数据会在重启后保留，修改密码后应使用新密码。该演示库和验证器密钥被 Git 忽略；默认演示库被另一实例占用时，新实例会按 API 端口使用独立的 `enterprise-demo-<端口>.sqlite`，终端显示实际路径。配置自建数据库、引导租户或外部 API 时不会自动创建或切换数据库。前端和 API 分别启动；访问终端打印的地址，不要继续使用被其它项目占用的旧标签页。
 
 本地 `demo` 管理员还可使用左侧“租户管理”查看租户 ID 和管理租户，“权限管理”按角色分配权限。自建数据库的平台管理员须由运维人员显式授权，普通租户管理员不能跨租户操作；删除租户采用可恢复的停用方式。配置和权限边界见[企业资源指南](./docs/operations/ENTERPRISE.md#平台租户与权限管理)。
 
 Enterprise 入口若显式开启 Mock，则使用浏览器演示账号。企业入口包含工作台、用户、角色、审计管理及业务页面模板；浏览器演示完整体验使用 `admin@test.com`。其它账号为 `manager@test.com`、`business@test.com`、`user@test.com`，可退出登录后切换，对比权限。点击登录页账号会填入该浏览器生成的密码，没有统一固定密码。页面模板的申请记录只在浏览器会话内，不写企业 API。
 
 ```bash
-# 企业浏览器演示：同时启动前端和 Node API，企业登录使用 Mock
-pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run start:enterprise
+# 企业浏览器演示：只启动 admin 前端，企业登录使用 Mock
+pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin dev
 ```
 
 登录后访问 `/#/administration/users`、`/#/administration/roles`、`/#/administration/audit`。演示数据刷新后重置，编辑演示角色不会改变测试账号授权，也不会创建可登录的新用户。
@@ -140,17 +143,17 @@ pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run start:enterprise
 
 ```bash
 # 默认应用：dist，预览 http://localhost:5000/#/signin
-pnpm run build:stats
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats
 pnpm run serve:dist
 ```
 
 ```bash
 # 企业入口：dist-enterprise，预览 http://localhost:5000/#/signin
-pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run build:enterprise:stats
-PROJECT=enterprise pnpm run serve:dist
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin build -- --stats
+PROJECT=admin pnpm run serve:dist
 ```
 
-环境前缀写法适用于 macOS/Linux；Windows 使用 `pnpm exec cross-env PROJECT=enterprise pnpm run serve:dist`。静态预览不提供 API 代理，真实登录的构建预览另见下文指南。
+环境前缀写法适用于 macOS/Linux；Windows 使用 `pnpm exec cross-env PROJECT=admin pnpm run serve:dist`。静态预览不提供 API 代理，真实登录的构建预览另见下文指南。
 
 ### 多项目
 
@@ -158,44 +161,44 @@ PROJECT=enterprise pnpm run serve:dist
 pnpm run project:list
 pnpm run project:doctor
 
-# 终端 1：projectA，http://localhost:8091/#/signin
-pnpm exec cross-env PORT=8091 pnpm run project:dev projectA
+# 终端 1：project-a，http://localhost:8091/#/
+pnpm exec cross-env PORT=8091 pnpm --filter @pro-react-admin/project-a dev
 ```
 
 ```bash
-# 终端 2：projectB，http://localhost:8092/#/projectB/home
-pnpm exec cross-env PORT=8092 pnpm run project:dev projectB
+# 终端 2：project-b，http://localhost:8092/#/projectB/home
+pnpm exec cross-env PORT=8092 pnpm --filter @pro-react-admin/project-b dev
 ```
 
-projectA 复用展示路由，projectB 是公开示例，无需登录。构建后用 `PROJECT` 选择对应预览目录：
+project-a 单独启动只提供自己的 Remote 页面，project-b 是公开示例，无需登录。构建后用 `PROJECT` 选择对应预览目录：
 
 ```bash
-pnpm run project:build projectA --stats
-PROJECT=projectA pnpm run serve:dist
+pnpm --filter @pro-react-admin/project-a build -- --stats
+PROJECT=project-a pnpm run serve:dist
 ```
 
-projectB 将上述项目名替换为 `projectB`；输出分别是 `dist-projectA`、`dist-projectB`，静态预览端口为 5000。新增项目可先运行 `pnpm run project:create customer --dry-run` 查看计划，再运行 `pnpm run project:create customer` 和 `pnpm run project:dev customer`。详见[多项目指南](./docs/development/MULTI_PROJECT.md)。
+project-b 将上述项目名替换为 `project-b`；输出分别是 `dist-projectA`、`dist-projectB`，静态预览端口为 5000。新增项目可先运行 `pnpm run project:create customer --dry-run` 查看计划，再运行 `pnpm run project:create customer` 和 `pnpm --filter @pro-react-admin/customer dev`。详见[多项目指南](./docs/development/MULTI_PROJECT.md)。
 
 ### 微前端
 
-先确保 8080/8081/8082 可用，在三个终端分别运行：
+先确保 Remote 的 8081/8082 可用。Shell 默认 8080，被占用时会自动改用后续空闲端口。在三个终端分别运行：
 
 ```bash
 # 终端 1：Remote A，8081
-pnpm run start:mf:projectA
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-a dev
 ```
 
 ```bash
 # 终端 2：Remote B，8082
-pnpm run start:mf:projectB
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-b dev
 ```
 
 ```bash
-# 终端 3：Shell，8080
-pnpm run start:mf:shell
+# 终端 3：Shell，默认 8080；被占用时自动升级端口
+pnpm --filter @pro-react-admin/shell dev
 ```
 
-编译完成后访问 http://localhost:8080/#/portal，通过 `/#/projectA`、`/#/projectB` 查看公开 Remote 通信示例。三个命令仅启动前端。
+编译完成后访问终端打印的 Shell 地址，默认是 http://localhost:8080/#/portal，通过 `/#/projectA`、`/#/projectB` 查看公开 Remote 通信示例。三个命令仅启动前端。
 
 ```bash
 # 聚合构建及本地预览，不执行 Vercel 部署
@@ -219,7 +222,7 @@ pnpm run prepare:lib:release
 npm pack ./packages/wui-react --dry-run --ignore-scripts
 ```
 
-输出为 `packages/wui-react/dist`，以上命令不会发布到 npm。查看组件示例运行 `pnpm run storybook`，访问 http://localhost:6006。逐步构建命令见[快速上手](./docs/development/GETTING_STARTED.md#本地构建-lib)，包安装和导入见[组件包用法](NPM_README.md)。
+输出为 `packages/wui-react/dist`，以上命令不会发布到 npm。查看组件示例运行 `pnpm --filter @pro-react-admin/storybook storybook`，访问 http://localhost:6006。逐步构建命令见[快速上手](./docs/development/GETTING_STARTED.md#本地构建-lib)，包安装和导入见[组件包用法](NPM_README.md)。
 
 发布到 npmjs 时，先确认新版本尚未发布并完成完整准备。提交版本变更后，推送 `wui-react-v<版本>` 标签可触发 Trusted Publishing；需要手动发布时，按[组件库发布指南](./docs/deployment/LIBRARY_PUBLISH_GUIDE.md)上传同一份已验证产物。
 
@@ -234,21 +237,21 @@ npm view @w.ui/wui-react versions dist-tags --json --registry=https://registry.n
 
 ### Storybook 当前源码预览
 
-公共包的 12 个组件、共享 UI 和 `components` 的全部直接 UI 入口都有 stories，共 157 个入口；从当前源码预览，不需要先构建 lib。
+公共包的 15 个组件、共享 UI 和 `components` 的全部直接 UI 入口都有 stories；从当前源码预览，不需要先构建 lib。
 
 ```bash
-npm run storybook
+pnpm --filter @pro-react-admin/storybook storybook
 # 开发预览：http://localhost:6006
 
 pnpm run check:stories
 pnpm run typecheck:storybook
-npm run build-storybook
+pnpm --filter @pro-react-admin/storybook build
 node scripts/validate-stories.mjs --built
-npm run serve:storybook
+pnpm run serve:storybook
 # 静态预览：http://localhost:6007
 ```
 
-更新配置后先按 Ctrl+C 停止旧 Storybook，执行 `npm run storybook:reset` 清理专用缓存并启动；普通启动已显式设置 `BABEL_ENV=storybook`，避免注入应用的 React Refresh。在线入口为 [Storybook](https://wkylin.github.io/pro-react-admin/storybook/)。新示例上线需要推送代码并等待 Pages workflow 完成。`$RefreshSig$` 排查、样式/Provider、源码分组和 Vercel 独立部署见 [Storybook 指南](./docs/development/STORYBOOK.md)。
+更新配置后先按 Ctrl+C 停止旧 Storybook，执行 `pnpm --filter @pro-react-admin/storybook storybook:reset` 清理专用缓存并启动；普通启动已显式设置 `BABEL_ENV=storybook`，避免注入应用的 React Refresh。在线入口为 [Storybook](https://wkylin.github.io/pro-react-admin/storybook/)。新示例上线需要推送代码并等待 Pages workflow 完成。`$RefreshSig$` 排查、样式/Provider、源码分组和 Vercel 独立部署见 [Storybook 指南](./docs/development/STORYBOOK.md)。
 
 ### 发布全部 GitHub Pages 演示
 
@@ -263,7 +266,7 @@ pnpm run check:pages
 gh workflow run deploy-gh-pages.yml --ref main -f target=all
 ```
 
-输出 `dist-combined`：默认应用在根，企业演示在 `/enterprise/`，普通项目在 `/projects/projectA/` 与 `/projects/projectB/`，微前端在 `/mfe/`，组件站在 `/storybook/`。这些路径相对于实际 Pages base，Fork 和自定义域名从 Pages 配置推断。部署命令见 [GitHub 部署指南](./docs/deployment/GITHUB_DEPLOYMENT.md)，本次版本变化见 [v6.1.1 发布说明](./docs/releases/v6.1.1.md)。
+输出 `dist-combined`：默认应用在根，企业演示在 `/enterprise/`，普通项目在 `/projects/projectA/` 与 `/projects/projectB/`，微前端在 `/mfe/`，组件站在 `/storybook/`。这些路径相对于实际 Pages base，Fork 和自定义域名从 Pages 配置推断。部署命令见 [GitHub 部署指南](./docs/deployment/GITHUB_DEPLOYMENT.md)，本次版本变化见 [v7.0.0 发布说明](./docs/releases/v7.0.0.md)。
 
 ### 真实用户登录和权限设置
 
@@ -290,7 +293,8 @@ pnpm run api:bootstrap
 成功后删除配置文件中的五项 `ENTERPRISE_BOOTSTRAP_*`，保留其它配置，再启动：
 
 ```bash
-pnpm run start:enterprise:full
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/admin dev
 ```
 
 访问 http://localhost:8080/#/signin，填租户 `acme`、邮箱 `admin@example.com` 和初始化密码。业务数据库默认 `api/data/enterprise.sqlite`，刷新和重启保留数据。浏览器 Mock 账号和本地 `demo` 租户账号都不属于这个自建租户。
@@ -301,17 +305,17 @@ pnpm run start:enterprise:full
 
 用户操作权限为 `user:create`、`user:update`、`user:delete`，角色操作为 `role:create`、`role:update`、`role:delete`，审计为 `audit:read`；创建/编辑用户的角色选项还需要 `role:read`。用户运营角色可配置 `home:read`、`user:*`、`role:read`。服务端限制授予范围，账号停用和密码重置等操作会撤销会话；角色撤权在下一次服务请求生效，客户端聚焦或重新登录可同步。
 
-同一 origin 的标签页共享当前登录身份，比较多个账号请使用独立无痕会话。真实模式的构建预览先停止全栈开发服务，再分别运行：
+同一 origin 的标签页共享当前登录身份，比较多个账号请使用独立无痕会话。真实模式的构建预览先停止开发服务，再分别运行：
 
 ```bash
 # 终端 1：沿用上面的开发配置，启动真实 API
-pnpm --filter api dev
+pnpm --filter @pro-react-admin/admin-api dev
 ```
 
 ```bash
 # 终端 2：关闭 mock 并指定本地 API 地址，再预览构建结果
-pnpm exec cross-env APP_BASE_URL=http://127.0.0.1:5200 pnpm run build:enterprise:api
-PROJECT=enterprise pnpm run serve:dist
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=http://127.0.0.1:5200 REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
+PROJECT=admin pnpm run serve:dist
 ```
 
 访问 http://localhost:5000/#/signin。此构建会覆盖企业演示的 `dist-enterprise`；API 需要一直运行。开发和生产本地环境文件分别是 `.env.development.local`、`.env.production.local`，修改后需重启或重新构建。更多配置见[真实模式构建预览](./docs/development/GETTING_STARTED.md#真实模式构建后的本地预览)和[企业资源接入](./docs/operations/ENTERPRISE.md)。
@@ -321,7 +325,7 @@ PROJECT=enterprise pnpm run serve:dist
 默认站点 `https://pro-react-admin.vercel.app` 的 GitHub 登录接受任意 GitHub 账号，登录后固定为普通演示用户，不关联企业租户。部署需在 Vercel Production 配置 OAuth 凭据和签名密钥，再构建静态应用与一个同源函数：
 
 ```bash
-pnpm run build:production
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 pnpm run vercel:prepare:default
 vercel deploy --prebuilt --prod
 ```
@@ -331,7 +335,7 @@ GitHub OAuth App 的精确回调、环境变量及验收步骤见 [Vercel GitHub
 纯在线演示无需数据库，关联企业 Vercel 项目后执行：
 
 ```bash
-pnpm exec cross-env REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm run build:enterprise:stats
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true APP_BASE_URL= PUBLIC_URL=/ pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod
 ```
@@ -341,7 +345,7 @@ vercel deploy --prebuilt --prod
 API 主机初始化并启动后，在开发机部署真实前端：
 
 ```bash
-pnpm exec cross-env APP_BASE_URL=https://api.example.com PUBLIC_URL=/ pnpm run build:enterprise:api
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=https://api.example.com PUBLIC_URL=/ REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod
 ```
@@ -364,8 +368,8 @@ vercel deploy --prebuilt --prod
 ```bash
 pnpm run project:doctor
 pnpm run project:create customer --dry-run
-pnpm run project:dev projectA
-pnpm run build:enterprise:stats
+pnpm --filter @pro-react-admin/project-a dev
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run test:e2e:enterprise
 pnpm run ci:quality
 ```

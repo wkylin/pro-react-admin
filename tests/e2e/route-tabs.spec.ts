@@ -50,14 +50,14 @@ test('home delivery steps follow the selected build tool', async ({ page }) => {
   const buildTools = page.getByRole('group', { name: 'Choose a development build tool' })
 
   await buildTools.getByRole('button', { name: 'Webpack' }).click()
-  await expect(delivery.getByText('pnpm run storybook:webpack', { exact: true })).toBeVisible()
+  await expect(delivery.getByText('pnpm --filter @pro-react-admin/storybook storybook', { exact: true })).toBeVisible()
   await expect(delivery.getByText('pnpm run build:lib:webpack', { exact: true })).toBeVisible()
   await expect(delivery.getByText('storybook-static/', { exact: true })).toBeVisible()
   await expect(delivery.getByText('wui-react-v*', { exact: true })).toBeVisible()
 
   await buildTools.getByRole('button', { name: 'Vite' }).click()
-  await expect(delivery.getByText('pnpm run storybook:vite', { exact: true })).toBeVisible()
-  await expect(delivery.getByText('pnpm run build-storybook:vite', { exact: true })).toBeVisible()
+  await expect(delivery.getByText('pnpm --filter @pro-react-admin/storybook storybook:vite', { exact: true })).toBeVisible()
+  await expect(delivery.getByText('pnpm --filter @pro-react-admin/storybook build:vite', { exact: true })).toBeVisible()
   await expect(delivery.getByText('pnpm exec serve storybook-static-vite -p 6009', { exact: true })).toBeVisible()
   await expect(delivery.getByText('pnpm run build:lib:vite', { exact: true })).toBeVisible()
   await expect(delivery.getByText('BUILD_TOOL=vite pnpm run prepare:lib:release', { exact: true })).toBeVisible()

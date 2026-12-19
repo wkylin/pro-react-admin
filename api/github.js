@@ -1,4 +1,4 @@
-const { createHandler } = require('../server/github-oauth.cjs')
+const { createHandler } = require('../server/src/github-oauth.cjs')
 
 const handle = createHandler({
   clientId: process.env.GITHUB_CLIENT_ID || '',

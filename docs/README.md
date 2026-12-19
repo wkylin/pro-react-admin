@@ -12,15 +12,15 @@ Pro React Admin 是一个 React 管理应用工作区：同一份业务源码可
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm run dev:webpack
-# 或 pnpm run dev:vite
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/showcase dev
 ```
 
-这两个开发命令均启动前端与本地 API；浏览器地址以终端输出为准。只启动前端、接入真实租户、使用 GitHub 演示登录等场景，请按[快速上手](development/GETTING_STARTED.md#默认应用)配置。
+分别启动本地 API 与展示前端；浏览器地址以终端输出为准。只启动前端、接入真实租户、使用 GitHub 演示登录等场景，请按[快速上手](development/GETTING_STARTED.md#默认应用)配置。
 
 ## 3. 开发：找到业务扩展点
 
-先用[业务页面模板](development/PAGE_PATTERNS.md)走通查询表格、表单、详情和结果；需要一组有关联的业务记录时，用 [CRM 演示](development/CRM_DEMO.md)完成客户、跟进与商机赢单流程。再按[源码职责与扩展入口](development/SRC_DIRECTORY_GUIDE.md)定位 `app`、`features`、`platform`、`projects` 和 `api`。新增业务看[业务模块](architecture/MODULES.md)与[路由、菜单和授权](architecture/USER_ROLE_PERMISSION.md)；跨项目复用或新建独立项目看[多项目与脚手架](development/MULTI_PROJECT.md)。组件开发看[Storybook](development/STORYBOOK.md)和[组件目录](components/COMPONENT_CATALOG.md)。项目、环境变量、路由和命令的当前清单见[生成参考](reference/PROJECT_REFERENCE.md)。
+先用[业务页面模板](development/PAGE_PATTERNS.md)走通查询表格、表单、详情和结果；需要一组有关联的业务记录时，用 [CRM 演示](development/CRM_DEMO.md)完成客户、跟进与商机赢单流程。再按[源码职责与扩展入口](development/SRC_DIRECTORY_GUIDE.md)定位 `apps/`、`packages/`、`features` 和 API 宿主。新增业务看[业务模块](architecture/MODULES.md)与[路由、菜单和授权](architecture/USER_ROLE_PERMISSION.md)；跨项目复用或新建独立项目看[多项目与脚手架](development/MULTI_PROJECT.md)。组件开发看[Storybook](development/STORYBOOK.md)和[组件目录](components/COMPONENT_CATALOG.md)。项目、环境变量、路由和命令的当前清单见[生成参考](reference/PROJECT_REFERENCE.md)。
 
 [个人资料页](development/PROFILE.md)展示当前账号，支持保存在当前浏览器的展示资料和实际生效的主题、语言与密度设置；文档说明它们与登录身份、服务端资料的边界。
 
@@ -53,7 +53,7 @@ E2E 需要先构建对应应用，再运行 `pnpm run test:e2e` 或 `pnpm run te
 
 ## 6. 深入架构：理解运行时行为
 
-从[技术架构](architecture/ARCHITECTURE.md)阅读依赖方向和项目边界，再看[运行时链路与信任边界](architecture/ARCHITECTURE_RUNTIME.md)、[请求层](architecture/REQUESTS.md)、[安全通信实验室](architecture/SECURE_COMMUNICATION.md)、[用户角色权限](architecture/USER_ROLE_PERMISSION.md)、[RBAC 与独立审批](architecture/RBAC_RESOURCE_APPROVAL.md)、[企业账号登录验证器](operations/ENTERPRISE.md#企业账号登录验证器-totp)和[可观测性](operations/OBSERVABILITY.md)。仓库顶层配置的用途见[根目录文件职责](development/ROOT_DIRECTORY.md)；组件包发布见[组件库发布指南](deployment/LIBRARY_PUBLISH_GUIDE.md)。[架构决策](decisions/ADR-001-oidc-identity-and-tenant-roles.md)仍有待确认事项，[历史发布记录](releases/v5.1.0.md)不作为当前配置依据。
+从[技术架构](architecture/ARCHITECTURE.md)阅读依赖方向和项目边界，再看[工作区最优拆分规划](architecture/WORKSPACE_SPLIT_PLAN.md)、[运行时链路与信任边界](architecture/ARCHITECTURE_RUNTIME.md)、[请求层](architecture/REQUESTS.md)、[安全通信实验室](architecture/SECURE_COMMUNICATION.md)、[用户角色权限](architecture/USER_ROLE_PERMISSION.md)、[RBAC 与独立审批](architecture/RBAC_RESOURCE_APPROVAL.md)、[企业账号登录验证器](operations/ENTERPRISE.md#企业账号登录验证器-totp)和[可观测性](operations/OBSERVABILITY.md)。仓库顶层配置的用途见[根目录文件职责](development/ROOT_DIRECTORY.md)；组件包发布见[组件库发布指南](deployment/LIBRARY_PUBLISH_GUIDE.md)。[架构决策](decisions/ADR-001-oidc-identity-and-tenant-roles.md)仍有待确认事项，[历史发布记录](releases/v5.1.0.md)不作为当前配置依据。
 
 ## 维护约定
 

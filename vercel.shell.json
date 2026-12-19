@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "pnpm run build:mf:shell",
+  "buildCommand": "BUILD_TOOL=webpack pnpm --filter @pro-react-admin/shell build",
   "outputDirectory": "dist-shell",
   "rewrites": [{ "source": "/((?!.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
   "headers": [

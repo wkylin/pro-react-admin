@@ -23,10 +23,10 @@ pnpm run project:doctor
 
 已有仓库只需在根目录执行安装和 doctor。使用 `pnpm-lock.yaml`，不要混用 npm/yarn 安装工作区依赖；上面的 npm 命令仅用于安装 pnpm。
 
-文中的 `PROJECT=enterprise pnpm run serve:dist` 等环境前缀适用于 macOS/Linux。Windows 可使用已安装的 cross-env，例如：
+文中的 `PROJECT=admin pnpm run serve:dist` 等环境前缀适用于 macOS/Linux。Windows 可使用已安装的 cross-env，例如：
 
 ```bash
-pnpm exec cross-env PROJECT=enterprise pnpm run serve:dist
+pnpm exec cross-env PROJECT=admin pnpm run serve:dist
 ```
 
 ## 本地环境文件
@@ -37,34 +37,34 @@ pnpm exec cross-env PROJECT=enterprise pnpm run serve:dist
 node --input-type=module -e "import fs from 'node:fs'; if (!fs.existsSync('.env.development.local')) fs.copyFileSync('.env.development.local.example', '.env.development.local')"
 ```
 
-用编辑器打开 `.env.development.local`。共享 `.env` 默认开启浏览器演示登录，本地模板只补 API 配置。Enterprise 两个启动命令默认同时启动前端和 Node API；没有自定义后端配置时，它们会创建隔离的本地 SQLite 演示租户。浏览器 Mock 演示需显式设置 `REACT_APP_USE_MOCK=true`，自建租户按[真实用户登录](#真实用户登录)配置。
+用编辑器打开 `.env.development.local`。共享 `.env` 默认开启浏览器演示登录，本地模板只补 API 配置。admin-api 与 admin 分别启动；没有自定义后端配置时，API 启动会创建隔离的本地 SQLite 演示租户。浏览器 Mock 演示需显式设置 `REACT_APP_USE_MOCK=true`，自建租户按[真实用户登录](#真实用户登录)配置。
 
-| 配置                     | 默认值与作用                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `REACT_APP_USE_MOCK`     | `true`：演示账号；`false`：真实租户登录和 REST 数据                                  |
-| `APP_BASE_URL`           | 空：前端请求走同源开发代理；外部 API 可填完整地址                                    |
-| `ENTERPRISE_ENABLED`     | 通用 API 默认 `false`；Enterprise 启动命令在本地真实模式会自动启用                   |
-| `ENTERPRISE_LOCAL_DEMO`  | 默认关闭；设为 `true` 后，默认应用全栈启动时启用隔离的企业演示 API，保留前端演示登录 |
-| `TRACKING_STORE`         | `memory`：埋点使用内存，与企业 SQLite 持久化独立                                     |
-| `TRACKING_API_PORT`      | `5200`：全栈启动时本地 API 的起始端口，占用时递增                                    |
-| `ENTERPRISE_BOOTSTRAP_*` | 默认注释；仅首次创建真实租户时填写，完成后删除                                       |
+| 配置                     | 默认值与作用                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `REACT_APP_USE_MOCK`     | `true`：演示账号；`false`：真实租户登录和 REST 数据                                |
+| `APP_BASE_URL`           | 空：前端请求走同源开发代理；外部 API 可填完整地址                                  |
+| `ENTERPRISE_ENABLED`     | 通用 API 默认 `false`；admin-api 本地启动在真实模式会自动启用                      |
+| `ENTERPRISE_LOCAL_DEMO`  | 默认关闭；设为 `true` 后，admin-api 启动时启用隔离的企业演示 API，保留前端演示登录 |
+| `TRACKING_STORE`         | `memory`：埋点使用内存，与企业 SQLite 持久化独立                                   |
+| `TRACKING_API_PORT`      | `5200`：本地 API 的起始端口，占用时递增                                            |
+| `ENTERPRISE_BOOTSTRAP_*` | 默认注释；仅首次创建真实租户时填写，完成后删除                                     |
 
-`.env.development.local` 已被 Git 忽略，模板可以提交，实际凭据只保留在本机。不要直接覆盖已有配置。Webpack 开发入口和全栈启动读取此文件；`api:bootstrap` 与 `pnpm --filter api dev` 也会读取它。外部命令环境变量优先于文件；配置修改后重启服务。
+`.env.development.local` 已被 Git 忽略，模板可以提交，实际凭据只保留在本机。不要直接覆盖已有配置。前端开发入口、`api:bootstrap` 与 `pnpm --filter @pro-react-admin/admin-api dev` 都会读取它。外部命令环境变量优先于文件；配置修改后重启服务。
 
 生产构建读取 `.env.production.local`，不会读取这个开发文件。Vercel 部署与 SQLite 持久化使用独立的生产配置，见[Vercel 演示登录与 SQLite 部署](../deployment/VERCEL_SQLITE.md)。
 
 ## 场景速查
 
-| 场景                                      | 启动命令                                     | 默认访问地址                    | 构建产物                                  |
-| ----------------------------------------- | -------------------------------------------- | ------------------------------- | ----------------------------------------- |
-| [默认展示应用](#默认应用)                 | `pnpm start`                                 | http://localhost:8080/#/signin  | `dist`                                    |
-| [Enterprise 登录](#enterprise-登录与演示) | `pnpm run start:enterprise`                  | Web 从 8080 起，API 从 5200 起  | `dist-enterprise` + 本地 SQLite           |
-| [多项目独立应用](#多项目)                 | `pnpm run project:dev projectA` / `projectB` | 默认 8080，可指定 `PORT`        | `dist-projectA` / `dist-projectB`         |
-| [微前端](#微前端)                         | 三个 `start:mf:*` 命令，分别运行             | Shell 8080，Remote 8081/8082    | 聚合目录 `dist-vercel`                    |
-| [组件库](#本地构建-lib)                   | `pnpm run prepare:lib:release`               | 无应用服务；Storybook 使用 6006 | `packages/wui-react/dist`                 |
-| [真实用户登录](#真实用户登录)             | 初始化后 `pnpm run start:enterprise:full`    | Web 从 8080 起，API 从 5200 起  | 前端 `dist-enterprise`，业务数据为 SQLite |
+| 场景                                      | 启动命令                                                     | 默认访问地址                                  | 构建产物                                  |
+| ----------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------- |
+| [默认展示应用](#默认应用)                 | `pnpm --filter @pro-react-admin/showcase dev`                | http://localhost:8080/#/signin                | `dist`                                    |
+| [Enterprise 登录](#enterprise-登录与演示) | 分别启动 admin-api 与 admin                                  | Web 从 8080 起，API 从 5200 起                | `dist-enterprise` + 本地 SQLite           |
+| [多项目独立应用](#多项目)                 | `pnpm --filter @pro-react-admin/project-a dev` / `project-b` | project-a 默认 8081，可指定 `PORT`            | `dist-projectA` / `dist-projectB`         |
+| [微前端](#微前端)                         | 分别启动 shell 与两个 Remote                                 | Shell 默认 8080，占用时升级；Remote 8081/8082 | 聚合目录 `dist-vercel`                    |
+| [组件库](#本地构建-lib)                   | `pnpm run prepare:lib:release`                               | 无应用服务；Storybook 使用 6006               | `packages/wui-react/dist`                 |
+| [真实用户登录](#真实用户登录)             | 初始化后分别启动 admin-api 与 admin                          | Web 从 8080 起，API 从 5200 起                | 前端 `dist-enterprise`，业务数据为 SQLite |
 
-普通开发服务从 8080 开始寻找可用端口，实际地址以终端为准。切换场景前用 **Ctrl+C** 停止旧服务；微前端联调需要确保 8080/8081/8082 可用，Remote 端口变化后 Shell 的地址也必须同步。
+普通开发服务和 Shell 从默认端口开始寻找可用端口，实际地址以终端为准。Shell 会跳过 Remote 登记的 8081/8082。切换场景前用 **Ctrl+C** 停止旧服务；微前端联调时 Remote 仍使用 8081/8082，Remote 端口变化后 Shell 的地址也必须同步。
 
 ## 演示配置与账号
 
@@ -94,12 +94,13 @@ TRACKING_API_PORT=5200
 ## 默认应用
 
 ```bash
-pnpm start
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/showcase dev
 ```
 
-访问 http://localhost:8080/#/signin，登录后进入完整后台。`pnpm start`和`pnpm run dev:webpack` 同时启动 Webpack 前端与本地 Express API；`pnpm run dev:vite`启动 Vite 前端与同一 API。API 从`127.0.0.1:5200`起寻找空闲端口，所选前端的企业、埋点和 GitHub 演示登录代理跟随实际端口，终端会显示选用端口。默认埋点存储为内存，不需要 MongoDB；使用 Ctrl+C 同时停止前端和 API。GitHub 演示登录需在`.env.development.local` 配置 OAuth App 凭据和精确回调 URL，参见 [API 文档](../operations/API.md)。
+访问 http://localhost:8080/#/signin，登录后进入完整后台。showcase 默认启动 Vite 前端；需要 Webpack 时设置 `BUILD_TOOL=webpack`。API 默认监听 `127.0.0.1:5200`，前端的企业、埋点和 GitHub 演示登录代理指向该端口。默认埋点存储为内存，不需要 MongoDB。GitHub 演示登录需在`.env.development.local` 配置 OAuth App 凭据和精确回调 URL，参见 [API 文档](../operations/API.md)。
 
-默认应用需要使用真实 Tavily 搜索时，在本机 `.env.development.local` 显式增加以下配置，再重启 `pnpm start` 或 `pnpm run dev:vite`：
+默认应用需要使用真实 Tavily 搜索时，在本机 `.env.development.local` 显式增加以下配置，再重启 admin-api 与 showcase：
 
 ```dotenv
 ENTERPRISE_LOCAL_DEMO=true
@@ -113,27 +114,28 @@ TAVILY_API_KEY=your-server-key
 只预览前端页面：
 
 ```bash
-pnpm run start:web
+pnpm --filter @pro-react-admin/showcase dev
 ```
 
-此命令不启动 API；只预览 Vite 前端可运行 `BUILD_TOOL=vite pnpm run start:web`。两者的埋点管理和 GitHub 演示登录等服务功能都需要另外接入。首次演示登录可直接使用上面的测试账号。
+此命令不启动 API。埋点管理和 GitHub 演示登录等服务功能需要另外运行 `pnpm --filter @pro-react-admin/admin-api dev`。首次演示登录可直接使用上面的测试账号。
 
 构建并预览静态产物，先停止开发服务：
 
 ```bash
-pnpm run build:stats
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats
 pnpm run serve:dist
 ```
 
-访问 http://localhost:5000/#/signin。产物为 `dist`，统计文件为 `artifacts/build/webpack/default/stats.json`，可交互图为同目录的 `report.html`；此构建关闭 Sentry source map 上传。静态预览服务只提供前端文件，不提供开发 API 代理。
+访问 http://localhost:5000/#/signin。产物为 `dist`，统计文件为 `artifacts/build/webpack/showcase/stats.json`，可交互图为同目录的 `report.html`；此构建关闭 Sentry source map 上传。静态预览服务只提供前端文件，不提供开发 API 代理。
 
 ## Enterprise 登录与演示
 
 ```bash
-pnpm run start:enterprise
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/admin dev
 ```
 
-启动后打开终端打印的 `Open Enterprise` 地址，通常是 http://localhost:8080/#/signin；若 8080 已被其它项目占用，企业版会使用 8081 等空闲端口，继续访问旧的 8080 页面会请求到错误的 API。`start:enterprise` 与 `start:enterprise:full` 都启动 Web 和 Node API；API 默认从 `127.0.0.1:5200` 开始寻找空闲端口，代理自动跟随。首次启动自动创建 Git 忽略的 `api/data/enterprise-demo.sqlite` 和 `api/data/enterprise-demo-totp.key`。如果该演示库正由另一实例使用，新实例会改用 `enterprise-demo-<实际 API 端口>.sqlite`；各实例的数据独立，终端会打印选中的数据库路径。登录页显示以下账号，并提供“填入演示账号”按钮：
+启动后打开 http://localhost:8080/#/signin；若 8080 已被其它项目占用，前端会使用后续空闲端口。admin-api 默认监听 `127.0.0.1:5200`。首次启动 API 会创建 Git 忽略的 `api/data/enterprise-demo.sqlite` 和 `api/data/enterprise-demo-totp.key`。如果该演示库正由另一实例使用，新实例会改用 `enterprise-demo-<实际 API 端口>.sqlite`；各实例的数据独立，终端会打印选中的数据库路径。登录页显示以下账号，并提供“填入演示账号”按钮：
 
 | 字段    | 本地默认值         |
 | ------- | ------------------ |
@@ -148,7 +150,7 @@ pnpm run start:enterprise
 需要本地演示账号时显式打开 Mock：
 
 ```bash
-pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run start:enterprise
+pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin dev
 ```
 
 Pages 展示构建也会显式打开 Mock，公开演示仍保留 `admin@test.com` 等演示账号。
@@ -168,11 +170,11 @@ Pages 展示构建也会显式打开 Mock，公开演示仍保留 `admin@test.co
 构建并预览：
 
 ```bash
-pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run build:enterprise:stats
-PROJECT=enterprise pnpm run serve:dist
+pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin build -- --stats
+PROJECT=admin pnpm run serve:dist
 ```
 
-访问 http://localhost:5000/#/signin。产物为 `dist-enterprise`，统计文件为 `artifacts/build/webpack/enterprise/stats.json`。静态产物不包含开发启动器的演示租户或 Node API；需单独部署 API。两个 Enterprise 开发启动命令均运行本地 Node API，显式 `REACT_APP_USE_MOCK=true` 时浏览器使用 Mock 登录。
+访问 http://localhost:5000/#/signin。产物为 `dist-enterprise`，统计文件为 `artifacts/build/webpack/enterprise/stats.json`。静态产物不包含开发启动器的演示租户或 Node API；需单独部署 API。真实登录需同时运行 admin-api；显式 `REACT_APP_USE_MOCK=true` 时浏览器使用 Mock 登录。
 
 ## 多项目
 
@@ -186,38 +188,38 @@ pnpm run project:doctor
 单独启动一个项目时二选一：
 
 ```bash
-pnpm run project:dev projectA
-pnpm run project:dev projectB
+pnpm --filter @pro-react-admin/project-a dev
+pnpm --filter @pro-react-admin/project-b dev
 ```
 
-`projectA` 复用完整展示路由，访问 `http://localhost:8080/#/signin`；`projectB` 为公开示例，访问 `http://localhost:8080/#/projectB/home`，无需登录。`default`、`enterprise`、`shell` 也登记在注册表中；Shell 加载 Remote 时使用下一节的微前端命令。
+`project-a` 单独启动只提供自己的 Remote 页面，访问 `http://localhost:8081/#/`；`project-b` 为公开示例，访问 `http://localhost:8082/#/projectB/home`，无需登录。`showcase`、`admin`、`shell` 也登记在注册表中；Shell 加载 Remote 时使用下一节的微前端命令。
 
-同时运行 projectA/projectB 时，分别在两个终端指定端口：
+同时运行 project-a/project-b 时，分别在两个终端指定端口：
 
 ```bash
 # 终端 1
-pnpm exec cross-env PORT=8091 pnpm run project:dev projectA
+pnpm exec cross-env PORT=8091 pnpm --filter @pro-react-admin/project-a dev
 ```
 
 ```bash
 # 终端 2
-pnpm exec cross-env PORT=8092 pnpm run project:dev projectB
+pnpm exec cross-env PORT=8092 pnpm --filter @pro-react-admin/project-b dev
 ```
 
-此时分别访问 `http://localhost:8091/#/signin` 和 `http://localhost:8092/#/projectB/home`。这些命令仅启动前端，互不加载对方的 Remote。
+此时分别访问 `http://localhost:8091/#/` 和 `http://localhost:8092/#/projectB/home`。这些命令仅启动前端，互不加载对方的 Remote。
 
-构建和预览 projectA：
+构建和预览 project-a：
 
 ```bash
-pnpm run project:build projectA --stats
-PROJECT=projectA pnpm run serve:dist
+pnpm --filter @pro-react-admin/project-a build -- --stats
+PROJECT=project-a pnpm run serve:dist
 ```
 
-停止预览服务后，构建和预览 projectB：
+停止预览服务后，构建和预览 project-b：
 
 ```bash
-pnpm run project:build projectB --stats
-PROJECT=projectB pnpm run serve:dist
+pnpm --filter @pro-react-admin/project-b build -- --stats
+PROJECT=project-b pnpm run serve:dist
 ```
 
 输出分别为 `dist-projectA`、`dist-projectB`，静态预览默认使用 5000。`PROJECT` 选择预览目录，不会重新构建；请在浏览器访问对应项目的 Hash 路由。
@@ -227,39 +229,39 @@ PROJECT=projectB pnpm run serve:dist
 ```bash
 pnpm run project:create customer --dry-run
 pnpm run project:create customer
-pnpm run project:dev customer
+pnpm --filter @pro-react-admin/customer dev
 pnpm run project:create customerAdmin --preset enterprise --dry-run
 pnpm run project:create customerAdmin --preset enterprise
 ```
 
-`--dry-run` 不写文件。默认预设生成公开空白入口，业务认证和权限需自行注册；`--preset enterprise` 生成受保护的租户业务入口，默认使用 Vite 和真实 Enterprise API。启动新项目使用 `PROJECT=customerAdmin pnpm start`，浏览器访问终端输出的登录地址。更多配置见[多项目与脚手架](./MULTI_PROJECT.md)。
+`--dry-run` 不写文件。默认预设生成公开空白入口，业务认证和权限需自行注册；`--preset enterprise` 生成受保护的租户业务入口，默认使用 Vite 和真实 Enterprise API。生成后先 `pnpm install`，再分别启动 admin-api 与 `pnpm --filter @pro-react-admin/customerAdmin dev`，浏览器访问终端输出的登录地址。更多配置见[多项目与脚手架](./MULTI_PROJECT.md)。
 
 ## 微前端
 
-先停止占用 8080/8081/8082 的服务。在三个终端分别运行，等两个 Remote 编译成功后访问 Shell：
+先确保 Remote 的 8081/8082 可用。Shell 默认 8080，被占用时会改用后续空闲端口。在三个终端分别运行，等两个 Remote 编译成功后访问 Shell：
 
 ```bash
 # 终端 1：Remote A，默认 8081
-pnpm run start:mf:projectA
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-a dev
 ```
 
 ```bash
 # 终端 2：Remote B，默认 8082
-pnpm run start:mf:projectB
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-b dev
 ```
 
 ```bash
-# 终端 3：Shell，默认 8080
-pnpm run start:mf:shell
+# 终端 3：Shell，默认 8080；被占用时自动升级端口
+pnpm --filter @pro-react-admin/shell dev
 ```
 
-| 入口                | 地址                                 |
-| ------------------- | ------------------------------------ |
-| Shell Portal        | http://localhost:8080/#/portal       |
-| Shell 加载 Remote A | http://localhost:8080/#/projectA     |
-| Shell 加载 Remote B | http://localhost:8080/#/projectB     |
-| Remote A 容器文件   | http://localhost:8081/remoteEntry.js |
-| Remote B 容器文件   | http://localhost:8082/remoteEntry.js |
+| 入口                | 地址                                                |
+| ------------------- | --------------------------------------------------- |
+| Shell Portal        | 终端打印的地址，默认 http://localhost:8080/#/portal |
+| Shell 加载 Remote A | 同一 Shell 地址下的 `/#/projectA`                   |
+| Shell 加载 Remote B | 同一 Shell 地址下的 `/#/projectB`                   |
+| Remote A 容器文件   | http://localhost:8081/remoteEntry.js                |
+| Remote B 容器文件   | http://localhost:8082/remoteEntry.js                |
 
 在 Portal 选择 Remote，或直接打开 Shell 对应路由，可验证跨应用导航、toast 和共享状态。当前暴露的 Remote 是公开通信示例，无需登录；projectA 独立应用的完整后台路由是另一入口。三个命令只启动前端，不启动 API。
 
@@ -276,8 +278,8 @@ pnpm exec serve -s dist-vercel -l 5080
 单独构建 Remote 后若需在根路径预览，使用 standalone 目标，例如：
 
 ```bash
-pnpm run mfe:build:standalone projectA --stats
-PROJECT=projectA pnpm run serve:dist
+pnpm exec cross-env MFE_ROLE=remote PUBLIC_URL=/ pnpm --filter @pro-react-admin/project-a build -- --stats
+PROJECT=project-a pnpm run serve:dist
 ```
 
 该构建会覆盖 `dist-projectA`；再次预览聚合微前端前重新运行 `build:mf:vercel`。协议、跨域地址和部署配置见[微前端开发与部署](../deployment/MFE_DEPLOYMENT.md)。
@@ -312,7 +314,7 @@ npm pack ./packages/wui-react --dry-run --ignore-scripts
 查看组件 Storybook：
 
 ```bash
-pnpm run storybook
+pnpm --filter @pro-react-admin/storybook storybook
 ```
 
 访问 http://localhost:6006。安装到其它项目、子路径导入及 peer 依赖见[包用法](../../NPM_README.md)，发布流程见[组件库指南](../deployment/LIBRARY_PUBLISH_GUIDE.md)。
@@ -347,8 +349,9 @@ pnpm run api:bootstrap
 看到 `Tenant provisioned` 后，从文件中删除五项 `ENTERPRISE_BOOTSTRAP_*`，保留 mock、API 和存储配置；记住刚才设置的密码。初始化**每个租户只执行一次**，已有租户会返回冲突，不能用它重置密码。
 
 ```bash
-# 后续启动；start:enterprise:full 与此等效
-pnpm run start:enterprise
+# 后续启动
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/admin dev
 ```
 
 访问 http://localhost:8080/#/signin，填写：
@@ -359,7 +362,7 @@ pnpm run start:enterprise
 | 邮箱    | `admin@example.com`    |
 | 密码    | 初始化时设置的自选密码 |
 
-自建租户登录界面不显示本地演示凭据。登录后可从左侧**登录验证器**绑定 TOTP，之后登录要再输入当前动态码或一次性恢复码；详见[绑定与恢复步骤](../operations/ENTERPRISE.md#企业账号登录验证器-totp)。自建租户的默认数据库是 `api/data/enterprise.sqlite`，刷新和重启后保留用户、角色、验证器状态及审计；内存埋点配置不会把业务数据库变成内存数据库。前端的同源 `/api/auth`、`/api/admin`、`/api/permissions`、`/api/roles` 由开发代理转发到全栈启动器选定的 API 端口。
+自建租户登录界面不显示本地演示凭据。登录后可从左侧**登录验证器**绑定 TOTP，之后登录要再输入当前动态码或一次性恢复码；详见[绑定与恢复步骤](../operations/ENTERPRISE.md#企业账号登录验证器-totp)。自建租户的默认数据库是 `api/data/enterprise.sqlite`，刷新和重启后保留用户、角色、验证器状态及审计；内存埋点配置不会把业务数据库变成内存数据库。前端的同源 `/api/auth`、`/api/admin`、`/api/permissions`、`/api/roles` 由开发代理转发到 admin-api 选定的端口。
 
 ### 真实模式构建后的本地预览
 
@@ -367,16 +370,16 @@ pnpm run start:enterprise
 
 ```bash
 # 终端 1：真实 API，读取根 .env.development.local
-pnpm --filter api dev
+pnpm --filter @pro-react-admin/admin-api dev
 ```
 
 ```bash
 # 终端 2：将本地 API 地址编译进前端，构建脚本显式关闭 mock
-pnpm exec cross-env APP_BASE_URL=http://127.0.0.1:5200 pnpm run build:enterprise:api
-PROJECT=enterprise pnpm run serve:dist
+pnpm exec cross-env BUILD_TOOL=webpack APP_BASE_URL=http://127.0.0.1:5200 REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats
+PROJECT=admin pnpm run serve:dist
 ```
 
-访问 http://localhost:5000/#/signin，使用已创建的真实凭据。API 开发模式允许本机 loopback 来源的跨域请求；如修改了 API 端口，上面的地址也需对应修改。此构建会覆盖企业演示的 `dist-enterprise`，统计文件也共用；恢复演示产物时重新执行 `build:enterprise:stats`。
+访问 http://localhost:5000/#/signin，使用已创建的真实凭据。API 开发模式允许本机 loopback 来源的跨域请求；如修改了 API 端口，上面的地址也需对应修改。此构建会覆盖企业演示的 `dist-enterprise`，统计文件也共用；恢复演示产物时重新执行 `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats`。
 
 实际部署应改用部署后可访问的 API 地址或配置同源反向代理。Vercel 只部署静态前端，SQLite API 需要单实例持久主机；完整 Docker、HTTPS、租户初始化和 Vercel 登录演示步骤见[Vercel 与 SQLite 部署](../deployment/VERCEL_SQLITE.md)。生产数据库位置、CORS 等见[企业资源指南](../operations/ENTERPRISE.md)和[部署指南](../deployment/DEPLOY.md)。
 
@@ -386,7 +389,7 @@ PROJECT=enterprise pnpm run serve:dist
 
 在默认应用登录 `admin@test.com` 后访问 `http://localhost:8080/#/permission`，检查当前身份的角色授权、资源范围和菜单路由；退出后登录其它测试账号，对比可见功能。企业精简入口没有此展示页面。
 
-演示账号权限来自 `src/platform/auth/mocks/permission.ts`，企业演示的角色编辑仅演示 CRUD。如要让新建角色决定真实账号权限，先完成上面的真实登录流程。
+演示账号权限来自 `packages/auth/src/browser/mocks/permission.ts`，企业演示的角色编辑仅演示 CRUD。如要让新建角色决定真实账号权限，先完成上面的真实登录流程。
 
 ### 为真实用户分配角色
 
@@ -415,26 +418,26 @@ PROJECT=enterprise pnpm run serve:dist
 
 ## 模式切换与排查
 
-配置优先级为外部进程环境 > `.env.<mode>.local` > `.env.<mode>` > `.env.local` > `.env`。修改浏览器变量后必须重启开发服务或重新构建，不能只刷新页面。`api:bootstrap` 和 `pnpm --filter api dev` 只读取根 `.env.development.local`；全栈启动脚本读取整套 development 文件。
+配置优先级为外部进程环境 > `.env.<mode>.local` > `.env.<mode>` > `.env.local` > `.env`。修改浏览器变量后必须重启开发服务或重新构建，不能只刷新页面。`api:bootstrap` 和 `pnpm --filter @pro-react-admin/admin-api dev` 读取根 `.env.development.local`；前端开发入口读取整套 development 文件。
 
-| 现象                              | 检查与处理                                                                                                                                                                                |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enterprise 默认显示租户登录       | 默认本地演示账号见登录页；浏览器 Mock 演示运行 `pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm run start:enterprise`，然后重启服务                                                      |
-| 企业接口返回 502 / 503 / 504      | 使用 `start:enterprise` 或 `start:enterprise:full` 启动，并打开终端输出的 `Open Enterprise` 地址；确认该实例的 API 已启动。8080 被占用时不要继续使用旧标签页；外部 API 需自行开启企业服务 |
-| 真实登录失败 / 401                | 核对租户、邮箱、自选密码以及账号启用状态；演示账号不适用于真实模式                                                                                                                        |
-| 初始化冲突 / 409                  | 租户已存在，直接启动并登录；密码重置使用已有管理员的用户管理操作                                                                                                                          |
-| 静态预览返回 HTML 而不是 API JSON | `serve:dist` 没有 API 代理；按真实构建预览步骤配置 `APP_BASE_URL` 并启动独立 API                                                                                                          |
-| 用户表单没有可选角色 / 403        | 操作者需要 `role:read`，同时只能分配自己可授予的角色                                                                                                                                      |
-| Remote 不可用                     | 确认两个 Remote 已编译完成、端口与注册表一致、manifest/remoteEntry 可访问，再刷新 Shell 重试                                                                                              |
-| 埋点页 502 / 503                  | 使用 `pnpm start` 或 `pnpm run dev:vite` 启动配套 API；检查 `TRACKING_API_PORT`、`TRACKING_API_TARGET`，不要将管理 token 注入浏览器                                                       |
-| 预览了错误项目                    | 构建后用匹配的 `PROJECT` 选择目录；默认 `serve:dist` 使用 `dist`，微前端组合使用 `dist-vercel`                                                                                            |
-| 浏览器显示旧版本                  | 检查 Service Worker 更新提示及站点缓存，确认当前端口和产物目录                                                                                                                            |
-| 安装或构建失败                    | 核对 Node/pnpm 版本，重新执行 frozen lockfile 安装，并先处理首个类型、ESLint 或模块错误                                                                                                   |
+| 现象                              | 检查与处理                                                                                                                                          |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enterprise 默认显示租户登录       | 默认本地演示账号见登录页；浏览器 Mock 演示运行 `pnpm exec cross-env REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin dev`，然后重启服务 |
+| 企业接口返回 502 / 503 / 504      | 分别启动 admin-api 与 admin，并打开终端输出的前端地址；确认该实例的 API 已启动。8080 被占用时不要继续使用旧标签页；外部 API 需自行开启企业服务      |
+| 真实登录失败 / 401                | 核对租户、邮箱、自选密码以及账号启用状态；演示账号不适用于真实模式                                                                                  |
+| 初始化冲突 / 409                  | 租户已存在，直接启动并登录；密码重置使用已有管理员的用户管理操作                                                                                    |
+| 静态预览返回 HTML 而不是 API JSON | `serve:dist` 没有 API 代理；按真实构建预览步骤配置 `APP_BASE_URL` 并启动独立 API                                                                    |
+| 用户表单没有可选角色 / 403        | 操作者需要 `role:read`，同时只能分配自己可授予的角色                                                                                                |
+| Remote 不可用                     | 确认两个 Remote 已编译完成、端口与注册表一致、manifest/remoteEntry 可访问，再刷新 Shell 重试                                                        |
+| 埋点页 502 / 503                  | 同时启动前端和 `pnpm --filter @pro-react-admin/admin-api dev`；检查 `TRACKING_API_PORT`、`TRACKING_API_TARGET`，不要将管理 token 注入浏览器         |
+| 预览了错误项目                    | 构建后用匹配的 `PROJECT` 选择目录；默认 `serve:dist` 使用 `dist`，微前端组合使用 `dist-vercel`                                                      |
+| 浏览器显示旧版本                  | 检查 Service Worker 更新提示及站点缓存，确认当前端口和产物目录                                                                                      |
+| 安装或构建失败                    | 核对 Node/pnpm 版本，重新执行 frozen lockfile 安装，并先处理首个类型、ESLint 或模块错误                                                             |
 
 需要运行工程检查时参阅[质量门禁](./QUALITY.md)；完整命令和环境变量清单见[自动生成参考](../reference/PROJECT_REFERENCE.md)。
 
 ## Storybook 与 GitHub 部署
 
-查看当前源码组件，在根目录执行 `npm run storybook`，打开 http://localhost:6006。公共组件、共享 UI 和应用 UI 都有源码旁 stories；静态构建使用 `npm run build-storybook`，预览使用 `npm run serve:storybook`（6007）。独立 Vercel、Pages 子路径及 Refresh 报错排查见 [Storybook 指南](./STORYBOOK.md)。
+查看当前源码组件，执行 `pnpm --filter @pro-react-admin/storybook storybook`，打开 http://localhost:6006。公共组件、共享 UI 和应用 UI 都有源码旁 stories；静态构建使用 `pnpm --filter @pro-react-admin/storybook build`，预览使用 `pnpm run serve:storybook`（6007）。独立 Vercel、Pages 子路径及 Refresh 报错排查见 [Storybook 指南](./STORYBOOK.md)。
 
 全部静态演示可用 `PAGES_TARGET=all pnpm run build:pages` 构建到 dist-combined，再运行 `pnpm run check:pages`。GitHub Settings → Pages 选择 GitHub Actions 后，推送 main 自动部署；各场景命令、路径、标签与 Release 见 [GitHub 部署指南](../deployment/GITHUB_DEPLOYMENT.md)。Pages 不运行 SQLite API，真实登录依然连接外部持久服务。

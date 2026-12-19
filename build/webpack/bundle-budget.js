@@ -6,4 +6,4 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const configPath = path.join(root, 'config/bundle-budget.json')
 
 const budgets = JSON.parse(fs.readFileSync(configPath, 'utf8'))
-export const bundleBudget = { ...budgets, ...budgets.projects?.[process.env.PROJECT || 'default'] }
+export const bundleBudget = { ...budgets, ...budgets.projects?.[process.env.PROJECT || 'showcase'] }

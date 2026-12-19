@@ -3,9 +3,9 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import demoAccount from '../config/enterprise-demo.json' with { type: 'json' }
-import { databaseLockPath, readDatabaseLock } from '../server/enterprise/database-lock.mts'
-import { migrateEnterpriseDatabase, verifyEnterpriseMigrationStatus } from '../server/enterprise/database-ops.mts'
-import { openEnterpriseService } from '../server/enterprise/runtime.cjs'
+import { databaseLockPath, readDatabaseLock } from '../server/src/enterprise/database-lock.mts'
+import { migrateEnterpriseDatabase, verifyEnterpriseMigrationStatus } from '../server/src/enterprise/database-ops.mts'
+import { openEnterpriseService } from '../server/src/enterprise/runtime.cjs'
 
 const bootstrapKeys = [
   'ENTERPRISE_BOOTSTRAP_TENANT',
@@ -18,14 +18,14 @@ const bootstrapKeys = [
 export function getDevelopmentEnvSkipKeys(projectName, enterpriseProject) {
   const keys = new Set(enterpriseProject ? ['REACT_APP_USE_MOCK'] : [])
   // A default app's local setting must not opt another project into its demo backend.
-  if (projectName !== 'default') keys.add('ENTERPRISE_LOCAL_DEMO')
+  if (projectName !== 'showcase') keys.add('ENTERPRISE_LOCAL_DEMO')
   return keys
 }
 
 /** Validate before the development launcher normalizes NODE_ENV. This flag never changes browser authentication. */
 export function validateLocalEnterpriseDemoMode(projectName, env) {
   if (env.ENTERPRISE_LOCAL_DEMO !== 'true') return false
-  if (projectName !== 'default') throw new Error('ENTERPRISE_LOCAL_DEMO is supported only for the default project')
+  if (projectName !== 'showcase') throw new Error('ENTERPRISE_LOCAL_DEMO is supported only for the showcase project')
   if (env.NODE_ENV === 'production' || env.VERCEL)
     throw new Error('ENTERPRISE_LOCAL_DEMO requires local development and is unavailable in production or Vercel')
   return true
@@ -72,7 +72,7 @@ function processCommand(pid) {
 }
 
 function isLocalApiServer(command) {
-  return /(?:^|[\s/'"])api\/server\.js(?:$|[\s'"])/.test(command)
+  return /(?:^|[\s/'"])apps\/admin-api\/src\/bootstrap\/self-hosted\.cjs(?:$|[\s'"])/.test(command)
 }
 
 function signal(pid, name) {
@@ -95,7 +95,7 @@ function removeOwnedLock(databasePath, record) {
 
 /**
  * Dev startup takes the demo database back from a previous local API.
- * A dead owner is dropped. A live api/server.js is stopped, including its node --watch parent,
+ * A dead owner is dropped. A live admin-api process is stopped, including its node --watch parent,
  * so the watcher cannot start it again. Any other live process is left untouched.
  */
 export async function reclaimLocalEnterpriseDemoLock(databasePath, options = {}) {

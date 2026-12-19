@@ -4,6 +4,7 @@
     display: inline-block;
     padding: 0 8px;
   }
+
   .wui-flip-word {
     position: relative;
     z-index: 10;
@@ -11,9 +12,11 @@
     text-align: left;
     color: var(--wui-text-primary, inherit);
   }
+
   .wui-float-any {
     will-change: transform;
   }
+
   .wui-magic-trail,
   .wui-magic-trail-canvas {
     pointer-events: none;
@@ -22,11 +25,13 @@
     width: 100%;
     height: 100%;
   }
+
   .wui-multi-direction-slide {
     display: flex;
     justify-content: center;
     overflow: hidden;
   }
+
   .wui-meteors {
     pointer-events: none;
     position: absolute;
@@ -35,6 +40,7 @@
     height: 100%;
     transform: rotate(-45deg);
   }
+
   .wui-meteor {
     position: absolute;
     height: 2px;
@@ -42,11 +48,13 @@
     background: linear-gradient(to right, currentColor, transparent);
     filter: drop-shadow(0 0 6px currentColor);
   }
+
   .wui-meteor-core {
     position: relative;
     width: 100%;
     height: 100%;
   }
+
   .wui-meteor-flare {
     position: absolute;
     top: 0;
@@ -57,26 +65,33 @@
     background: linear-gradient(to right, transparent, currentColor, transparent);
     animation: wui-meteor-blink 1s infinite;
   }
+
   .wui-meteor-flare:nth-child(2) {
     transform: rotate(45deg);
   }
+
   .wui-meteor-flare:nth-child(3) {
     transform: rotate(-45deg);
   }
+
+  /* stylelint-disable-next-line keyframes-name-pattern, at-rule-prelude-no-invalid -- CSS modules keep this keyframe name global */
   @keyframes ~":global(wui-meteor-blink)" {
     50% {
       opacity: 0.3;
     }
   }
+
   .wui-scratch {
     position: relative;
     user-select: none;
   }
+
   .wui-scratch canvas {
     position: absolute;
     inset: 0;
     touch-action: none;
   }
+
   .wui-mouse-trail {
     position: relative;
     display: grid;
@@ -85,6 +100,7 @@
     place-content: center;
     overflow: hidden;
   }
+
   .wui-mouse-trail > .wui-mouse-trail-image {
     pointer-events: none;
     position: absolute;
@@ -97,15 +113,18 @@
       transform 0.3s,
       opacity 0.3s;
   }
+
   .wui-mouse-trail > .wui-mouse-trail-image[data-status='active'] {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
     transition-duration: 0.5s;
   }
+
   .wui-mouse-trail > .wui-mouse-trail-foreground {
     position: relative;
     z-index: 40;
   }
+
   @media (prefers-reduced-motion: reduce) {
     .wui-meteor-flare {
       animation: none;
@@ -123,6 +142,7 @@
     overflow: hidden;
     border-radius: 8px;
   }
+
   .wui-orbit-center {
     pointer-events: none;
     background-clip: text;
@@ -133,6 +153,7 @@
     white-space: pre-wrap;
     color: transparent;
   }
+
   .wui-orbit-path,
   .wui-orbit-items {
     position: absolute;
@@ -140,9 +161,11 @@
     width: 100%;
     height: 100%;
   }
+
   .wui-orbit-path {
     pointer-events: none;
   }
+
   .wui-orbit-item {
     display: flex;
     align-items: center;
@@ -151,14 +174,18 @@
     box-shadow: 0 1px 2px #0001;
     backdrop-filter: blur(4px);
   }
+
+  /* stylelint-disable-next-line keyframes-name-pattern, at-rule-prelude-no-invalid -- CSS modules keep this keyframe name global */
   @keyframes ~":global(wui-orbit)" {
     from {
       transform: rotate(0deg) translateY(calc(var(--radius) * 1px)) rotate(0deg);
     }
+
     to {
       transform: rotate(360deg) translateY(calc(var(--radius) * 1px)) rotate(-360deg);
     }
   }
+
   @media (prefers-reduced-motion: reduce) {
     .wui-orbit-item {
       animation: none !important;

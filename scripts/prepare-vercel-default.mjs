@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { resolveProject, workspaceRoot } from '../config/project-registry.mjs'
 
-const project = resolveProject('default')
+const project = resolveProject('showcase')
 const versionFile = path.join(project.output, 'version.json')
 if (!fs.existsSync(path.join(project.output, 'index.html')) || !fs.existsSync(versionFile)) {
   throw new Error('Build the default application before preparing Vercel output')
@@ -14,10 +14,10 @@ const output = path.join(workspaceRoot, '.vercel/output')
 const functionDir = path.join(output, 'functions/api/github.func')
 fs.rmSync(output, { recursive: true, force: true })
 fs.mkdirSync(path.join(functionDir, 'api'), { recursive: true })
-fs.mkdirSync(path.join(functionDir, 'server'), { recursive: true })
+fs.mkdirSync(path.join(functionDir, 'server/src'), { recursive: true })
 fs.cpSync(project.output, path.join(output, 'static'), { recursive: true })
 fs.copyFileSync(path.join(workspaceRoot, 'api/github.js'), path.join(functionDir, 'api/github.js'))
-fs.copyFileSync(path.join(workspaceRoot, 'server/github-oauth.cjs'), path.join(functionDir, 'server/github-oauth.cjs'))
+fs.copyFileSync(path.join(workspaceRoot, 'server/src/github-oauth.cjs'), path.join(functionDir, 'server/src/github-oauth.cjs'))
 fs.writeFileSync(
   path.join(functionDir, '.vc-config.json'),
   JSON.stringify({ runtime: 'nodejs24.x', handler: 'api/github.js', launcherType: 'Nodejs' }, null, 2) + '\n'

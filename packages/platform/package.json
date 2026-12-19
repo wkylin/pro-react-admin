@@ -1,0 +1,54 @@
+{
+  "name": "@pro-react-admin/platform",
+  "version": "1.0.0",
+  "description": "Host kernel for route-tree normalization, module registry v2, and the micro-frontend message bridge.",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "source": "./src/routes.ts",
+      "import": "./dist/routes.js",
+      "default": "./dist/routes.js"
+    },
+    "./registry": {
+      "types": "./dist/registry.d.ts",
+      "source": "./src/registry.ts",
+      "import": "./dist/registry.js",
+      "default": "./dist/registry.js"
+    },
+    "./mfe": {
+      "types": "./dist/mfe.d.ts",
+      "source": "./src/mfe.ts",
+      "import": "./dist/mfe.js",
+      "default": "./dist/mfe.js"
+    },
+    "./version-range": {
+      "types": "./dist/versionRange.d.ts",
+      "source": "./src/versionRange.ts",
+      "import": "./dist/versionRange.js",
+      "default": "./dist/versionRange.js"
+    }
+  },
+  "dependencies": {
+    "@pro-react-admin/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "build": "tsc6 --project tsconfig.build.json",
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

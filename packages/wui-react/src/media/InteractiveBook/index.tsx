@@ -1057,8 +1057,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const isSinglePage =
     mode === 'single' ||
     (mode === 'auto' &&
-      (mobile ||
-        (layout.outerWidth > 0 && (layout.outerWidth < 640 || layout.outerWidth < layout.pageWidth * 2 + 48))))
+      (mobile || (layout.outerWidth > 0 && (layout.outerWidth < 640 || layout.outerWidth < layout.pageWidth * 2 + 48))))
   const effectiveWidth = Math.max(
     1,
     Math.floor(
@@ -2073,10 +2072,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         )
       : currentEnginePage
   const openingSeed =
-    currentEnginePage === 0 &&
-    isOpen &&
-    !isClosing &&
-    (controlledPage !== undefined || defaultPage !== undefined)
+    currentEnginePage === 0 && isOpen && !isClosing && (controlledPage !== undefined || defaultPage !== undefined)
       ? Math.max(0, Math.floor(controlledPage ?? defaultPage ?? 0))
       : undefined
   const requestedStartPage =
@@ -2661,11 +2657,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               className={styles.navButton}
               aria-pressed={pageTurn === 'rotate'}
               title={
-                pageTurn === 'rotate'
-                  ? '切换为柔性折页'
-                  : pageTurn === 'fold'
-                    ? '切换为整页平移'
-                    : '切换为整页翻转'
+                pageTurn === 'rotate' ? '切换为柔性折页' : pageTurn === 'fold' ? '切换为整页平移' : '切换为整页翻转'
               }
             >
               {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}

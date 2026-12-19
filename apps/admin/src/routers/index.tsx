@@ -1,19 +1,17 @@
 import { lazy } from 'react'
-import Layout from '@layouts'
-import { ProtectedRoute } from '@platform/auth/components/ProtectedRoute'
+import { ProtectedRoute } from '@pro-react-admin/app-shell'
 import { normalizeRouteTree, annotateRoutesWithPermissions, type RouteNode } from '@platform/navigation/routes'
 import { ApplicationModules } from '@platform/modules'
 import { enterpriseModules } from '../modules'
-import SignIn from '@pages/signin'
-import { errorRoutes } from '@app/routing/modules/error.routes'
+import { SignIn } from '@pro-react-admin/app-shell'
+import { errorRoutes } from './error.routes'
+import { legalRoutes } from './legal.routes'
 
+const Layout = lazy(() => import('@pro-react-admin/app-shell').then((module) => ({ default: module.AdminLayout })))
 const Home = lazy(() => import('../pages/EnterpriseWorkspace'))
-const Terms = lazy(() => import('@pages/terms'))
-const Privacy = lazy(() => import('@pages/privacy'))
 const enterpriseAuthRoutes: RouteNode[] = [
   { path: 'signin', name: 'Sign in', auth: false, element: <SignIn /> },
-  { path: 'terms', name: 'Terms', auth: false, element: <Terms /> },
-  { path: 'privacy', name: 'Privacy', auth: false, element: <Privacy /> },
+  ...legalRoutes,
 ]
 const raw: RouteNode[] = [
   {

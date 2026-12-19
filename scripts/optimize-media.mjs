@@ -18,12 +18,12 @@ const REQUIRE_FFMPEG =
 
 const projectRoot = process.cwd()
 
-const SRC_AUDIO_DIR = path.join(projectRoot, 'src', 'assets', 'audio')
-const SRC_VIDEO_DIR = path.join(projectRoot, 'src', 'assets', 'video')
+const SRC_AUDIO_DIR = path.join(projectRoot, 'apps', 'showcase', 'src', 'assets', 'audio')
+const SRC_VIDEO_DIR = path.join(projectRoot, 'apps', 'showcase', 'src', 'assets', 'video')
 const SRC_PUBLIC_AUDIO_DIR = path.join(projectRoot, 'public', 'audio')
 
-const OUT_AUDIO_DIR = path.join(projectRoot, 'src', 'assets-optimized', 'audio')
-const OUT_VIDEO_DIR = path.join(projectRoot, 'src', 'assets-optimized', 'video')
+const OUT_AUDIO_DIR = path.join(projectRoot, 'apps', 'showcase', 'src', 'assets-optimized', 'audio')
+const OUT_VIDEO_DIR = path.join(projectRoot, 'apps', 'showcase', 'src', 'assets-optimized', 'video')
 const OUT_PUBLIC_AUDIO_DIR = path.join(projectRoot, 'public-optimized', 'audio')
 
 const MP3_BITRATE = process.env.MP3_BITRATE || '128k'

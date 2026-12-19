@@ -1,12 +1,12 @@
 # API 与埋点 helper
 
-api/ 是独立 workspace package，保留 CommonJS Express 5、Helmet、CORS、body-parser、Mongoose 埋点与 GitHub 演示 OAuth。可选 server/enterprise 增加租户身份、RBAC、持久化用户/角色与事务审计；业务核心使用 Node 24 原生 TypeScript、SQLite，HTTP adapter 使用 CommonJS。公司资质等其它业务接口仍需独立接入。
+后台 API 由 `apps/admin-api` 提供，包含 GitHub 演示登录、埋点采集/管理，以及显式启用的企业业务后端。根目录 `api/` 只保留默认站点 Vercel OAuth Function 和本地 SQLite 演示库目录。企业领域规则、租户身份、RBAC、持久化用户/角色与事务审计在 `server/src/enterprise`；业务核心使用 Node 24 原生 TypeScript、SQLite，HTTP adapter 使用 CommonJS。公司资质等其它业务接口仍需独立接入。
 
 ```bash
-pnpm --filter api dev
+pnpm --filter @pro-react-admin/admin-api dev
 ```
 
-该命令读取根 .env.development.local，默认固定监听 127.0.0.1:5200；根目录 `pnpm start`、`pnpm run dev:webpack`、`pnpm run dev:vite`、`pnpm run start:enterprise` 和 `pnpm run start:enterprise:full` 会从配置端口起寻找空闲端口并同步所选前端的代理。Enterprise 启动器在没有自定义业务库或外部 API 时启用隔离的 SQLite 演示租户；生产监听 0.0.0.0，端口依次取 TRACKING_API_PORT、PORT、5200。
+该命令读取根 .env.development.local，默认监听 127.0.0.1:5200；端口被占用时递增。前端 `pnpm --filter @pro-react-admin/showcase dev` 与 `pnpm --filter @pro-react-admin/admin dev` 的开发代理指向该 API。没有自定义业务库或外部 API 时，admin-api 启动器启用隔离的 SQLite 演示租户；生产监听 0.0.0.0，端口依次取 TRACKING_API_PORT、PORT、5200。
 
 ## 接口
 

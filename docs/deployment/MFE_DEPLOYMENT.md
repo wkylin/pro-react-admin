@@ -7,12 +7,12 @@
 分别启动三个终端：
 
 ```bash
-pnpm run start:mf:shell
-pnpm run start:mf:projectA
-pnpm run start:mf:projectB
+pnpm --filter @pro-react-admin/shell dev
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-a dev
+pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-b dev
 ```
 
-Shell 默认 8080，Remote 为 8081/8082。Shell `/#/portal` 展示入口，`/#/projectA` 与 `/#/projectB` 加载对应 Remote。Remote 通过登记的 mfeExpose 暴露应用入口。
+Shell 默认 8080，被占用时自动改用后续空闲端口，并跳过 Remote 的 8081/8082。Remote 仍使用 8081/8082。Shell `/#/portal` 展示入口，`/#/projectA` 与 `/#/projectB` 加载对应 Remote。Remote 通过登记的 mfeExpose 暴露应用入口。
 
 ## 协议与失败处理
 
@@ -49,7 +49,7 @@ pnpm exec serve -s dist-vercel -l 5080
 
 Standalone 通过 renderApp 创建独立 Store/KeepAlive Provider；导出的 Remote App 通过 RemoteScope 创建自己的上下文，复用 Host router，断点仅写本地 Store，不更改 Host document class。Host 卸载 Remote 时 React effects 清理订阅。ProjectA → ProjectB 示例消息使用 `MfeSharedMessage` 类型，并由 `parseMfeSharedMessage` 校验共享状态中的字段、长度和时间戳；通用 `mfe:state` 仍允许其它模块化状态。
 
-`src/components/hooks/useWebsocket` 是独立的通用浏览器 WebSocket hook，不属于 MFE bridge 协议，也不是企业资源事件客户端。企业管理 Provider 通过 `platform/data/resourceEvents.ts` 订阅经票据认证的 `/api/events`，收到资源失效事件后清理对应缓存；其服务端协议和单实例限制见[企业资源](../operations/ENTERPRISE.md#资源-websocket-实时失效)。`mfe:*` 仍只表示 Host/Remote 浏览器内通信。
+`apps/showcase/src/hooks/useWebsocket` 是独立的通用浏览器 WebSocket hook，不属于 MFE bridge 协议，也不是企业资源事件客户端。企业管理 Provider 通过 `packages/data/src/browser/resourceEvents.ts` 订阅经票据认证的 `/api/events`，收到资源失效事件后清理对应缓存；其服务端协议和单实例限制见[企业资源](../operations/ENTERPRISE.md#资源-websocket-实时失效)。`mfe:*` 仍只表示 Host/Remote 浏览器内通信。
 
 Bridge 是版本化的显式共享事件/状态，不是共用 UI Store。postMessage 验证版本、事件字段与精确 origin；不接受 wildcard origin。共享状态也不属于可信授权源。Module Federation 的 shared singleton 不等于状态、样式、身份或安全沙箱。
 

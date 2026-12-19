@@ -24,7 +24,7 @@ sequenceDiagram
   Session->>Admin: 新 Provider 申请票据并连接 WS
 ```
 
-目标成员关系不存在时 API 返回 403，旧组织页面保持当前会话。客户端会在切换请求返回后核对发起时的身份，避免旧请求覆盖另一标签页或同页新身份。会话标识包含 tenant 与 token；同一 origin 只有一个活动浏览器身份。服务端每次业务请求重新读取会话、成员状态和角色，`X-Tenant-ID` 不能改变授权租户。角色权限变化不会推送新的 UI 权限快照；已挂载界面通过权限缓存到期、窗口聚焦或下一次请求同步，服务端授权立即按当前数据库状态判断。来源：[账户切换](../../src/app/layouts/proHeader/index.tsx)、[会话](../../src/platform/auth/model/session.ts)、[权限](./USER_ROLE_PERMISSION.md)。
+目标成员关系不存在时 API 返回 403，旧组织页面保持当前会话。客户端会在切换请求返回后核对发起时的身份，避免旧请求覆盖另一标签页或同页新身份。会话标识包含 tenant 与 token；同一 origin 只有一个活动浏览器身份。服务端每次业务请求重新读取会话、成员状态和角色，`X-Tenant-ID` 不能改变授权租户。角色权限变化不会推送新的 UI 权限快照；已挂载界面通过权限缓存到期、窗口聚焦或下一次请求同步，服务端授权立即按当前数据库状态判断。来源：[账户切换](../../packages/app-shell/src/layouts/proHeader/index.tsx)、[会话](../../packages/auth/src/browser/model/session.ts)、[权限](./USER_ROLE_PERMISSION.md)。
 
 ## 写入与资源失效
 
@@ -49,7 +49,7 @@ sequenceDiagram
 
 写事务失败不会发布失效。WS 连接先用现有 Bearer 向 `/api/events/ticket` 申请 30 秒一次性票据，再经 `pro-admin-events-v1` 子协议认证；URL 与子协议不携带 bearer。服务端不发送记录值、用户 ID 或租户 ID。客户端断线后退避重连并带上游标；首次连接、进程重启或回放窗口丢失时收到 `reset`，清理当前身份下全部资源缓存。事件日志只在单个 API 进程内，不能跨实例同步。
 
-WS 断开期间，已渲染的列表可能继续显示旧值。缓存 15 秒 TTL 仅在下一次读取时生效，不会自行触发页面刷新；手动刷新、后续读取或重连后的失效通知才会更新可见内容。角色或用户失效事件还会触发权限快照刷新；断线期间由权限 TTL 和窗口聚焦补偿。来源：[缓存实现](../../src/platform/data/cache.ts)、[事件客户端](../../src/platform/data/resourceEvents.ts)、[HTTP 发布](../../server/enterprise/router.cjs)、[事件服务](../../server/enterprise/events.cjs)。
+WS 断开期间，已渲染的列表可能继续显示旧值。缓存 15 秒 TTL 仅在下一次读取时生效，不会自行触发页面刷新；手动刷新、后续读取或重连后的失效通知才会更新可见内容。角色或用户失效事件还会触发权限快照刷新；断线期间由权限 TTL 和窗口聚焦补偿。来源：[缓存实现](../../packages/data/src/cache.ts)、[事件客户端](../../packages/data/src/browser/resourceEvents.ts)、[HTTP 发布](../../server/src/enterprise/router.cjs)、[事件服务](../../server/src/enterprise/events.cjs)。
 
 ## Remote 加载与兼容
 

@@ -1,4 +1,4 @@
-import { data } from '@/pages/mediaAdapters/AutoSliderData'
+import { data } from '@pages/mediaAdapters/AutoSliderData'
 import type { Meta, StoryObj } from '@storybook/react'
 import Component from './index'
 

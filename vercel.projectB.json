@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "pnpm run build:mf:projectB:standalone",
+  "buildCommand": "BUILD_TOOL=webpack pnpm --filter @pro-react-admin/project-b build -- --standalone",
   "outputDirectory": "dist-projectB",
   "rewrites": [{ "source": "/((?!.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
   "headers": [

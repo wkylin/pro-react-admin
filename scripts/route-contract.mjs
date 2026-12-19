@@ -12,8 +12,8 @@ const absolute = (parent, current) => (current.startsWith('/') ? current : `${pa
 
 /** Read declarative route data without executing JSX, pages, or browser-dependent services. */
 export function collectRouteDeclarations() {
-  const directory = path.join(root, 'src/app/routing/modules')
-  const featureDirectories = [path.join(root, 'src/features')]
+  const directory = path.join(root, 'apps/showcase/src/app/routing/modules')
+  const featureDirectories = [path.join(root, 'src/features')].filter((directory) => fs.existsSync(directory))
   const appsDirectory = path.join(root, 'apps')
   if (fs.existsSync(appsDirectory)) {
     featureDirectories.push(
@@ -24,11 +24,13 @@ export function collectRouteDeclarations() {
         .filter((featureDirectory) => fs.existsSync(featureDirectory))
     )
   }
+  const adminLegalRoutes = path.join(root, 'apps/admin/src/routers/legal.routes.tsx')
   const files = [
     ...fs
       .readdirSync(directory)
       .filter((name) => name.endsWith('.routes.tsx'))
       .map((name) => path.join(directory, name)),
+    ...(fs.existsSync(adminLegalRoutes) ? [adminLegalRoutes] : []),
     ...featureDirectories.flatMap((featureDirectory) =>
       fs
         .readdirSync(featureDirectory, { withFileTypes: true })

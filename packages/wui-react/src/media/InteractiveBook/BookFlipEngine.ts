@@ -589,13 +589,7 @@ export class BookFlipEngine {
     return corner === 'top' ? swing : height - swing
   }
 
-  private animateTo(
-    target: number,
-    commit: boolean,
-    duration: number,
-    onCancel?: () => void,
-    velocity?: number
-  ): void {
+  private animateTo(target: number, commit: boolean, duration: number, onCancel?: () => void, velocity?: number): void {
     const turn = this.turn
     if (!turn) return
     this.cancelAnimation()
@@ -871,17 +865,7 @@ export class BookFlipEngine {
           return
         const direction = pointer.cornerHit ? pointer.direction : dx < 0 ? 'forward' : 'back'
         pointer.direction = direction
-        if (
-          !this.startTurn(
-            direction,
-            pointer.corner,
-            false,
-            undefined,
-            pointer.whole,
-            pointer.slide,
-            pointer.level
-          )
-        )
+        if (!this.startTurn(direction, pointer.corner, false, undefined, pointer.whole, pointer.slide, pointer.level))
           return
         pointer.dragging = true
         this.stage.classList.add('bookFlipGrabbing')

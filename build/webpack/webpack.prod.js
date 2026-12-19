@@ -36,7 +36,7 @@ const buildTime = new Date().toISOString()
 
 const mfeRole = (process.env.MFE_ROLE || '').toString().trim() // 'host' | 'remote' | ''
 const isMfeEnabled = mfeRole === 'host' || mfeRole === 'remote'
-const isRemoteContainer = (chunk) => mfeRole === 'remote' && chunk.name === paths.projectName
+const isRemoteContainer = (chunk) => mfeRole === 'remote' && chunk.name === paths.federationName
 const applicationChunks = (chunk) => !isRemoteContainer(chunk)
 
 const parseByteBudget = (value, fallback) => {
@@ -50,8 +50,8 @@ const maxEntrypointSize = parseByteBudget(
 )
 const maxAssetSize = parseByteBudget(process.env.WEBPACK_MAX_ASSET_SIZE, bundleBudget.singleJavaScriptCssAssetBytes)
 
-const optimizedAudioDir = path.join(root, 'src/assets-optimized/audio')
-const optimizedVideoDir = path.join(root, 'src/assets-optimized/video')
+const optimizedAudioDir = path.join(root, 'apps/showcase/src/assets-optimized/audio')
+const optimizedVideoDir = path.join(root, 'apps/showcase/src/assets-optimized/video')
 const hasOptimizedAudio = fs.existsSync(optimizedAudioDir)
 const hasOptimizedVideo = fs.existsSync(optimizedVideoDir)
 
@@ -97,7 +97,10 @@ const prodWebpackConfig = merge(common, {
       ignoreOrder: true,
     }),
     new PurgeCSSPlugin({
-      paths: glob.sync([`${path.join(root, 'src')}/**/*`, `${paths.appDir}/**/*`], { nodir: true }),
+      paths: glob.sync(
+        [`${path.join(root, 'packages')}/**/*`, `${path.join(root, 'apps')}/**/*`, `${paths.appDir}/**/*`],
+        { nodir: true }
+      ),
       only: ['bundle', 'vendor', 'dist'],
       safelist: {
         standard: [/^ant-/],
@@ -132,7 +135,7 @@ const prodWebpackConfig = merge(common, {
       __APP_BUILD_TIME__: JSON.stringify(buildTime),
     }),
     new InjectManifest({
-      swSrc: path.join(root, 'src/sw.ts'),
+      swSrc: path.join(root, 'build/sw.ts'),
       swDest: 'sw.js',
       compileSrc: true,
       disablePrecacheManifest: false,
@@ -265,7 +268,7 @@ prodWebpackConfig.plugins.push({
                 {
                   version: packageJson.version,
                   buildTime,
-                  project: paths.projectName || 'default',
+                  project: paths.projectName || 'showcase',
                 },
                 null,
                 2
@@ -315,7 +318,7 @@ if (process.env.DIST_ZIP === '1' || process.env.DIST_ZIP === 'true') {
               destination: path.join(
                 root,
                 'dist-zip',
-                paths.projectName && paths.projectName !== 'default'
+                paths.projectName && paths.projectName !== 'showcase'
                   ? `pro-react-admin-${paths.projectName}.zip`
                   : 'pro-react-admin.zip'
               ),

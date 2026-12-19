@@ -41,7 +41,7 @@ docker info
 这个练习从源码生成 `dist-enterprise`，再把该目录封装进 Nginx 镜像。站点用根路径部署，所以构建时将 `PUBLIC_URL` 设为 `/`。
 
 ```bash
-PUBLIC_URL=/ pnpm run build:enterprise
+PUBLIC_URL=/ BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build
 docker build \
   -f deploy/Dockerfile \
   --build-arg ARTIFACT_DIR=dist-enterprise \
@@ -112,21 +112,21 @@ docker compose --env-file .env.enterprise.production.local -f compose.enterprise
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml build api
 ```
 
-API Dockerfile 使用 Node `24.15.0`、pnpm `12.16.1`，通过 `--filter api... --prod` 安装 API 与 workspace 运行时依赖；`api...` 的省略号会把 `@pro-react-admin/server` 一并纳入。生产依赖安装使用 frozen lockfile，若 manifest 和锁文件不一致，镜像构建会失败而不是悄悄解析新版本。
+API Dockerfile 使用 Node `24.15.0`、pnpm `12.16.1`，通过 `--filter @pro-react-admin/admin-api... --prod` 安装后台 API 与 workspace 运行时依赖；省略号会把 `@pro-react-admin/server` 一并纳入。生产依赖安装使用 frozen lockfile，若 manifest 和锁文件不一致，镜像构建会失败而不是悄悄解析新版本。
 
 ### 4.2 初始化数据库与租户
 
 首次启动前，先迁移持久卷中的数据库，再创建初始租户。把示例租户、邮箱与密码替换为实际值；不要把真实密码复制到公开文档、聊天或 shell 历史。
 
 ```bash
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/db-admin.mjs migrate
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/bootstrap.mjs
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/db-admin.mjs migrate
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/bootstrap.mjs
 ```
 
 若要启用平台管理员权限，再执行：
 
 ```bash
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml run --rm api node server/src/enterprise/platform-admin.mjs grant --tenant acme --email admin@example.com
 ```
 
 初始化成功后，从 `.env.enterprise.production.local` 删除一次性的 `ENTERPRISE_BOOTSTRAP_*` 项，保留其它运行配置。租户只初始化一次；容器重建和普通重启不应再次播种数据。
@@ -147,8 +147,8 @@ curl -i https://api.example.com/api/permissions/current
 Compose 命名卷 `enterprise-data` 保存 `/data/enterprise.sqlite` 及 SQLite WAL 文件。容器层可以重建，业务数据库不能随之丢失。
 
 ```bash
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/enterprise/db-admin.mjs status
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/enterprise/db-admin.mjs backup /data/enterprise-backup.sqlite
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/src/enterprise/db-admin.mjs status
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/src/enterprise/db-admin.mjs backup /data/enterprise-backup.sqlite
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml cp api:/data/enterprise-backup.sqlite ./enterprise-backup.sqlite
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml down
 ```
@@ -161,7 +161,7 @@ docker compose --env-file .env.enterprise.production.local -f compose.enterprise
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml build api
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml up -d --no-deps api
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml logs --tail=100 api
-docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/enterprise/db-admin.mjs status
+docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml exec api node server/src/enterprise/db-admin.mjs status
 ```
 
 `depends_on` 表示启动顺序，不代表 API 已完成数据库初始化或已通过 readiness 检查。当前 SQLite 部署面向单 API 实例；不要把一个 SQLite 文件挂给多个 API 容器做横向扩容。
@@ -170,7 +170,7 @@ docker compose --env-file .env.enterprise.production.local -f compose.enterprise
 
 ### 构建上下文和 ignore 文件
 
-Docker 只能复制构建上下文内且未被 ignore 排除的文件。Enterprise 镜像的上下文仍是仓库根目录 `.`，但 `deploy/enterprise/Dockerfile.dockerignore` 对该 Dockerfile 生效，并覆盖根 `.dockerignore`。它先用 `*` 排除全部，再按 API 运行所需的 manifest、`api/`、`server/enterprise/`、一个 auth 源文件和路由配置逐项放行。
+Docker 只能复制构建上下文内且未被 ignore 排除的文件。Enterprise 镜像的上下文仍是仓库根目录 `.`，但 `deploy/enterprise/Dockerfile.dockerignore` 对该 Dockerfile 生效，并覆盖根 `.dockerignore`。它先用 `*` 排除全部，再按 API 运行所需的 manifest、`apps/admin-api/`、`server/src/enterprise/`、一个 auth 源文件和路由配置逐项放行。
 
 如果新增运行时 import 却忘记放行，常见错误是 `COPY ... not found`；如果目录放行了但依赖过滤不完整，容器可能在运行时出现 `Cannot find module`。排查时分别检查：源文件是否在上下文、ignore 是否允许该路径、workspace install filter 是否包含依赖闭包。
 
@@ -208,7 +208,7 @@ docker buildx build \
 | ------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `Cannot connect to the Docker daemon` | 启动 Docker Desktop，再检查 `docker info`                                                |
 | `COPY ... not found`                  | build context 是否为根目录 `.`；对应的 `Dockerfile.dockerignore` 是否放行该文件          |
-| `Cannot find module`                  | API 是否使用 `--filter api...`；workspace 包的运行时依赖是否安装                         |
+| `Cannot find module`                  | API 是否使用 `--filter @pro-react-admin/admin-api...`；workspace 包的运行时依赖是否安装 |
 | Enterprise API 提示数据库未初始化     | 先对同一个 `enterprise-data` 卷运行 `db-admin.mjs migrate` 和一次性 bootstrap            |
 | 重启后租户或会话丢失                  | 检查 Compose 项目名、`enterprise-data` 卷和 `ENTERPRISE_DB_PATH`；确认没有执行 `down -v` |
 | 前端页面停留在 boot splash            | 查浏览器 Network 面板中的 JS 请求；核对 `PUBLIC_URL`、Nginx 路径和实际挂载路径           |

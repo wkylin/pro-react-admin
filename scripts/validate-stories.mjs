@@ -5,11 +5,13 @@ import { log } from 'node:console'
 import { libraryComponents, libraryGroups } from '../config/library-contract.mjs'
 
 const roster = JSON.parse(fs.readFileSync('config/wui-migration-roster.json', 'utf8')).entries
-const componentDocs = JSON.parse(fs.readFileSync('.storybook/component-docs.json', 'utf8'))
-const componentCautions = JSON.parse(fs.readFileSync('.storybook/component-cautions.json', 'utf8'))
-const componentProps = JSON.parse(fs.readFileSync('.storybook/component-props.generated.json', 'utf8'))
+const componentDocs = JSON.parse(fs.readFileSync('apps/storybook/.storybook/component-docs.json', 'utf8'))
+const componentCautions = JSON.parse(fs.readFileSync('apps/storybook/.storybook/component-cautions.json', 'utf8'))
+const componentProps = JSON.parse(fs.readFileSync('apps/storybook/.storybook/component-props.generated.json', 'utf8'))
 
-const groups = ['src/components/stateless', 'src/components/stateful', 'src/shared/ui']
+const groups = ['apps/showcase/src/components', 'packages/app-shell/src/components', 'packages/business-ui/src'].filter(
+  (root) => fs.existsSync(root)
+)
 let directories = groups.flatMap((root) =>
   fs
     .readdirSync(root, { withFileTypes: true })
@@ -30,8 +32,8 @@ directories = directories.map((directory) => {
   if (forwarder) return `packages/wui-react/src/${forwarder[1]}`
   const migrated = roster.find(
     (entry) =>
-      entry.source === directory &&
-      entry.destination &&
+      (entry.source === directory || entry.name === path.basename(directory)) &&
+      entry.destination?.source?.startsWith('packages/wui-react/') &&
       (source.includes(`@wui/${entry.destination.group}/${entry.name}`) ||
         (source.includes(`from '@wui/${entry.destination.group}'`) && source.includes(`${entry.name} as default`)))
   )

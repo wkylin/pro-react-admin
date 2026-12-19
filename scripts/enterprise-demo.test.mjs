@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import demoAccount from '../config/enterprise-demo.json' with { type: 'json' }
-import { databaseLockPath } from '../server/enterprise/database-lock.mts'
-import { openEnterpriseService } from '../server/enterprise/runtime.cjs'
-import { migrateEnterpriseDatabase } from '../server/enterprise/database-ops.mts'
+import { databaseLockPath } from '../server/src/enterprise/database-lock.mts'
+import { openEnterpriseService } from '../server/src/enterprise/runtime.cjs'
+import { migrateEnterpriseDatabase } from '../server/src/enterprise/database-ops.mts'
 import {
   prepareLocalEnterpriseDemo,
   reclaimLocalEnterpriseDemoLock,
@@ -44,16 +44,16 @@ test('an explicit local demo enables the default API while preserving mock authe
 })
 
 test('the explicit local mode is validated before development startup normalizes NODE_ENV', () => {
-  assert.equal(validateLocalEnterpriseDemoMode('default', { ENTERPRISE_LOCAL_DEMO: 'true' }), true)
+  assert.equal(validateLocalEnterpriseDemoMode('showcase', { ENTERPRISE_LOCAL_DEMO: 'true' }), true)
   for (const flag of [undefined, 'false', '1']) {
-    assert.equal(validateLocalEnterpriseDemoMode('default', { ENTERPRISE_LOCAL_DEMO: flag }), false)
+    assert.equal(validateLocalEnterpriseDemoMode('showcase', { ENTERPRISE_LOCAL_DEMO: flag }), false)
   }
-  for (const project of ['enterprise', 'projectA']) {
-    assert.throws(() => validateLocalEnterpriseDemoMode(project, { ENTERPRISE_LOCAL_DEMO: 'true' }), /only.*default/)
+  for (const project of ['admin', 'project-a']) {
+    assert.throws(() => validateLocalEnterpriseDemoMode(project, { ENTERPRISE_LOCAL_DEMO: 'true' }), /only.*showcase/)
   }
   for (const env of [{ NODE_ENV: 'production' }, { VERCEL: '1' }]) {
     assert.throws(
-      () => validateLocalEnterpriseDemoMode('default', { ...env, ENTERPRISE_LOCAL_DEMO: 'true' }),
+      () => validateLocalEnterpriseDemoMode('showcase', { ...env, ENTERPRISE_LOCAL_DEMO: 'true' }),
       /local development/
     )
   }
@@ -237,7 +237,8 @@ test('startup stops a previous dev API that still holds the demo database', asyn
   const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
   const lockPath = databaseLockPath(databasePath)
   mkdirSync(path.dirname(lockPath), { recursive: true })
-  const serverPath = path.join(root, 'api/server.js')
+  const serverPath = path.join(root, 'apps/admin-api/src/bootstrap/self-hosted.cjs')
+  mkdirSync(path.dirname(serverPath), { recursive: true })
   writeFileSync(
     serverPath,
     `const fs = require('node:fs')
@@ -272,7 +273,8 @@ test('startup force-stops a dev API that ignores SIGTERM', async (t) => {
   const databasePath = path.join(root, 'api/data/enterprise-demo.sqlite')
   const lockPath = databaseLockPath(databasePath)
   mkdirSync(path.dirname(lockPath), { recursive: true })
-  const serverPath = path.join(root, 'api/server.js')
+  const serverPath = path.join(root, 'apps/admin-api/src/bootstrap/self-hosted.cjs')
+  mkdirSync(path.dirname(serverPath), { recursive: true })
   writeFileSync(
     serverPath,
     `const fs = require('node:fs')

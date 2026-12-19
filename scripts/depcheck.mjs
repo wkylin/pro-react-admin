@@ -118,13 +118,14 @@ const buildConfigDeps = () => {
   const files = []
   // Common config entry points
   files.push(path.join(cwd, 'babel.config.cjs'))
+  files.push(path.join(cwd, 'apps/storybook/babel.config.cjs'))
   files.push(path.join(cwd, 'tests/unit/config.cjs'))
   files.push(path.join(cwd, 'eslint.config.js'))
-  files.push(path.join(cwd, 'tsconfig.lib.json'))
+  files.push(path.join(cwd, 'packages/wui-react/tsconfig.lib.json'))
   files.push(path.join(cwd, 'postcss.config.js'))
 
   // Directories with build and test configuration
-  walkFiles(path.join(cwd, '.storybook'), files)
+  walkFiles(path.join(cwd, 'apps/storybook/.storybook'), files)
   walkFiles(path.join(cwd, 'build'), files)
   walkFiles(path.join(cwd, 'tests/unit'), files)
   walkFiles(path.join(cwd, 'tests/e2e/config'), files)

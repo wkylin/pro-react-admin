@@ -63,7 +63,7 @@ Change `config/project-registry.mjs` validation and resolution to anchor `source
 
 - [x] **Step 4: Update registry consumers and generated fixtures**
 
-Update `scripts/validate-project-registry.mjs`, `scripts/pages-plan.test.mjs`, and `scripts/dist-tools.test.mjs` to resolve registered source roots from the workspace root. Preserve the shell Remote static import checks under `src/projects/shell`.
+Update `scripts/validate-project-registry.mjs`, `scripts/pages-plan.test.mjs`, and `scripts/dist-tools.test.mjs` to resolve registered source roots from the workspace root. Preserve the shell Remote static import checks under `apps/shell/src`.
 
 - [x] **Step 5: Run focused project registry tests**
 

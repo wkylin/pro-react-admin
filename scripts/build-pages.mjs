@@ -38,7 +38,8 @@ if (process.argv.includes('--dry-run')) {
         [
           localCli('storybook', 'storybook'),
           'build',
-          ...(env.BUILD_TOOL === 'vite' ? ['-c', '.storybook/vite'] : []),
+          '-c',
+          env.BUILD_TOOL === 'vite' ? 'apps/storybook/.storybook/vite' : 'apps/storybook/.storybook',
           '-o',
           'storybook-static',
           '--disable-telemetry',
@@ -55,8 +56,8 @@ if (process.argv.includes('--dry-run')) {
     fs.cpSync(source, destination, { recursive: true })
   }
   const links = [
-    ...(plan.tasks.some((task) => task.name === 'default') ? [['默认应用', './#/signin']] : []),
-    ...plan.tasks.filter((task) => task.name === 'enterprise').map(() => ['企业演示', './enterprise/#/signin']),
+    ...(plan.tasks.some((task) => task.name === 'showcase') ? [['默认应用', './#/signin']] : []),
+    ...plan.tasks.filter((task) => task.name === 'admin').map(() => ['企业演示', './enterprise/#/signin']),
     ...plan.tasks
       .filter((task) => task.kind === 'app' && task.action === 'build' && task.destination.startsWith('projects/'))
       .map((task) => [task.name, `./${task.destination}/`]),

@@ -11,7 +11,7 @@ test('boot splash is shared by Webpack, Vite and the microfrontend shell', () =>
   for (const [template, project] of [
     ['build/webpack/index.html', 'default'],
     ['build/vite/index.html', 'default'],
-    ['src/projects/shell/public/index.html', 'shell'],
+    ['apps/shell/src/public/index.html', 'shell'],
   ]) {
     const html = fs.readFileSync(path.join(root, template), 'utf8')
     const injected = injectBootSplashHtml(html, project)

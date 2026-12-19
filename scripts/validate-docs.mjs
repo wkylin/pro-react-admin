@@ -5,16 +5,20 @@ import { marked } from 'marked'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const scripts = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts
-const collect = (directory) =>
-  fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+const collect = (directory) => {
+  if (!fs.existsSync(directory)) return []
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     if (['node_modules', 'dist', '.git', '.delta'].includes(entry.name)) return []
     const file = path.join(directory, entry.name)
     return entry.isDirectory() ? collect(file) : /\.(md|mdx)$/.test(entry.name) ? [file] : []
   })
+}
 const files = [
   ...collect(path.join(root, 'docs')),
-  ...collect(path.join(root, '.storybook')),
-  ...collect(path.join(root, 'src')),
+  ...collect(path.join(root, 'apps/storybook/.storybook')),
+  ...collect(path.join(root, 'packages/app-shell/src')),
+  ...collect(path.join(root, 'packages/theme/src')),
+  ...collect(path.join(root, 'packages/i18n/src')),
   ...collect(path.join(root, 'packages/wui-react/src')),
   ...[
     'README.md',

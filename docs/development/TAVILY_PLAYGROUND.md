@@ -22,7 +22,7 @@ API 项目配置 `TAVILY_API_KEY`，前端仅通过 `APP_BASE_URL` 访问本项�
 
 本地 Vite 与 Webpack 开发代理均转发 `/api/ai`，沿用现有企业 API 地址和动态端口解析，不需要另行暴露 Tavily 官方接口。
 
-默认应用在本机 `.env.development.local` 设置 `ENTERPRISE_LOCAL_DEMO=true` 和 `TAVILY_API_KEY` 后，重新运行 `pnpm start` 或 `pnpm run dev:vite`。启动器保留前端演示登录，准备独立演示库并启用企业 API；程序自动使用 `demo` / `admin@demo.local` / `DemoAdmin123!` 连接。正常从终端打印的默认页面访问即可（通常为 `http://localhost:8080/#/ai-workbench`），不依赖另一个临时预览服务。该开关不适用于生产、外部 API、自定义数据库或已有真实业务库。
+默认应用在本机 `.env.development.local` 设置 `ENTERPRISE_LOCAL_DEMO=true` 和 `TAVILY_API_KEY` 后，重新运行 `pnpm --filter @pro-react-admin/admin-api dev` 与 `pnpm --filter @pro-react-admin/showcase dev`。API 启动器保留前端演示登录，准备独立演示库并启用企业 API；程序自动使用 `demo` / `admin@demo.local` / `DemoAdmin123!` 连接。正常从终端打印的默认页面访问即可（通常为 `http://localhost:8080/#/ai-workbench`），不依赖另一个临时预览服务。该开关不适用于生产、外部 API、自定义数据库或已有真实业务库。
 
 问答使用 Tavily 的 `include_answer` 能力。它不代表已接入独立聊天模型，也不是逐 token 的 LLM 流式生成。对话工具保留本地模拟流，真实联网检索统一从 Playground 运行。
 
@@ -57,13 +57,13 @@ JSON 返回 `query`、`answer`、`results`、`images` 与可选 `responseTime`�
 
 ## 实现与验证
 
-界面位于 `src/pages/aiWorkbench/playground/`；`model.ts` 负责纯参数/响应/代码生成，`client.ts` 负责会话和请求生命周期。后端位于 `server/enterprise/tavily-search.cjs` 与 `router.cjs`。
+界面位于 `apps/showcase/src/pages/aiWorkbench/playground/`；`model.ts` 负责纯参数/响应/代码生成，`client.ts` 负责会话和请求生命周期。后端位于 `server/src/enterprise/tavily-search.cjs` 与 `router.cjs`。
 
 相关验证命令：
 
 ```bash
-pnpm run test:jest --runInBand src/pages/aiWorkbench/playground/model.test.ts src/pages/aiWorkbench/playground/client.test.ts src/pages/aiWorkbench/playground/connection.test.ts
-node --test server/enterprise/tavily-search.test.mjs server/enterprise/tavily-router.test.mjs
+pnpm run test:jest --runInBand apps/showcase/src/pages/aiWorkbench/playground/model.test.ts apps/showcase/src/pages/aiWorkbench/playground/client.test.ts apps/showcase/src/pages/aiWorkbench/playground/connection.test.ts
+node --test server/src/enterprise/tavily-search.test.mjs server/src/enterprise/tavily-router.test.mjs
 node --test scripts/dev-proxy.test.mjs
 pnpm run test:e2e tests/e2e/tavily-playground.spec.ts tests/e2e/search-connect.spec.ts
 ```

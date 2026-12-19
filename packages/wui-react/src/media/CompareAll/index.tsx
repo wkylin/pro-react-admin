@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import styles from './index.module.less'
 export interface CompareProps {
   firstImage?: string
@@ -17,6 +17,8 @@ export interface CompareProps {
   onChange?: (percentage: number) => void
 }
 const clamp = (n: number) => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 50))
+const isRangeTarget = (target: EventTarget | null) =>
+  target instanceof Element && Boolean(target.closest('input[type="range"]'))
 export default function CompareAll({
   firstImage,
   secondImage,
@@ -36,8 +38,12 @@ export default function CompareAll({
   const [value, setValue] = useState(clamp(initialSliderPercentage)),
     [interacting, setInteracting] = useState(false)
   const dragging = useRef(false)
+  const valueRef = useRef(value)
+  valueRef.current = value
   useEffect(() => {
-    setValue(clamp(initialSliderPercentage))
+    const next = clamp(initialSliderPercentage)
+    valueRef.current = next
+    setValue(next)
   }, [initialSliderPercentage])
   useEffect(() => {
     if (!autoplay || interacting || autoplayDuration <= 0) return
@@ -45,15 +51,27 @@ export default function CompareAll({
     const start = performance.now()
     const animate = (now: number) => {
       const progress = ((now - start) % (autoplayDuration * 2)) / autoplayDuration
-      setValue((progress <= 1 ? progress : 2 - progress) * 100)
+      const next = (progress <= 1 ? progress : 2 - progress) * 100
+      valueRef.current = next
+      setValue(next)
       frame = requestAnimationFrame(animate)
     }
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
   }, [autoplay, autoplayDuration, interacting])
   const change = (next: number) => {
-    setValue(clamp(next))
-    onChange?.(clamp(next))
+    const clamped = clamp(next)
+    if (clamped === valueRef.current) return
+    valueRef.current = clamped
+    setValue(clamped)
+    onChange?.(clamped)
+  }
+  const updateFromPointer = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (r.width) change(((e.clientX - r.left) / r.width) * 100)
+  }
+  const stopRangePointer = (e: PointerEvent<HTMLInputElement>) => {
+    e.stopPropagation()
   }
   return (
     <div
@@ -64,6 +82,7 @@ export default function CompareAll({
         dragging.current = false
       }}
       onPointerDown={(e) => {
+        if (isRangeTarget(e.target)) return
         dragging.current = true
         e.currentTarget.setPointerCapture?.(e.pointerId)
       }}
@@ -74,10 +93,8 @@ export default function CompareAll({
         dragging.current = false
       }}
       onPointerMove={(e) => {
-        if (slideMode === 'hover' || dragging.current) {
-          const r = e.currentTarget.getBoundingClientRect()
-          if (r.width) change(((e.clientX - r.left) / r.width) * 100)
-        }
+        if (isRangeTarget(e.target)) return
+        if (slideMode === 'hover' || dragging.current) updateFromPointer(e)
       }}
     >
       {secondImage && <img src={secondImage} alt={secondImageAlt} className={secondImageClassname} draggable={false} />}
@@ -96,10 +113,14 @@ export default function CompareAll({
         type="range"
         min={0}
         max={100}
+        step="any"
         value={value}
         aria-label={label}
         onFocus={() => setInteracting(true)}
         onBlur={() => setInteracting(false)}
+        onPointerDown={stopRangePointer}
+        onPointerMove={stopRangePointer}
+        onPointerUp={stopRangePointer}
         onChange={(e) => change(Number(e.target.value))}
       />
     </div>

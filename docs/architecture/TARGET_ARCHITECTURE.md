@@ -31,7 +31,7 @@ pro-react-admin/
 └── package.json               # 工作区命令入口与版本协调
 ```
 
-`apps/docs` 是可运行的文档和组件展示应用。根 `docs/` 是工程文档的权威来源，保存架构决策、操作手册和开发指南。展示应用中的简单交互示例留在 `apps/showcase`。需要独立入口、独立依赖或独立运行周期的示例进入 `examples/`。
+`apps/storybook` 是可运行的 Storybook 组件展示应用。根 `docs/` 是工程文档的权威来源，保存架构决策、操作手册和开发指南。展示应用中的简单交互示例留在 `apps/showcase`。需要独立入口、独立依赖或独立运行周期的示例进入 `examples/`。
 
 ## 应用与包的分工
 
@@ -39,8 +39,8 @@ pro-react-admin/
 | ---------------------- | -------------------------------------------------------- | -------------------------------------------------- |
 | `apps/admin`           | 企业工作区、管理与销售领域页面、应用路由和产品配置       | 通用 UI 基础库、可跨应用平台算法、服务器数据库实现 |
 | `apps/showcase`        | 公开演示、模板预览、组件交互示例                         | 企业生产数据和企业 API 写入                        |
-| `apps/api`             | HTTP 入口、企业领域用例、服务端授权、数据库适配器        | 浏览器界面和浏览器状态                             |
-| `apps/docs`            | 文档导航、组件文档、Storybook 或同类文档预览             | 生产管理功能                                       |
+| `apps/admin-api`             | HTTP 入口、企业领域用例、服务端授权、数据库适配器        | 浏览器界面和浏览器状态                             |
+| `apps/storybook`            | 文档导航、组件文档、Storybook 或同类文档预览             | 生产管理功能                                       |
 | `packages/ui`          | 无业务含义的基础控件和布局原语                           | 租户、销售、审批等产品规则                         |
 | `packages/business-ui` | 被多个领域复用的企业级交互组件和表格/表单模式            | 完整的客户或审批业务流程                           |
 | `packages/auth`        | 浏览器可安全使用的登录会话、权限状态和授权判断           | 服务端身份验证密钥、租户可信判定和服务端授权       |
@@ -68,33 +68,33 @@ flowchart TD
   Admin --> Auth
   Admin --> Data
   Admin --> Contracts
-  API[apps/api] --> Contracts
+  API[apps/admin-api] --> Contracts
   Showcase[apps/showcase] --> Platform
   Showcase --> UI
-  Docs[apps/docs] --> UI
+  Docs[apps/storybook] --> UI
   Examples[examples] --> UI
   Examples --> BusinessUI
 ```
 
-箭头从使用方指向依赖方。`apps/*` 可以组合包，包不能导入任何应用源码。`contracts` 是无应用状态的叶子包。`auth` 与 `data` 通过构造参数或小接口接收会话和请求依赖，避免互相依赖。`platform` 可以组合通用能力，不能被领域功能反向依赖。`business-ui` 不读取浏览器路由、身份单例或业务 Provider。服务端身份和数据库模块留在 `apps/api`。
+箭头从使用方指向依赖方。`apps/*` 可以组合包，包不能导入任何应用源码。`contracts` 是无应用状态的叶子包。`auth` 与 `data` 通过构造参数或小接口接收会话和请求依赖，避免互相依赖。`platform` 可以组合通用能力，不能被领域功能反向依赖。`business-ui` 不读取浏览器路由、身份单例或业务 Provider。服务端身份和数据库模块留在 `apps/admin-api`。
 
 新增 workspace package 需要真实的独立消费者、可说明的公开接口和独立测试价值。仅仅移动文件或给目录加 `package.json` 不算完成模块化。避免通过跨包相对路径访问 `src` 或 `dist`，调用方只能使用包的公开 exports。
 
 ## 当前结构与目标映射
 
-当前仓库已经有 `apps/admin/src` 的 Enterprise 组合与销售 feature，`src/projects/enterprise` 保留兼容导出。共享 bootstrap、layout、administration、platform 及展示代码仍在根 `src`；`packages/wui-react` 是可独立构建的 UI 包，`server`、`api` 和 `apps/enterprise-api` 分担服务端实现与部署入口。目标边界尚未完全对齐。
+当前仓库已经有 `apps/admin/src` 的 Enterprise 组合、销售与组织管理 feature，展示应用在 `apps/showcase/src`，微前端示例在 `apps/shell`、`apps/project-a` 和 `apps/project-b`。启动壳和后台布局在 `packages/app-shell`，跨应用后台控件在 `packages/business-ui`。主题、文案、浏览器认证和请求分别在 `packages/theme`、`packages/i18n`、`packages/auth` 与 `packages/data`；无 React 的路由归一、模块注册表与 MFE 桥在 `packages/platform`。仓库根目录不再放置共享源码目录。`packages/wui-react` 是可独立构建的 UI 包。API 宿主实现已在 `apps/admin-api`，`server/src/enterprise` 仍拥有领域规则和数据库适配器，`apps/admin-api-vercel` 是 Vercel 部署入口。目标边界尚未完全对齐。
 
 | 当前路径                                                                | 目标归属                            | 迁移判断                                                                                                     |
 | ----------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `apps/admin/src`；`src/projects/enterprise` 兼容导出及 `src/app` 共享壳 | `apps/admin` 与 `packages/platform` | 应用组合根和销售链路已迁入 admin；再将被第二个应用真实复用的壳能力提到 platform                              |
-| `src/pages`、默认路由和项目演示入口                                     | `apps/showcase` 或 `examples/`      | 先盘点内容类型。普通页面归 showcase，完整独立示例才进入 examples                                             |
-| `src/features/administration`；`apps/admin/src/features/sales`          | `apps/admin/src/features`           | administration 仍是共享迁移依赖，sales 已由 admin 拥有。通用交互部件出现第二个真实调用方后再抽到 business-ui |
-| `src/platform/auth`                                                     | `packages/auth`                     | 仅迁浏览器安全的会话和授权客户端。服务端认证留在 API                                                         |
-| `src/platform/data`                                                     | `packages/data`                     | 以公开 Provider/Client 接口为迁移边界，避免抽取 app 实例状态                                                 |
-| `src/platform/navigation`、`modules`、`mfe`、`app/bootstrap`            | `packages/platform`                 | 按当前消费者逐项提取。没有消费者的功能仍留在所属应用                                                         |
+| `apps/admin/src`；`packages/app-shell` 共享壳 | `apps/admin` 与 `packages/platform` | 应用组合、销售和组织管理已迁入 admin；再将被第二个应用真实复用的壳能力提到 platform                            |
+| `apps/showcase/src`、`apps/shell/src`、`apps/project-a/src`、`apps/project-b/src` | `apps/showcase` 与微前端应用     | 展示页归 showcase；Shell、ProjectA、ProjectB 按当前约定放在 apps，并保持 Remote 契约                           |
+| `apps/admin/src/features/administration`、`apps/admin/src/features/sales` | `apps/admin/src/features`           | administration 与 sales 已由 admin 拥有。通用交互部件出现第二个真实调用方后再抽到 business-ui |
+| `packages/auth`                                                         | `packages/auth`                     | 浏览器会话和授权客户端走 `./browser`。服务端认证留在 API                                                     |
+| `packages/data`                                                         | `packages/data`                     | 以公开 Provider/Client 接口为边界。浏览器请求客户端走 `./browser`                                           |
+| `packages/platform`、`packages/app-shell`                               | `packages/platform` 与 `packages/app-shell` | 无 React 内核在 platform；React 宿主运行时、菜单过滤和布局在 app-shell                                 |
 | `packages/wui-react`                                                    | `packages/ui`                       | 目录可逐步调整，npm 包名和公开导出需保持兼容，避免无意中破坏已发布使用方                                     |
-| `api/`、`server/enterprise/`、`apps/enterprise-api/`                    | `apps/api`                          | 先明确共享领域用例和 SQLite/PostgreSQL 适配器，再统一部署入口，不合并掉独立部署能力                          |
-| `docs/`、根 Storybook 配置                                              | 根 `docs/` 与 `apps/docs`           | 工程文档继续留根。文档 UI 和组件预览迁入独立应用                                                             |
+| `api/`、`server/src/enterprise/`、`apps/admin-api-vercel/`                    | `apps/admin-api`                          | 先明确共享领域用例和 SQLite/PostgreSQL 适配器，再统一部署入口，不合并掉独立部署能力                          |
+| `docs/`、`apps/storybook/.storybook`                                         | 根 `docs/` 与 `apps/storybook`           | 工程文档继续留根。文档 UI 和组件预览已迁入独立应用                                                           |
 | `config/`、`scripts/`、`build/`                                         | 根工具链，长期归 `tooling/`         | 等项目注册和命令不再依赖 `src` 假设后再移动                                                                  |
 
 迁移时保持 `src` 兼容层短期存在，避免项目注册、构建器、路由策略、Storybook、MFE 和部署配置同时断裂。映射细节分别见[应用工作区目标](./TARGET_APPS.md)、[包边界目标](./TARGET_PACKAGES.md)和[API 目标](./TARGET_API.md)。
@@ -123,9 +123,9 @@ flowchart TD
 
 ### 阶段四，统一 API 与内容归属
 
-1. 将 `api`、`server` 和 `apps/enterprise-api` 的角色落到 `apps/api` 结构中，保留 SQLite 单实例和 PostgreSQL 独立部署适配器。
+1. 将 `api`、`server` 和 `apps/admin-api-vercel` 的角色落到 `apps/admin-api` 结构中，保留 SQLite 单实例和 PostgreSQL 独立部署适配器。
 2. 把默认应用中的页面逐个分为 showcase、admin feature 或独立 example，并从 admin 构建中移除 showcase 路由和重型依赖。
-3. 将 Storybook 和文档浏览界面迁入 `apps/docs`。根 `docs/` 继续保存权威 Markdown、ADR 和 runbook。
+3. 将 Storybook 和文档浏览界面迁入 `apps/storybook`。根 `docs/` 继续保存权威 Markdown、ADR 和 runbook。
 4. 最后再归拢构建脚本和配置到 `tooling/`，并移除完成迁移的旧别名与兼容路径。
 
 各阶段可并行准备独立的目录盘点、包合同和 API 迁移方案。实际代码移动要由单一迁移负责人统一合入，避免多个分支同时改构建别名和项目注册表。

@@ -1,0 +1,40 @@
+{
+  "name": "@pro-react-admin/business-ui",
+  "version": "1.0.0",
+  "description": "Cross-app admin page controls for BusinessPage, FixTabPanel, and ScrollProgressBar.",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "**/*.less",
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "antd": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@w.ui/wui-react": "workspace:*",
+    "clsx": "^2.1.1",
+    "motion": "^14.9.0"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

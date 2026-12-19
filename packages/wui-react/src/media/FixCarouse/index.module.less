@@ -3,20 +3,57 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+  color: var(--wui-text-primary, #171717);
+
   button {
+    appearance: none;
     cursor: pointer;
-    padding: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--wui-border, #e5e7eb);
+    border-radius: 6px;
+    background: var(--wui-bg-surface, #fff);
+    color: inherit;
+    font: inherit;
+    line-height: 1.2;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--wui-bg-subtle, #f0f1f3);
+    border-color: var(--wui-border-strong, #c9cdd4);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--wui-text-info, #175cb7);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 }
+
 .items {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 1rem;
+  min-width: 0;
 }
+
 .pages {
   width: 100%;
   display: flex;
   justify-content: center;
   gap: 0.5rem;
+
+  button {
+    min-width: 2rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  button[aria-current='page'] {
+    background: var(--wui-text-info, #175cb7);
+    border-color: var(--wui-text-info, #175cb7);
+    color: #fff;
+  }
 }

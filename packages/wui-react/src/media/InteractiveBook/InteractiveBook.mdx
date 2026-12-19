@@ -1,5 +1,5 @@
 import { Meta, Canvas, ArgTypes } from '@storybook/addon-docs/blocks'
-import { PropReference } from '../../../../../.storybook/PropReference'
+import { PropReference } from '../../../../../apps/storybook/.storybook/PropReference'
 import * as Stories from './InteractiveBook.stories'
 
 <Meta of={Stories} />
@@ -166,17 +166,17 @@ import * as Stories from './InteractiveBook.stories'
 
 `design` 将书的装帧按部位集中配置，不需要为每个部位另写一套渲染逻辑。`BookDesignOptions`、`BookCoverDesign`、`BookSpineDesign`、`BookPaperDesign` 和 `BookBindingPageDesignDefaults` 均可从 `@w.ui/wui-react/media` 导入。
 
-| 部位 | 配置 | 说明 |
-| --- | --- | --- |
-| 封面、封底 | `frontCover`、`backCover` | 外侧图、文案、装帧、排版与颜色，字段使用相同名称；封面额外支持 `titleSize`。 |
-| 书脊 | `spine` | 书脊文字、背景、颜色、装饰样式及书槽纹样。 |
-| 书芯与裁口 | `paper` | 纸色、页面背景、文字、边距、厚度和 `design.paper.foreEdgeImage` 书口插画。 |
-| 封面内页、前环衬 | `bindingPages.frontInsideCover`、`bindingPages.frontEndpaper` | 分别是固定在前封板上的内页和可翻动的前环衬。 |
-| 后环衬、封底内页 | `bindingPages.backEndpaper`、`bindingPages.backInsideCover` | 分别是可翻动的后环衬和固定在后封板上的内页。 |
-| 装帧页共用外观 | `bindingPages.defaults` | 四个内页与环衬共用背景、纸色、文字、纹样等；不包含各页文案。 |
-| 前置与卷末内容 | `frontMatter`、`backMatter` | 前扉页、版权页、卷首、后记和版本记录；内封与环衬统一使用 `bindingPages`。 |
-| 装订 | `binding` | 圆脊或方脊、封板厚度、飘口、书槽、堵头布和书签带。 |
-| 护封与腰封 | `jacket` | 同一套护封：全高为护封，调低 `height` 可作为腰封；包含前后勒口。 |
+| 部位             | 配置                                                          | 说明                                                                         |
+| ---------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 封面、封底       | `frontCover`、`backCover`                                     | 外侧图、文案、装帧、排版与颜色，字段使用相同名称；封面额外支持 `titleSize`。 |
+| 书脊             | `spine`                                                       | 书脊文字、背景、颜色、装饰样式及书槽纹样。                                   |
+| 书芯与裁口       | `paper`                                                       | 纸色、页面背景、文字、边距、厚度和 `design.paper.foreEdgeImage` 书口插画。   |
+| 封面内页、前环衬 | `bindingPages.frontInsideCover`、`bindingPages.frontEndpaper` | 分别是固定在前封板上的内页和可翻动的前环衬。                                 |
+| 后环衬、封底内页 | `bindingPages.backEndpaper`、`bindingPages.backInsideCover`   | 分别是可翻动的后环衬和固定在后封板上的内页。                                 |
+| 装帧页共用外观   | `bindingPages.defaults`                                       | 四个内页与环衬共用背景、纸色、文字、纹样等；不包含各页文案。                 |
+| 前置与卷末内容   | `frontMatter`、`backMatter`                                   | 前扉页、版权页、卷首、后记和版本记录；内封与环衬统一使用 `bindingPages`。    |
+| 装订             | `binding`                                                     | 圆脊或方脊、封板厚度、飘口、书槽、堵头布和书签带。                           |
+| 护封与腰封       | `jacket`                                                      | 同一套护封：全高为护封，调低 `height` 可作为腰封；包含前后勒口。             |
 
 单部位字段覆盖 `bindingPages.defaults`，未配置时使用组件默认值。前置内容和后记分别使用 `design.frontMatter` 与 `design.backMatter`；设置为 `false` 可关闭对应内容。`design.jacket` 为 `false` 或省略时不附带护封。装帧只从 `design` 读取。
 
@@ -380,11 +380,7 @@ PDF 先读取文档信息，再按需渲染当前可见页，并预加载后续�
 图片和 PDF 页共用 `design.paper.mediaLayout`：默认 `inset` 保留边距、页眉和页脚；设置 `full` 后媒体占满书页，不再显示页眉和页脚。`design.paper.mediaFit` 可选 `contain`（完整显示，比例不同时留空）或 `cover`（填满，可能裁切边缘）；默认边距布局使用 `contain`，整页布局使用 `cover`。需要完整显示 PDF 内容时可设置 `mediaFit: 'contain'`。
 
 ```tsx
-<InteractiveBook
-  pages={[]}
-  pageImages={imageUrls}
-  design={{ paper: { mediaLayout: 'full', mediaFit: 'cover' } }}
-/>
+<InteractiveBook pages={[]} pageImages={imageUrls} design={{ paper: { mediaLayout: 'full', mediaFit: 'cover' } }} />
 ```
 
 </details>

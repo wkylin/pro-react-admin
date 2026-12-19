@@ -2,9 +2,24 @@ packages:
   - .
   - api
   - server
-  - apps/enterprise-api
+  - apps/admin-api-vercel
+  - apps/admin-api
   - apps/admin
+  - apps/showcase
+  - apps/shell
+  - apps/project-a
+  - apps/project-b
+  - apps/starter
+  - apps/storybook
   - packages/wui-react
+  - packages/contracts
+  - packages/auth
+  - packages/data
+  - packages/platform
+  - packages/business-ui
+  - packages/app-shell
+  - packages/i18n
+  - packages/theme
 
 onlyBuiltDependencies:
   - '@sentry/cli'

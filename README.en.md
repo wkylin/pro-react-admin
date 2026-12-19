@@ -37,12 +37,14 @@ git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
 pnpm run project:create myApp --preset enterprise
-PROJECT=myApp pnpm start
+pnpm install
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/myApp dev
 ```
 
-Run these commands from the repository root. On Windows, replace the last command with `pnpm exec cross-env PROJECT=myApp pnpm start`.
+Run these commands from the repository root. Start the local API and the generated app in separate terminals.
 
-The Enterprise preset creates an independent project within the workspace. It defaults to Vite and starts both the frontend and the local Enterprise API. First startup creates an isolated SQLite demo tenant. Open the address printed in the terminal and use the local demo account shown on the sign-in page.
+The Enterprise preset creates an independent project within the workspace. It defaults to Vite. First API startup creates an isolated SQLite demo tenant. Open the address printed in the terminal and use the local demo account shown on the sign-in page.
 
 To inspect the generated files before creating a project, use `pnpm run project:create myApp --preset enterprise --dry-run`. See the [project scaffold guide](./docs/development/MULTI_PROJECT.md) for module registration, build commands, and production configuration.
 
@@ -52,33 +54,32 @@ To inspect the generated files before creating a project, use `pnpm run project:
 - [Full showcase](https://pro-react-admin.vercel.app): sign in to explore the dashboard, notifications, and business page patterns.
 - [All GitHub Pages applications](https://wkylin.github.io/pro-react-admin/portal.html): showcase, Enterprise demo, multi-project examples, microfrontends, and Storybook. New changes appear after a successful deployment.
 
-To run the showcase locally, use `pnpm start`. Open the printed `/#/signin` address, select `admin@test.com` to fill the password generated for your browser, then sign in and complete the slider interaction. There is no shared fixed password. The command starts the frontend and a local API; development tracking uses memory and does not require MongoDB.
+To run the showcase locally, start `pnpm --filter @pro-react-admin/admin-api dev` and `pnpm --filter @pro-react-admin/showcase dev`. Open the printed `/#/signin` address, select `admin@test.com` to fill the password generated for your browser, then sign in and complete the slider interaction. There is no shared fixed password. Development tracking uses memory and does not require MongoDB.
 
 The showcase uses browser demo providers. Dashboard figures are demo data. Business page pattern records live only in the current browser workspace session, including when those patterns are opened from Enterprise.
 
-The Enterprise preset instead uses `server/enterprise/` for tenant sign-in, server authorization, persistent resources, and audit records. Its local SQLite demo tenant persists across restarts. A production deployment needs its own API, database, and configuration; follow the [Enterprise guide](./docs/operations/ENTERPRISE.md).
+The Enterprise preset instead uses `server/src/enterprise/` for tenant sign-in, server authorization, persistent resources, and audit records. Its local SQLite demo tenant persists across restarts. A production deployment needs its own API, database, and configuration; follow the [Enterprise guide](./docs/operations/ENTERPRISE.md).
 
 ## Webpack or Vite
 
-The showcase and existing examples default to Webpack. New Enterprise projects default to Vite. Both use the same application and component source.
+Independent app scripts default to Vite. Set `BUILD_TOOL=webpack` to use Webpack. Both use the same application and component source.
 
 | Task                   | Webpack                  | Vite                      |
 | ---------------------- | ------------------------ | ------------------------- |
-| Frontend and local API | `pnpm run dev:webpack`   | `pnpm run dev:vite`       |
-| Build the default app  | `pnpm run build:webpack` | `pnpm run build:vite`     |
+| Showcase frontend      | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev`   | `pnpm --filter @pro-react-admin/showcase dev`       |
+| Local API              | `pnpm --filter @pro-react-admin/admin-api dev` | `pnpm --filter @pro-react-admin/admin-api dev` |
+| Build the default app  | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build` | `pnpm --filter @pro-react-admin/showcase build`     |
 | Default app output     | `dist`                   | `dist-vite`               |
-| Storybook development  | `pnpm run storybook`     | `pnpm run storybook:vite` |
+| Storybook development  | `pnpm --filter @pro-react-admin/storybook storybook` | `pnpm --filter @pro-react-admin/storybook storybook:vite` |
 | Build the UI package   | `pnpm run build:lib`     | `pnpm run build:lib:vite` |
 
-For a generated Enterprise project, use `pnpm run project:build myApp`. To select Webpack explicitly, use `pnpm run project:build myApp --bundler=webpack` or `pnpm exec cross-env BUILD_TOOL=webpack PROJECT=myApp pnpm start`.
-
-Project commands also accept `--bundler=vite`; this overrides `BUILD_TOOL`. Stop the current development server before switching. Both UI package builds write to `packages/wui-react/dist`, so run them sequentially. See the [build guide](./docs/development/BUILD.md) for output paths, environment variables, and bundle reports.
+For a generated Enterprise project, use `pnpm --filter @pro-react-admin/myApp build`. To select Webpack explicitly, use `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/myApp build`. Stop the current development server before switching. Both UI package builds write to `packages/wui-react/dist`, so run them sequentially. See the [build guide](./docs/development/BUILD.md) for output paths, environment variables, and bundle reports.
 
 ## Use the components separately
 
 The admin application is private in `package.json`. The UI package, [`@w.ui/wui-react`](./NPM_README.md), has its own build and release process. It provides base components and grouped layout, forms, data display, animation, media, visualization, and editor entry points.
 
-Browse the [interactive Storybook](https://wkylin.github.io/pro-react-admin/storybook/) or run `pnpm run storybook` locally. The [package usage guide](./NPM_README.md) lists installation commands, peer dependencies, imports, and integration requirements.
+Browse the [interactive Storybook](https://wkylin.github.io/pro-react-admin/storybook/) or run `pnpm --filter @pro-react-admin/storybook storybook` locally. The [package usage guide](./NPM_README.md) lists installation commands, peer dependencies, imports, and integration requirements.
 
 ## Guides and contribution
 

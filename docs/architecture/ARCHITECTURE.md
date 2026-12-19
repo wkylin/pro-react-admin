@@ -6,7 +6,7 @@
 
 Pro React Admin 是 React 管理应用工作区，包含组件展示应用、精简企业入口、多个独立项目、Module Federation Host/Remote 和独立 UI 包。它采用 React 19、Ant Design 6、React Router 7 Hash Router、Zustand 5、Webpack 5、TypeScript 6。声明版本见[自动生成参考](../reference/PROJECT_REFERENCE.md)，安装版本以 lockfile 为准。
 
-`default` 保留展示功能、通知和内存 CRM/页面模板；`enterprise` 在真实 API 模式下注册组织管理、审批、审计、登录验证器和持久化销售模块。设置 `REACT_APP_USE_MOCK=true` 时，企业构建只保留组织管理演示。两者入口、路由和产物独立。企业后端支持单实例 SQLite 自托管及独立 Vercel API + Neon PostgreSQL，真实模式为租户账号、RBAC、TOTP、客户/跟进/商机、会话撤销和事务审计提供持久化。
+`showcase` 保留展示功能、通知和内存 CRM/页面模板；`admin` 在真实 API 模式下注册组织管理、审批、审计、登录验证器和持久化销售模块。设置 `REACT_APP_USE_MOCK=true` 时，企业构建只保留组织管理演示。两者入口、路由和产物独立。企业后端支持单实例 SQLite 自托管及独立 Vercel API + Neon PostgreSQL，真实模式为租户账号、RBAC、TOTP、客户/跟进/商机、会话撤销和事务审计提供持久化。
 
 ```mermaid
 flowchart TD
@@ -32,23 +32,27 @@ flowchart TD
 
 | 目录                   | 职责                                                     | 约束                                      |
 | ---------------------- | -------------------------------------------------------- | ----------------------------------------- |
-| src/app/bootstrap      | React root、统一 Application、RemoteScope、Provider 装配 | 入口返回 root/store/unmount，支持明确销毁 |
-| src/app/routing        | 展示应用路由模块、认证装配                               | 通用路由算法在 platform/navigation        |
-| src/app/layouts        | 导航、搜索、面包屑、Tabs、布局预设                       | 使用项目路由和共享权限快照                |
-| src/app/model          | 应用壳 Store 工厂与 Provider                             | 每个根实例独立，持久化按 projectId 命名   |
-| src/features           | 按领域组织 pages/api/model/hooks                         | 页面通过领域 API 或 DataProvider 访问数据 |
-| apps/admin/src         | Enterprise 应用组合、后台路由与销售 feature              | 共享管理能力和平台仍从 `src` 引用         |
-| src/platform           | 请求、授权、导航、缓存、MFE、PWA、Tracking               | 不导入 app、features、pages、projects     |
-| src/shared             | 通用组件和纯工具                                         | 不反向依赖平台或业务                      |
-| src/projects           | 项目入口与路由差异；Enterprise 路径保留兼容导出          | 复用装配与平台，不复制基础算法            |
-| packages/wui-react     | 可发布 UI 组件                                           | 自包含，禁止导入应用 src                  |
-| server/enterprise      | SQLite / PostgreSQL 业务服务与存储、显式租户初始化       | 业务核心 strict；授权和审计在服务端执行   |
-| apps/enterprise-api    | 独立 Vercel PostgreSQL API 入口                          | 不复用 SQLite 运行时                      |
-| src/pages / components | 展示页面和待迁移组件                                     | 新业务优先进入 features；按业务变化迁移   |
+| packages/app-shell     | React root、统一 Application、RemoteScope、后台布局、登录页与宿主运行时 | 入口返回 root/store/unmount，支持明确销毁 |
+| packages/theme         | 主题 Provider、token 与 Ant Design 主题                  | 不依赖 app-shell，调用方传入 projectId    |
+| packages/i18n          | 中英文运行时、文案与语言切换控件                         | 不依赖 app-shell                          |
+| packages/auth          | 同构 RBAC；浏览器会话与权限走 `./browser`                | 默认导出无 React 页面                     |
+| packages/data          | DataProvider 与缓存；浏览器请求客户端走 `./browser`      | 默认导出无 React 页面                     |
+| packages/platform      | 无 React 的路由归一、模块注册表与 MFE 桥                 | 不导入 app、features、pages               |
+| apps/showcase/src/app/routing        | 展示应用路由模块、认证装配                               | 通用路由算法在 packages/platform          |
+| packages/app-shell/src/model | 应用壳 Store 工厂与 Provider                       | 每个根实例独立，持久化按 projectId 命名   |
+| apps/admin/src/features | 组织管理与销售 feature                                  | 页面通过领域 API 或 DataProvider 访问数据 |
+| apps/admin/src         | Enterprise 应用组合、后台路由、协议与隐私页              | 通过 app-shell 与公共包接入共享能力       |
+| config/project-registry.json | 项目注册表                                         | 复用装配与平台，不复制基础算法            |
+| apps/showcase/src      | 默认展示入口、展示路由、展示页和演示模块                 | 复用共享壳层、布局和公共包                |
+| apps/shell / project-a / project-b | 微前端 Host 与 Remote                          | 保持 Remote 名称、端口和生产路径          |
+| packages/wui-react     | 可发布 UI 组件                                           | 自包含，禁止导入应用源码                  |
+| server/src/enterprise      | SQLite / PostgreSQL 业务服务与存储、显式租户初始化       | 业务核心 strict；授权和审计在服务端执行   |
+| apps/admin-api-vercel    | 独立 Vercel PostgreSQL API 入口                          | 不复用 SQLite 运行时                      |
+| packages/app-shell/src/components | 跨应用壳组件                                   | 新业务优先进入对应应用的 features         |
 
 `config/path-aliases.json` 派生 TS/Jest/Webpack 别名。`@routers` 是构建时项目路由别名；`@app/routing` 明确指共享装配与展示路由，不等于当前项目。导入方向由 `check:import-boundaries` 强制检查。
 
-Enterprise 的应用组合和销售 feature 已迁至 `apps/admin/src`。`src/projects/enterprise` 保留短兼容导出；共享 bootstrap、layout、administration feature 与 platform 仍位于 `src`，作为分阶段迁移中的依赖。
+Enterprise 的应用组合、销售和组织管理已迁至 `apps/admin/src`。展示应用已迁至 `apps/showcase/src`，微前端示例已迁至 `apps/shell`、`apps/project-a` 和 `apps/project-b`。启动壳和后台布局在 `packages/app-shell`。浏览器认证和请求分别在 `packages/auth` 与 `packages/data` 的 `./browser`。仓库根目录不再放置共享源码目录。
 
 ## 路由、菜单与授权
 
@@ -66,7 +70,7 @@ Enterprise 的应用组合和销售 feature 已迁至 `apps/admin/src`。`src/pr
 
 ## 数据与功能
 
-`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。default 选择组织管理、通知、CRM 演示与业务页面模板；enterprise 真实 API 模式选择组织管理与持久化销售模块，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
+`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理与持久化销售模块，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
 `platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 

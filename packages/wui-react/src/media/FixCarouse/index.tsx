@@ -29,7 +29,7 @@ export default function FixCarouse<T>({
       <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>
         {previousLabel}
       </button>
-      <div className={styles.items}>
+      <div className={styles.items} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
         {items.length
           ? items
               .slice(current * size, (current + 1) * size)

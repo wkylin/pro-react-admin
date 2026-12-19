@@ -9,7 +9,9 @@ export default class RemoteManifestPlugin {
   }
 
   apply(compiler) {
-    const remote = projectRegistry.remotes.find(({ name }) => name === this.projectName)
+    const remote = projectRegistry.remotes.find(
+      ({ name, project }) => name === this.projectName || project === this.projectName
+    )
     if (!remote) throw new Error(`[mfe] Missing registry contract for Remote "${this.projectName}"`)
 
     compiler.hooks.thisCompilation.tap('RemoteManifestPlugin', (compilation) => {
@@ -26,7 +28,7 @@ export default class RemoteManifestPlugin {
             version: this.version,
             gitSha: process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || null,
             protocolVersion: mfeProtocolVersion,
-            exposes: { './App': projectRegistry.projects[remote.name].mfeExpose },
+            exposes: { './App': projectRegistry.projects[remote.project ?? remote.name].mfeExpose },
             sharedDependencies: this.sharedDependencies,
           }
 

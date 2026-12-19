@@ -1,5 +1,5 @@
-import { apiClient } from '@platform/api/client'
-import { isRecord, unwrapPayload } from '@platform/api/core/response'
+import { apiClient } from '@pro-react-admin/data/browser'
+import { isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
 import { methods, stages } from '../model/types'
 import type {
   Customer,

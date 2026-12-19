@@ -4,7 +4,7 @@
 
 ## 体验流程
 
-在仓库根目录运行 `pnpm start`，按终端打印的地址登录，再打开侧栏“个人资料”或 `/#/profile`。启动环境和演示账号见[快速上手](./GETTING_STARTED.md)。
+在仓库根目录运行 `pnpm --filter @pro-react-admin/showcase dev`，按终端打印的地址登录，再打开侧栏“个人资料”或 `/#/profile`。启动环境和演示账号见[快速上手](./GETTING_STARTED.md)。
 
 1. 在账号区域查看当前账号、邮箱、用户 ID 和角色。未提供的信息显示为空态，不使用原作者的履历、工作年限或虚构活动统计。
 2. 点击“编辑资料”，填写显示姓名、职位、部门、所在地和简介。显示姓名为 1–60 字，其余字段可留空；职位、部门和所在地最多 80 字，简介最多 280 字。字段两端空白会被清理。
@@ -28,11 +28,11 @@
 
 ## 页面与源码
 
-- [页面](../../src/pages/profile/index.tsx)复用 [BusinessPage](../../src/shared/ui/BusinessPage/index.tsx)，组合账号、展示资料、偏好和快捷入口。
-- [编辑弹窗](../../src/pages/profile/ProfileEditor.tsx)负责字段标签、校验反馈、保存及草稿取消确认。
-- [展示资料模型](../../src/pages/profile/model.ts)负责默认值、字段校验、版本记录、本地存储读写和身份存储键；[模型测试](../../src/pages/profile/model.test.ts)覆盖损坏/不可用存储、校验与隔离。
-- [认证 Hook](../../src/platform/auth/hooks/useAuth.ts)和[权限 Hook](../../src/platform/auth/hooks/usePermission.ts)提供当前账号及角色；[会话通知](../../src/platform/auth/model/session.ts)驱动认证状态刷新，页面按项目和账号键重新挂载展示资料区域。
-- [主题 Context](../../src/theme/hooks.tsx)与 i18n 继续承担偏好设置；本页不另建主题或语言状态。
+- [页面](../../apps/showcase/src/pages/profile/index.tsx)复用 [BusinessPage](../../packages/business-ui/src/BusinessPage/index.tsx)，组合账号、展示资料、偏好和快捷入口。
+- [编辑弹窗](../../apps/showcase/src/pages/profile/ProfileEditor.tsx)负责字段标签、校验反馈、保存及草稿取消确认。
+- [展示资料模型](../../apps/showcase/src/pages/profile/model.ts)负责默认值、字段校验、版本记录、本地存储读写和身份存储键；[模型测试](../../apps/showcase/src/pages/profile/model.test.ts)覆盖损坏/不可用存储、校验与隔离。
+- [认证 Hook](../../packages/auth/src/browser/hooks/useAuth.ts)和[权限 Hook](../../packages/auth/src/browser/hooks/usePermission.ts)提供当前账号及角色；[会话通知](../../packages/auth/src/browser/model/session.ts)驱动认证状态刷新，页面按项目和账号键重新挂载展示资料区域。
+- [主题 Context](../../packages/theme/src/hooks.tsx)与 i18n 继续承担偏好设置；本页不另建主题或语言状态。
 
 `/profile` 保持原有默认展示应用注册和 `profile:read` 访问策略；本轮不自动扩展 Enterprise 路由。若要接入真实个人资料，应另行实现按当前会话授权的服务端接口、校验、存储和刷新机制，不能直接复用管理员用户编辑接口来冒充自助资料更新。身份与服务端资源边界见[用户角色权限](../architecture/USER_ROLE_PERMISSION.md)和[企业资源指南](../operations/ENTERPRISE.md)。
 
@@ -41,7 +41,7 @@
 在仓库根目录运行模型、类型、文案与工程检查：
 
 ```bash
-pnpm exec jest --config tests/unit/config.cjs --runInBand src/pages/profile/model.test.ts
+pnpm exec jest --config tests/unit/config.cjs --runInBand apps/showcase/src/pages/profile/model.test.ts
 pnpm run typecheck
 pnpm run test:e2e:typecheck
 pnpm run check:i18n
@@ -52,7 +52,7 @@ pnpm run check:docs
 默认应用先构建，再执行 [Profile 浏览器用例](../../tests/e2e/profile.spec.ts)：
 
 ```bash
-pnpm run build:webpack
+BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 pnpm exec playwright test --config tests/e2e/config/app.config.ts tests/e2e/profile.spec.ts
 ```
 

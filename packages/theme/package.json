@@ -1,0 +1,36 @@
+{
+  "name": "@pro-react-admin/theme",
+  "version": "1.0.0",
+  "description": "Shared Pro theme provider, tokens, and Ant Design theme generation.",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./fonts.css": "./src/fonts.css",
+    "./reset.css": "./src/reset.css",
+    "./theme-tokens.generated.css": "./src/theme-tokens.generated.css"
+  },
+  "peerDependencies": {
+    "antd": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc6 --noEmit --project tsconfig.json",
+    "test": "node --test src/*.test.mjs"
+  }
+}

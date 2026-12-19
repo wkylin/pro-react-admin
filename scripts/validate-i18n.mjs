@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../src/i18n/locales')
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../packages/i18n/src/locales')
 
 export function flattenTranslation(resource, prefix = '', output = new Map()) {
   for (const [key, value] of Object.entries(resource)) {

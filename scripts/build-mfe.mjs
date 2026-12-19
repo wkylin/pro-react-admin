@@ -4,7 +4,7 @@ import { loadProjectRegistry, resolveProject, workspaceRoot } from '../config/pr
 const registry = loadProjectRegistry()
 const host = Object.entries(registry.projects).find(([, project]) => project.mfeHost)
 if (!host) throw new Error('Missing federation host')
-for (const name of [host[0], ...registry.remotes.map((remote) => remote.name)]) {
+for (const name of [host[0], ...registry.remotes.map((remote) => remote.project ?? remote.name)]) {
   const env = {
     ...process.env,
     ...(process.env.BUILD_TOOL === 'vite'
