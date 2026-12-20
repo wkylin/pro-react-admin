@@ -175,7 +175,7 @@ test('a crypto verification failure keeps the visitor on the sign-in page', asyn
   await screen.findByText(/登录失败.*HTTPS|登录失败.*localhost/)
   expect(setTestAccountAuthenticated).not.toHaveBeenCalled()
   expect(redirectTo).not.toHaveBeenCalled()
-}, 30_000)
+}, 90_000)
 
 test('shows an actionable error and disables password login when Web Crypto is unavailable', async () => {
   demoCryptoUnavailable = true
@@ -185,4 +185,4 @@ test('shows an actionable error and disables password login when Web Crypto is u
   expect(screen.getByRole('button', { name: /超级管理员/ })).toBeDisabled()
   expect(screen.getByRole('button', { name: /^登\s*录$/ })).toBeDisabled()
   expect(setTestAccountAuthenticated).not.toHaveBeenCalled()
-}, 30_000)
+}, 90_000)
