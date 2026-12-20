@@ -3,8 +3,14 @@ import { spawnSync } from 'node:child_process'
 // Preview has no Sentry release token. The default demo works without source-map upload.
 const token = process.env.SENTRY_AUTH_TOKEN
 const uploadSentry = process.env.VERCEL_ENV === 'production' && token && token !== '[SENSITIVE]'
+// Vercel's 2 vCPU build container reports 8 GB RAM; cap V8's old space so the
+// webpack graph plus worker/native tool memory cannot trip the container OOM killer.
+const inheritedNodeOptions = process.env.NODE_OPTIONS || ''
+const vercelHeapCap =
+  process.env.VERCEL === '1' && !/--max-old-space-size=/.test(inheritedNodeOptions) ? '--max-old-space-size=3072' : ''
 const env = {
   ...process.env,
+  NODE_OPTIONS: [inheritedNodeOptions, vercelHeapCap].filter(Boolean).join(' '),
   BUILD_TOOL: 'webpack',
   PROJECT: 'showcase',
   PUBLIC_URL: '/',
