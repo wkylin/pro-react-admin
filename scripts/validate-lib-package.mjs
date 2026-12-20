@@ -10,6 +10,7 @@ import {
   libraryEngines,
   libraryEntrypoints,
   libraryExports,
+  libraryGroups,
   libraryPackageName,
   libraryPeerDependencies,
   libraryPeerDependenciesMeta,
@@ -181,8 +182,9 @@ async function main() {
     throw new Error(`组件库仍包含 v4 legacy 产物：\n- ${foundLegacyOutputs.join('\n- ')}`)
   }
 
+  const groupRuntimeExportCount = libraryGroups.reduce((total, group) => total + group.runtimeExports.length, 0)
   log(
-    `Validated ${libraryComponents.length} components and ${packageTargets.length} publish targets for ${packageJson.name}@${packageJson.version}.`
+    `Validated ${libraryComponents.length} base components, ${libraryGroups.length} groups (${groupRuntimeExportCount} runtime exports), and ${packageTargets.length} publish targets for ${packageJson.name}@${packageJson.version}.`
   )
 }
 

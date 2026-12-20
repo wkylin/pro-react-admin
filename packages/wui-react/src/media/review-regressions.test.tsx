@@ -20,14 +20,14 @@ jest.mock('./InteractiveBook/PageFlipRenderer', () => ({
       'Trigger page turn'
     ),
 }))
-jest.mock('./InteractiveBook/pdfEngine', () => ({ loadPdfEngine: async () => require('react-pdf').pdfjs }), {
+jest.mock('./InteractiveBook/pdfEngine', () => ({ loadPdfEngine: async () => require('pdfjs-dist') }), {
   virtual: true,
 })
-jest.mock('react-pdf', () => ({ pdfjs: { getDocument: jest.fn() } }))
+jest.mock('pdfjs-dist', () => ({ getDocument: jest.fn() }), { virtual: true })
 const AutoSlider = require('./AutoSlider').default
 const InteractiveBook = require('./InteractiveBook').default
 const MusicPlayer = require('./MusicPlayer').default
-const getDocument = require('react-pdf').pdfjs.getDocument as jest.Mock
+const getDocument = require('pdfjs-dist').getDocument as jest.Mock
 const tracks = [{ id: 'a', title: 'Track A', src: '/a.mp3' }]
 beforeEach(() => {
   jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})

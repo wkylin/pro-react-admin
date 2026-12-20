@@ -593,7 +593,6 @@ export const libraryPeerDependencies = Object.freeze({
   'markmap-view': '>=0.18.12 <0.19.0',
   mermaid: '>=12.1.0 <13.0.0',
 
-  'react-pdf': '>=11.0.0 <12.0.0',
   'pdfjs-dist': '>=6.3.289 <7.0.0',
   'video.js': '>=8.24.1 <9.0.0',
   'hls.js': '>=1.7.3 <2.0.0',
@@ -649,7 +648,6 @@ export const libraryPeerDependenciesMeta = Object.freeze({
   'markmap-view': { optional: true },
   mermaid: { optional: true },
 
-  'react-pdf': { optional: true },
   'pdfjs-dist': { optional: true },
   'video.js': { optional: true },
   'hls.js': { optional: true },

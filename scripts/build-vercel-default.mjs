@@ -22,10 +22,12 @@ const env = {
 }
 
 console.log(`[vercel] Building default demo with webpack showcase build${uploadSentry ? ' and Sentry upload' : ''}`)
-const result = spawnSync('pnpm', ['--filter', '@pro-react-admin/showcase', 'build'], {
+// Run the app build script directly with Node so Vercel's Build phase does not
+// depend on the default preinstalled pnpm shim (which may be older than engines.pnpm).
+const result = spawnSync(process.execPath, [path.resolve('scripts/run-app.mjs'), 'build'], {
+  cwd: path.resolve('apps/showcase'),
   env,
   stdio: 'inherit',
-  shell: process.platform === 'win32',
 })
 if (result.error) throw result.error
 if (result.status !== 0) process.exit(result.status ?? 1)
