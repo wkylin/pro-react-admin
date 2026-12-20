@@ -1,7 +1,19 @@
-import type { ProxyOptions } from 'vite'
+import type { Plugin, ProxyOptions } from 'vite'
+import { createTrackingStatusMiddleware, resolveDevApiTarget, resolveTrackingApiTarget } from './dev-tracking-status.js'
+
+export function createDevTrackingStatusPlugin(env: Record<string, string | undefined>): Plugin {
+  const middleware = createTrackingStatusMiddleware(env)
+  return {
+    name: 'pra-dev-tracking-status',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(middleware)
+    },
+  }
+}
 
 export function createDevProxy(env: Record<string, string | undefined>): Record<string, ProxyOptions> {
-  const localApi = `http://127.0.0.1:${env.TRACKING_API_PORT || 5200}`
+  const localApi = resolveDevApiTarget(env)
   const api: ProxyOptions = {
     target: env.ENTERPRISE_API_TARGET || localApi,
     changeOrigin: true,
@@ -14,7 +26,8 @@ export function createDevProxy(env: Record<string, string | undefined>): Record<
         response.end(
           JSON.stringify({
             error: 'enterprise_api_unavailable',
-            message: '企业 API 未响应。请运行 pnpm --filter @pro-react-admin/admin-api dev 与 pnpm --filter @pro-react-admin/admin dev，并打开终端输出的地址。',
+            message:
+              '企业 API 未响应。请运行 pnpm --filter @pro-react-admin/admin-api dev 与 pnpm --filter @pro-react-admin/admin dev，并打开终端输出的地址。',
           })
         )
       })
@@ -28,7 +41,7 @@ export function createDevProxy(env: Record<string, string | undefined>): Record<
       ])
     ),
     '/api/tracking': {
-      target: env.TRACKING_API_TARGET || localApi,
+      target: resolveTrackingApiTarget(env),
       changeOrigin: true,
       configure(proxy) {
         proxy.on('proxyReq', (request) => {
@@ -39,7 +52,10 @@ export function createDevProxy(env: Record<string, string | undefined>): Record<
           if (response.headersSent) return response.end()
           response.writeHead(502, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' })
           response.end(
-            JSON.stringify({ error: 'tracking_api_unavailable', message: '请分别启动前端应用和 pnpm --filter @pro-react-admin/admin-api dev。' })
+            JSON.stringify({
+              error: 'tracking_api_unavailable',
+              message: '请分别启动前端应用和 pnpm --filter @pro-react-admin/admin-api dev。',
+            })
           )
         })
       },

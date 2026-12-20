@@ -17,7 +17,7 @@ import { createPathAliases } from '../aliases.js'
 import { createPublicEnv } from '../public-env.js'
 import { readWorkspaceEnv } from '../load-env.js'
 import { createFederationPlugins } from '../module-federation.ts'
-import { createDevProxy } from '../dev-proxy.ts'
+import { createDevProxy, createDevTrackingStatusPlugin } from '../dev-proxy.ts'
 import { buildStats } from '../stats.ts'
 import { injectBootSplashHtml } from '../boot-splash.mjs'
 import { resolveDevPort } from './dev-port.mjs'
@@ -183,6 +183,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       svgr({ include: '**/*.svg', svgrOptions: { icon: true, exportType: 'default' } }),
       react(),
+      ...(isBuild ? [] : [createDevTrackingStatusPlugin(env)]),
       ...(project === 'showcase'
         ? [
             monacoEditorPlugin({

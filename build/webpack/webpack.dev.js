@@ -5,6 +5,7 @@ import ReactRefreshWebpackPlugin from '@pmmmwh/react-refresh-webpack-plugin'
 import portfinder from 'portfinder'
 import common from './webpack.common.js'
 import devProxy from './dev.proxy.js'
+import { createTrackingStatusMiddleware } from '../dev-tracking-status.js'
 import paths from './paths.js'
 import { fileURLToPath } from 'url'
 import { dirname } from 'path'
@@ -52,6 +53,11 @@ const devWebpackConfig = merge(common, {
           : optionsMiddlewareIndex >= 0
             ? optionsMiddlewareIndex
             : middlewares.length
+
+      middlewares.splice(insertionIndex, 0, {
+        name: 'dev-tracking-status',
+        middleware: createTrackingStatusMiddleware(process.env),
+      })
 
       middlewares.splice(insertionIndex, 0, {
         name: 'tracking-api-unmatched',
