@@ -74,6 +74,23 @@ if (aggregate.buildCommand !== 'node scripts/build-mfe.mjs' || aggregate.outputD
 if (packageJson.scripts['vercel-build'] !== 'node scripts/build-mfe.mjs') {
   throw new Error('package.json vercel-build script no longer matches the aggregate deployment configuration')
 }
+for (const name of [
+  'build:mf:shell',
+  'build:mf:projectA',
+  'build:mf:projectB',
+  'build:mf:projectA:standalone',
+  'build:mf:projectB:standalone',
+  'build:production:projectA',
+  'build:production:projectB',
+]) {
+  const script = packageJson.scripts[name]
+  if (!script) throw new Error(`package.json is missing Vercel build script ${name}`)
+  if (!script.includes('corepack pnpm@11') || /(^|\s)pnpm\s/.test(script.replaceAll('corepack pnpm@11', ''))) {
+    throw new Error(
+      `package.json ${name} must invoke pnpm 11 through Corepack so Vercel Build uses the required version`
+    )
+  }
+}
 
 for (const [configName, config] of [
   ['vercel.json', configs['vercel.json']],

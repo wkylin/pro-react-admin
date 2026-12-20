@@ -43,7 +43,7 @@ for (const [name, command] of Object.entries(scripts)) {
     const words = segment.trim().match(/(?:"[^"]*"|'[^']*'|\S)+/g) || []
     while (words[0] === 'cross-env' || /^[A-Za-z_][A-Za-z_0-9]*=/.test(words[0] || '')) words.shift()
     const executable = words[0] === 'pnpm' && words[1] === 'exec' ? words[2] : words[0]
-    if (!executable || ['cd', 'node', 'pnpm', 'npm', 'git'].includes(executable)) continue
+    if (!executable || ['cd', 'node', 'corepack', 'pnpm', 'npm', 'git'].includes(executable)) continue
     if (!fs.existsSync(path.join(root, 'node_modules/.bin', executable))) errors.push(`missing binary: ${executable}`)
   }
 
