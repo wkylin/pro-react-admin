@@ -2,19 +2,27 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-面向 React 团队的管理后台脚手架，提供租户权限、审计与可复用的业务页面模板。
+**面向企业团队的可插拔 React 前端底座**：用契约、工程门禁和可运行的参考实现，把一次性后台页面沉淀为可持续演进的工程基础。
 
-**[立即体验：免登录只读预览 →](https://pro-react-admin.vercel.app/#/preview/access)**
+**[免登录体验访问管理 →](https://pro-react-admin.vercel.app/#/preview/access)** · **[3 分钟演示脚本](./docs/promotion/DEMO_SCRIPT_3MIN.md)** · **[工程事实与基准](./docs/promotion/ENGINEERING_FACTS.md)** · **[设计伙伴计划](./docs/promotion/DESIGN_PARTNER.md)**
 
-- **租户与权限有可运行的起点**：Enterprise 预设包含租户登录、服务端授权、持久化用户/角色和事务审计。
-- **常见业务页面可直接参考**：查询表格、基础表单、分步表单、详情和提交结果，配有源码、数据 Provider 与权限说明。
-- **按团队需要选择工程能力**：同一份源码支持 Webpack / Vite，可选多项目、微前端示例与独立 UI 组件包。
+> 当前项目是**面向企业场景的参考实现**，还不是已有大规模企业客户的商业产品。我们正在通过设计伙伴计划寻找 1–3 个真实项目试点，并公开能力边界、限制与可复现事实。
 
-[GitHub 源码](https://github.com/wkylin/pro-react-admin) · [工程导览](./docs/architecture/ENGINEERING_OVERVIEW.md) · [完整演示](https://pro-react-admin.vercel.app) · [Storybook](https://wkylin.github.io/pro-react-admin/storybook/)
+## 为什么不是又一个 Admin 模板
+
+| 维度     | 常见做法                 | 本仓库                                                                                                                   |
+| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| 架构演进 | 页面与路由堆在单一应用里 | 项目注册表、模块兼容契约、路由/权限策略与导入边界门禁，支持多项目脚手架和微前端                                          |
+| 工程交付 | 偏向单一构建器或演示页面 | 同一份源码支持 Vite 8 / Webpack 5，含 bundle 预算、Storybook 与部署契约                                                  |
+| 参考实现 | 以浏览器 mock 为主       | 本地 Node + SQLite API（租户登录、服务端授权、持久化用户/角色、事务审计）、业务页面模板、CRM、埋点 SDK、PWA 与独立组件库 |
+
+**可复现事实**：21 个 workspace 项目 · 183 个测试/规格文件 · 106 个根脚本 · 18 项 `ci:quality` 门禁 · 160 个 Storybook UI 条目 · 15 个公开组件 / 7 个分组 · Node.js `>=22.22.2` / pnpm `>=11`。数字口径、测量环境与复现命令见[工程事实与基准](./docs/promotion/ENGINEERING_FACTS.md)。
+
+[GitHub 源码](https://github.com/wkylin/pro-react-admin) · [工程导览](./docs/architecture/ENGINEERING_OVERVIEW.md) · [完整演示](https://pro-react-admin.vercel.app) · [Storybook](https://wkylin.github.io/pro-react-admin/storybook/) · [设计伙伴计划](./docs/promotion/DESIGN_PARTNER.md)
 
 ![桌面工作台：业务概览、导航与常用操作](./docs/media/workspace-overview.png)
 
-截图和 [45 秒演示视频](./docs/media/demo-walkthrough.webm)（[MP4](./docs/media/demo-walkthrough.mp4)）来自本地演示，公开预览使用虚构数据。需要创建自己的项目，可从下方的[安全项目预设](#快速上手)开始。
+截图和 [3 分钟演示视频](./docs/media/demo-walkthrough-3min.webm)（[MP4](./docs/media/demo-walkthrough-3min.mp4) · [中文字幕](./docs/media/demo-walkthrough-3min.zh.vtt)）来自本地演示，公开预览使用虚构数据。需要创建自己的项目，可从下方的[安全项目预设](#快速上手)开始。
 
 ## 线上预览
 
@@ -42,10 +50,10 @@ Pages 的新增示例和全部应用入口以本次 Actions 部署成功为准�
 
 ## 快速上手
 
-要求 Node.js >=24.15.0 且 <25、pnpm 12.16.1。
+要求 Node.js >=22.22.2、pnpm >=11。
 
 ```bash
-# 尚未安装 pnpm 时：npm install --global pnpm@12.16.1
+# 尚未安装 pnpm 时：npm install --global pnpm@11
 git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile

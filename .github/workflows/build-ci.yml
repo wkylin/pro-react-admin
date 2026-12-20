@@ -28,13 +28,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -159,13 +159,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -229,13 +229,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -266,13 +266,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -296,13 +296,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -343,11 +343,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build Enterprise demo with browser mocks
@@ -400,11 +400,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
         with:
-          version: 12.16.1
+          version: 11.29.1
           run_install: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Verify PostgreSQL migrations and concurrent access approvals

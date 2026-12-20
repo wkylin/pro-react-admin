@@ -4,14 +4,14 @@
 
 ## 已实现的范围
 
-| 部分             | 文件                                        | 作用                                                            |
-| ---------------- | ------------------------------------------- | --------------------------------------------------------------- |
-| 数据库连接、事务 | `server/src/enterprise/postgres-store.mts`      | 参数绑定、同连接事务、序列化冲突重试                            |
-| 版本化建表       | `server/src/enterprise/postgres-schema.mts`     | 17 张表（含迁移表）、外键、唯一约束、审计只追加、事件通知触发器 |
-| 业务接口         | `server/src/enterprise/postgres-service.mts`    | 账号、会话、租户、角色、用户、权限、审批、TOTP、审计            |
-| Vercel Function  | `apps/admin-api-vercel/api/[...path].ts`      | 兼容入口，实现在 `apps/admin-api/src/bootstrap/vercel.ts`             |
-| 跨实例更新       | `/api/resource-stream` + `/api/events/poll` | WebSocket 实时推送，连接故障时按审计游标轮询                    |
-| 运维入口         | `pnpm run api:pg`                           | 显式迁移、状态、首个租户、平台管理员授权                        |
+| 部分             | 文件                                         | 作用                                                            |
+| ---------------- | -------------------------------------------- | --------------------------------------------------------------- |
+| 数据库连接、事务 | `server/src/enterprise/postgres-store.mts`   | 参数绑定、同连接事务、序列化冲突重试                            |
+| 版本化建表       | `server/src/enterprise/postgres-schema.mts`  | 17 张表（含迁移表）、外键、唯一约束、审计只追加、事件通知触发器 |
+| 业务接口         | `server/src/enterprise/postgres-service.mts` | 账号、会话、租户、角色、用户、权限、审批、TOTP、审计            |
+| Vercel Function  | `apps/admin-api-vercel/api/[...path].ts`     | 兼容入口，实现在 `apps/admin-api/src/bootstrap/vercel.ts`       |
+| 跨实例更新       | `/api/resource-stream` + `/api/events/poll`  | WebSocket 实时推送，连接故障时按审计游标轮询                    |
+| 运维入口         | `pnpm run api:pg`                            | 显式迁移、状态、首个租户、平台管理员授权                        |
 
 API 启动只校验数据库版本，不在流量请求中建表或创建默认账号。旧的 SQLite API 与本地演示仍可独立使用。PostgreSQL 的事件票据和审计游标保存在数据库，跨 Function 实例的通知来自 PostgreSQL `LISTEN/NOTIFY`；本地 SQLite API 仍提供原有 WebSocket。Neon 的连接 URL、TOTP 密钥和初始化密码只放服务端或受保护的本地运维环境，不写入前端构建变量。
 
@@ -26,7 +26,7 @@ API 项目的 `vercel-build` 会先检查类型，再把共享的 TypeScript 模
 
 1. **Root Directory** 设为 `apps/admin-api-vercel`，Framework 选 `Other`。
 2. 在项目设置的 Root Directory 区域启用 **Include source files outside of the Root Directory in the Build Step**，使 Function 可读取仓库根的 `api/`、`packages/auth/`、`server/src/enterprise/` 和 `config/route-policy.json`。Vercel 对新建 monorepo 项目通常默认启用此项，仍要核对。[Vercel monorepo FAQ](https://vercel.com/docs/monorepos/monorepo-faq)
-3. Node.js 版本选 `24.x`。`apps/admin-api-vercel/package.json` 已声明此版本；使用仓库的 `pnpm-lock.yaml` 安装依赖。[Vercel Node.js Function](https://vercel.com/docs/functions/runtimes/node-js)
+3. Node.js 版本选 `22.x` 或 `24.x`，与 `apps/admin-api-vercel/package.json` 的 `engines` 兼容；使用仓库的 `pnpm-lock.yaml` 安装依赖。[Vercel Node.js Function](https://vercel.com/docs/functions/runtimes/node-js)
 4. API 项目与现有前端项目保持两个独立的项目关联。不要在仓库根目录执行 `vercel link` 覆盖前端的 `.vercel/project.json`。
 
 ## 2. 创建并关联 Neon 数据库
@@ -35,13 +35,13 @@ API 项目的 `vercel-build` 会先检查类型，再把共享的 TypeScript 模
 
 在 API 项目的 Environment Variables 中核对：
 
-| 变量                        | 配置                                                                                |
-| --------------------------- | ----------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | Neon 的 PostgreSQL **pooled** 连接 URL，带 TLS 配置；仅 API 项目和运维终端可见      |
-| `DATABASE_URL_UNPOOLED`     | Neon 的 **direct** 连接 URL；仅 WebSocket Function 订阅数据库通知使用               |
-| `CORS_ORIGINS`              | 前端精确 origin，例如 `https://your-enterprise-frontend.vercel.app`；多个用逗号分隔 |
-| `ENTERPRISE_TOTP_KEY`       | 可选，`openssl rand -hex 32` 生成的 64 位十六进制密钥；启用验证器后必须保留原值     |
-| `ENTERPRISE_SESSION_TTL_MS` | 可选，默认 `28800000`（8 小时）                                                     |
+| 变量                        | 配置                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `DATABASE_URL`              | Neon 的 PostgreSQL **pooled** 连接 URL，带 TLS 配置；仅 API 项目和运维终端可见       |
+| `DATABASE_URL_UNPOOLED`     | Neon 的 **direct** 连接 URL；仅 WebSocket Function 订阅数据库通知使用                |
+| `CORS_ORIGINS`              | 前端精确 origin，例如 `https://your-enterprise-frontend.vercel.app`；多个用逗号分隔  |
+| `ENTERPRISE_TOTP_KEY`       | 可选，`openssl rand -hex 32` 生成的 64 位十六进制密钥；启用验证器后必须保留原值      |
+| `ENTERPRISE_SESSION_TTL_MS` | 可选，默认 `28800000`（8 小时）                                                      |
 | `TAVILY_API_KEY`            | 可选，Tavily API Key；仅 Enterprise API 使用，不放进前端 Vercel 项目或 `REACT_APP_*` |
 
 如集成生成的连接变量名称不同，将**池化连接 URL**复制到 API 项目的 `DATABASE_URL`，直连 URL 复制到 `DATABASE_URL_UNPOOLED`。Neon 的事务池不支持 `LISTEN/NOTIFY`，事件订阅必须使用直连；Function 实例没有活跃 WebSocket 连接时会关闭此直连。[Neon 连接池限制](https://neon.com/docs/connect/connection-pooling) 预览环境若也要连接真实数据，应使用独立 Neon 分支或数据库，并显式设置对应环境变量；不要让预览写入生产租户。数据库 URL 和 Tavily key 都只配置在 API 项目。未设置 `TAVILY_API_KEY` 时，AI 工作台仍可使用模拟会话，联网搜索接口返回未配置状态。Vercel 的环境变量更新后需重新部署对应版本。

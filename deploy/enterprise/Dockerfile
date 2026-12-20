@@ -1,4 +1,4 @@
-FROM node:24.15.0-bookworm-slim
+FROM node:22.22.2-bookworm-slim
 
 WORKDIR /workspace
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -6,7 +6,7 @@ COPY api/package.json ./api/package.json
 COPY apps/admin-api/package.json ./apps/admin-api/package.json
 COPY server/package.json ./server/package.json
 COPY packages/wui-react/package.json ./packages/wui-react/package.json
-RUN corepack enable && corepack pnpm@12.16.1 install --filter @pro-react-admin/admin-api... --prod --frozen-lockfile --ignore-scripts
+RUN corepack enable && corepack pnpm@11.29.1 install --filter @pro-react-admin/admin-api... --prod --frozen-lockfile --ignore-scripts
 
 COPY apps/admin-api ./apps/admin-api
 COPY server ./server

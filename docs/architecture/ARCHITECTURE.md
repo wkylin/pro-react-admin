@@ -78,7 +78,7 @@ Enterprise 的应用组合、销售和组织管理已迁至 `apps/admin/src`。�
 
 独立的 `useWebsocket` hook 提供通用客户端连接能力；企业资源事件通道使用 `platform/data/resourceEvents.ts` 与认证的服务端契约。开发代理同时转发票据 HTTP 请求与 WS upgrade。MFE `mfe:*` 桥仍是 Host/Remote 浏览器内事件与受限 `postMessage` 契约，不能替代服务端 WS 通道。SQLite API 的 WS 使用单实例进程内有界事件日志；PostgreSQL API 使用数据库 `LISTEN/NOTIFY` 跨 Function 实例通知，连接故障时按审计游标轮询，详见[Vercel + Neon](../deployment/VERCEL_NEON_ENTERPRISE.md#已实现的范围)。
 
-本地 SQLite 后端使用 Node 24 原生 TypeScript/SQLite；独立 Vercel API 使用 PostgreSQL `pg` 连接池及显式迁移。HTTP、业务授权、存储分别组织；列表、记录及写入按服务端会话的租户过滤，客户端 header 不能选择另一个租户。业务写入与审计在数据库事务中提交；两种数据库均不能把数据库管理员视为不可绕过的外部审计边界。配置与恢复步骤分别见[企业资源](../operations/ENTERPRISE.md)和[Vercel + Neon](../deployment/VERCEL_NEON_ENTERPRISE.md)。
+本地 SQLite 后端使用 Node 22.22.2+ 原生 TypeScript/SQLite；独立 Vercel API 使用 PostgreSQL `pg` 连接池及显式迁移。HTTP、业务授权、存储分别组织；列表、记录及写入按服务端会话的租户过滤，客户端 header 不能选择另一个租户。业务写入与审计在数据库事务中提交；两种数据库均不能把数据库管理员视为不可绕过的外部审计边界。配置与恢复步骤分别见[企业资源](../operations/ENTERPRISE.md)和[Vercel + Neon](../deployment/VERCEL_NEON_ENTERPRISE.md)。
 
 ## 构建、部署与性能
 

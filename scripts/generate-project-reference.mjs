@@ -23,7 +23,7 @@ const markdown = `# 项目实现参考（自动生成）
 
 ## 运行环境与版本
 
-Node.js：\`${pkg.engines.node}\`；包管理器：\`${pkg.packageManager}\`；应用：\`${pkg.version}\`；组件库：\`${library.version}\`。
+Node.js：\`${pkg.engines.node}\`；包管理器：\`pnpm ${pkg.engines.pnpm}\`；应用：\`${pkg.version}\`；组件库：\`${library.version}\`。
 
 | 技术 | 声明版本 |
 | --- | --- |

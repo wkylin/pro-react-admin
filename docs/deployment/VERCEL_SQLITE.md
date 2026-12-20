@@ -22,7 +22,7 @@
 flowchart LR
   Browser[浏览器] --> Frontend[Vercel 企业前端]
   Browser -->|HTTPS / Bearer| Gateway[Caddy HTTPS]
-  Gateway --> API[单实例 Node 24 API]
+  Gateway --> API[单实例 Node 22.22.2+ API]
   API --> DB[持久卷 / SQLite]
 ```
 
@@ -98,7 +98,7 @@ ENTERPRISE_BOOTSTRAP_PASSWORD="替换为你自己的12至256字符密码"
 以下均在 API 主机运行：
 
 ```bash
-# 检查配置并构建 Node 24 API 镜像
+# 检查配置并构建 Node 22.22.2+ API 镜像
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml config --quiet
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml build api
 

@@ -427,10 +427,10 @@ const zh = {
       signIn: '登录体验',
     },
     intro: {
-      kicker: 'React 管理后台工程',
-      lead: '从受保护的业务入口出发，搭建可交付的 React 管理后台。',
+      kicker: '可插拔 React 前端底座',
+      lead: '用契约、工程门禁和可运行的参考实现，把一次性后台页面沉淀为可持续演进的工程基础。',
       description:
-        '先体验成员授权、独立审批与审计流程，再按项目脚手架、源码和测试接入自己的业务。技术实验与组件预览保留在独立场景区。',
+        '先体验权限与审计、业务页面模板、CRM 工作区和架构门禁，再通过项目脚手架、源码和测试接入自己的业务。更多实验与组件预览保留在独立专题区。',
       viewScenarios: '进入场景演示',
       preview: '查看只读预览',
       tryDemo: '体验场景演示',
@@ -1058,32 +1058,32 @@ const zh = {
     },
   },
   scenarioGuide: {
-    eyebrow: 'DEMO / SCENARIOS',
-    heading: '参考流程与技术场景',
-    sceneCount: '{{total}} 个场景',
+    eyebrow: 'DEMO / CORE FLOWS',
+    heading: '企业场景演示',
+    sceneCount: '{{total}} 条主线',
     enterScene: '进入场景',
     evidenceLabel: '{{title}}的实现依据',
     evidence: { source: '源码', test: '测试', docs: '文档' },
     scenarios: {
       access: {
-        category: '业务参考流程',
+        category: '权限与审计',
         title: '成员访问治理',
         summary: '创建成员、调整角色、独立审批和审计追踪，贯穿一条可复用的管理流程。',
       },
-      crypto: {
-        category: '数据处理',
-        title: '加解密实验',
-        summary: 'AES、RSA 与请求封装',
+      patterns: {
+        category: '业务页面模板',
+        title: '业务页面模板',
+        summary: '查询表格、表单、详情与结果页共享同一组记录，直达源码、Provider 与权限策略。',
       },
-      motion: {
-        category: '交互反馈',
-        title: '动效与滚动',
-        summary: '拖拽反馈、分段滚动与动画状态',
+      crm: {
+        category: '企业业务工作区',
+        title: 'CRM 客户工作区',
+        summary: '客户、跟进、商机与赢单统计串成模块化工作区，展示真实业务的数据边界。',
       },
       architecture: {
-        category: '工程结构',
+        category: '工程结构与门禁',
         title: '系统架构图',
-        summary: '项目入口、权限数据链与构建交付',
+        summary: '项目入口、权限数据链、双构建与交付边界',
         testNote: '图表目前仅有路由契约校验，暂无画布交互自动测试。',
       },
     },

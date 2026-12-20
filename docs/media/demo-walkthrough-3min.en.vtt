@@ -1,0 +1,54 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:07.600
+Pro React Admin — an enterprise-oriented, pluggable React frontend foundation
+
+2
+00:00:07.600 --> 00:00:16.000
+Four core enterprise flows: access, business pages, CRM, and architecture
+
+3
+00:00:16.000 --> 00:00:35.000
+01 Access & audit — member access governance (read-only public preview, fictional data)
+
+4
+00:00:35.000 --> 00:00:44.000
+Member search, independent approvals, and audit events form one access workflow
+
+5
+00:00:44.000 --> 00:01:04.000
+02 Business page patterns — list → form → result → detail
+
+6
+00:01:04.000 --> 00:01:22.000
+One record flow sharing a Provider, permission policies, and implementation evidence
+
+7
+00:01:22.000 --> 00:01:40.000
+03 CRM customer workspace — customers, follow-ups, opportunities, and win metrics
+
+8
+00:01:40.000 --> 00:01:58.000
+A modular business workspace with clear data boundaries
+
+9
+00:01:58.000 --> 00:02:14.000
+04 Architecture & engineering gates — projects, access data flow, and dual builds
+
+10
+00:02:14.000 --> 00:02:30.000
+One source tree for Vite/Webpack with 18 ci:quality gates
+
+11
+00:02:30.000 --> 00:02:44.000
+05 Component library & Storybook — 15 public components across 7 groups
+
+12
+00:02:44.000 --> 00:02:55.000
+160 Storybook UI entries with co-located stories and Docs, packaged independently
+
+13
+00:02:55.000 --> 00:03:00.000
+Engineering Facts and reproduction commands in the repo · Design partner program open
+

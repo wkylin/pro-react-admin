@@ -24,7 +24,7 @@
 
 ## 2. 准备环境
 
-仓库要求 Node.js `>=24.15.0 <25` 和 pnpm `12.16.1`。Docker 命令由 Docker Engine 执行；macOS 开发机通常需要先启动 Docker Desktop。
+仓库要求 Node.js `>=22.22.2` 和 pnpm `>=11`。Docker 命令由 Docker Engine 执行；macOS 开发机通常需要先启动 Docker Desktop。
 
 ```bash
 node --version
@@ -112,7 +112,7 @@ docker compose --env-file .env.enterprise.production.local -f compose.enterprise
 docker compose --env-file .env.enterprise.production.local -f compose.enterprise.yaml build api
 ```
 
-API Dockerfile 使用 Node `24.15.0`、pnpm `12.16.1`，通过 `--filter @pro-react-admin/admin-api... --prod` 安装后台 API 与 workspace 运行时依赖；省略号会把 `@pro-react-admin/server` 一并纳入。生产依赖安装使用 frozen lockfile，若 manifest 和锁文件不一致，镜像构建会失败而不是悄悄解析新版本。
+API Dockerfile 使用 Node `22.22.2`、pnpm `11.29.1`，通过 `--filter @pro-react-admin/admin-api... --prod` 安装后台 API 与 workspace 运行时依赖；省略号会把 `@pro-react-admin/server` 一并纳入。生产依赖安装使用 frozen lockfile，若 manifest 和锁文件不一致，镜像构建会失败而不是悄悄解析新版本。
 
 ### 4.2 初始化数据库与租户
 

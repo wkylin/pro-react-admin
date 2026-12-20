@@ -61,7 +61,7 @@ export interface ArchitectureView {
 export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
   workspace: {
     title: '工作区与版本基线',
-    subtitle: 'Node 24 · pnpm workspace',
+    subtitle: 'Node 22+ · pnpm 11+',
     category: 'workspace',
     description:
       '根应用、企业 API 与可发布 UI 包位于同一工作区。应用使用 React 19、Router 7、Ant Design 6、Zustand 5 和 TypeScript 6。',
@@ -280,7 +280,7 @@ export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
   },
   database: {
     title: '持久化与审计',
-    subtitle: 'Node 24 SQLite',
+    subtitle: 'Node 22+ SQLite',
     category: 'service',
     description: '企业服务使用 node:sqlite 保存租户账号、用户、角色和会话，业务写入与追加式审计在事务中提交。',
     files: ['server/src/enterprise/store.mts', 'server/src/enterprise/runtime.cjs'],

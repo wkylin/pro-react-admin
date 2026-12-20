@@ -200,7 +200,7 @@ const deliveryRows = [
   },
   {
     target: '真实企业 API',
-    pipeline: 'Node 24 + Express + node:sqlite',
+    pipeline: 'Node 22 + Express + node:sqlite',
     artifact: '服务进程 + 持久 SQLite 文件',
     delivery: 'Caddy / Compose 单实例部署',
   },

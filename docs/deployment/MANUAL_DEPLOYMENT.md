@@ -31,13 +31,13 @@ Pages 当前的 `all` 部署包含以下路径，均相对于 `https://wkylin.gi
 
 ## 2. 环境与代码准备
 
-要求 Node.js `>=24.15.0 <25`、pnpm `12.16.1`、Git，以及目标平台的部署权限。
+要求 Node.js `>=22.22.2`、pnpm `>=11`、Git，以及目标平台的部署权限。
 
 ```bash
-# 已安装 nvm 时选择项目所需 Node；也可通过其它方式安装符合要求的 Node 24
-nvm install 24
-nvm use 24
-npm install --global pnpm@12.16.1
+# 已安装 nvm 时选择项目所需 Node；也可通过其它方式安装符合要求的 Node 22.22.2+
+nvm install 22
+nvm use 22
+npm install --global pnpm@11
 node --version
 pnpm --version
 
@@ -207,7 +207,7 @@ gh workflow run deploy-gh-pages.yml --ref main -f target=all
 
 默认后台、企业前端、微前端和独立 Storybook 可使用不同 Vercel 项目。根 `.vercel/project.json` 保存当前关联，部署前确认项目名称；切换企业或微前端项目会改变根目录关联。需要长期维护多个目标时，使用独立 checkout/worktree 保存各自关联。
 
-在 Vercel 项目设置中选 **Node.js 24.x**。若已连接 GitHub 且只希望手动部署，可在项目 **Settings → Git** 中断开 Git 仓库集成，再使用 CLI 部署。调整后核对是否仍有正在进行的自动部署。
+在 Vercel 项目设置中选 **Node.js 22.x 或 24.x**。若已连接 GitHub 且只希望手动部署，可在项目 **Settings → Git** 中断开 Git 仓库集成，再使用 CLI 部署。调整后核对是否仍有正在进行的自动部署。
 
 ### 5.1 默认后台
 
@@ -305,7 +305,7 @@ vercel deploy --cwd artifacts/vercel-storybook --prebuilt --prod
 
 ### 5.6 真实登录与持久 API
 
-GitHub Pages 构建固定为公开 mock 演示。真实登录需要单实例 Node 24 API、持久 SQLite 卷和 HTTPS 网关；当前 SQLite 实现不能放在 Vercel Functions 临时文件系统中。
+GitHub Pages 构建固定为公开 mock 演示。真实登录需要单实例 Node 22.22.2+ API、持久 SQLite 卷和 HTTPS 网关；当前 SQLite 实现不能放在 Vercel Functions 临时文件系统中。
 
 完整主机准备、初始化租户、Compose 与 HTTPS 命令见 [Vercel / SQLite 指南](./VERCEL_SQLITE.md#路径二vercel-前端--持久化-sqlite-api)。API 成功启动后，部署前端：
 
@@ -490,7 +490,7 @@ gh run watch RUN_ID --exit-status
 | 线上仍是旧界面                      | 比较 buildTime 和本次工作流提交，检查浏览器/PWA 缓存后重开页面                                   |
 | `check:docs` 提示参考过期           | `pnpm run generate:docs` 后审阅并提交；不要手工维护生成表格                                      |
 | Release 报 tag/version 不匹配       | 新标签必须与根版本一致；已发布标签保持原指向，修复后按新的版本发布                               |
-| pnpm 启动器卡住                     | 确认 Node 24、pnpm 12.16.1 和 registry 连通；已安装依赖可按 Storybook/组件库指南使用等价 Node CLI |
+| pnpm 启动器卡住                     | 确认 Node 22.22.2+、pnpm 11+ 和 registry 连通；已安装依赖可按 Storybook/组件库指南使用等价 Node CLI |
 | 真实登录返回 HTML、404 或 CORS 错误 | 检查公网 API、编译时 APP_BASE_URL、服务端 CORS 与 HTTPS；见真实 API 指南                         |
 
 继续阅读：[GitHub Pages 原理与配置](./GITHUB_DEPLOYMENT.md)、[Storybook 开发与资源规则](../development/STORYBOOK.md)、[微前端协议](./MFE_DEPLOYMENT.md)、[Vercel 与持久 API](./VERCEL_SQLITE.md)、[组件库与 npm 发布](./LIBRARY_PUBLISH_GUIDE.md)。

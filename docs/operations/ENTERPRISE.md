@@ -38,7 +38,7 @@ pnpm run api:platform-admin grant --tenant acme --email admin@example.com
 
 ## 启动真实业务模式
 
-要求 Node 24.15+，使用 Node 原生 TypeScript/SQLite；无需新增数据库依赖。根 `.env.development.local` 示例，初始化密码应使用你自己的值：
+要求 Node 22.22.2+，使用 Node 原生 TypeScript/SQLite；无需新增数据库依赖。根 `.env.development.local` 示例，初始化密码应使用你自己的值：
 
 ```dotenv
 REACT_APP_USE_MOCK=false

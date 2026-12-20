@@ -2,19 +2,27 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-A React admin scaffold for teams, with tenant permissions, audit logs, and reusable business page patterns.
+**An enterprise-oriented, pluggable React frontend foundation**: contracts, quality gates, and working reference implementations that turn one-off admin pages into an evolvable engineering base.
 
-**[Try the public preview — no sign-in required →](https://pro-react-admin.vercel.app/#/preview/access)**
+**[Try the read-only access preview →](https://pro-react-admin.vercel.app/#/preview/access)** · **[3-minute demo script](./docs/promotion/DEMO_SCRIPT_3MIN.md)** · **[Engineering facts & benchmarks](./docs/promotion/ENGINEERING_FACTS.md)** · **[Design partner program](./docs/promotion/DESIGN_PARTNER.md)**
 
-- **Start with working tenant access control.** The Enterprise preset includes tenant sign-in, server authorization, persistent users and roles, and transactional audit logs.
-- **Build from business page examples.** Query tables, basic and stepped forms, detail pages, and submission results come with source, data Provider, and permission guides.
-- **Choose the engineering tools you need.** The same source supports Webpack and Vite, with optional multi-project and microfrontend examples and a separate UI package.
+> This is an enterprise-oriented reference implementation, not yet a commercial product with large-scale enterprise customers. We are looking for 1–3 real-world design partners and will publish scope, limitations, and reproducible facts openly.
 
-[Source](https://github.com/wkylin/pro-react-admin) · [Engineering guide](./docs/architecture/ENGINEERING_OVERVIEW.md) · [Full demo](https://pro-react-admin.vercel.app) · [Storybook](https://wkylin.github.io/pro-react-admin/storybook/)
+## Why not another admin template
+
+| Dimension                | Typical template                    | This repository                                                                                                                                                                        |
+| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture evolution   | Pages and routes crowd into one app | Project registry, module compatibility contract, route/access policies, and import-boundary gates; supports multi-project scaffolding and microfrontends                               |
+| Engineering delivery     | Single bundler or demo-first setup  | One source tree supports Vite 8 / Webpack 5, with bundle budgets, Storybook, and deployment contracts                                                                                  |
+| Reference implementation | Mostly browser mocks                | Local Node + SQLite API (tenant sign-in, server authorization, persistent users/roles, transactional audit), business page patterns, CRM, tracking SDK, PWA, and a separate UI package |
+
+**Reproducible facts**: 21 workspace projects · 183 test/spec files · 106 root scripts · 18 `ci:quality` gates · 160 Storybook UI entries · 15 public components across 7 groups · Node.js `>=22.22.2` / pnpm `>=11`. See [Engineering Facts & Benchmarks](./docs/promotion/ENGINEERING_FACTS.md) for definitions, local measurements, and reproduction commands.
+
+[Source](https://github.com/wkylin/pro-react-admin) · [Engineering guide](./docs/architecture/ENGINEERING_OVERVIEW.md) · [Full demo](https://pro-react-admin.vercel.app) · [Storybook](https://wkylin.github.io/pro-react-admin/storybook/) · [Design partner program](./docs/promotion/DESIGN_PARTNER.md)
 
 ![Desktop workspace with business overview, navigation, and common actions](./docs/media/workspace-overview.png)
 
-Screenshots and the [45-second demo video](./docs/media/demo-walkthrough.webm) ([MP4](./docs/media/demo-walkthrough.mp4)) show a local demo. The public preview uses fictional data and is read-only.
+Screenshots and the [3-minute demo video](./docs/media/demo-walkthrough-3min.webm) ([MP4](./docs/media/demo-walkthrough-3min.mp4) · [English subtitles](./docs/media/demo-walkthrough-3min.en.vtt)) show a local demo. The public preview uses fictional data and is read-only.
 
 <details>
 <summary>Access management and mobile notifications</summary>
@@ -29,10 +37,10 @@ Built with React 19, Ant Design 6, React Router 7, Zustand 5, and TypeScript 6.
 
 ## Start your project
 
-Use **Node.js >=24.15.0 and <25** and **pnpm 12.16.1**, as specified in the root `package.json`.
+Use **Node.js >=22.22.2** and **pnpm >=11**, as declared in the root `package.json`.
 
 ```bash
-# If pnpm is not installed: npm install --global pnpm@12.16.1
+# If pnpm is not installed: npm install --global pnpm@11
 git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
@@ -64,14 +72,14 @@ The Enterprise preset instead uses `server/src/enterprise/` for tenant sign-in, 
 
 Independent app scripts default to Vite. Set `BUILD_TOOL=webpack` to use Webpack. Both use the same application and component source.
 
-| Task                   | Webpack                  | Vite                      |
-| ---------------------- | ------------------------ | ------------------------- |
-| Showcase frontend      | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev`   | `pnpm --filter @pro-react-admin/showcase dev`       |
-| Local API              | `pnpm --filter @pro-react-admin/admin-api dev` | `pnpm --filter @pro-react-admin/admin-api dev` |
-| Build the default app  | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build` | `pnpm --filter @pro-react-admin/showcase build`     |
-| Default app output     | `dist`                   | `dist-vite`               |
-| Storybook development  | `pnpm --filter @pro-react-admin/storybook storybook` | `pnpm --filter @pro-react-admin/storybook storybook:vite` |
-| Build the UI package   | `pnpm run build:lib`     | `pnpm run build:lib:vite` |
+| Task                  | Webpack                                                            | Vite                                                      |
+| --------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| Showcase frontend     | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev`   | `pnpm --filter @pro-react-admin/showcase dev`             |
+| Local API             | `pnpm --filter @pro-react-admin/admin-api dev`                     | `pnpm --filter @pro-react-admin/admin-api dev`            |
+| Build the default app | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build` | `pnpm --filter @pro-react-admin/showcase build`           |
+| Default app output    | `dist`                                                             | `dist-vite`                                               |
+| Storybook development | `pnpm --filter @pro-react-admin/storybook storybook`               | `pnpm --filter @pro-react-admin/storybook storybook:vite` |
+| Build the UI package  | `pnpm run build:lib`                                               | `pnpm run build:lib:vite`                                 |
 
 For a generated Enterprise project, use `pnpm --filter @pro-react-admin/myApp build`. To select Webpack explicitly, use `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/myApp build`. Stop the current development server before switching. Both UI package builds write to `packages/wui-react/dist`, so run them sequentially. See the [build guide](./docs/development/BUILD.md) for output paths, environment variables, and bundle reports.
 

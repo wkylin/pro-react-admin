@@ -2,9 +2,9 @@
 
 这份指南从当前仓库的脚本出发，完成两个可访问的演示站点：GitHub Pages 展示整套项目，Vercel 展示默认后台。所有命令都在仓库根目录执行；本文中的 `YOUR_NAME`、`YOUR_REPO` 和 `YOUR_PROJECT` 要换成自己的名称。
 
-| 平台         | 谁构建                                | 本项目的入口                                                              | 构建产物                                | 适合做什么                                 |
-| ------------ | ------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------ |
-| GitHub Pages | GitHub Actions                        | `.github/workflows/deploy-gh-pages.yml` → `build:pages`                   | `dist-combined/`                        | 展示默认应用、企业演示、微前端和 Storybook |
+| 平台         | 谁构建                                | 本项目的入口                                                                                           | 构建产物                                | 适合做什么                                 |
+| ------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | ------------------------------------------ |
+| GitHub Pages | GitHub Actions                        | `.github/workflows/deploy-gh-pages.yml` → `build:pages`                                                | `dist-combined/`                        | 展示默认应用、企业演示、微前端和 Storybook |
 | Vercel       | 本机 CLI，或连接 Git 后由 Vercel 构建 | showcase Webpack 构建 → `vercel:prepare:default`；Git 构建使用 `node scripts/build-vercel-default.mjs` | `.vercel/output/`；Git 构建使用 `dist/` | 部署默认后台及 GitHub 演示登录             |
 
 GitHub Pages 是静态托管，不能运行本项目的企业 API 或持久化 SQLite。Vercel 的默认后台也只是演示前端；真实租户数据需要独立的持久化 API。先按本文完成静态演示，再看[企业 API 与 SQLite 部署](./VERCEL_SQLITE.md)。
@@ -19,11 +19,11 @@ GitHub Pages 是静态托管，不能运行本项目的企业 API 或持久化 S
 
 ## 准备源码与工具
 
-仓库的 `package.json` 要求 Node.js `>=24.15.0 <25`，并固定 `pnpm@12.16.1`。先安装 Git、符合要求的 Node.js 和 pnpm，再检查版本：
+仓库的 `package.json` 要求 Node.js `>=22.22.2`、pnpm `>=11`，不再固定精确版本。先安装 Git、符合要求的 Node.js 和 pnpm，再检查版本：
 
 ```bash
 node --version
-npm install --global pnpm@12.16.1
+npm install --global pnpm@11
 pnpm --version
 git --version
 ```
@@ -48,7 +48,7 @@ pnpm install --frozen-lockfile
 2. 进入 **Actions**，确认 `Deploy to GitHub Pages` 工作流已启用。
 3. 若仓库设置了 `github-pages` environment 的部署限制，允许 `main` 分支，并按仓库规则批准部署。
 
-现有工作流已经声明 `contents: read`、`pages: write` 和 `id-token: write`，并负责安装 Node 24、pnpm 12.16.1、依赖和部署所需的 Actions。普通 Fork 不需要另存一个 Pages token。
+现有工作流已经声明 `contents: read`、`pages: write` 和 `id-token: write`，并负责安装 Node 22、pnpm 11.29.1、依赖和部署所需的 Actions。普通 Fork 不需要另存一个 Pages token。
 
 ### 2. 先看构建计划，再按需本地验证
 
@@ -116,7 +116,7 @@ gh run watch RUN_ID --exit-status
 
 ### 1. 建立 Vercel 项目
 
-在 Vercel 新建项目，项目根目录设为**仓库根目录**，Node.js 版本选 **24.x**。记下项目名 `YOUR_PROJECT`。若此项目连接了 GitHub，推送 `main` 也可能触发 Vercel 自动部署；使用下面的手工 `--prebuilt` 流程时，先在项目的 Git 设置中关闭同一项目的自动生产部署，避免普通源码构建随后覆盖手工产物。
+在 Vercel 新建项目，项目根目录设为**仓库根目录**，Node.js 版本选 **22.x 或 24.x**。记下项目名 `YOUR_PROJECT`。若此项目连接了 GitHub，推送 `main` 也可能触发 Vercel 自动部署；使用下面的手工 `--prebuilt` 流程时，先在项目的 Git 设置中关闭同一项目的自动生产部署，避免普通源码构建随后覆盖手工产物。
 
 在本机安装 CLI 并登录：
 
@@ -160,7 +160,7 @@ CLI 返回本次生产 URL。打开 `https://YOUR_PROJECT.vercel.app/#/signin`�
 
 ### 4. 若想改用 Git 推送自动部署
 
-在 Vercel 的 **Add New → Project** 中导入 GitHub 仓库，Root Directory 选仓库根目录，Production Branch 选 `main`，Node.js 选 24.x。对 `pro-react-admin` 项目单独设置 Build Command 为 `node scripts/build-vercel-default.mjs`、Output Directory 为 `dist`；根 `vercel.json` 配置页面及 GitHub OAuth 路由，不覆盖同仓库其他项目的构建设置。脚本设置 `REACT_APP_USE_MOCK=true`、`PUBLIC_URL=/`；Production 有 Sentry 令牌时上传 source map，Preview 无令牌时直接构建。推送到连接的分支后，Vercel 会从 Git 中拉取**已提交**的源码并重新构建。
+在 Vercel 的 **Add New → Project** 中导入 GitHub 仓库，Root Directory 选仓库根目录，Production Branch 选 `main`，Node.js 选 22.x 或 24.x。对 `pro-react-admin` 项目单独设置 Build Command 为 `node scripts/build-vercel-default.mjs`、Output Directory 为 `dist`；根 `vercel.json` 配置页面及 GitHub OAuth 路由，不覆盖同仓库其他项目的构建设置。脚本设置 `REACT_APP_USE_MOCK=true`、`PUBLIC_URL=/`；Production 有 Sentry 令牌时上传 source map，Preview 无令牌时直接构建。推送到连接的分支后，Vercel 会从 Git 中拉取**已提交**的源码并重新构建。
 
 根 `.vercelignore` 只保留 `api/github.js` 及它的 `api/package.json` 构建清单；企业服务实现位于 `server/src/enterprise/`，由 `apps/admin-api-vercel` 项目部署。Preview 来自非生产分支或手动部署，推送 `main` 只更新 Production。首次导入后核对 Functions 清单和 `/api/demo/github/config` 路由。[GitHub 演示登录配置](./VERCEL_GITHUB_LOGIN.md)
 

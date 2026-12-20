@@ -1,6 +1,6 @@
 # API 与埋点 helper
 
-后台 API 由 `apps/admin-api` 提供，包含 GitHub 演示登录、埋点采集/管理，以及显式启用的企业业务后端。根目录 `api/` 只保留默认站点 Vercel OAuth Function 和本地 SQLite 演示库目录。企业领域规则、租户身份、RBAC、持久化用户/角色与事务审计在 `server/src/enterprise`；业务核心使用 Node 24 原生 TypeScript、SQLite，HTTP adapter 使用 CommonJS。公司资质等其它业务接口仍需独立接入。
+后台 API 由 `apps/admin-api` 提供，包含 GitHub 演示登录、埋点采集/管理，以及显式启用的企业业务后端。根目录 `api/` 只保留默认站点 Vercel OAuth Function 和本地 SQLite 演示库目录。企业领域规则、租户身份、RBAC、持久化用户/角色与事务审计在 `server/src/enterprise`；业务核心使用 Node 22.22.2+ 原生 TypeScript、SQLite，HTTP adapter 使用 CommonJS。公司资质等其它业务接口仍需独立接入。
 
 ```bash
 pnpm --filter @pro-react-admin/admin-api dev

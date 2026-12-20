@@ -1,7 +1,16 @@
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, theme } from 'antd'
-import { ArrowRight, ArrowUpRight, Blocks, ExternalLink, GitBranch, LockKeyhole, Move, ShieldCheck } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Blocks,
+  ExternalLink,
+  GitBranch,
+  Handshake,
+  ListChecks,
+  ShieldCheck,
+} from 'lucide-react'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 import useSafeNavigate from '@platform/navigation/useSafeNavigate'
 import styles from './index.module.less'
@@ -18,20 +27,20 @@ const scenarios = [
     docs: { path: 'docs/architecture/RBAC_RESOURCE_APPROVAL.md', label: 'RBAC_RESOURCE_APPROVAL.md' },
   },
   {
-    id: 'crypto',
-    path: '/crypto',
-    Icon: LockKeyhole,
-    source: { path: 'apps/showcase/src/pages/crypto/index.tsx', label: 'crypto/index.tsx' },
-    test: { path: 'packages/data/src/browser/core/encryption.test.ts', label: 'encryption.test.ts' },
-    docs: { path: 'docs/architecture/REQUEST_ENCRYPTION.md', label: 'REQUEST_ENCRYPTION.md' },
+    id: 'patterns',
+    path: '/patterns/requests',
+    Icon: ListChecks,
+    source: { path: 'apps/showcase/src/features/pagePatterns/module.ts', label: 'pagePatterns/module.ts' },
+    test: { path: 'tests/e2e/page-patterns.spec.ts', label: 'page-patterns.spec.ts' },
+    docs: { path: 'docs/development/PAGE_PATTERNS.md', label: 'PAGE_PATTERNS.md' },
   },
   {
-    id: 'motion',
-    path: '/motion',
-    Icon: Move,
-    source: { path: 'apps/showcase/src/pages/motion/index.tsx', label: 'motion/index.tsx' },
-    test: { path: 'packages/wui-react/src/ScrollableSections/index.test.tsx', label: 'ScrollableSections.test.tsx' },
-    docs: { path: 'docs/components/UI_COMPONENTS.md', label: 'UI_COMPONENTS.md' },
+    id: 'crm',
+    path: '/patterns/crm',
+    Icon: Handshake,
+    source: { path: 'apps/showcase/src/features/crm/module.ts', label: 'crm/module.ts' },
+    test: { path: 'tests/e2e/crm.spec.ts', label: 'crm.spec.ts' },
+    docs: { path: 'docs/development/CRM_DEMO.md', label: 'CRM_DEMO.md' },
   },
   {
     id: 'architecture',

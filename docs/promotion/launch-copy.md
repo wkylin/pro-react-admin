@@ -74,7 +74,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 pnpm --filter @pro-react-admin/myApp dev
 ```
 
-环境要求以仓库 README 为准，当前为 Node.js >=24.15.0 且 <25、pnpm 12.16.1。分别启动本地 API 与生成的应用。首次启动 API 会创建本地 SQLite 演示租户；使用终端打印的地址和登录页提供的本地演示账号。
+环境要求以仓库 README 为准，当前为 Node.js >=22.22.2、pnpm >=11。分别启动本地 API 与生成的应用。首次启动 API 会创建本地 SQLite 演示租户；使用终端打印的地址和登录页提供的本地演示账号。
 
 编辑备注：本文目前只完成提纲与开头，新增字段的具体改动和文章截图尚待按当前提交制作。页面模板不调用企业业务 API，也不生成服务端业务审计。发布前跟随[项目预设指南](../development/MULTI_PROJECT.md)与[业务页面模板指南](../development/PAGE_PATTERNS.md)完整复跑，写明实际验证版本。
 

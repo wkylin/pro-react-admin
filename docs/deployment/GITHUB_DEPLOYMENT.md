@@ -71,7 +71,7 @@ gh run watch --exit-status
 
 ## 本地构建同一部署产物
 
-要求 Node 24 和 pnpm 12.16.1，在仓库根执行：
+要求 Node.js 22.22.2+ 和 pnpm 11+，在仓库根执行：
 
 ```bash
 pnpm install --frozen-lockfile
@@ -136,7 +136,7 @@ Pages 不提供自定义缓存响应头。Remote entry/manifest 更新与旧 chu
 
 GitHub Pages 只托管静态内容，不能运行 Express，不能存储可写 SQLite，也不能保管数据库凭据。当前 `build:pages` 固定使用 mock，定位为公开演示。
 
-真实模式需先在有持久卷的 Node 24 主机部署企业 API，再以 HTTPS/CORS 连接前端。生产前端覆盖 `REACT_APP_USE_MOCK=false`、`APP_BASE_URL=https://api.example.com`，PUBLIC_URL 对应实际部署路径，并独立验证登录和越权拒绝；不要直接使用公开演示构建冒充真实权限隔离。初始化、Docker、HTTPS、Vercel 配置与数据库边界见 [Vercel / SQLite](./VERCEL_SQLITE.md)。
+真实模式需先在有持久卷的 Node 22.22.2+ 主机部署企业 API，再以 HTTPS/CORS 连接前端。生产前端覆盖 `REACT_APP_USE_MOCK=false`、`APP_BASE_URL=https://api.example.com`，PUBLIC_URL 对应实际部署路径，并独立验证登录和越权拒绝；不要直接使用公开演示构建冒充真实权限隔离。初始化、Docker、HTTPS、Vercel 配置与数据库边界见 [Vercel / SQLite](./VERCEL_SQLITE.md)。
 
 ## 创建 v6.0.0 标签与 Release
 

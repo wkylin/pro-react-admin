@@ -454,10 +454,10 @@ const en = {
       signIn: 'Sign in to explore',
     },
     intro: {
-      kicker: 'React admin engineering workspace',
-      lead: 'Start with protected business routes and build a React admin app ready for delivery.',
+      kicker: 'Pluggable React frontend foundation',
+      lead: 'Turn one-off admin pages into an evolvable engineering base with contracts, quality gates, and working reference implementations.',
       description:
-        'Explore member access, independent approval, and audit first. Then use the project scaffold, source, and tests to connect your own business. Technical labs and components have a separate showcase.',
+        'Start with access and audit, business page patterns, the CRM workspace, and architecture gates. Then connect your own business through the project scaffold, source, and tests. More labs and component previews remain in the dedicated showcase.',
       viewScenarios: 'Open scenario demos',
       preview: 'Explore the read-only preview',
       tryDemo: 'Try scenario demos',
@@ -1118,32 +1118,34 @@ const en = {
     },
   },
   scenarioGuide: {
-    eyebrow: 'DEMO / SCENARIOS',
-    heading: 'Reference workflow and labs',
-    sceneCount: '{{total}} scenarios',
+    eyebrow: 'DEMO / CORE FLOWS',
+    heading: 'Enterprise demo scenarios',
+    sceneCount: '{{total}} core flows',
     enterScene: 'Open scenario',
     evidenceLabel: 'Implementation evidence for {{title}}',
     evidence: { source: 'Source', test: 'Test', docs: 'Docs' },
     scenarios: {
       access: {
-        category: 'Reference workflow',
+        category: 'Access and audit',
         title: 'Member access governance',
         summary: 'Create a member, change a role, obtain independent approval, and trace the audit record.',
       },
-      crypto: {
-        category: 'Data handling',
-        title: 'Encryption lab',
-        summary: 'AES, RSA, and request wrapping',
+      patterns: {
+        category: 'Business page patterns',
+        title: 'Business page patterns',
+        summary:
+          'Query tables, forms, details, and result pages share one record flow, with source, Provider, and permission policies beside the UI.',
       },
-      motion: {
-        category: 'Interaction feedback',
-        title: 'Motion and scrolling',
-        summary: 'Drag feedback, section scrolling, and animation states',
+      crm: {
+        category: 'Enterprise workspace',
+        title: 'CRM customer workspace',
+        summary:
+          'Customers, follow-ups, opportunities, and win-stage metrics form a modular workspace with clear data boundaries.',
       },
       architecture: {
-        category: 'Engineering structure',
+        category: 'Architecture and gates',
         title: 'Architecture diagram',
-        summary: 'Project entries, permission and data flow, and build delivery',
+        summary: 'Project entries, permission and data flow, dual builds, and delivery boundaries',
         testNote: 'The diagram currently has a route contract check, but no automated canvas interaction test.',
       },
     },

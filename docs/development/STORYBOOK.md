@@ -6,15 +6,15 @@ Storybook 的静态目录用于预览，不是可安装的 npm 包。要构建�
 
 ## 本地开发与预览
 
-在仓库根目录使用 Node.js >=24.15.0 且 <25、pnpm 12.16.1，先运行 `pnpm install --frozen-lockfile`。选择一套 builder；它们展示相同的 stories，只影响本地编译速度和构建实现。
+在仓库根目录使用 Node.js >=22.22.2、pnpm >=11，先运行 `pnpm install --frozen-lockfile`。选择一套 builder；它们展示相同的 stories，只影响本地编译速度和构建实现。
 
-| 任务                   | Webpack（默认）                             | Vite                                                               |
-| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| 任务                   | Webpack（默认）                                                 | Vite                                                                 |
+| ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
 | 开发并自动刷新         | `pnpm --filter @pro-react-admin/storybook storybook`，端口 6006 | `pnpm --filter @pro-react-admin/storybook storybook:vite`，端口 6008 |
-| 构建静态站             | `pnpm --filter @pro-react-admin/storybook build` | `pnpm --filter @pro-react-admin/storybook build:vite` |
-| 构建输出               | `storybook-static/`                         | `storybook-static-vite/`                                           |
-| 本地预览已构建的文件   | `pnpm run serve:storybook`，端口 6007       | `python3 -m http.server -p HTTP/1.1 6009 -d storybook-static-vite` |
-| 检查实际构建的组件索引 | `node scripts/validate-stories.mjs --built` | `node scripts/validate-stories.mjs --built=storybook-static-vite`  |
+| 构建静态站             | `pnpm --filter @pro-react-admin/storybook build`                | `pnpm --filter @pro-react-admin/storybook build:vite`                |
+| 构建输出               | `storybook-static/`                                             | `storybook-static-vite/`                                             |
+| 本地预览已构建的文件   | `pnpm run serve:storybook`，端口 6007                           | `python3 -m http.server -p HTTP/1.1 6009 -d storybook-static-vite`   |
+| 检查实际构建的组件索引 | `node scripts/validate-stories.mjs --built`                     | `node scripts/validate-stories.mjs --built=storybook-static-vite`    |
 
 首次使用建议先启动开发服务，在浏览器打开终端输出的地址，从左侧导航进入 `WUI / Components`、`Shared`、`Components / Stateless` 或 `Components / Stateful`。修改同目录的 `*.stories.tsx` 或组件源码后，开发服务自动更新；构建出的静态目录不会自动更新，需重新执行对应构建命令。两个静态输出目录独立，切换 builder 无需清理另一套产物。
 
@@ -41,12 +41,12 @@ pnpm --filter @pro-react-admin/storybook storybook:reset
 
 ## 组件覆盖与分组
 
-| 分组                   | 当前源码                   | 内容                                                                               |
-| ---------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| WUI / Components       | `packages/wui-react/src`   | 15 个公开组件，契约以 `config/library-contract.mjs` 为准                           |
-| Shared                 | `packages/business-ui/src` | BusinessPage、FixTabPanel、ScrollProgressBar                                       |
+| 分组                   | 当前源码                                                                                      | 内容                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| WUI / Components       | `packages/wui-react/src`                                                                      | 15 个公开组件，契约以 `config/library-contract.mjs` 为准                                 |
+| Shared                 | `packages/business-ui/src`                                                                    | BusinessPage、FixTabPanel、ScrollProgressBar                                             |
 | Components / Stateless | `packages/wui-react/src`、`packages/app-shell/src/components`、`apps/showcase/src/components` | 组件库实现，以及仍由壳层或展示应用拥有的适配层，例如 NoMatch、LandingPage、SettingDrawer |
-| Components / Stateful  | `packages/wui-react/src`   | CheckableTags、TreeList、markmap、mermaidHooks 已迁入组件库                       |
+| Components / Stateful  | `packages/wui-react/src`                                                                      | CheckableTags、TreeList、markmap、mermaidHooks 已迁入组件库                              |
 
 合计 157 个 UI 入口都有 stories 和对应 Docs：141 个使用组件专属 Autodocs 指南，16 个使用同目录的手写 MDX。编辑器示例内容目录中的 MDX 是测试数据，不进入 Storybook 导航。Hooks 不是独立可渲染的组件，通过使用它们的示例展示；编辑器内部 Header/Toolbar、部署流程的阶段卡片等私有实现由父组件示例覆盖，不将内部辅助组件作为独立公开 API。
 
@@ -206,4 +206,4 @@ npx vercel deploy --cwd artifacts/vercel-storybook --prebuilt --prod
 
 准备命令固定读取 Webpack 的 `storybook-static/`，只写入 Git 忽略的 `artifacts/vercel-storybook/.vercel/output`，保留根应用关联；`storybook-static-vite/` 目前仅供本地构建与预览。若产物包含 Pages base，准备命令会拒绝它，需先取消终端中的 `STORYBOOK_BASE_HREF` 并重建。把部署命令返回的真实 production URL 加入 README；未实际部署前不填猜测域名。
 
-也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `pnpm install --frozen-lockfile`、`pnpm --filter @pro-react-admin/storybook build` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。
+也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 22.x 或 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `pnpm install --frozen-lockfile`、`pnpm --filter @pro-react-admin/storybook build` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。
