@@ -32,6 +32,7 @@ const require = createRequire(import.meta.url)
 const isDev = process.env.NODE_ENV === 'development'
 const isAnalyze = Boolean(Number(process.env.USE_ANALYZE || 0))
 const isStatsOnly = process.env.STATS_ONLY === '1'
+const skipBuildChecks = process.env.SKIP_WEBPACK_CHECKS === '1'
 const buildProgress = createBuildProgress()
 
 const mfeRole = (process.env.MFE_ROLE || '').toString().trim() // 'host' | 'remote' | ''
@@ -253,28 +254,32 @@ const config = {
     // }),
     new NodePolyfillPlugin(),
     buildProgress.plugin,
-    new ForkTsCheckerWebpackPlugin({
-      async: true,
-      typescript: {
-        memoryLimit: (() => {
-          const raw = process.env.TSC_MEMORY_LIMIT
-          const parsed = Number(raw)
-          return Number.isFinite(parsed) && parsed > 0 ? parsed : 4096
-        })(),
-      },
-    }),
-    new ESLintWebpackPlugin({
-      context: root,
-      files: [
-        path.relative(root, paths.appDir) + '/**/*.{js,jsx,ts,tsx}',
-        'packages/app-shell/src/**/*.{js,jsx,ts,tsx}',
-        'packages/theme/src/**/*.{js,jsx,ts,tsx}',
-        'packages/i18n/src/**/*.{js,jsx,ts,tsx}',
-      ],
-      exclude: 'node_modules', // 默认值
-      cache: false, // 禁用/开启缓存
-      cacheLocation: path.join(root, 'node_modules/.cache/.eslintcache'), // 缓存目录
-    }),
+    ...(skipBuildChecks
+      ? []
+      : [
+          new ForkTsCheckerWebpackPlugin({
+            async: true,
+            typescript: {
+              memoryLimit: (() => {
+                const raw = process.env.TSC_MEMORY_LIMIT
+                const parsed = Number(raw)
+                return Number.isFinite(parsed) && parsed > 0 ? parsed : 4096
+              })(),
+            },
+          }),
+          new ESLintWebpackPlugin({
+            context: root,
+            files: [
+              path.relative(root, paths.appDir) + '/**/*.{js,jsx,ts,tsx}',
+              'packages/app-shell/src/**/*.{js,jsx,ts,tsx}',
+              'packages/theme/src/**/*.{js,jsx,ts,tsx}',
+              'packages/i18n/src/**/*.{js,jsx,ts,tsx}',
+            ],
+            exclude: 'node_modules', // 默认值
+            cache: false, // 禁用/开启缓存
+            cacheLocation: path.join(root, 'node_modules/.cache/.eslintcache'), // 缓存目录
+          }),
+        ]),
     ...(isMfeRemote
       ? [
           new RemoteManifestPlugin({

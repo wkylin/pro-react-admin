@@ -2,11 +2,17 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// Preview has no Sentry release token. The default demo works without source-map upload.
+// The default demo works without source-map upload. Vercel's 2 vCPU / 8 GB
+// container was OOM-killed while webpack generated hidden source maps alongside
+// the type checker and ESLint; keep uploads opt-in for larger build machines.
 const token = process.env.SENTRY_AUTH_TOKEN
-const uploadSentry = process.env.VERCEL_ENV === 'production' && token && token !== '[SENSITIVE]'
-// Vercel's 2 vCPU build container reports 8 GB RAM; cap V8's old space so the
-// webpack graph plus worker/native tool memory cannot trip the container OOM killer.
+const uploadSentry =
+  process.env.VERCEL_ENV === 'production' &&
+  process.env.VERCEL_SENTRY_SOURCE_MAP === '1' &&
+  token &&
+  token !== '[SENSITIVE]'
+// Cap V8's old space so the webpack graph plus worker/native tool memory cannot
+// trip the container OOM killer.
 const inheritedNodeOptions = process.env.NODE_OPTIONS || ''
 const vercelHeapCap =
   process.env.VERCEL === '1' && !/--max-old-space-size=/.test(inheritedNodeOptions) ? '--max-old-space-size=3072' : ''
@@ -18,7 +24,11 @@ const env = {
   PUBLIC_URL: '/',
   REACT_APP_USE_MOCK: 'true',
   APP_BASE_URL: '',
-  ...(uploadSentry ? { SENTRY_SOURCE_MAP: 'map', SENTRY_UPLOAD_SOFT_FAIL: '1', BUILD_GOAL: 'production' } : {}),
+  // CI already runs the type checker and ESLint; skipping them here avoids
+  // duplicating their memory use inside Vercel's build container.
+  SKIP_WEBPACK_CHECKS: '1',
+  BUILD_GOAL: 'production',
+  ...(uploadSentry ? { SENTRY_SOURCE_MAP: 'map', SENTRY_UPLOAD_SOFT_FAIL: '1' } : { SENTRY_SOURCE_MAP: 'no' }),
 }
 
 console.log(`[vercel] Building default demo with webpack showcase build${uploadSentry ? ' and Sentry upload' : ''}`)

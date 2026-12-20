@@ -39,7 +39,7 @@ vercel deploy --prebuilt --prod
 
 ### Git 自动部署
 
-`pro-react-admin` 项目自身的 Build Command 设为 `node scripts/build-vercel-default.mjs`、Output Directory 设为 `dist`，用于构建默认演示后台。Git 源码部署由 `.vercelignore` 保留 `/api/github` 及 `api/package.json`，后者提供 OAuth Function 的独立构建步骤；根 `vercel.json` 将四条 `/api/demo/github/*` 路径转发给它，并让同仓库的其他前端项目保留各自的构建命令。Production 配有 Sentry 令牌时上传 source map；Preview 没有令牌时仍正常构建。企业服务模块位于 `server/src/enterprise/`，由独立 `apps/admin-api-vercel` 项目部署。
+`pro-react-admin` 项目自身的 Build Command 设为 `node scripts/build-vercel-default.mjs`、Output Directory 设为 `dist`，用于构建默认演示后台。Git 源码部署由 `.vercelignore` 保留 `/api/github` 及 `api/package.json`，后者提供 OAuth Function 的独立构建步骤；根 `vercel.json` 将四条 `/api/demo/github/*` 路径转发给它，并让同仓库的其他前端项目保留各自的构建命令。默认不生成/上传 Sentry source map，只有显式设置 `VERCEL_SENTRY_SOURCE_MAP=1` 且提供 `SENTRY_AUTH_TOKEN` 时才上传。企业服务模块位于 `server/src/enterprise/`，由独立 `apps/admin-api-vercel` 项目部署。
 
 Preview 部署需要从非生产分支推送或手动运行 `vercel deploy`；仅推送 `main` 会触发 Production。上线前在 Preview 核验静态页面、函数、路由及 OAuth 回调的 `code`/`state` 查询参数。手动 `--prebuilt` 仍可用于发布相同的默认演示后台；自动 Git 部署和手动部署应保持同一前端目标。[Vercel 构建配置](https://vercel.com/docs/builds/configure-a-build)
 

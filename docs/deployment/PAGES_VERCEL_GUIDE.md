@@ -160,7 +160,7 @@ CLI 返回本次生产 URL。打开 `https://YOUR_PROJECT.vercel.app/#/signin`�
 
 ### 4. 若想改用 Git 推送自动部署
 
-在 Vercel 的 **Add New → Project** 中导入 GitHub 仓库，Root Directory 选仓库根目录，Production Branch 选 `main`，Node.js 选 22.x 或 24.x。对 `pro-react-admin` 项目单独设置 Build Command 为 `node scripts/build-vercel-default.mjs`、Output Directory 为 `dist`；根 `vercel.json` 配置页面及 GitHub OAuth 路由，不覆盖同仓库其他项目的构建设置。脚本设置 `REACT_APP_USE_MOCK=true`、`PUBLIC_URL=/`；Production 有 Sentry 令牌时上传 source map，Preview 无令牌时直接构建。推送到连接的分支后，Vercel 会从 Git 中拉取**已提交**的源码并重新构建。
+在 Vercel 的 **Add New → Project** 中导入 GitHub 仓库，Root Directory 选仓库根目录，Production Branch 选 `main`，Node.js 选 22.x 或 24.x。对 `pro-react-admin` 项目单独设置 Build Command 为 `node scripts/build-vercel-default.mjs`、Output Directory 为 `dist`；根 `vercel.json` 配置页面及 GitHub OAuth 路由，不覆盖同仓库其他项目的构建设置。脚本设置 `REACT_APP_USE_MOCK=true`、`PUBLIC_URL=/`；默认不生成/上传 Sentry source map，只有显式设置 `VERCEL_SENTRY_SOURCE_MAP=1` 且提供 `SENTRY_AUTH_TOKEN` 时才上传。推送到连接的分支后，Vercel 会从 Git 中拉取**已提交**的源码并重新构建。
 
 根 `.vercelignore` 只保留 `api/github.js` 及它的 `api/package.json` 构建清单；企业服务实现位于 `server/src/enterprise/`，由 `apps/admin-api-vercel` 项目部署。Preview 来自非生产分支或手动部署，推送 `main` 只更新 Production。首次导入后核对 Functions 清单和 `/api/demo/github/config` 路由。[GitHub 演示登录配置](./VERCEL_GITHUB_LOGIN.md)
 
