@@ -1,6 +1,6 @@
 import axios from 'axios'
 import qs from 'qs'
-import { getEnv } from './env.js'
+import { getEnv } from './env.ts'
 import { requestRuntime } from './runtime.ts'
 import { EncryptionConfig, EncryptionHandler } from './core/encryption'
 import { delay, retry, runWithConcurrency, withTimeout } from './core/async'

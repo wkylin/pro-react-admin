@@ -1,6 +1,6 @@
 import qs from 'qs'
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { getEnv } from './env.js'
+import { getEnv } from './env.ts'
 import { requestRuntime } from './runtime.ts'
 import { EncryptionConfig, EncryptionHandler, isFormData } from './core/encryption'
 import { retry, runWithConcurrency } from './core/async'

@@ -1,6 +1,6 @@
 import { SSE } from './sse'
 
-const initSSE = (apiKey, apiContent) => {
+const initSSE = (apiKey: string, apiContent: string): SSE => {
   // const source = new SSE(`https://api.openai.com/v1/chat/completions`, {
   const source = new SSE(`https://api.zhizengzeng.com/v1/chat/completions`, {
     headers: {

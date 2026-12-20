@@ -1,6 +1,6 @@
 import { apiClient } from './client.ts'
 import { isRecord } from './core/response.ts'
-import { getEnv } from './env.js'
+import { getEnv } from './env.ts'
 import { requestRuntime } from './runtime.ts'
 
 const getSessionIdentity = () => requestRuntime.getSessionIdentity()

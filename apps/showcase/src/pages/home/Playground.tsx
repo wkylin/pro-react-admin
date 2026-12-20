@@ -90,13 +90,7 @@ import HePng from '@assets/images/he.png'
 import SongPng from '@assets/images/song.png'
 import XuePng from '@assets/images/xue.png'
 
-import {
-  oneApiChat,
-  prettyObject,
-  // randomNum,
-  getDirection,
-  oneApiImage,
-} from '../../lib/aidFn'
+import { oneApiChat, prettyObject, getDirection, oneApiImage } from './oneApi'
 import { fireConfetti } from '../../lib/confetti'
 import exportSvg from '../../lib/svgExport'
 import Zoom from 'react-medium-image-zoom'

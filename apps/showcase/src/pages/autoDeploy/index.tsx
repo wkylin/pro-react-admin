@@ -1,4 +1,14 @@
-import { useState, useEffect, useRef, useMemo, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, message, Form, Input, Steps, Card, Space } from 'antd'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 import styles from './index.module.less'
@@ -65,6 +75,7 @@ const Sidebar = ({
   errors = {},
   isConfigValid,
 }: SidebarProps) => {
+  const { t } = useTranslation()
   const [form] = Form.useForm<DeploymentConfig>()
 
   useEffect(() => {
@@ -80,14 +91,19 @@ const Sidebar = ({
         onValuesChange={(_changedValues, allValues) => setConfig({ ...config, ...allValues })}
         disabled={isDeploying}
       >
-        <h2>项目配置</h2>
+        <h2>{t('autoDeployPage.configTitle')}</h2>
 
-        <Form.Item label="Git 仓库地址" name="repo" validateStatus={errors.repo ? 'error' : ''} help={errors.repo}>
+        <Form.Item
+          label={t('autoDeployPage.repoLabel')}
+          name="repo"
+          validateStatus={errors.repo ? 'error' : ''}
+          help={errors.repo}
+        >
           <Input placeholder="https://github.com/user/repo.git" />
         </Form.Item>
 
         <Form.Item
-          label="构建命令"
+          label={t('autoDeployPage.buildCmdLabel')}
           name="buildCmd"
           validateStatus={errors.buildCmd ? 'error' : ''}
           help={errors.buildCmd}
@@ -95,12 +111,17 @@ const Sidebar = ({
           <Input />
         </Form.Item>
 
-        <Form.Item label="输出目录" name="distDir" validateStatus={errors.distDir ? 'error' : ''} help={errors.distDir}>
+        <Form.Item
+          label={t('autoDeployPage.distDirLabel')}
+          name="distDir"
+          validateStatus={errors.distDir ? 'error' : ''}
+          help={errors.distDir}
+        >
           <Input />
         </Form.Item>
 
         <Form.Item
-          label="Nginx 部署路径"
+          label={t('autoDeployPage.nginxPathLabel')}
           name="nginxPath"
           validateStatus={errors.nginxPath ? 'error' : ''}
           help={errors.nginxPath}
@@ -109,7 +130,7 @@ const Sidebar = ({
         </Form.Item>
 
         <div style={{ marginTop: 8 }}>
-          <h2>操作</h2>
+          <h2>{t('autoDeployPage.actionsTitle')}</h2>
           <div className={styles.actionsRow}>
             <Button
               type="primary"
@@ -118,14 +139,14 @@ const Sidebar = ({
               disabled={isDeploying || !isConfigValid}
               style={{ minWidth: 100 }}
             >
-              {isDeploying ? '部署中...' : '开始部署'}
+              {isDeploying ? t('autoDeployPage.deploying') : t('autoDeployPage.start')}
             </Button>
             <Button size="middle" onClick={onReset} disabled={isDeploying}>
-              重置
+              {t('autoDeployPage.reset')}
             </Button>
             {isDeploying && (
               <Button size="middle" danger onClick={onCancel} disabled={!isDeploying}>
-                取消部署
+                {t('autoDeployPage.cancel')}
               </Button>
             )}
           </div>
@@ -137,7 +158,13 @@ const Sidebar = ({
 
 // 子组件：进度条管道
 const Pipeline = ({ activeStep }: { activeStep: number }) => {
-  const steps = [{ title: '拉取代码' }, { title: '安装依赖' }, { title: '构建项目' }, { title: 'Nginx 部署' }]
+  const { t } = useTranslation()
+  const steps = [
+    { title: t('autoDeployPage.stepPull') },
+    { title: t('autoDeployPage.stepInstall') },
+    { title: t('autoDeployPage.stepBuild') },
+    { title: t('autoDeployPage.stepDeploy') },
+  ]
 
   const items = steps.map((step, index) => ({
     key: String(index),
@@ -178,11 +205,12 @@ const Terminal = ({ logs }: { logs: DeploymentLog[] }) => {
 
 // 主应用组件
 export default function AutoDeploy() {
+  const { t } = useTranslation()
   const [isDeploying, setIsDeploying] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
   const [activeStep, setActiveStep] = useState(-1)
   const [showResult, setShowResult] = useState(false)
-  const [statusText, setStatusText] = useState('系统就绪')
+  const [statusText, setStatusText] = useState(() => t('autoDeployPage.statusReady'))
   const [statusType, setStatusType] = useState<'idle' | 'warning' | 'success'>('idle')
 
   const [logs, setLogs] = useState<DeploymentLog[]>(() => {
@@ -252,18 +280,23 @@ export default function AutoDeploy() {
     ])
   }
 
-  const validateConfig = (deploymentConfig: DeploymentConfig): Partial<Record<keyof DeploymentConfig, string>> => {
-    const errs: Partial<Record<keyof DeploymentConfig, string>> = {}
-    if (!deploymentConfig.repo || deploymentConfig.repo.trim() === '') errs.repo = '仓库地址不能为空'
-    else if (!/^(git@|https?:\/\/)/.test(deploymentConfig.repo)) errs.repo = '仓库地址格式不正确'
-    if (!deploymentConfig.buildCmd || deploymentConfig.buildCmd.trim() === '') errs.buildCmd = '构建命令不能为空'
-    if (!deploymentConfig.distDir || deploymentConfig.distDir.trim() === '') errs.distDir = '输出目录不能为空'
-    if (!deploymentConfig.nginxPath || deploymentConfig.nginxPath.trim() === '')
-      errs.nginxPath = 'Nginx 部署路径不能为空'
-    return errs
-  }
+  const validateConfig = useCallback(
+    (deploymentConfig: DeploymentConfig): Partial<Record<keyof DeploymentConfig, string>> => {
+      const errs: Partial<Record<keyof DeploymentConfig, string>> = {}
+      if (!deploymentConfig.repo || deploymentConfig.repo.trim() === '') errs.repo = t('autoDeployPage.repoRequired')
+      else if (!/^(git@|https?:\/\/)/.test(deploymentConfig.repo)) errs.repo = t('autoDeployPage.repoInvalid')
+      if (!deploymentConfig.buildCmd || deploymentConfig.buildCmd.trim() === '')
+        errs.buildCmd = t('autoDeployPage.buildCmdRequired')
+      if (!deploymentConfig.distDir || deploymentConfig.distDir.trim() === '')
+        errs.distDir = t('autoDeployPage.distDirRequired')
+      if (!deploymentConfig.nginxPath || deploymentConfig.nginxPath.trim() === '')
+        errs.nginxPath = t('autoDeployPage.nginxPathRequired')
+      return errs
+    },
+    [t]
+  )
 
-  const errors = useMemo(() => validateConfig(config), [config])
+  const errors = useMemo(() => validateConfig(config), [config, validateConfig])
   const isConfigValid = useMemo(() => Object.keys(errors).length === 0, [errors])
 
   useEffect(() => {
@@ -288,14 +321,14 @@ export default function AutoDeploy() {
     const validation = validateConfig(config)
     if (Object.keys(validation).length > 0) {
       Object.values(validation).forEach((msg) => addLog(msg, 'logError'))
-      messageApi.error('请修正表单错误')
+      messageApi.error(t('autoDeployPage.fixErrors'))
       return
     }
 
     try {
       setIsDeploying(true)
       setShowResult(false)
-      setStatusText('正在部署...')
+      setStatusText(t('autoDeployPage.statusDeploying'))
       setStatusType('warning')
       setLogs([])
 
@@ -327,12 +360,12 @@ export default function AutoDeploy() {
           setActiveStep(-1)
 
           if (st === 'success') {
-            setStatusText('部署成功')
+            setStatusText(t('autoDeployPage.statusSuccess'))
             setStatusType('success')
             setShowResult(true)
-            messageApi.success('部署成功')
+            messageApi.success(t('autoDeployPage.statusSuccess'))
           } else {
-            setStatusText(st === 'cancelled' ? '已取消' : '失败')
+            setStatusText(st === 'cancelled' ? t('autoDeployPage.statusCancelled') : t('autoDeployPage.statusFailed'))
             setStatusType('idle')
           }
 
@@ -360,7 +393,7 @@ export default function AutoDeploy() {
       console.error(error)
       setIsDeploying(false)
       addLog(`Error: ${error instanceof Error ? error.message : String(error)}`, 'logError')
-      messageApi.error('启动失败')
+      messageApi.error(t('autoDeployPage.startFailed'))
     }
   }
 
@@ -373,7 +406,7 @@ export default function AutoDeploy() {
       jobUnsubRef.current = null
     }
     setIsDeploying(false)
-    setStatusText('已取消')
+    setStatusText(t('autoDeployPage.statusCancelled'))
     setStatusType('idle')
     setHistory((prev) =>
       prev.map((h) => (h.jobId === currentJobId ? { ...h, status: 'cancelled', finishedAt: Date.now() } : h))
@@ -385,7 +418,7 @@ export default function AutoDeploy() {
     const h = history.find((x) => x.jobId === jobId)
     if (!h) return
     setLogs(h.logs || [])
-    setStatusText(`查看历史 ${jobId}`)
+    setStatusText(t('autoDeployPage.statusViewHistory', { jobId }))
     setStatusType('idle')
     setShowResult(false)
     setActiveStep(-1)
@@ -393,19 +426,19 @@ export default function AutoDeploy() {
 
   const retryDeployment = async (oldJobId: string) => {
     if (isDeploying) {
-      messageApi.warning('已有部署在进行中，请稍候再试')
+      messageApi.warning(t('autoDeployPage.retryInProgress'))
       return
     }
     const h = history.find((x) => x.jobId === oldJobId)
     if (!h) {
-      messageApi.error('未找到历史记录')
+      messageApi.error(t('autoDeployPage.retryMissing'))
       return
     }
 
     try {
       setIsDeploying(true)
       setShowResult(false)
-      setStatusText('重新部署中...')
+      setStatusText(t('autoDeployPage.statusRedeploying'))
       setStatusType('warning')
       setLogs([])
 
@@ -433,12 +466,12 @@ export default function AutoDeploy() {
           setCurrentJobId(null)
           setActiveStep(-1)
           if (st === 'success') {
-            setStatusText('部署成功')
+            setStatusText(t('autoDeployPage.statusSuccess'))
             setStatusType('success')
             setShowResult(true)
-            messageApi.success('部署成功')
+            messageApi.success(t('autoDeployPage.statusSuccess'))
           } else {
-            setStatusText(st === 'cancelled' ? '已取消' : '失败')
+            setStatusText(st === 'cancelled' ? t('autoDeployPage.statusCancelled') : t('autoDeployPage.statusFailed'))
             setStatusType('idle')
           }
 
@@ -465,7 +498,7 @@ export default function AutoDeploy() {
     } catch {
       console.error(new Error('retry failed'))
       setIsDeploying(false)
-      messageApi.error('重试失败')
+      messageApi.error(t('autoDeployPage.retryFailed'))
     }
   }
 
@@ -474,12 +507,12 @@ export default function AutoDeploy() {
     setActiveStep(-1)
     setShowResult(false)
     setLogs([{ time: new Date().toLocaleTimeString(), message: 'Ready to start new deployment.', type: 'logInfo' }])
-    setStatusText('系统就绪')
+    setStatusText(t('autoDeployPage.statusReady'))
     setStatusType('idle')
   }
 
   const openProject = () => {
-    messageApi.info('正在打开应用...')
+    messageApi.info(t('autoDeployPage.opening'))
     setTimeout(() => {
       const win = window.open('', '_blank')
       if (win) {
@@ -490,7 +523,7 @@ export default function AutoDeploy() {
         const spinnerAccent = isDark ? '#0ea5e9' : '#0284c7'
         win.document.write(`
           <style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:${pageBackground};color:${pageColor};flex-direction:column}h1{font-size:2rem;margin-bottom:10px}.spinner{width:40px;height:40px;border:4px solid ${spinnerBorder};border-top:4px solid ${spinnerAccent};border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}</style>
-          <div class="spinner"></div><h1>App Loaded</h1><p>Served at ${config.nginxPath}</p>
+          <div class="spinner"></div><h1>${t('autoDeployPage.appLoaded')}</h1><p>${t('autoDeployPage.servedAt', { path: config.nginxPath })}</p>
         `)
         win.document.close()
       }
@@ -515,14 +548,14 @@ export default function AutoDeploy() {
         <header className={styles.header}>
           <div className={styles.brand}>
             <div className={styles['brand-icon']}>D</div>
-            <h1>AutoDeploy 控制台</h1>
+            <h1>{t('autoDeployPage.title')}</h1>
           </div>
           <div className={styles.statusBadge} style={getStatusStyle()}>
             {statusText}
           </div>
         </header>
 
-        <section className={styles.main} aria-label="自动部署配置和执行">
+        <section className={styles.main} aria-label={t('autoDeployPage.sectionLabel')}>
           <Sidebar
             config={config}
             setConfig={setConfig}
@@ -540,10 +573,10 @@ export default function AutoDeploy() {
             {showResult && (
               <div className={`${styles.resultCard}`}>
                 <div className={styles.resultIcon}>🎉</div>
-                <h3>部署成功！</h3>
-                <p>项目已成功部署到 Nginx 服务器。</p>
+                <h3>{t('autoDeployPage.successTitle')}</h3>
+                <p>{t('autoDeployPage.successDescription')}</p>
                 <Button type="primary" onClick={openProject}>
-                  🌐 打开项目
+                  {t('autoDeployPage.openProject')}
                 </Button>
               </div>
             )}
@@ -552,10 +585,10 @@ export default function AutoDeploy() {
               <div className={styles.leftPane}>
                 <Terminal logs={logs} />
               </div>
-              <aside className={styles.historyPanel} aria-label="部署历史">
-                <h3>部署历史</h3>
+              <aside className={styles.historyPanel} aria-label={t('autoDeployPage.historyLabel')}>
+                <h3>{t('autoDeployPage.historyTitle')}</h3>
                 {history.length === 0 ? (
-                  <div className={styles.hint}>暂无历史记录</div>
+                  <div className={styles.hint}>{t('autoDeployPage.historyEmpty')}</div>
                 ) : (
                   <div>
                     {history.map((h) => (
@@ -567,10 +600,10 @@ export default function AutoDeploy() {
                         extra={
                           <Space>
                             <Button size="small" onClick={() => viewHistoryLogs(h.jobId)}>
-                              查看日志
+                              {t('autoDeployPage.viewLogs')}
                             </Button>
                             <Button size="small" onClick={() => retryDeployment(h.jobId)}>
-                              重试
+                              {t('autoDeployPage.retry')}
                             </Button>
                           </Space>
                         }
@@ -578,7 +611,11 @@ export default function AutoDeploy() {
                       >
                         <div className={styles.historyRow}>
                           <div className={styles.historyTime}>{new Date(h.startedAt).toLocaleString()}</div>
-                          <div className={styles.historyNote}>状态: {h.status}</div>
+                          <div className={styles.historyNote}>
+                            {t('autoDeployPage.historyStatus', {
+                              status: t(`autoDeployPage.statusValues.${h.status}`),
+                            })}
+                          </div>
                         </div>
                       </Card>
                     ))}

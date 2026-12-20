@@ -1,12 +1,12 @@
 import confetti from 'canvas-confetti'
 
 const count = 200
-const defaults = {
+const defaults: Parameters<typeof confetti>[0] = {
   origin: { y: 0.7 },
   zIndex: 1500,
 }
 
-function fire(particleRatio, opts) {
+function fire(particleRatio: number, opts: Parameters<typeof confetti>[0]): void {
   confetti({
     ...defaults,
     ...opts,
@@ -14,7 +14,7 @@ function fire(particleRatio, opts) {
   })
 }
 
-export const fireConfetti = () => {
+export const fireConfetti = (): void => {
   fire(0.25, {
     spread: 26,
     startVelocity: 55,

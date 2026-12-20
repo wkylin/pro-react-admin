@@ -1,13 +1,37 @@
-const activeTimers = new Map()
+export type MockDeploymentLogType = 'log' | 'logCmd' | 'logError' | 'logInfo' | 'logSuccess' | 'logWarning'
+export type MockDeploymentStatus = 'success' | 'cancelled' | 'failed'
+
+export type MockDeploymentEvent =
+  | { type: 'log'; payload: { message: string; type: MockDeploymentLogType } }
+  | { type: 'step'; payload: { step: number } }
+  | { type: 'status'; payload: { status: MockDeploymentStatus } }
+
+export type MockDeploymentJob = {
+  jobId: string
+}
+
+type MockDeploymentConfig = Record<string, unknown>
+
+type MockLogLine = {
+  t: MockDeploymentLogType
+  m: string
+}
+
+type MockStage = {
+  step: number
+  lines: MockLogLine[]
+}
+
+const activeTimers = new Map<string, ReturnType<typeof setTimeout>[]>()
 let nextId = 1
 
-function createJob(_config = {}) {
+function createJob(_config: MockDeploymentConfig = {}): Promise<MockDeploymentJob> {
   const jobId = `job_${Date.now()}_${nextId++}`
   return Promise.resolve({ jobId })
 }
 
-function subscribe(jobId, callback) {
-  const stages = [
+function subscribe(jobId: string, callback: (event: MockDeploymentEvent) => void): () => void {
+  const stages: MockStage[] = [
     {
       step: 0,
       lines: [
@@ -47,12 +71,12 @@ function subscribe(jobId, callback) {
     },
   ]
 
-  const timers = []
-
+  const timers: ReturnType<typeof setTimeout>[] = []
   let stageIdx = 0
 
-  const runStage = (sIdx) => {
+  const runStage = (sIdx: number): void => {
     const s = stages[sIdx]
+    if (!s) return
     let delay = 0
     s.lines.forEach((ln) => {
       const t = setTimeout(() => callback({ type: 'log', payload: { message: ln.m, type: ln.t } }), delay)
@@ -80,7 +104,6 @@ function subscribe(jobId, callback) {
   }
 
   runStage(stageIdx)
-
   activeTimers.set(jobId, timers)
 
   return () => {
@@ -90,14 +113,14 @@ function subscribe(jobId, callback) {
   }
 }
 
-function cancelJob(jobId) {
+function cancelJob(jobId: string): Promise<{ ok: boolean }> {
   const tlist = activeTimers.get(jobId) || []
   tlist.forEach((t) => clearTimeout(t))
   activeTimers.delete(jobId)
   return Promise.resolve({ ok: true })
 }
 
-async function retryJob(_oldJobId) {
+async function retryJob(_oldJobId: string): Promise<MockDeploymentJob> {
   return await createJob({})
 }
 

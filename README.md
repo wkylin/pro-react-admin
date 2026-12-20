@@ -403,6 +403,6 @@ Docker 静态镜像、Vercel/GitHub Pages 与组件库发布见文档。根应�
 - **身份运营**：OIDC/SSO、账号关联/解绑、邀请/找回与成员管理运营流程，待 [OIDC ADR](./docs/decisions/ADR-001-oidc-identity-and-tenant-roles.md) 签字后实施；签字前不启用生产 SSO，不从 IdP claims 自动创建关联、成员或角色。
 - **API 收敛**：按[API 目标架构](./docs/architecture/TARGET_API.md)将 `admin-api`、`api/`、`server/src/enterprise` 与 `apps/admin-api-vercel` 收敛为模块化单体，SQLite 与 PostgreSQL 共用领域用例和契约测试。
 - **按需增强**：记录级订阅、后台刷新、乐观更新、分布式缓存、运行期插件与 SSR/路由 loader 暂不投入，待真实部署证据或业务需求确认后再评估。
-- **持续项**：按领域迁移遗留 JS 与历史展示页，逐步扩大 strict 与 i18n 覆盖，并长期将构建、配置与脚本收敛到 `tooling/`。
+- **持续项**：按领域迁移遗留 JS 与历史展示页，逐步扩大 strict 与 i18n 覆盖；`autoDeploy` / `zustand` 等展示页已开始本地化，展示应用遗留工具已收敛为严格 TypeScript。剩余 vendor SSE、data browser HTTP/request、locale 字典与 API 追踪模块按领域继续迁移；构建、配置与脚本的 `tooling/` 收敛按[目标架构](./docs/architecture/TARGET_ARCHITECTURE.md)阶段四推进，待注册表和命令解除 `src` 假设后执行。
 
 详见[当前架构](./docs/architecture/ARCHITECTURE.md)、[目标架构](./docs/architecture/TARGET_ARCHITECTURE.md)与[API 目标架构](./docs/architecture/TARGET_API.md)。

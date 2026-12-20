@@ -107,7 +107,7 @@ export const architectureNodes: Record<ArchitectureNodeId, ArchitectureNode> = {
     category: 'application',
     description:
       '主题 Provider、Ant Design ConfigProvider、语言资源和 dayjs locale 在应用根装配；主题偏好按 projectId 分开保存。',
-    files: ['packages/theme/src/hooks.tsx', 'packages/i18n/src/i18n.js', 'packages/app-shell/src/ProThemeIndex.tsx'],
+    files: ['packages/theme/src/hooks.tsx', 'packages/i18n/src/i18n.ts', 'packages/app-shell/src/ProThemeIndex.tsx'],
     note: '支持明暗、系统主题、紧凑模式和布局配置；不会把业务数据写入主题存储。',
   },
   router: {

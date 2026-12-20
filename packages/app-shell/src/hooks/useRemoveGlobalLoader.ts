@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export const useRemoveGlobalLoader = () => {
+export const useRemoveGlobalLoader = (): void => {
   useEffect(() => {
     let fallbackTimer = 0
     const finish = () => {

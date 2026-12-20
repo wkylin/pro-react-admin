@@ -7,7 +7,15 @@ import music02Png from '@assets/images/music/music02.png'
 import music03Png from '@assets/images/music/music03.png'
 import music00Png from '@assets/images/music/music00.png'
 
-export const songData = [
+export type SongDataItem = {
+  key: string
+  title: string
+  subtitle: string
+  coverart: string
+  audioUrl: string
+}
+
+export const songData: readonly SongDataItem[] = [
   {
     key: 'song-1',
     title: 'Hearty',

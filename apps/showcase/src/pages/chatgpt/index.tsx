@@ -49,7 +49,7 @@ import {
   PartitionOutlined,
   NodeIndexOutlined,
 } from '@ant-design/icons'
-import { copyTextToClipboard } from '../../lib/aidFn'
+import { copyTextToClipboard } from '../../lib/clipboard'
 import initSSE from './fixSse'
 import removeMd from 'remove-markdown'
 import remarkMath from 'remark-math'

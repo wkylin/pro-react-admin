@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 import { Button, Card, Statistic, Switch, Space, Typography } from 'antd'
 import { useAppStore } from '@app/model'
 import { useZustandDemoStore } from './model/store'
 
 const ZustandDemo = () => {
+  const { t } = useTranslation()
   const count = useZustandDemoStore((state) => state.count)
   const increment = useZustandDemoStore((state) => state.increment)
   const decrement = useZustandDemoStore((state) => state.decrement)
@@ -20,49 +22,54 @@ const ZustandDemo = () => {
   return (
     <FixTabPanel>
       <div className="flex flex-col gap-6 p-6">
-        <Card title="Zustand 计数器模块 (Counter Slice)">
+        <Card title={t('zustandPage.titleCounter')}>
           <div className="flex flex-col items-center gap-8">
-            <Statistic title="当前计数" value={count} />
+            <Statistic title={t('zustandPage.currentCount')} value={count} />
             <Space>
               <Button type="primary" onClick={increment}>
-                +1 (同步)
+                {t('zustandPage.incrementSync')}
               </Button>
-              <Button onClick={decrement}>-1 (同步)</Button>
-              <Button onClick={asyncIncrement}>+1 (异步/延时)</Button>
+              <Button onClick={decrement}>{t('zustandPage.decrementSync')}</Button>
+              <Button onClick={asyncIncrement}>{t('zustandPage.incrementAsync')}</Button>
             </Space>
           </div>
         </Card>
 
-        <Card title="Zustand 全局应用模块 (App Slice)">
+        <Card title={t('zustandPage.titleApp')}>
           <div className="flex items-center gap-8">
             <Statistic
-              title="侧边栏状态"
-              value={isSidebarOpen ? '开启' : '关闭'}
+              title={t('zustandPage.sidebarState')}
+              value={isSidebarOpen ? t('zustandPage.sidebarOn') : t('zustandPage.sidebarOff')}
               styles={{ content: { color: isSidebarOpen ? '#3f8600' : '#cf1322' } }}
             />
             <Space>
-              <Switch checked={isSidebarOpen} onChange={toggleSidebar} checkedChildren="开" unCheckedChildren="关" />
-              <Button onClick={toggleSidebar}>切换状态</Button>
+              <Switch
+                checked={isSidebarOpen}
+                onChange={toggleSidebar}
+                checkedChildren={t('zustandPage.switchOn')}
+                unCheckedChildren={t('zustandPage.switchOff')}
+              />
+              <Button onClick={toggleSidebar}>{t('zustandPage.toggleState')}</Button>
             </Space>
           </div>
           <Typography.Text type="secondary" className="mt-4 block">
-            * 侧边栏属于跨页面的全局应用状态，并配置为持久化。
+            {t('zustandPage.sidebarNote')}
           </Typography.Text>
         </Card>
 
-        <Card title="Zustand + Immer 示例">
+        <Card title={t('zustandPage.titleImmer')}>
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-6">
-              <Statistic title="Immer 列表长度" value={immerItems.length} />
+              <Statistic title={t('zustandPage.immerLength')} value={immerItems.length} />
               <Space>
-                <Button onClick={pushImmerItem}>Push Item (immer)</Button>
-                <Button onClick={popImmerItem}>Pop Item</Button>
-                <Button onClick={clearImmerItems}>Clear</Button>
+                <Button onClick={pushImmerItem}>{t('zustandPage.pushItem')}</Button>
+                <Button onClick={popImmerItem}>{t('zustandPage.popItem')}</Button>
+                <Button onClick={clearImmerItems}>{t('zustandPage.clearItems')}</Button>
               </Space>
             </div>
 
             <div className="mt-2">
-              <div className="text-sm text-gray-500">Items:</div>
+              <div className="text-sm text-gray-500">{t('zustandPage.items')}</div>
               <div className="mt-2 max-h-40 overflow-auto">
                 {immerItems.map((it) => (
                   <div key={it.id} className="border-b py-1">
@@ -71,9 +78,7 @@ const ZustandDemo = () => {
                 ))}
               </div>
             </div>
-            <div className="mt-2 text-gray-500">
-              * 这里用的是 Zustand 的 `immer` middleware：`set(draft =&gt; draft.xxx = ...)`。
-            </div>
+            <div className="mt-2 text-gray-500">{t('zustandPage.immerNote')}</div>
           </div>
         </Card>
       </div>
