@@ -64,6 +64,10 @@ export interface BookPaperDesign {
   }
   foreEdgeImage?: string
   thickness?: number
+  /** 纸张弧面受光与中缝宽度的曲率强度（0–1，默认 0.55）；只影响光影，不改变页面几何。 */
+  curvature?: number
+  /** 中缝沟槽的阴影与高光强度（0–1，默认 0.7）；0 关闭中缝明暗。 */
+  gutterDepth?: number
 }
 
 export type BookBindingPageDesignDefaults = Pick<
@@ -177,6 +181,8 @@ export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookR
     spineJointArtwork: spine?.jointArtwork,
     foreEdgeImage: paper?.foreEdgeImage,
     thickness: paper?.thickness,
+    paperCurvature: paper?.curvature,
+    paperGutterDepth: paper?.gutterDepth,
     paperColor: paper?.color,
     pageBackground: paper?.background,
     textColor: paper?.textColor,

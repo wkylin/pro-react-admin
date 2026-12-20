@@ -344,6 +344,10 @@ export interface InteractiveBookRenderProps extends InteractiveBookProps {
   mutedColor?: string
   /** 内页分隔线和纸张边缘颜色 */
   ruleColor?: string
+  /** @internal 纸张弧面与中缝曲率强度，从 design.paper.curvature 解析。 */
+  paperCurvature?: number
+  /** @internal 中缝沟槽强度，从 design.paper.gutterDepth 解析。 */
+  paperGutterDepth?: number
   /** 默认生成封面内页、前环衬、前扉页、扉页、版权与卷首页；insideCover/endpaper 可自定义装帧，false 关闭。 */
   frontMatter?: false | BookResolvedFrontMatterOptions
   /** 默认生成后记、版本记录、后环衬与封底内页；insideCover/endpaper 可自定义装帧，false 使用简略的阅读结束页。 */
@@ -836,6 +840,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     page: controlledPage,
     defaultPage,
     paperTexture,
+    paperCurvature,
+    paperGutterDepth,
     spineShadowColor,
     onFlipStart,
     onFlipEnd,
@@ -860,6 +866,14 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   } = resolvedProps
   const reducedMotion = usePrefersReducedMotion()
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
+  const resolvedPaperCurvature =
+    typeof paperCurvature === 'number' && Number.isFinite(paperCurvature)
+      ? Math.min(1, Math.max(0, paperCurvature))
+      : 0.55
+  const resolvedGutterDepth =
+    typeof paperGutterDepth === 'number' && Number.isFinite(paperGutterDepth)
+      ? Math.min(1, Math.max(0, paperGutterDepth))
+      : 0.7
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
   // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
   const paperEdgeSpace = Math.ceil(Math.min(36, bookDepth * 0.65)) + 20
@@ -2154,6 +2168,15 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         <span className={styles.jacketSwitchTrack} aria-hidden="true" />
       </button>
     ) : null
+  const showClosedControls =
+    hasContent &&
+    isClosedCover &&
+    !isTurning &&
+    !isTurningBook &&
+    ((enable3DViewControls && showViewControls) || (showJacketRulers && !!dustJacket)) &&
+    (meshReady || meshFailed || jacketUpdating || keepRulerPreview)
+  /* The closed back cover keeps only the 3D view bar; it carries the close action. */
+  const hideNavigationOnBackCover = atBackCover && showClosedControls
 
   return (
     <div
@@ -2231,6 +2254,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           ...(mutedColor ? { '--reading-muted': mutedColor } : {}),
           ...(ruleColor ? { '--reading-rule': ruleColor, '--reading-border': ruleColor } : {}),
           ...(fontFamily ? { '--book-font-family': fontFamily } : {}),
+          '--book-curvature': String(resolvedPaperCurvature),
+          '--book-gutter-depth': String(resolvedGutterDepth),
           '--book-page-padding': resolvedPagePadding,
           '--book-left-page-padding': resolvedLeftPagePadding,
         } as React.CSSProperties
@@ -2334,14 +2359,13 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 <BookRibbon part="strand" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
               </div>
             )}
-            <div className={styles.readingBinding} aria-hidden="true">
-              {resolvedBinding.headband && (
-                <>
-                  <i data-book-binding-detail="headband" />
-                  <i data-book-binding-detail="headband" />
-                </>
-              )}
-            </div>
+            {resolvedBinding.headband && (
+              <div className={styles.readingHeadbands} aria-hidden="true">
+                <i data-book-binding-detail="headband" />
+                <i data-book-binding-detail="headband" />
+              </div>
+            )}
+            <div className={styles.readingBinding} aria-hidden="true" />
             <div className={styles.closedVolume} aria-hidden="true">
               <div className={styles.volumeBackBoard}>
                 <div className={cn(styles.volumeBackArtwork, atBackCover && styles.volumeBackArtworkFlipped)}>
@@ -2518,199 +2542,208 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           )}
         </div>
       )}
-      {hasContent &&
-        isClosedCover &&
-        !isTurning &&
-        !isTurningBook &&
-        ((enable3DViewControls && showViewControls) || (showJacketRulers && !!dustJacket)) &&
-        (meshReady || meshFailed || jacketUpdating || keepRulerPreview) && (
-          <nav className={styles.angleControls} aria-label="书本 3D 视角">
-            {enable3DViewControls &&
-              showViewControls &&
-              anglePresets.map((preset) => {
-                const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
-                const isSelected = Math.abs(yawDifference) < 2 && Math.abs(previewAngles.pitch - preset.pitch) < 2
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      /* On the back cover "封面" is a destination, not a camera
+      {showClosedControls && (
+        <nav className={styles.angleControls} aria-label="书本 3D 视角">
+          {enable3DViewControls &&
+            showViewControls &&
+            anglePresets.map((preset) => {
+              const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
+              const isSelected = Math.abs(yawDifference) < 2 && Math.abs(previewAngles.pitch - preset.pitch) < 2
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    /* On the back cover "封面" is a destination, not a camera
                          preset: turn the whole book over instead of orbiting. */
-                      if (atBackCover && preset.label === '封面') {
-                        turnToFrontCover()
-                        return
-                      }
-                      setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })
-                    }}
-                  >
-                    {preset.label}
-                  </button>
-                )
-              })}
+                    if (atBackCover && preset.label === '封面') {
+                      turnToFrontCover()
+                      return
+                    }
+                    setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })
+                  }}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          <button
+            type="button"
+            className={styles.angleControl}
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? '关闭音效' : '开启音效'}
+            onClick={toggleSound}
+          >
+            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+          {jacketSwitch && (
+            <div className={styles.jacketTools}>
+              {jacketSwitch}
+              {showJacketRulers && dustJacket && (
+                <BookJacketRulers
+                  disabled={!meshReady && !meshFailed && !keepRulerPreview}
+                  height={jacketAttached ? jacketLayout.height / jacketLayout.fullHeight : 0}
+                  position={jacketAttached ? resolveBookJacketPosition(dustJacket.position) : 0}
+                  onHeightChange={(height) => updateJacketFromRuler({ height: `${Math.round(height * 1000) / 10}%` })}
+                  onPositionChange={(position) => updateJacketFromRuler({ position })}
+                />
+              )}
+            </div>
+          )}
+          {atBackCover && (
             <button
               type="button"
               className={styles.angleControl}
-              aria-pressed={soundEnabled}
-              title={soundEnabled ? '关闭音效' : '开启音效'}
-              onClick={toggleSound}
+              title="合上书籍"
+              aria-label="合上书籍"
+              disabled={isTurningBook}
+              onClick={closeBook}
             >
-              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              <X size={16} />
             </button>
-            {jacketSwitch && (
-              <div className={styles.jacketTools}>
-                {jacketSwitch}
-                {showJacketRulers && dustJacket && (
-                  <BookJacketRulers
-                    disabled={!meshReady && !meshFailed && !keepRulerPreview}
-                    height={jacketAttached ? jacketLayout.height / jacketLayout.fullHeight : 0}
-                    position={jacketAttached ? resolveBookJacketPosition(dustJacket.position) : 0}
-                    onHeightChange={(height) => updateJacketFromRuler({ height: `${Math.round(height * 1000) / 10}%` })}
-                    onPositionChange={(position) => updateJacketFromRuler({ position })}
-                  />
-                )}
-              </div>
-            )}
-          </nav>
-        )}
+          )}
+        </nav>
+      )}
       {hasContent && view === 'front' && !isTurning && !isTurningBook && (meshReady || meshFailed) && (
         <div className={styles.hint}>
           <BookOpen size={15} aria-hidden="true" />
           {enable3DViewControls ? '拖动封面旋转视角，点击封面打开' : '点击封面打开阅读'}
         </div>
       )}
-      <AnimatePresence>
-        {hasContent && showNavigation && isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: 12, x: '-50%' }}
-            transition={{ duration: reducedMotion ? 0 : 0.25 }}
-            className={styles.navigation}
-            role="group"
-            aria-label="书籍阅读控制"
-          >
-            <button
-              onClick={previousPage}
-              disabled={isTurning || isTurningBook || (currentEnginePage <= firstOpenPage && !atEnd && !atBackCover)}
-              className={styles.navButton}
-              title="上一页"
+      {!hideNavigationOnBackCover && (
+        <AnimatePresence>
+          {hasContent && showNavigation && isOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 12, x: '-50%' }}
+              animate={{ opacity: 1, y: 0, x: '-50%' }}
+              exit={{ opacity: 0, y: 12, x: '-50%' }}
+              transition={{ duration: reducedMotion ? 0 : 0.25 }}
+              className={styles.navigation}
+              role="group"
+              aria-label="书籍阅读控制"
             >
-              <ChevronLeft size={20} />
-            </button>
-            <div className={styles.navInfo}>
-              <span className={styles.navPage} aria-live="polite" aria-atomic="true">
-                {atBackCover ? (
-                  '封底'
-                ) : innerCoverCount && currentEnginePage === 1 ? (
-                  isSinglePage ? (
-                    '封面内页'
-                  ) : (
-                    '封面内页 · 前环衬'
-                  )
-                ) : readingRearBinding ? (
-                  isSinglePage ? (
-                    matterLabels[currentEnginePage === backEndpaperPage ? 'back-endpaper' : 'back-inside-cover']
-                  ) : (
-                    '后环衬 · 封底内页'
-                  )
-                ) : readingFrontMatter ? (
-                  [frontMatterLabel, readingContents ? contentsPageLabel : null].filter(Boolean).join(' · ')
-                ) : readingBackMatter ? (
-                  closingEntries
-                    .slice(
-                      Math.max(0, currentEnginePage - afterwordPage),
-                      Math.max(0, currentEnginePage - afterwordPage) + (isSinglePage ? 1 : 2)
-                    )
-                    .map(
-                      ({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`
-                    )
-                    .join(' · ')
-                ) : readingContents ? (
-                  contentsPageLabel
-                ) : (
-                  <>
-                    {visibleStartPage === visibleEndPage ? visibleStartPage : `${visibleStartPage}–${visibleEndPage}`}
-                    <span className={styles.navTotal}> / {faceCount}</span>
-                  </>
-                )}
-              </span>
-              <div
-                className={styles.readingProgress}
-                role="progressbar"
-                aria-label="阅读进度"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={readingProgress}
-              >
-                <span style={{ width: `${readingProgress}%` }} />
-              </div>
-            </div>
-            {atBackCover ? (
               <button
-                onClick={turnToFrontCover}
-                disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
-                className={styles.returnCoverButton}
-              >
-                <Rotate3D size={17} />
-                翻到封面
-              </button>
-            ) : (
-              <button
-                onClick={nextPage}
-                disabled={isTurning || isTurningBook}
+                onClick={previousPage}
+                disabled={isTurning || isTurningBook || (currentEnginePage <= firstOpenPage && !atEnd && !atBackCover)}
                 className={styles.navButton}
-                title={atEnd ? '翻到封底' : '下一页'}
+                title="上一页"
               >
-                <ChevronRight size={20} />
+                <ChevronLeft size={20} />
               </button>
-            )}
-            <div className={styles.navDivider} />
-            <button
-              type="button"
-              onClick={() =>
-                setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
-              }
-              className={styles.navButton}
-              aria-pressed={pageTurn === 'rotate'}
-              title={
-                pageTurn === 'rotate' ? '切换为柔性折页' : pageTurn === 'fold' ? '切换为整页平移' : '切换为整页翻转'
-              }
-            >
-              {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
-            </button>
-            <button
-              type="button"
-              onClick={toggleSound}
-              className={styles.navButton}
-              aria-pressed={soundEnabled}
-              title={soundEnabled ? '关闭音效' : '开启音效'}
-            >
-              {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            </button>
-            {hasContent && dustJacket && (
+              <div className={styles.navInfo}>
+                <span className={styles.navPage} aria-live="polite" aria-atomic="true">
+                  {atBackCover ? (
+                    '封底'
+                  ) : innerCoverCount && currentEnginePage === 1 ? (
+                    isSinglePage ? (
+                      '封面内页'
+                    ) : (
+                      '封面内页 · 前环衬'
+                    )
+                  ) : readingRearBinding ? (
+                    isSinglePage ? (
+                      matterLabels[currentEnginePage === backEndpaperPage ? 'back-endpaper' : 'back-inside-cover']
+                    ) : (
+                      '后环衬 · 封底内页'
+                    )
+                  ) : readingFrontMatter ? (
+                    [frontMatterLabel, readingContents ? contentsPageLabel : null].filter(Boolean).join(' · ')
+                  ) : readingBackMatter ? (
+                    closingEntries
+                      .slice(
+                        Math.max(0, currentEnginePage - afterwordPage),
+                        Math.max(0, currentEnginePage - afterwordPage) + (isSinglePage ? 1 : 2)
+                      )
+                      .map(
+                        ({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`
+                      )
+                      .join(' · ')
+                  ) : readingContents ? (
+                    contentsPageLabel
+                  ) : (
+                    <>
+                      {visibleStartPage === visibleEndPage ? visibleStartPage : `${visibleStartPage}–${visibleEndPage}`}
+                      <span className={styles.navTotal}> / {faceCount}</span>
+                    </>
+                  )}
+                </span>
+                <div
+                  className={styles.readingProgress}
+                  role="progressbar"
+                  aria-label="阅读进度"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={readingProgress}
+                >
+                  <span style={{ width: `${readingProgress}%` }} />
+                </div>
+              </div>
+              {atBackCover ? (
+                <button
+                  onClick={turnToFrontCover}
+                  disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
+                  className={styles.returnCoverButton}
+                >
+                  <Rotate3D size={17} />
+                  翻到封面
+                </button>
+              ) : (
+                <button
+                  onClick={nextPage}
+                  disabled={isTurning || isTurningBook}
+                  className={styles.navButton}
+                  title={atEnd ? '翻到封底' : '下一页'}
+                >
+                  <ChevronRight size={20} />
+                </button>
+              )}
+              <div className={styles.navDivider} />
               <button
                 type="button"
-                role="switch"
-                aria-checked={jacketAttached}
-                className={styles.jacketControl}
-                title={jacketAttached ? '取下护封' : '装上护封'}
-                onClick={toggleJacket}
+                onClick={() =>
+                  setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
+                }
+                className={styles.navButton}
+                aria-pressed={pageTurn === 'rotate'}
+                title={
+                  pageTurn === 'rotate' ? '切换为柔性折页' : pageTurn === 'fold' ? '切换为整页平移' : '切换为整页翻转'
+                }
               >
-                护封
-                <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+                {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
               </button>
-            )}
-            <button onClick={closeBook} disabled={isTurningBook} className={styles.closeNavButton} title="合上书籍">
-              <X size={18} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <button
+                type="button"
+                onClick={toggleSound}
+                className={styles.navButton}
+                aria-pressed={soundEnabled}
+                title={soundEnabled ? '关闭音效' : '开启音效'}
+              >
+                {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </button>
+              {hasContent && dustJacket && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={jacketAttached}
+                  className={styles.jacketControl}
+                  title={jacketAttached ? '取下护封' : '装上护封'}
+                  onClick={toggleJacket}
+                >
+                  护封
+                  <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+                </button>
+              )}
+              <button onClick={closeBook} disabled={isTurningBook} className={styles.closeNavButton} title="合上书籍">
+                <X size={18} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
 
-      {hasContent && isOpen && !showNavigation && (
+      {hasContent && isOpen && !showNavigation && !hideNavigationOnBackCover && (
         <button className={styles.closeButton} title="合上书籍" onClick={closeBook} disabled={isTurningBook}>
           <X size={18} />
         </button>

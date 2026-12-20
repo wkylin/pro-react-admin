@@ -1850,3 +1850,17 @@ test('the jacket switch is hidden along with the 3D view controls', async () => 
     })
   ).not.toBeInTheDocument()
 })
+
+test('paper gutter lighting tokens are clamped without changing page geometry', () => {
+  const { rerender } = render(
+    <InteractiveBook pages={pages} defaultOpen design={{ paper: { curvature: 0.8, gutterDepth: 1.4 } }} />
+  )
+  const root = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  expect(root.style.getPropertyValue('--book-curvature')).toBe('0.8')
+  expect(root.style.getPropertyValue('--book-gutter-depth')).toBe('1')
+
+  rerender(<InteractiveBook pages={pages} defaultOpen design={{ paper: { curvature: 0, gutterDepth: -1 } }} />)
+  const flatRoot = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  expect(flatRoot.style.getPropertyValue('--book-curvature')).toBe('0')
+  expect(flatRoot.style.getPropertyValue('--book-gutter-depth')).toBe('0')
+})

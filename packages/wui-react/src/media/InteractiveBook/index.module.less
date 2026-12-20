@@ -94,24 +94,39 @@
   --book-side: 0;
   --book-read-progress: 0;
   --book-reading-visibility: clamp(0, calc((var(--book-openness) - 0.65) / 0.3), 1);
-  --book-gutter-width: clamp(24px, calc(var(--page-width) * 0.08 + var(--book-joint-width)), 48px);
+  --book-curvature: 0.55;
+  --book-gutter-depth: 0.7;
+  --book-spine-width: calc(var(--book-depth) + var(--book-board-thickness) * 2);
+  --book-gutter-width: clamp(
+    24px,
+    max(
+      calc(var(--page-width) * 0.065 + var(--page-width) * 0.03 * var(--book-curvature) + var(--book-joint-width)),
+      var(--book-spine-width)
+    ),
+    90px
+  );
+  --book-gutter-shadow-strong: calc(0.4 * var(--book-gutter-depth));
+  --book-gutter-shadow-mid: calc(0.2 * var(--book-gutter-depth));
+  --book-gutter-shadow-soft: calc(0.06 * var(--book-gutter-depth));
+  --book-gutter-highlight: calc(0.56 * var(--book-gutter-depth));
+  --book-gutter-highlight-soft: calc(0.18 * var(--book-gutter-depth));
   --book-left-gutter: linear-gradient(
     270deg,
-    rgb(33 35 30 / 32%),
-    rgb(33 35 30 / 19%) calc(var(--book-gutter-width) * 0.12),
-    rgb(33 35 30 / 6%) calc(var(--book-gutter-width) * 0.36),
-    rgb(255 255 255 / 48%) calc(var(--book-gutter-width) * 0.76),
-    rgb(255 255 255 / 15%) calc(var(--book-gutter-width) * 1.2),
-    transparent calc(var(--book-gutter-width) * 1.8)
+    rgb(33 35 30 / var(--book-gutter-shadow-strong)) 0,
+    rgb(33 35 30 / var(--book-gutter-shadow-mid)) calc(var(--book-gutter-width) * 0.14),
+    rgb(33 35 30 / var(--book-gutter-shadow-soft)) calc(var(--book-gutter-width) * 0.42),
+    rgb(255 255 255 / var(--book-gutter-highlight)) calc(var(--book-gutter-width) * 0.78),
+    rgb(255 255 255 / var(--book-gutter-highlight-soft)) calc(var(--book-gutter-width) * 1.16),
+    transparent calc(var(--book-gutter-width) * 1.85)
   );
   --book-right-gutter: linear-gradient(
     90deg,
-    rgb(33 35 30 / 28%),
-    rgb(33 35 30 / 15%) calc(var(--book-gutter-width) * 0.12),
-    rgb(33 35 30 / 4%) calc(var(--book-gutter-width) * 0.36),
-    rgb(255 255 255 / 56%) calc(var(--book-gutter-width) * 0.76),
-    rgb(255 255 255 / 18%) calc(var(--book-gutter-width) * 1.2),
-    transparent calc(var(--book-gutter-width) * 1.8)
+    rgb(33 35 30 / var(--book-gutter-shadow-strong)) 0,
+    rgb(33 35 30 / calc(var(--book-gutter-shadow-mid) * 0.9)) calc(var(--book-gutter-width) * 0.14),
+    rgb(33 35 30 / calc(var(--book-gutter-shadow-soft) * 0.85)) calc(var(--book-gutter-width) * 0.42),
+    rgb(255 255 255 / var(--book-gutter-highlight)) calc(var(--book-gutter-width) * 0.78),
+    rgb(255 255 255 / var(--book-gutter-highlight-soft)) calc(var(--book-gutter-width) * 1.16),
+    transparent calc(var(--book-gutter-width) * 1.85)
   );
 
   position: relative;
@@ -140,17 +155,6 @@
 
   &[data-book-animating] {
     transition: none;
-
-    /* While a leaf turns only the ribbon is paper-hidden. The binding keeps its
-       layer so the spine shadow stays visible through the gutter; its head-bands
-       are the small caps the paper would cover, so they step aside. */
-    .readingRibbon {
-      z-index: 1;
-    }
-
-    .readingBinding > i {
-      opacity: 0;
-    }
   }
 
   /* Once the pages are on screen the case must not animate again: re-enabling the
@@ -816,31 +820,21 @@
   position: absolute;
   inset: 0;
 
-  /* Only the exposed ends cross the trim; the ribbon body remains inside its turning leaf. */
-  z-index: 6;
+  /* Only the exposed ends cross the trim; the ribbon body remains inside its turning leaf.
+     Keep it above the head-bands but below the flip host, so turning paper covers it. */
+  z-index: 2;
   opacity: var(--book-reading-visibility);
   pointer-events: none;
 }
 
-.readingBinding {
-  --book-headband-span: clamp(12px, calc(var(--book-depth) * 0.5), 28px);
+.readingHeadbands {
+  --book-headband-span: clamp(6px, var(--book-spine-width), 84px);
 
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 1;
   opacity: var(--book-reading-visibility);
   pointer-events: none;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(50% - 1px);
-    width: 2px;
-    background: rgb(33 35 30 / 18%);
-    box-shadow: 0 0 3px rgb(33 35 30 / 16%);
-  }
 
   > i {
     position: absolute;
@@ -863,15 +857,51 @@
   }
 }
 
-.singlePage .readingBinding {
-  --book-headband-span: clamp(6px, calc(var(--book-depth) * 0.25), 14px);
+.readingBinding {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: var(--book-reading-visibility);
+  pointer-events: none;
 
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    background: rgb(33 35 30 / 18%);
+    box-shadow: 0 0 3px rgb(33 35 30 / 16%);
+  }
+
+  /* Soft valley core between the two page blocks; tint follows spineShadowColor. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 50%;
+    width: calc(var(--book-gutter-width) * 0.5);
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, var(--book-spine-shadow, rgb(24 20 15)), transparent);
+    opacity: calc(0.3 * var(--book-gutter-depth));
+    filter: blur(3px);
+  }
+}
+
+.singlePage .readingHeadbands > i {
+  left: -2px;
+}
+
+.singlePage .readingBinding {
   &::before {
     left: 0;
   }
 
-  > i {
-    left: -2px;
+  &::after {
+    left: 0;
+    transform: translateX(-50%);
   }
 }
 
@@ -885,6 +915,9 @@
 }
 
 .sheet {
+  --book-gutter-angle: 90deg;
+  --book-page-spine-x: 0%;
+
   box-sizing: border-box;
   background: var(--reading-paper);
   border: 1px solid var(--reading-border, #e1dfd6);
@@ -896,6 +929,8 @@
   border-width: 0;
 
   &:global(.--left) {
+    --book-gutter-angle: 270deg;
+    --book-page-spine-x: 100%;
     --book-binding-gutter: var(--book-left-gutter);
 
     border-right-width: 0;
@@ -914,6 +949,77 @@
   &:global(.--right) {
     border-left-width: 0;
   }
+}
+
+/* Gutter and paper-arc lighting driven by curvature / gutter-depth tokens.
+   Only paints light and shadow; page size, clipping and flip geometry stay original. */
+.bookWrapper.open .sheet[data-density='soft'] {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 88% 30% at var(--book-page-spine-x) 0%,
+        rgb(28 25 20 / calc(0.22 * var(--book-gutter-depth))) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 88% 30% at var(--book-page-spine-x) 100%,
+        rgb(28 25 20 / calc(0.18 * var(--book-gutter-depth))) 0%,
+        transparent 70%
+      ),
+      linear-gradient(
+        var(--book-gutter-angle),
+        rgb(28 25 20 / calc(0.14 * var(--book-gutter-depth))) 0%,
+        rgb(28 25 20 / calc(0.05 * var(--book-gutter-depth))) 5%,
+        transparent 13%,
+        rgb(255 255 255 / calc(0.2 * var(--book-curvature))) 36%,
+        rgb(255 255 255 / calc(0.04 * var(--book-curvature))) 58%,
+        rgb(28 25 20 / calc(0.05 * var(--book-curvature))) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgb(255 255 255 / calc(0.09 * var(--book-curvature))) 0%,
+        transparent 15%,
+        transparent 86%,
+        rgb(28 25 20 / calc(0.08 * var(--book-curvature))) 100%
+      );
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / calc(0.12 * var(--book-curvature))) 0, transparent 3px),
+      linear-gradient(0deg, rgb(24 21 17 / calc(0.09 * var(--book-curvature))) 0, transparent 4px);
+  }
+}
+
+/* Full-bleed artwork keeps its own light; only the spine contact shading remains. */
+.bookWrapper.open .sheet[data-density='soft']:has(.pageSurface[data-book-page-artwork='true'])::before {
+  background:
+    radial-gradient(
+      ellipse 88% 30% at var(--book-page-spine-x) 0%,
+      rgb(24 21 17 / calc(0.24 * var(--book-gutter-depth))) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 88% 30% at var(--book-page-spine-x) 100%,
+      rgb(24 21 17 / calc(0.2 * var(--book-gutter-depth))) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      var(--book-gutter-angle),
+      rgb(24 21 17 / calc(0.22 * var(--book-gutter-depth))) 0%,
+      rgb(24 21 17 / calc(0.09 * var(--book-gutter-depth))) 8%,
+      transparent 28%
+    );
 }
 
 .pageSurface,

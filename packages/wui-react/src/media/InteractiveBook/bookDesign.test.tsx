@@ -77,3 +77,13 @@ test('a single jacket artwork is split across all five surfaces', () => {
   expect(new Set(Object.values(artwork)).size).toBe(5)
   expect(resolveBookJacketArtwork({})).toBeUndefined()
 })
+
+test('paper gutter lighting options resolve from design.paper', () => {
+  const props = resolveBookDesign({
+    pages: [],
+    design: { paper: { curvature: 0.8, gutterDepth: 0.4 } },
+  })
+  expect(props.paperCurvature).toBe(0.8)
+  expect(props.paperGutterDepth).toBe(0.4)
+  expect(resolveBookDesign({ pages: [] }).paperCurvature).toBeUndefined()
+})

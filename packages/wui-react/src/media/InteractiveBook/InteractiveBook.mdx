@@ -130,9 +130,11 @@ import * as Stories from './InteractiveBook.stories'
 
 打开后，左右外侧的细线是书芯的叠页截面，最外侧露出的硬封板是飘口；中央是纸面在装订处隆起后下落形成的书沟，通过肩部高光和沟底接触阴影表现弧度。叠页在纸张外缘的内侧呈现，随翻页从右侧转移到左侧：第一页左薄右厚，末页相反；正文宽度、封板和护封外缘保持稳定。截面的最大宽度由 `design.paper.thickness` 决定，限制为 3.5–14px；纸纹保持固定间距，剩页少时只呈现一两条细线，不会挤成粗条。纸纹由真实软页承载，随纸页一同旋转、裁切，并由硬封内页和护封勒口自然遮挡，翻页途中也不会突然显隐。叠页上下边缘与正文裁口齐平。正文保持平展，单页模式只呈现当前一侧的书芯。
 
+`design.paper.curvature` 与 `design.paper.gutterDepth`（0–1，默认 0.55 / 0.7）控制展开态中缝与纸面的光影强度：前者影响中缝宽度与弧面受光，后者控制谷底阴影、肩部高光、上下收口与中央柔光带；设为 0 关闭对应明暗，只改变光影，不改变页面布局与裁切。`spineShadowColor` 可覆盖中央谷底柔光带的颜色；全幅插画页面仅保留贴脊接触阴影。
+
 `design.paper.foreEdgeImage` 可为合书时的前口、上书口和下书口添加插画，并保留纸页纹理；未提供或图片加载失败时使用默认纸张。
 
-`design.binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`design.spine.jointArtwork` 可将书脊纹样延伸到 3D 书槽，默认关闭。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度随 `design.paper.thickness` 在 12–28px 之间变化；单页模式呈现相应一侧，宽度为 6–14px。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭。丝带默认显示，`true` 恢复默认样式。
+`design.binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`design.spine.jointArtwork` 可将书脊纹样延伸到 3D 书槽，默认关闭。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度等于书脊宽度（`design.paper.thickness` 加两侧封板厚度），位于纸页层之下，翻页时被纸页自然遮挡；单页模式同样呈现完整书脊宽度。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭；丝带默认显示，位于翻页纸层之下，被纸页遮挡时自然隐藏、书口外的两端保持可见，`true` 恢复默认样式。
 
 丝带的 `gradient.colors` 接受两个或更多颜色，按顺序等距过渡；空白颜色会被忽略，不足两个时使用 `color` 纯色。`gradient.angle` 沿用 CSS 角度：0 向上、90 向右、180 向下（默认），支持任意有限角度。渐变贯穿完整丝带，展开、合书与 WebGL 降级预览共用颜色和方向。尾端只露出约 18px，在书口轻折后向下垂落，翻到其他页面后仍由纸页遮挡中段。
 
@@ -166,17 +168,17 @@ import * as Stories from './InteractiveBook.stories'
 
 `design` 将书的装帧按部位集中配置，不需要为每个部位另写一套渲染逻辑。`BookDesignOptions`、`BookCoverDesign`、`BookSpineDesign`、`BookPaperDesign` 和 `BookBindingPageDesignDefaults` 均可从 `@w.ui/wui-react/media` 导入。
 
-| 部位             | 配置                                                          | 说明                                                                         |
-| ---------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 封面、封底       | `frontCover`、`backCover`                                     | 外侧图、文案、装帧、排版与颜色，字段使用相同名称；封面额外支持 `titleSize`。 |
-| 书脊             | `spine`                                                       | 书脊文字、背景、颜色、装饰样式及书槽纹样。                                   |
-| 书芯与裁口       | `paper`                                                       | 纸色、页面背景、文字、边距、厚度和 `design.paper.foreEdgeImage` 书口插画。   |
-| 封面内页、前环衬 | `bindingPages.frontInsideCover`、`bindingPages.frontEndpaper` | 分别是固定在前封板上的内页和可翻动的前环衬。                                 |
-| 后环衬、封底内页 | `bindingPages.backEndpaper`、`bindingPages.backInsideCover`   | 分别是可翻动的后环衬和固定在后封板上的内页。                                 |
-| 装帧页共用外观   | `bindingPages.defaults`                                       | 四个内页与环衬共用背景、纸色、文字、纹样等；不包含各页文案。                 |
-| 前置与卷末内容   | `frontMatter`、`backMatter`                                   | 前扉页、版权页、卷首、后记和版本记录；内封与环衬统一使用 `bindingPages`。    |
-| 装订             | `binding`                                                     | 圆脊或方脊、封板厚度、飘口、书槽、堵头布和书签带。                           |
-| 护封与腰封       | `jacket`                                                      | 同一套护封：全高为护封，调低 `height` 可作为腰封；包含前后勒口。             |
+| 部位             | 配置                                                          | 说明                                                                                                       |
+| ---------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 封面、封底       | `frontCover`、`backCover`                                     | 外侧图、文案、装帧、排版与颜色，字段使用相同名称；封面额外支持 `titleSize`。                               |
+| 书脊             | `spine`                                                       | 书脊文字、背景、颜色、装饰样式及书槽纹样。                                                                 |
+| 书芯与裁口       | `paper`                                                       | 纸色、页面背景、文字、边距、厚度、`foreEdgeImage` 书口插画，以及 `curvature`、`gutterDepth` 中缝光影参数。 |
+| 封面内页、前环衬 | `bindingPages.frontInsideCover`、`bindingPages.frontEndpaper` | 分别是固定在前封板上的内页和可翻动的前环衬。                                                               |
+| 后环衬、封底内页 | `bindingPages.backEndpaper`、`bindingPages.backInsideCover`   | 分别是可翻动的后环衬和固定在后封板上的内页。                                                               |
+| 装帧页共用外观   | `bindingPages.defaults`                                       | 四个内页与环衬共用背景、纸色、文字、纹样等；不包含各页文案。                                               |
+| 前置与卷末内容   | `frontMatter`、`backMatter`                                   | 前扉页、版权页、卷首、后记和版本记录；内封与环衬统一使用 `bindingPages`。                                  |
+| 装订             | `binding`                                                     | 圆脊或方脊、封板厚度、飘口、书槽、堵头布和书签带。                                                         |
+| 护封与腰封       | `jacket`                                                      | 同一套护封：全高为护封，调低 `height` 可作为腰封；包含前后勒口。                                           |
 
 单部位字段覆盖 `bindingPages.defaults`，未配置时使用组件默认值。前置内容和后记分别使用 `design.frontMatter` 与 `design.backMatter`；设置为 `false` 可关闭对应内容。`design.jacket` 为 `false` 或省略时不附带护封。装帧只从 `design` 读取。
 
