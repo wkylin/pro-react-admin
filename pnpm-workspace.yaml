@@ -23,7 +23,6 @@ packages:
 
 onlyBuiltDependencies:
   - '@sentry/cli'
-  - '@tsparticles/engine'
   - core-js
   - core-js-pure
   - electron
@@ -35,7 +34,7 @@ onlyBuiltDependencies:
 allowBuilds:
   '@parcel/watcher': false
   '@sentry/cli': true
-  '@tsparticles/engine': true
+  '@tsparticles/engine': false
   core-js: true
   core-js-pure: true
   electron: true
