@@ -69,7 +69,7 @@ Vite 默认应用输出 `dist-vite`，其它项目输出 `dist-vite-<项目名>`
 
 展示路由使用 @loadable/component，认证与管理模块使用 React.lazy 按需加载。企业项目使用自己的路由树，避免导入展示路由清单。首页与作品集现在也是异步入口；shared/vendor 分块会影响实际初始加载，所以仅添加 lazy 不足以证明减小首屏。
 
-config/bundle-budget.json 保存原始 JS/CSS 预算。check-bundle-budget 从 entrypoint 汇总初始体积，并对全部 JS/CSS（含异步 chunk）检查单资源预算。它不包含图片、视频、source map，不是 gzip 大小。更新预算需先比较新的 stats 和加载行为。本次门禁按新结果收紧为展示初始 3.2 MiB、企业初始 3 MiB、单资源 3 MiB；企业全部 JS/CSS 另有 5 MiB 限额；stats 显式列出缓存资源，避免隐藏分组漏检异步 chunk。
+config/bundle-budget.json 保存原始 JS/CSS 预算。check-bundle-budget 从 entrypoint 汇总初始体积，并对全部 JS/CSS（含异步 chunk）检查单资源预算；`assetAllowances` 为按路由或语言按需加载的重型资源（Monaco worker/编辑器、完整长篇小说文本）声明单独上限和原因。它不包含图片、视频、source map，不是 gzip 大小。更新预算需先比较新的 stats 和加载行为。本次门禁按新结果收紧为展示初始 3.2 MiB、企业初始 3 MiB、单资源 3 MiB；企业全部 JS/CSS 另有 5 MiB 限额；stats 显式列出缓存资源，避免隐藏分组漏检异步 chunk。
 
 Sentry 在启用时动态导入；设置抽屉、鼠标与轨迹效果按需加载且装饰默认关闭。入口体积仍需汇总所有共享 chunk，不能把压缩前产物等同于首屏速度。
 

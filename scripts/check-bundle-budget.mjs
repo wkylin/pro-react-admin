@@ -37,10 +37,19 @@ const assetSize = (name) => {
 }
 
 const initialSize = entrypointAssets.reduce((total, name) => total + assetSize(name), 0)
+const assetAllowances = (budget.assetAllowances || [])
+  .filter((allowance) => allowance && typeof allowance.pattern === 'string' && Number.isFinite(allowance.maxBytes))
+  .map((allowance) => ({ ...allowance, regex: new RegExp(allowance.pattern) }))
+const assetLimit = (name) => {
+  const allowance = assetAllowances.find(({ regex }) => regex.test(name))
+  return allowance
+    ? Math.max(allowance.maxBytes, budget.singleJavaScriptCssAssetBytes)
+    : budget.singleJavaScriptCssAssetBytes
+}
 const oversized = [...assetMap.values()]
   .filter(({ name }) => /\.(?:js|css)$/i.test(name))
-  .map(({ name, size }) => ({ name, size }))
-  .filter(({ size }) => size > budget.singleJavaScriptCssAssetBytes)
+  .map(({ name, size }) => ({ name, size, limit: assetLimit(name) }))
+  .filter(({ size, limit }) => size > limit)
 
 console.log(
   `[bundle-budget] initial JS/CSS: ${(initialSize / 1024 / 1024).toFixed(2)} MiB / ${(budget.initialJavaScriptCssBytes / 1024 / 1024).toFixed(2)} MiB`
@@ -62,8 +71,10 @@ if (
   (budget.totalJavaScriptCssBytes && totalSize > budget.totalJavaScriptCssBytes)
 ) {
   process.exitCode = 1
-  for (const { name, size } of oversized) {
-    console.error(`[bundle-budget] oversized asset: ${name} (${(size / 1024 / 1024).toFixed(2)} MiB)`)
+  for (const { name, size, limit } of oversized) {
+    console.error(
+      `[bundle-budget] oversized asset: ${name} (${(size / 1024 / 1024).toFixed(2)} MiB > ${(limit / 1024 / 1024).toFixed(2)} MiB)`
+    )
   }
   console.error('[bundle-budget] exceeded; update the budget only after reviewing a new baseline.')
 }

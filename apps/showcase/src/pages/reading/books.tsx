@@ -40,7 +40,10 @@ export const readingBooks: ReadingBook[] = [
     coverColor: '#13263d',
     titleColor: '#f8e8c9',
     source: 'https://www.gutenberg.org/ebooks/23962',
-    load: () => import('./texts/journey.json').then((module) => module.default as ReadingText),
+    load: () =>
+      import(/* webpackChunkName: "reading-journey" */ './texts/journey.json').then(
+        (module) => module.default as ReadingText
+      ),
   },
   {
     id: 'three-kingdoms',
@@ -54,7 +57,10 @@ export const readingBooks: ReadingBook[] = [
     coverColor: '#6b211f',
     titleColor: '#ffe8c4',
     source: 'https://www.gutenberg.org/ebooks/23950',
-    load: () => import('./texts/three-kingdoms.json').then((module) => module.default as ReadingText),
+    load: () =>
+      import(/* webpackChunkName: "reading-three-kingdoms" */ './texts/three-kingdoms.json').then(
+        (module) => module.default as ReadingText
+      ),
   },
   {
     id: 'liaozhai',
@@ -68,7 +74,10 @@ export const readingBooks: ReadingBook[] = [
     coverColor: '#282437',
     titleColor: '#f8e9d5',
     source: 'https://www.gutenberg.org/ebooks/51828',
-    load: () => import('./texts/liaozhai.json').then((module) => module.default as ReadingText),
+    load: () =>
+      import(/* webpackChunkName: "reading-liaozhai" */ './texts/liaozhai.json').then(
+        (module) => module.default as ReadingText
+      ),
   },
   {
     id: 'art-of-war',
@@ -82,7 +91,10 @@ export const readingBooks: ReadingBook[] = [
     coverColor: '#e5dfce',
     titleColor: '#242928',
     source: 'https://www.gutenberg.org/ebooks/23864',
-    load: () => import('./texts/art-of-war.json').then((module) => module.default as ReadingText),
+    load: () =>
+      import(/* webpackChunkName: "reading-art-of-war" */ './texts/art-of-war.json').then(
+        (module) => module.default as ReadingText
+      ),
   },
 ]
 

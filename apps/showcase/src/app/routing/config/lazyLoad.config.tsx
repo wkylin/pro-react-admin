@@ -52,7 +52,7 @@ export const lazyComponents = {
   RichTextEditor: lazyLoad(() => import('@pages/richTextEditor')),
   MarkdownEditor: lazyLoad(() => import('@pages/editors/markdown')),
   SandpackEditor: lazyLoad(() => import('@pages/editors/sandpack')),
-  MonacoEditor: lazyLoad(() => import('@pages/editors/monaco')),
+  MonacoEditor: lazyLoad(() => import(/* webpackChunkName: "monaco-editor" */ '@pages/editors/monaco')),
   DeployFlow: lazyLoad(() => import('@pages/deployFlow')),
   DeploymentGuide: lazyLoad(() => import('@pages/deploymentGuide')),
 

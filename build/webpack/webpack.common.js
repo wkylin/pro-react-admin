@@ -165,7 +165,10 @@ const config = {
       ...(paths.project.authentication === 'enterprise' && !isDemoBuild
         ? {
             '@pages/signin$': path.resolve(root, 'packages/app-shell/src/auth/components/EnterpriseSignIn.tsx'),
-            '@platform/auth/mocks/permission$': path.resolve(root, 'packages/auth/src/browser/mocks/permission.enterprise.ts'),
+            '@platform/auth/mocks/permission$': path.resolve(
+              root,
+              'packages/auth/src/browser/mocks/permission.enterprise.ts'
+            ),
             '@platform/auth/mocks/enterpriseDemo$': path.resolve(
               root,
               'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
@@ -283,6 +286,11 @@ const config = {
       : []),
   ],
   module: {
+    // Monaco 0.58 constructs workers with `new Worker(new URL(...))`, while
+    // MonacoEditorWebpackPlugin already emits the configured worker files and
+    // MonacoEnvironment.getWorkerUrl serves them. Skip webpack's duplicate workers
+    // (notably a second ~6.9 MiB TypeScript worker chunk).
+    parser: { javascript: { worker: false } },
     // 将缺失的导出提示成错误而不是警告
     strictExportPresence: true,
     rules: [

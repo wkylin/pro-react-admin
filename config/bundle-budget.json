@@ -1,7 +1,29 @@
 {
   "initialJavaScriptCssBytes": 3355443,
   "singleJavaScriptCssAssetBytes": 3145728,
-  "source": "2026-10-11 measured default entry 2.85 MiB; enterprise entry 2.68 MiB, all JS/CSS 3.50 MiB",
+  "assetAllowances": [
+    {
+      "pattern": "^monaco/[^/]+\\.worker\\.js$",
+      "maxBytes": 8388608,
+      "reason": "Monaco 语言 worker 按需加载，TypeScript worker 内含完整编译器，无法进一步拆分。"
+    },
+    {
+      "pattern": "^static/js/monaco-editor\\.[0-9a-f]+\\.js$",
+      "maxBytes": 5242880,
+      "reason": "Monaco 编辑器页面按路由懒加载，核心编辑器与已选语言贡献约 4.8 MiB。"
+    },
+    {
+      "pattern": "^static/js/reading-journey\\.[0-9a-f]+\\.js$",
+      "maxBytes": 4718592,
+      "reason": "《西遊記》完整原文按需加载，独立文本块约 4.1 MiB。"
+    },
+    {
+      "pattern": "^static/js/reading-three-kingdoms\\.[0-9a-f]+\\.js$",
+      "maxBytes": 4194304,
+      "reason": "《三國志演義》完整原文按需加载，独立文本块约 3.4 MiB。"
+    }
+  ],
+  "source": "2026-10-11 measured default entry 2.85 MiB; enterprise entry 2.68 MiB, all JS/CSS 3.50 MiB; 2026-12-20 verified default entry 2.26 MiB with explicit lazy-asset allowances for Monaco workers/editor and complete reading texts",
   "projects": {
     "admin": {
       "initialJavaScriptCssBytes": 3145728,
