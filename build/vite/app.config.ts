@@ -267,6 +267,12 @@ export default defineConfig(({ mode, command }) => {
     envPrefix: 'VITE_',
     base,
     cacheDir: path.join(root, 'node_modules/.vite', `${project}-${role || 'standalone'}-${mode}`),
+    optimizeDeps: {
+      // The HTML template gets its module script from transformIndexHtml, which the
+      // dependency scanner cannot see. Scan the real application entry so every
+      // lazy route dependency is pre-bundled before navigation discovers it.
+      entries: [selected.entry.split(path.sep).join('/')],
+    },
     publicDir: path.join(root, 'public'),
     resolve: {
       alias: [
