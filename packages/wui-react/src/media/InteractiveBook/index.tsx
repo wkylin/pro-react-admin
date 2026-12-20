@@ -8,7 +8,7 @@ import React, {
   useImperativeHandle,
   type Ref,
 } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
 import { ChevronLeft, ChevronRight, RefreshCcw, Rotate3D, Volume2, VolumeX, X, BookOpen } from 'lucide-react'
 import type * as pdfjs from 'pdfjs-dist'
@@ -76,6 +76,25 @@ const noop = () => {}
 
 function cn(...inputs: (string | undefined | null | false)[]) {
   return clsx(inputs)
+}
+
+/** Framer Motion's useReducedMotion only reads the media query once per mount. */
+function usePrefersReducedMotion() {
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReducedMotion(media.matches)
+    update()
+    media.addEventListener?.('change', update)
+    return () => media.removeEventListener?.('change', update)
+  }, [])
+  return reducedMotion
 }
 
 const keyboardBooks = new Set<HTMLElement>()
@@ -839,7 +858,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     onOpenRequest,
     onClose,
   } = resolvedProps
-  const reducedMotion = !!useReducedMotion()
+  const reducedMotion = usePrefersReducedMotion()
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
   // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
@@ -1530,9 +1549,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     if (controlledOpen && page === 0) controlledActionsRef.current.openBook()
   }, [controlledOpen, hasContent])
 
-  const keyboardRef = useRef({ nextPage, previousPage, closeBook, backCoverPage, isClosing })
+  const keyboardRef = useRef({ nextPage, previousPage, closeBook, lastOpenPage, isClosing })
   useEffect(() => {
-    keyboardRef.current = { nextPage, previousPage, closeBook, backCoverPage, isClosing }
+    keyboardRef.current = { nextPage, previousPage, closeBook, lastOpenPage, isClosing }
   })
   useEffect(() => {
     if (!enableKeyboard || !isOpen || !hasContent) return
@@ -1567,7 +1586,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         Home: keyboardRef.current.closeBook,
         End: () => {
           if (!keyboardRef.current.isClosing && !turnoverRef.current)
-            flipRef.current?.goTo(keyboardRef.current.backCoverPage)
+            flipRef.current?.goTo(keyboardRef.current.lastOpenPage)
         },
       }
       if (actions[event.key]) {
@@ -2273,7 +2292,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             data-leaf-clip={clipLeaves ? undefined : 'false'}
             /* The painted 3D case is the closed book as soon as it is ready; the CSS
                volume stays a fallback only, so the hand-off cannot double-draw. */
-            data-book-mesh-ready={meshReady && !meshFailed ? 'true' : undefined}
+            data-book-preview-mesh-ready={meshReady && !meshFailed ? 'true' : undefined}
             data-mesh-closed={
               isClosedCover &&
               !isClosing &&
@@ -2563,7 +2582,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         </div>
       )}
       <AnimatePresence>
-        {hasContent && showNavigation && isOpen && !atBackCover && (
+        {hasContent && showNavigation && isOpen && (
           <motion.div
             initial={{ opacity: 0, y: 12, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
