@@ -252,7 +252,7 @@ pnpm run check:deployment-config
 vercel deploy --prebuilt --prod --local-config vercel.mfe.json
 ```
 
-该配置调用 `pnpm run vercel-build`，输出 `dist-vercel`。这里显式清空父终端的 `PUBLIC_URL` 与 Remote URL，让注册表给每个项目分配自己的资源路径。也要检查 Vercel 项目下载的环境配置没有为此目标强制设置这些覆盖值。
+该配置通过 `installCommand` 执行 `corepack pnpm@11 install --frozen-lockfile` 安装依赖，并直接运行 `node scripts/build-mfe.mjs` 输出 `dist-vercel`。这里显式清空父终端的 `PUBLIC_URL` 与 Remote URL，让注册表给每个项目分配自己的资源路径。也要检查 Vercel 项目下载的环境配置没有为此目标强制设置这些覆盖值。
 
 上线检查 `/#/portal`、`/#/projectA`、`/#/projectB`，以及两个 Remote 的 `remoteEntry.js` 和 `remote-manifest.json`。
 

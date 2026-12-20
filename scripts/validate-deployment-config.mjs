@@ -13,6 +13,7 @@ const configs = Object.fromEntries(
     'vercel.shell.json',
     'vercel.projectA.json',
     'vercel.projectB.json',
+    'vercel.storybook.json',
   ].map((file) => [file, readConfig(file)])
 )
 const packageJson = readConfig('package.json')
@@ -52,11 +53,25 @@ function assertNoCache(configName, config, source) {
   assertHeader(configName, config, source, 'Access-Control-Allow-Origin', '*')
 }
 
-const aggregate = configs['vercel.mfe.json']
-if (aggregate.buildCommand !== 'pnpm run vercel-build' || aggregate.outputDirectory !== 'dist-vercel') {
-  throw new Error('vercel.mfe.json must build vercel-build into dist-vercel')
+const expectedInstallCommand = 'corepack pnpm@11 install --frozen-lockfile'
+for (const file of [
+  'vercel.json',
+  'vercel.mfe.json',
+  'vercel.shell.json',
+  'vercel.projectA.json',
+  'vercel.projectB.json',
+  'vercel.storybook.json',
+]) {
+  if (configs[file].installCommand !== expectedInstallCommand) {
+    throw new Error(`${file} installCommand must run pnpm 11 through Corepack (${expectedInstallCommand})`)
+  }
 }
-if (packageJson.scripts['vercel-build'] !== 'pnpm run build:mf:vercel') {
+
+const aggregate = configs['vercel.mfe.json']
+if (aggregate.buildCommand !== 'node scripts/build-mfe.mjs' || aggregate.outputDirectory !== 'dist-vercel') {
+  throw new Error('vercel.mfe.json must build scripts/build-mfe.mjs into dist-vercel')
+}
+if (packageJson.scripts['vercel-build'] !== 'node scripts/build-mfe.mjs') {
   throw new Error('package.json vercel-build script no longer matches the aggregate deployment configuration')
 }
 
@@ -84,8 +99,8 @@ for (const name of ['shell', 'projectA', 'projectB']) {
   const projectKey = name === 'projectA' ? 'project-a' : name === 'projectB' ? 'project-b' : name
   const expectedCommand =
     name === 'shell'
-      ? 'BUILD_TOOL=webpack pnpm --filter @pro-react-admin/shell build'
-      : `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/${projectKey} build -- --standalone`
+      ? 'BUILD_TOOL=webpack corepack pnpm@11 --filter @pro-react-admin/shell build'
+      : `BUILD_TOOL=webpack corepack pnpm@11 --filter @pro-react-admin/${projectKey} build -- --standalone`
   const expectedOutput = registry.projects[projectKey].output
   if (config.buildCommand !== expectedCommand) {
     throw new Error(`${file} build command does not match the app build (${expectedCommand})`)

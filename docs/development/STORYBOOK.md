@@ -206,4 +206,4 @@ npx vercel deploy --cwd artifacts/vercel-storybook --prebuilt --prod
 
 准备命令固定读取 Webpack 的 `storybook-static/`，只写入 Git 忽略的 `artifacts/vercel-storybook/.vercel/output`，保留根应用关联；`storybook-static-vite/` 目前仅供本地构建与预览。若产物包含 Pages base，准备命令会拒绝它，需先取消终端中的 `STORYBOOK_BASE_HREF` 并重建。把部署命令返回的真实 production URL 加入 README；未实际部署前不填猜测域名。
 
-也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 22.x 或 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `pnpm install --frozen-lockfile`、`pnpm --filter @pro-react-admin/storybook build` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。
+也可以在独立 checkout 中关联组件站 Vercel 项目，Node 选 22.x 或 24.x，构建与部署时明确指定 `--local-config vercel.storybook.json`。该配置使用 `corepack pnpm@11 install --frozen-lockfile`、`corepack pnpm@11 --filter @pro-react-admin/storybook build` 和 `storybook-static`；根 `vercel.json` 默认构建后台应用，不能将其作为组件站配置。静态 Storybook 不需要 API rewrite 或 SPA fallback。

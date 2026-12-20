@@ -38,7 +38,7 @@
     "build:production:projectA": "BUILD_TOOL=webpack pnpm --filter @pro-react-admin/project-a build",
     "build:production:projectB": "BUILD_TOOL=webpack pnpm --filter @pro-react-admin/project-b build",
     "build:mf:vercel": "node scripts/build-mfe.mjs",
-    "vercel-build": "pnpm run build:mf:vercel",
+    "vercel-build": "node scripts/build-mfe.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "analyze:report": "serve artifacts/build -l 8766",
     "check:bundle-budget": "node scripts/check-bundle-budget.mjs",

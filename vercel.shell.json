@@ -1,6 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "BUILD_TOOL=webpack pnpm --filter @pro-react-admin/shell build",
+  "installCommand": "corepack pnpm@11 install --frozen-lockfile",
+  "buildCommand": "BUILD_TOOL=webpack corepack pnpm@11 --filter @pro-react-admin/shell build",
   "outputDirectory": "dist-shell",
   "rewrites": [{ "source": "/((?!.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
   "headers": [

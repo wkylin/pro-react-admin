@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "installCommand": "corepack enable && corepack prepare pnpm@11.29.1 --activate && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm run vercel-build",
+  "installCommand": "corepack pnpm@11 install --frozen-lockfile",
+  "buildCommand": "node scripts/build-mfe.mjs",
   "outputDirectory": "dist-vercel",
   "rewrites": [
     {
