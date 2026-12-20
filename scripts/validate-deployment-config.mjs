@@ -65,6 +65,11 @@ for (const file of [
   if (configs[file].installCommand !== expectedInstallCommand) {
     throw new Error(`${file} installCommand must run pnpm 11 through Corepack (${expectedInstallCommand})`)
   }
+  if (configs[file].functions?.['api/**/*.js']?.installCommand !== '') {
+    throw new Error(
+      `${file} must skip the separate API function install (functions["api/**/*.js"].installCommand = "")`
+    )
+  }
 }
 
 const aggregate = configs['vercel.mfe.json']

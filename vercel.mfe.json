@@ -1,6 +1,11 @@
 {
   "version": 2,
   "installCommand": "corepack pnpm@11 install --frozen-lockfile",
+  "functions": {
+    "api/**/*.js": {
+      "installCommand": ""
+    }
+  },
   "buildCommand": "node scripts/build-mfe.mjs",
   "outputDirectory": "dist-vercel",
   "rewrites": [

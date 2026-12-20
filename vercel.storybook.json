@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "corepack pnpm@11 install --frozen-lockfile",
+  "functions": {
+    "api/**/*.js": {
+      "installCommand": ""
+    }
+  },
   "buildCommand": "corepack pnpm@11 --filter @pro-react-admin/storybook build",
   "outputDirectory": "storybook-static",
   "headers": [

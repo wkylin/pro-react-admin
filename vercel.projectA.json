@@ -1,6 +1,11 @@
 {
   "version": 2,
   "installCommand": "corepack pnpm@11 install --frozen-lockfile",
+  "functions": {
+    "api/**/*.js": {
+      "installCommand": ""
+    }
+  },
   "buildCommand": "BUILD_TOOL=webpack corepack pnpm@11 --filter @pro-react-admin/project-a build -- --standalone",
   "outputDirectory": "dist-projectA",
   "rewrites": [{ "source": "/((?!.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }],
