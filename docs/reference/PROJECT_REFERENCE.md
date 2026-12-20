@@ -14,7 +14,7 @@ Node.js：`>=24.15.0 <25`；包管理器：`pnpm@12.16.1`；应用：`7.0.0`；�
 | zustand          | ^5.0.16                            |
 | typescript       | npm:@typescript/typescript6@^6.0.2 |
 | webpack          | ^5.112.2                           |
-| vite             | ^8.3.5                             |
+| vite             | ^8.3.7                             |
 | @babel/core      | ^8.0.10                            |
 | storybook        | 10.6.5                             |
 | @playwright/test | ^1.64.1                            |
