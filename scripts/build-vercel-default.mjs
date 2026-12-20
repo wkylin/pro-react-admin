@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
 
 // Preview has no Sentry release token. The default demo works without source-map upload.
 const token = process.env.SENTRY_AUTH_TOKEN
@@ -16,7 +18,7 @@ const env = {
   PUBLIC_URL: '/',
   REACT_APP_USE_MOCK: 'true',
   APP_BASE_URL: '',
-  ...(uploadSentry ? { SENTRY_SOURCE_MAP: 'map', BUILD_GOAL: 'production' } : {}),
+  ...(uploadSentry ? { SENTRY_SOURCE_MAP: 'map', SENTRY_UPLOAD_SOFT_FAIL: '1', BUILD_GOAL: 'production' } : {}),
 }
 
 console.log(`[vercel] Building default demo with webpack showcase build${uploadSentry ? ' and Sentry upload' : ''}`)
@@ -27,3 +29,17 @@ const result = spawnSync('pnpm', ['--filter', '@pro-react-admin/showcase', 'buil
 })
 if (result.error) throw result.error
 if (result.status !== 0) process.exit(result.status ?? 1)
+
+if (uploadSentry) {
+  // The Sentry plugin deletes maps after a successful upload; remove any that
+  // remain when the soft-failed upload could not finish so they are never served.
+  const removeMaps = (directory) => {
+    if (!fs.existsSync(directory)) return
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const target = path.join(directory, entry.name)
+      if (entry.isDirectory()) removeMaps(target)
+      else if (entry.name.endsWith('.map')) fs.rmSync(target, { force: true })
+    }
+  }
+  removeMaps(path.resolve('dist'))
+}

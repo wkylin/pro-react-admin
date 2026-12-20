@@ -309,6 +309,10 @@ if (useSentryMap) {
         url: process.env.SENTRY_URL,
         telemetry: false,
         errorHandler(error) {
+          if (process.env.SENTRY_UPLOAD_SOFT_FAIL === '1') {
+            console.warn(`[sentry] Source map upload failed; continuing build: ${error?.message || error}`)
+            return
+          }
           throw error
         },
       })
