@@ -58,10 +58,10 @@
       "@hooks": ["../packages/app-shell/src/hooks"],
       "@hooks/*": ["../packages/app-shell/src/hooks/*"],
       "@hooks/useRemoveGlobalLoader": [
-        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.js"
+        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.ts"
       ],
       "@hooks/useRemoveGlobalLoader/*": [
-        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.js/*"
+        "../packages/app-shell/src/hooks/useRemoveGlobalLoader.ts/*"
       ],
       "@features": ["../apps/showcase/src/features"],
       "@features/*": ["../apps/showcase/src/features/*"],
