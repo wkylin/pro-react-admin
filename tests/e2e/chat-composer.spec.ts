@@ -300,6 +300,10 @@ test('Add attachment link sends an already uploaded file URL as text and display
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.copiedChatPrompt))
     .toBe('https://files.example.test/release-plan.pdf')
+  // The copy-link tooltip overlaps the tab strip; move the pointer away and let it close
+  // before switching tabs so the click is not intercepted by the popup.
+  await page.mouse.move(0, 0)
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
   await details.getByRole('tab', { name: 'Activity', exact: true }).click()
   const activity = details.getByRole('tabpanel', { name: 'Activity', exact: true })
   await expect(activity).toContainText('Release plan')
