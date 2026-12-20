@@ -387,4 +387,14 @@ Docker 静态镜像、Vercel/GitHub Pages 与组件库发布见文档。根应�
 - [文档索引](docs/README.md)、[自动生成参考](./docs/reference/PROJECT_REFERENCE.md)。
 - [贡献指南](CONTRIBUTING.md)、[安全说明](SECURITY.md)、[组件包用法](NPM_README.md)。
 
-工程已具备单实例自托管的租户/RBAC、持久化与事务审计基础。SSO、多组织成员关系、分布式服务、运行期插件和全仓 strict 仍需继续完善，详见架构和对标文档。
+## 当前边界与演进
+
+工程已具备单实例自托管的租户/RBAC、持久化与事务审计基础。以下工作尚未完成，按依赖顺序推进：
+
+- **上线前置**：真实旧库副本与目标卷上的升级、备份、恢复及旧产物回滚演练，以及 RPO/RTO、备份位置与写入冻结/重放方案，待部署 owner 确认；SQLite 事件日志仅限单 API 进程，PostgreSQL 通知与轮询回退需目标环境验收；`localStorage` bearer 会话需先完成 XSS/会话威胁评审。
+- **身份运营**：OIDC/SSO、账号关联/解绑、邀请/找回与成员管理运营流程，待 [OIDC ADR](./docs/decisions/ADR-001-oidc-identity-and-tenant-roles.md) 签字后实施；签字前不启用生产 SSO，不从 IdP claims 自动创建关联、成员或角色。
+- **API 收敛**：按[API 目标架构](./docs/architecture/TARGET_API.md)将 `admin-api`、`api/`、`server/src/enterprise` 与 `apps/admin-api-vercel` 收敛为模块化单体，SQLite 与 PostgreSQL 共用领域用例和契约测试。
+- **按需增强**：记录级订阅、后台刷新、乐观更新、分布式缓存、运行期插件与 SSR/路由 loader 暂不投入，待真实部署证据或业务需求确认后再评估。
+- **持续项**：按领域迁移遗留 JS 与历史展示页，逐步扩大 strict 与 i18n 覆盖，并长期将构建、配置与脚本收敛到 `tooling/`。
+
+详见[当前架构](./docs/architecture/ARCHITECTURE.md)、[目标架构](./docs/architecture/TARGET_ARCHITECTURE.md)与[API 目标架构](./docs/architecture/TARGET_API.md)。
