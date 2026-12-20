@@ -55,6 +55,22 @@ const optimizedVideoDir = path.join(root, 'apps/showcase/src/assets-optimized/vi
 const hasOptimizedAudio = fs.existsSync(optimizedAudioDir)
 const hasOptimizedVideo = fs.existsSync(optimizedVideoDir)
 
+// Scan only workspace source files. Scanning apps/ and packages/ wholesale also
+// loaded node_modules and media binaries, which exhausted Vercel's 8 GB build memory.
+const purgeContentPatterns = [
+  path.join(root, 'packages', '*', 'src', '**', '*.{js,jsx,mjs,cjs,ts,tsx,mdx,html,css,less,json}'),
+  path.join(root, 'apps', '*', 'src', '**', '*.{js,jsx,mjs,cjs,ts,tsx,mdx,html,css,less,json}'),
+  path.join(paths.appDir, '**', '*.{js,jsx,mjs,cjs,ts,tsx,mdx,html,css,less,json}'),
+]
+const purgeContentPaths = [
+  ...new Set(
+    glob.sync(purgeContentPatterns, {
+      nodir: true,
+      ignore: ['**/node_modules/**', '**/dist/**'],
+    })
+  ),
+]
+
 const prodWebpackConfig = merge(common, {
   mode: 'production',
   resolve:
@@ -97,10 +113,7 @@ const prodWebpackConfig = merge(common, {
       ignoreOrder: true,
     }),
     new PurgeCSSPlugin({
-      paths: glob.sync(
-        [`${path.join(root, 'packages')}/**/*`, `${path.join(root, 'apps')}/**/*`, `${paths.appDir}/**/*`],
-        { nodir: true }
-      ),
+      paths: purgeContentPaths,
       only: ['bundle', 'vendor', 'dist'],
       safelist: {
         standard: [/^ant-/],
