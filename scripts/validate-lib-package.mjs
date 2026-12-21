@@ -4,6 +4,7 @@ import { error as logError, log } from 'node:console'
 import process from 'node:process'
 import { isDeepStrictEqual } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import postcss from 'postcss'
 import {
   libraryComponents,
   libraryEntries,
@@ -162,6 +163,17 @@ async function main() {
   }
 
   const distDir = path.join(packageDir, 'dist')
+  const stylePath = path.join(distDir, 'style.css')
+  const styles = postcss.parse(await fs.readFile(stylePath, 'utf8'), { from: stylePath })
+  const emptyRules = []
+  styles.walkRules((rule) => {
+    if (rule.nodes.every((node) => node.type === 'comment')) {
+      emptyRules.push(`${rule.selector || '(empty selector)'} at line ${rule.source.start.line}`)
+    }
+  })
+  if (emptyRules.length > 0) {
+    throw new Error(`组件库样式包含空规则：\n- ${emptyRules.join('\n- ')}`)
+  }
   const allowedDistEntries = new Set(['esm', 'cjs', 'types', 'assets', 'style.css'])
   const unexpectedDistEntries = (await fs.readdir(distDir)).filter((entry) => !allowedDistEntries.has(entry))
   if (unexpectedDistEntries.length > 0) {
