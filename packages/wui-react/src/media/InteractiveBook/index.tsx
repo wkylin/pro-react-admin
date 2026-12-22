@@ -2365,7 +2365,6 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 <i data-book-binding-detail="headband" />
               </div>
             )}
-            <div className={styles.readingBinding} aria-hidden="true" />
             <div className={styles.closedVolume} aria-hidden="true">
               <div className={styles.volumeBackBoard}>
                 <div className={cn(styles.volumeBackArtwork, atBackCover && styles.volumeBackArtworkFlipped)}>

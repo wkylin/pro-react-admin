@@ -62,6 +62,12 @@ export default function PageFlipRenderer({
   const [activePage, setActivePage] = useState(startPage)
   startPageRef.current = startPage
   interactionRef.current = { interactive, showCorners }
+  const [gutterElement] = useState(() => {
+    const element = document.createElement('div')
+    element.className = styles.readingBinding
+    element.setAttribute('aria-hidden', 'true')
+    return element
+  })
   const [pageElements] = useState(() =>
     pages.map((page) => {
       const element = document.createElement('div')
@@ -164,6 +170,7 @@ export default function PageFlipRenderer({
       onTurning: (turning) => eventsRef.current.onTurning(turning),
       onFrame: syncFrame,
       onTurnStart: (event) => eventsRef.current.onTurnStart?.(event),
+      gutter: gutterElement,
     })
     engineRef.current = engine
     syncFrame(null)
@@ -174,7 +181,7 @@ export default function PageFlipRenderer({
       book?.removeAttribute('data-book-animating')
       book?.removeAttribute('data-cover-turning')
     }
-  }, [width, height, single, reducedMotion, pageElements])
+  }, [width, height, single, reducedMotion, pageElements, gutterElement])
 
   return (
     <>

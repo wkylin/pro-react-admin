@@ -40,6 +40,8 @@ export interface BookFlipEngineOptions {
   onTurning: (turning: boolean) => void
   onFrame: (frame: TurnFrame | null) => void
   onTurnStart?: (event: BookTurnSoundEvent) => void
+  /** Binding gutter layer: above flat spread pages, below the turning leaf. */
+  gutter?: HTMLElement
 }
 
 interface Turn {
@@ -126,7 +128,7 @@ export class BookFlipEngine {
     this.shadow = document.createElement('div')
     this.shadow.className = 'bookFlipShadow'
     this.shadowMask.appendChild(this.shadow)
-    this.stage.append(...options.pages, this.shadowMask)
+    this.stage.append(...options.pages, ...(options.gutter ? [options.gutter] : []), this.shadowMask)
     options.host.appendChild(this.stage)
     this.spread = this.findSpread(options.startPage)
     this.paintStatic()
