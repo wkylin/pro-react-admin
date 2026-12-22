@@ -20,12 +20,20 @@ describe('permission cache revocation', () => {
   })
 
   test('revokes cached permissions when a forced refresh fails', async () => {
-    getUserPermissions.mockResolvedValueOnce(authorized).mockRejectedValueOnce(new Error('offline'))
-    const { permissionService } = require('./permissionService')
-    await expect(permissionService.getPermissions()).resolves.toEqual(authorized)
-    const denied = await permissionService.getPermissions(true)
-    expect(denied.permissions).toEqual([])
-    expect(localStorage.getItem('user_permissions')).toBeNull()
+    const offline = new Error('offline')
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      getUserPermissions.mockResolvedValueOnce(authorized).mockRejectedValueOnce(offline)
+      const { permissionService } = require('./permissionService')
+      await expect(permissionService.getPermissions()).resolves.toEqual(authorized)
+      const denied = await permissionService.getPermissions(true)
+      expect(denied.permissions).toEqual([])
+      expect(localStorage.getItem('user_permissions')).toBeNull()
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith('获取权限失败，拒绝授权:', offline)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   test('does not publish an in-flight response after the identity changes', async () => {

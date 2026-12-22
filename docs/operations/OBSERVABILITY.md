@@ -16,7 +16,7 @@ Tracking 是业务事件采集，Sentry 是运行时错误与性能；它们配�
 
 renderApp 在生产探测 /_vercel/insights/script.js 是否为 JavaScript 后才加载 Analytics/SpeedInsights，静态服务器返回 HTML fallback 不会被视作支持。PWA 更新由 platform/pwa 管理，问题排查应结合网络缓存、SW scope 与发布资源顺序。
 
-现有 scanner 脚本可运行 Sonar 扫描，需独立服务及凭据；它不替代[本地与 CI 门禁](../development/QUALITY.md)，也不表示仓库已完成线上扫描。
+仓库保留 `pnpm run scanner` 入口，但未提供 Sonar 项目配置。需要启用时，应按当前工作区目录重新配置扫描范围、覆盖率报告、独立服务及凭据；它不替代[本地与 CI 门禁](../development/QUALITY.md)，也不表示仓库已完成线上扫描。
 
 ## 当前信号与盲区
 

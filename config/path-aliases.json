@@ -16,7 +16,7 @@
   "@stateless/ScrollToTop": "packages/app-shell/src/components/ScrollToTop",
   "@stateless/SafeLink": "packages/app-shell/src/components/SafeLink",
   "@hooks": "packages/app-shell/src/hooks",
-  "@hooks/useRemoveGlobalLoader": "packages/app-shell/src/hooks/useRemoveGlobalLoader.js",
+  "@hooks/useRemoveGlobalLoader": "packages/app-shell/src/hooks/useRemoveGlobalLoader.ts",
   "@features": "apps/showcase/src/features",
   "@admin": "apps/admin/src",
   "@platform": "packages/app-shell/src/platform",

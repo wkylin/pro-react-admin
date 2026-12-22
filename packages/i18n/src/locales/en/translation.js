@@ -1,5 +1,20 @@
 const en = {
   adminOverview: {
+    governanceTitle: 'Access governance',
+    governanceDescription: 'Request access changes, review requests, and inspect audit records.',
+    changeAccess: 'Change role access',
+    reviewRequests: 'Review access requests',
+    pendingRequests: 'Pending requests',
+    staleRequests: 'Stale requests',
+    openAudit: 'View audit log',
+    governanceLoadFailed: 'Could not load the approval status for your account.',
+    staleLoadFailed: 'Could not load the number of stale requests.',
+    reviewersAvailable: 'Your access changes require independent approval',
+    reviewersDescription:
+      '{{count}} potential independent reviewers are available. A specific request also excludes affected people.',
+    noReviewers: 'No independent reviewer is available for your account',
+    noReviewersDescription:
+      'Your access changes will not require independent approval. Check your reviewer configuration.',
     openDeals: 'Open opportunities',
     openValue: 'Open pipeline',
     wonValue: 'Won revenue',
@@ -269,6 +284,8 @@ const en = {
     retryPreview: 'Retry preview',
     roles: 'Roles',
     rolesDescription: 'Define reusable access permissions for your team.',
+    permissionRoleName: 'Role name',
+    permissionRoleCount: '{{count}} roles',
     permissionManagement: 'Permission management',
     permissionManagementDescription: 'Compare role grants and resource scopes. Edit grants from Roles.',
     tenants: 'Tenants',

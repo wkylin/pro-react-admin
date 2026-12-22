@@ -9,6 +9,26 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('pagination numbers remain vertically centered in desktop and mobile layouts', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const route of ['permissions', 'users']) {
+      await page.goto(`/#/administration/${route}`)
+      const item = page.locator('.wui-ant-pagination-item-active:visible').first()
+      await expect(item).toBeVisible()
+      const metrics = await item.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          height: element.getBoundingClientRect().height,
+          lineHeight: Number.parseFloat(style.lineHeight),
+          borders: Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth),
+        }
+      })
+      expect(Math.abs(metrics.height - metrics.borders - metrics.lineHeight)).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 test('workspace accessibility keeps landmarks, tab controls, and contrast within WCAG AA', async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem('pro-react-admin:enterprise:theme'))
   await page.goto('/#/administration/users')

@@ -91,12 +91,54 @@ export default function AdministrationHome({
   const canReadAccess = can('access:read')
   const [selected, setSelected] = useState<AccessRequest | null>(null)
   const canReadAudit = can('audit:read')
+  const canReadGovernance = canReadAccess || can('user:update') || can('role:update')
   const [revision, setRevision] = useState(0)
   const [pending, setPending] = useState<Feed<{ items: AccessRequest[]; total: number }>>({
     loading: true,
     data: { items: [], total: 0 },
   })
   const [recent, setRecent] = useState<Feed<AuditEntry[]>>({ loading: true, data: [] })
+  const [governance, setGovernance] = useState<
+    Feed<{ requiresApproval: boolean; independentReviewers: number } | null>
+  >({
+    loading: true,
+    data: null,
+  })
+  const [stale, setStale] = useState<Feed<number>>({ loading: true, data: 0 })
+
+  useEffect(() => {
+    if (!canReadGovernance) return
+    let active = true
+    setGovernance({ loading: true, data: null })
+    void access.governance().then(
+      (data) => {
+        if (active) setGovernance({ loading: false, data })
+      },
+      () => {
+        if (active) setGovernance({ loading: false, data: null, error: t('adminOverview.governanceLoadFailed') })
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [access, accessRevision, canReadGovernance, revision, t])
+
+  useEffect(() => {
+    if (!canReadAccess) return
+    let active = true
+    setStale({ loading: true, data: 0 })
+    void access.list({ page: 1, pageSize: 1, status: 'stale' }).then(
+      (result) => {
+        if (active) setStale({ loading: false, data: result.total })
+      },
+      () => {
+        if (active) setStale({ loading: false, data: 0, error: t('adminOverview.staleLoadFailed') })
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [access, accessRevision, canReadAccess, revision, t])
 
   useEffect(() => provider.subscribe?.('audit', () => setRevision((value) => value + 1)), [provider])
   useEffect(() => {
@@ -158,7 +200,7 @@ export default function AdministrationHome({
       hour: '2-digit',
       minute: '2-digit',
     })
-  const hasWork = !!overview || canReadUsers || canReadRoles || canReadAccess || canReadAudit
+  const hasWork = !!overview || canReadUsers || canReadRoles || canReadAccess || canReadAudit || canReadGovernance
   return (
     <BusinessPage
       title={t('admin.workspace')}
@@ -187,6 +229,76 @@ export default function AdministrationHome({
       notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
     >
       {overview}
+      {(canReadGovernance || canReadAccess || canReadAudit || canReadUsers || canReadRoles) && (
+        <section className={styles.governance} aria-labelledby="governance-title">
+          <div className={styles.governanceHeading}>
+            <div>
+              <h2 id="governance-title">{t('adminOverview.governanceTitle')}</h2>
+              <p>{t('adminOverview.governanceDescription')}</p>
+            </div>
+            <Space wrap>
+              {canReadRoles && can('role:update') && (
+                <Button onClick={() => navigate('/administration/roles')}>{t('adminOverview.changeAccess')}</Button>
+              )}
+              {canReadAccess && (
+                <Button type="primary" onClick={() => navigate('/administration/access-requests?status=pending')}>
+                  {t('adminOverview.reviewRequests')}
+                </Button>
+              )}
+            </Space>
+          </div>
+          {canReadGovernance &&
+            (governance.loading ? (
+              <Skeleton.Input active size="small" />
+            ) : governance.error ? (
+              <Alert
+                type="error"
+                showIcon
+                title={governance.error}
+                action={<Button onClick={refresh}>{t('admin.retry')}</Button>}
+              />
+            ) : (
+              governance.data && (
+                <Alert
+                  type={governance.data.requiresApproval ? 'info' : 'warning'}
+                  showIcon
+                  title={t(
+                    governance.data.requiresApproval ? 'adminOverview.reviewersAvailable' : 'adminOverview.noReviewers'
+                  )}
+                  description={t(
+                    governance.data.requiresApproval
+                      ? 'adminOverview.reviewersDescription'
+                      : 'adminOverview.noReviewersDescription',
+                    { count: governance.data.independentReviewers }
+                  )}
+                />
+              )
+            ))}
+          {canReadAccess && (
+            <div className={styles.governanceLinks}>
+              <Button onClick={() => navigate('/administration/access-requests?status=pending')}>
+                {t('adminOverview.pendingRequests')}
+                {!pending.loading && !pending.error && ` (${pending.data.total})`}
+              </Button>
+              <Button onClick={() => navigate('/administration/access-requests?status=stale')}>
+                {t('adminOverview.staleRequests')}
+                {!stale.loading && !stale.error && ` (${stale.data})`}
+              </Button>
+              {stale.error && (
+                <span role="status">
+                  {stale.error}{' '}
+                  <Button type="link" onClick={refresh}>
+                    {t('admin.retry')}
+                  </Button>
+                </span>
+              )}
+              {canReadAudit && (
+                <Button onClick={() => navigate('/administration/audit')}>{t('adminOverview.openAudit')}</Button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       {!hasWork && <Alert type="info" showIcon title={t('admin.noWorkspaceActions')} />}
       {(canReadUsers || canReadRoles) && (
         <div className={styles.totals}>
@@ -201,7 +313,7 @@ export default function AdministrationHome({
               <h2 id="pending-title">
                 {t('admin.pendingWork')} {!pending.loading && !pending.error && <span>{pending.data.total}</span>}
               </h2>
-              <Button type="link" onClick={() => navigate('/administration/access-requests')}>
+              <Button type="link" onClick={() => navigate('/administration/access-requests?status=pending')}>
                 {t('admin.viewAll')}
               </Button>
             </header>

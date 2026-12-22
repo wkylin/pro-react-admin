@@ -6,8 +6,8 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| 应用与公共包源码文件          |  718 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  581 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| 应用与公共包源码文件          |  714 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  577 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
 | `packages/wui-react/src` 文件 |  562 | 组件库源码、stories 与组件文档                                      |
 | 组件库 TS/JS 源文件           |  393 | 组件库自身源码，不含 MDX                                            |
 | 样式文件                      |   63 | Less、CSS、SCSS                                                     |
@@ -25,7 +25,7 @@
 | `apps/showcase/src/components/stateful`                               |    0 | 含 `index.*` 的直接子目录                                 |
 | `apps/showcase/src/components` 独立目录                               |    8 | 未归入现有分类目录的直接子目录                            |
 | `packages/app-shell/src/auth/components` TSX 文件                     |    5 | 认证、鉴权和权限守卫相关模块                              |
-| `apps/showcase/src/hooks` 与 `packages/app-shell/src/hooks`           |   24 | 含入口文件的直接 Hook 模块目录，不含聚合入口              |
+| `apps/showcase/src/hooks` 与 `packages/app-shell/src/hooks`           |   23 | 含入口文件的直接 Hook 模块目录，不含聚合入口              |
 | 已删除的 `src/shared/ui`                                              |    0 | 跨应用控件见 `packages/business-ui`                       |
 | `packages/business-ui/src`                                            |    3 | 跨应用后台页面控件                                        |
 | `packages/wui-react/src`                                              |   22 | 已进入独立源码边界的组件库模块                            |
@@ -50,14 +50,14 @@
 
 ## Hook 模块
 
-| 模块                         | 模块                | 模块                 | 模块              |
-| ---------------------------- | ------------------- | -------------------- | ----------------- |
-| `useAsyncTip`                | `useAutoScale`      | `useCopyToClipboard` | `useCycle`        |
-| `useElementViewportPosition` | `useFocus`          | `useHover`           | `useImageUpload`  |
-| `useInViewport`              | `useIntersection`   | `useKeyPress`        | `useMasonry`      |
-| `useMounted`                 | `useNetworkStatus`  | `useRandomInterval`  | `useRect`         |
-| `useRootClick`               | `useScrollIntoView` | `useScrollPosition`  | `useTable`        |
-| `useVideo`                   | `useViewport`       | `useWebsocket`       | `useWindowScroll` |
+| 模块                | 模块                | 模块              | 模块                         |
+| ------------------- | ------------------- | ----------------- | ---------------------------- |
+| `useAsyncTip`       | `useAutoScale`      | `useCycle`        | `useElementViewportPosition` |
+| `useFocus`          | `useHover`          | `useImageUpload`  | `useInViewport`              |
+| `useIntersection`   | `useKeyPress`       | `useMasonry`      | `useMounted`                 |
+| `useNetworkStatus`  | `useRandomInterval` | `useRect`         | `useRootClick`               |
+| `useScrollIntoView` | `useScrollPosition` | `useTable`        | `useVideo`                   |
+| `useViewport`       | `useWebsocket`      | `useWindowScroll` |                              |
 
 ## Shared UI 模块
 

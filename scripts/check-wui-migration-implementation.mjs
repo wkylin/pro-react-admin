@@ -6,11 +6,11 @@ const roster = JSON.parse(fs.readFileSync(new URL('../config/wui-migration-roste
 const accepted = roster.entries.filter((entry) => entry.decision !== 'keep in app')
 assert.equal(roster.entries.length, 143)
 assert.equal(accepted.length, 133)
-// The frozen 6.1.0 audit still records this retired entry; current builds expose one MusicPlayer.
+// This compatibility mapping retains the retired entry; current builds expose one MusicPlayer.
 const retiredNames = new Set(['FixMusicPlayer'])
 const active = accepted.filter((entry) => !retiredNames.has(entry.name))
 assert.equal(active.length, 132)
-// Frozen legacy directory names differ from these public PascalCase exports.
+// Some mapped directory names differ from the public PascalCase exports.
 const publicNames = { markmap: 'MarkmapHooks', mermaidHooks: 'MermaidHooks' }
 const require = createRequire(import.meta.url)
 for (const group of libraryGroups) {
@@ -31,4 +31,4 @@ for (const group of libraryGroups) {
     assert.ok(!cjs[entry.name], `${entry.name}: retired CJS export remains`)
   }
 }
-console.log('[wui-migration] 143 historical decisions, 132 active implementations and seven ESM/CJS groups reconciled.')
+console.log('[wui-migration] 143 component mappings, 132 active implementations and seven ESM/CJS groups reconciled.')

@@ -36,7 +36,6 @@
 | `postcss.config.js`                        | Webpack/Vite 共用的 PostCSS 配置。             |
 | `qodana.yaml`                              | Qodana GitHub Actions 的扫描配置。             |
 | `skills-lock.json`                         | 仓库 Agent 技能版本记录；不参与应用构建。      |
-| `sonar-project.properties`                 | `pnpm run scanner` 的 Sonar 项目与覆盖率配置。 |
 | `tsconfig.json`                            | 应用类型检查。                                 |
 | `vercel.json`                              | 默认应用的 Vercel 构建与响应头。               |
 | `vercel.mfe.json`                          | 聚合微前端的 Vercel 构建与响应头。             |

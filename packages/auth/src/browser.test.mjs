@@ -56,9 +56,35 @@ test('auth default export stays isomorphic and browser export adds session helpe
   assert.equal(typeof auth.permits, 'function')
   assert.equal(auth.readStoredToken, undefined)
 
-  const browser = await loadModule('src/browser.ts', 'browser.cjs')
-  assert.equal(typeof browser.readStoredToken, 'function')
-  assert.equal(typeof browser.usePermission, 'function')
+  // Only the browser entry needs browser storage; keep the default-entry check above isomorphic.
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const data = new Map([['test_account_passwords', 'obsolete']])
+  const storage = {
+    get length() {
+      return data.size
+    },
+    key: (index) => [...data.keys()][index] ?? null,
+    getItem: (key) => data.get(String(key)) ?? null,
+    setItem: (key, value) => {
+      data.set(String(key), String(value))
+    },
+    removeItem: (key) => {
+      data.delete(String(key))
+    },
+    clear: () => data.clear(),
+  }
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage })
+  try {
+    const browser = await loadModule('src/browser.ts', 'browser.cjs')
+    assert.equal(typeof browser.readStoredToken, 'function')
+    assert.equal(typeof browser.usePermission, 'function')
+    assert.equal(browser.authService.getState().isAuthenticated, false)
+    assert.equal(browser.permissionService.getSnapshot().permissions, null)
+    assert.equal(storage.getItem('test_account_passwords'), null)
+  } finally {
+    if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage)
+    else delete globalThis.localStorage
+  }
 })
 
 test('packages/auth default export does not import React pages', () => {

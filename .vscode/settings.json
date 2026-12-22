@@ -86,17 +86,5 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
-  "cSpell.customDictionaries": {
-    "custom-dictionary-workspace": {
-      "name": "custom-dictionary-workspace",
-      "path": "${workspaceFolder:pro-react-admin}/.cspell/custom-dictionary-workspace.txt",
-      "addWords": true,
-      "scope": "workspace"
-    }
-  },
-  "i18n-ally.localesPaths": [
-    "public/locales"
-  ],
-  "i18n-ally.sourceLanguage": "zh",
   "task.autoDetect": "off"
 }

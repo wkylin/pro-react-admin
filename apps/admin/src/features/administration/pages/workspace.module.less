@@ -199,3 +199,79 @@
     }
   }
 }
+
+.governance {
+  margin-block: 24px;
+  padding: 20px;
+  border: 1px solid var(--wui-border);
+  border-inline-start: 4px solid var(--wui-color-primary);
+}
+
+.governanceHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--wui-text-secondary);
+  }
+}
+
+.governanceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.permissionTags {
+  :global(.wui-ant-tag) {
+    margin-inline-end: 0;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 20px;
+  }
+}
+
+.permissionTable {
+  :global(.wui-ant-table) {
+    overflow: hidden;
+    border: 1px solid var(--wui-border);
+    border-radius: 10px;
+  }
+
+  :global(.wui-ant-table-thead > tr > th) {
+    background: var(--wui-bg-subtle);
+    color: var(--wui-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  :global(.wui-ant-table-tbody > tr > td) {
+    padding-block: 14px;
+    vertical-align: middle;
+  }
+
+  :global(.wui-ant-table-pagination.wui-ant-pagination) {
+    align-items: center;
+    margin: 16px 0 0;
+    gap: 4px;
+  }
+
+  :global(.wui-ant-pagination-total-text) {
+    margin-inline-end: auto;
+    color: var(--wui-text-secondary);
+    font-size: 12px;
+  }
+}

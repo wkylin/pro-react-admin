@@ -8,7 +8,7 @@ import {
   satisfiesVersionRange,
 } from './index.ts'
 
-const manifest = (id, path, permission) => ({
+const manifest = (id, path) => ({
   id,
   contractVersion: 2,
   version: '1.0.0',

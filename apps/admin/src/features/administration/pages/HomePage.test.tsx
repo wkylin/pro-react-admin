@@ -3,6 +3,7 @@ import type { UserPermission } from '@pro-react-admin/auth/browser'
 
 const navigate = jest.fn()
 const accessList = jest.fn()
+const governance = jest.fn()
 const providerList = jest.fn()
 const subscribers = new Map<string, Set<() => void>>()
 const subscribe = jest.fn((resource: string, listener: () => void) => {
@@ -12,7 +13,7 @@ const subscribe = jest.fn((resource: string, listener: () => void) => {
   return () => listeners.delete(listener)
 })
 const provider = { list: providerList, subscribe }
-const access = { list: accessList }
+const access = { list: accessList, governance }
 const t = (key: string) => key
 const i18n = { resolvedLanguage: 'en' }
 let current: UserPermission
@@ -51,6 +52,8 @@ const HomePage = require('./HomePage').default as typeof import('./HomePage').de
 beforeEach(() => {
   navigate.mockReset()
   accessList.mockReset()
+  governance.mockReset()
+  governance.mockResolvedValue({ requiresApproval: true, independentReviewers: 1 })
   providerList.mockReset()
   subscribe.mockClear()
   subscribers.clear()
@@ -120,6 +123,7 @@ test('workspace only presents tasks authorized for a reader', async () => {
   expect(screen.queryByText('admin.addUser')).not.toBeInTheDocument()
   expect(screen.queryByText('admin.pendingWork')).not.toBeInTheDocument()
   expect(accessList).not.toHaveBeenCalled()
+  expect(governance).not.toHaveBeenCalled()
   expect(await screen.findByText('53')).toBeInTheDocument()
   expect(providerList).toHaveBeenCalledTimes(1)
   expect(providerList).toHaveBeenCalledWith(
@@ -176,4 +180,33 @@ test('revoking read permission hides its card and aborts pending work', () => {
   expect(signal.aborted).toBe(true)
   expect(subscribers.get('users')?.size ?? 0).toBe(0)
   unmount()
+})
+
+test('governance warns when the current account has no independent reviewer', async () => {
+  governance.mockResolvedValue({ requiresApproval: false, independentReviewers: 0 })
+  accessList.mockResolvedValue({ items: [], total: 0 })
+  render(<HomePage />)
+  expect(await screen.findByText('adminOverview.noReviewers')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /adminOverview.staleRequests/ }))
+  expect(navigate).toHaveBeenCalledWith('/administration/access-requests?status=stale')
+})
+
+test('governance failure does not imply approval is enabled', async () => {
+  governance.mockRejectedValue(new Error('unavailable'))
+  accessList.mockResolvedValue({ items: [], total: 0 })
+  render(<HomePage />)
+  expect(await screen.findByText('adminOverview.governanceLoadFailed')).toBeInTheDocument()
+  expect(screen.queryByText('adminOverview.reviewersAvailable')).not.toBeInTheDocument()
+})
+
+test('governance counts and links use matching request statuses', async () => {
+  accessList.mockImplementation(async ({ status }: { status: string }) => ({
+    items: [],
+    total: status === 'stale' ? 3 : 7,
+  }))
+  render(<HomePage />)
+  const stale = await screen.findByRole('button', { name: 'adminOverview.staleRequests (3)' })
+  expect(screen.getByRole('button', { name: 'adminOverview.pendingRequests (7)' })).toBeInTheDocument()
+  fireEvent.click(stale)
+  expect(navigate).toHaveBeenCalledWith('/administration/access-requests?status=stale')
 })

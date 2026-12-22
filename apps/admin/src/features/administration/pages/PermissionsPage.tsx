@@ -36,7 +36,7 @@ export default function PermissionsPage() {
               <Typography.Text type="secondary">
                 {t(`admin.permissionResource.${resource}`, { defaultValue: resource })}
               </Typography.Text>
-              <Space wrap size={[0, 4]}>
+              <Space className={styles.permissionTags} wrap size={[6, 6]}>
                 {permissions.map((permission) => {
                   const action = permission.split(':')[1]
                   return (
@@ -54,7 +54,7 @@ export default function PermissionsPage() {
         {nonDefaultScopes.length > 0 && (
           <div className={styles.mobilePermissionGroup}>
             <Typography.Text type="secondary">{t('admin.resourceScope')}</Typography.Text>
-            <Space wrap size={[0, 4]}>
+            <Space className={styles.permissionTags} wrap size={[6, 6]}>
               {nonDefaultScopes.map(({ resource, mode }) => (
                 <Tag key={resource}>
                   {t(`admin.scopeResource.${resource}`)}: {t(`admin.scopeMode.${mode}`)}
@@ -68,7 +68,7 @@ export default function PermissionsPage() {
   }
   const columns: TableProps<ManagedRole>['columns'] = [
     {
-      title: t('admin.role'),
+      title: t('admin.permissionRoleName'),
       key: 'role',
       fixed: 'left',
       width: 190,
@@ -90,7 +90,7 @@ export default function PermissionsPage() {
       render: (_: unknown, role: ManagedRole) => {
         const granted = permissions.filter((permission) => permits(role.permissions, permission))
         return granted.length ? (
-          <Space wrap size={[0, 4]}>
+          <Space className={styles.permissionTags} wrap size={[6, 6]}>
             {granted.map((permission) => (
               <Tag key={permission} color="success" title={permission}>
                 {t(`admin.permissionAction.${permission.split(':')[1]}`, {
@@ -136,12 +136,13 @@ export default function PermissionsPage() {
     >
       <Alert type="info" showIcon title={t('admin.permissionMatrixNote')} />
       <Table
+        className={styles.permissionTable}
         rowKey="id"
         aria-label={t('admin.permissionManagement')}
         columns={columns}
         dataSource={list.data.items}
         loading={list.loading}
-        size={screens.md ? 'large' : 'small'}
+        size={screens.md ? 'middle' : 'small'}
         scroll={screens.md ? { x: 1150 } : undefined}
         locale={{ emptyText: t('admin.noRoles') }}
         pagination={{
@@ -149,7 +150,8 @@ export default function PermissionsPage() {
           pageSize: list.query.pageSize,
           total: list.data.total,
           size: screens.md ? 'medium' : 'small',
-          showSizeChanger: true,
+          showSizeChanger: list.data.total > 10,
+          showTotal: (total) => t('admin.permissionRoleCount', { count: total }),
           onChange: (page, pageSize) => list.setQuery((current) => ({ ...current, page, pageSize })),
         }}
       />

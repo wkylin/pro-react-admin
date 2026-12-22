@@ -489,14 +489,32 @@
     inset: 0;
     display: block;
     border: 1px solid rgb(70 48 45 / 8%);
-    background:
+    background: transparent;
+    background-image:
       repeating-linear-gradient(90deg, rgb(70 53 50 / 3%) 0 1px, transparent 1px 4px),
-      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%) 0 12% / 100% 1px no-repeat,
-      linear-gradient(90deg, transparent 6%, #ef5b25 6% 94%, transparent 94%) 0 17% / 100% 2px no-repeat,
-      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%) 0 23% / 100% 1px no-repeat,
-      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%) 0 47% / 100% 1px no-repeat,
-      linear-gradient(90deg, transparent 6%, #ef5b25 6% 94%, transparent 94%) 0 65% / 100% 2px no-repeat,
-      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%) 0 94% / 100% 1px no-repeat;
+      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%),
+      linear-gradient(90deg, transparent 6%, #ef5b25 6% 94%, transparent 94%),
+      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%),
+      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%),
+      linear-gradient(90deg, transparent 6%, #ef5b25 6% 94%, transparent 94%),
+      linear-gradient(90deg, transparent 6%, #4b302e 6% 94%, transparent 94%);
+    background-position:
+      0% 0%,
+      0 12%,
+      0 17%,
+      0 23%,
+      0 47%,
+      0 65%,
+      0 94%;
+    background-size:
+      auto,
+      100% 1px,
+      100% 2px,
+      100% 1px,
+      100% 1px,
+      100% 2px,
+      100% 1px;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   }
 
   .coverHeading {
