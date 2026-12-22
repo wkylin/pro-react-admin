@@ -1,6 +1,6 @@
 {
   "name": "@w.ui/wui-react",
-  "version": "7.0.2",
+  "version": "7.0.3",
   "description": "Reusable React UI components from Pro React Admin.",
   "type": "module",
   "private": false,
