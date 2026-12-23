@@ -385,95 +385,101 @@ const renderDesktopActions = ({
   redirectWiki,
   redirectWrapped,
   setSearchOpen,
-}: HeaderActionsProps) => (
-  <Space className={styles.headerActions} orientation="horizontal" align="center" size={8} style={{ paddingRight: 8 }}>
-    {!isEnterpriseProject && getAppShellSoundBar() && (
-      <React.Suspense fallback={null}>
-        {React.createElement(getAppShellSoundBar()!, {
-          iconColor: undefined,
-          buttonStyle: { ...iconButtonStyle, border: 'none' },
-        })}
-      </React.Suspense>
-    )}
-    <Tooltip title={t('header.searchTooltip')} placement="bottom">
-      <Button
-        aria-label={t('header.searchTooltip')}
-        icon={
-          <AnimatedIcon variant="spin" mode="hover">
-            <SearchOutlined />
-          </AnimatedIcon>
-        }
-        size="small"
-        style={iconButtonStyle}
-        onClick={() => setSearchOpen(true)}
-      />
-    </Tooltip>
+}: HeaderActionsProps) => {
+  const SoundBar = getAppShellSoundBar()
+  return (
+    <Space
+      className={styles.headerActions}
+      orientation="horizontal"
+      align="center"
+      size={8}
+      style={{ paddingRight: 8 }}
+    >
+      {!isEnterpriseProject && SoundBar && (
+        <React.Suspense fallback={null}>
+          <SoundBar iconColor={undefined} buttonStyle={{ ...iconButtonStyle, border: 'none' }} />
+        </React.Suspense>
+      )}
+      <Tooltip title={t('header.searchTooltip')} placement="bottom">
+        <Button
+          aria-label={t('header.searchTooltip')}
+          icon={
+            <AnimatedIcon variant="spin" mode="hover">
+              <SearchOutlined />
+            </AnimatedIcon>
+          }
+          size="small"
+          style={iconButtonStyle}
+          onClick={() => setSearchOpen(true)}
+        />
+      </Tooltip>
 
-    <ModuleActions placement="header" buttonStyle={iconButtonStyle} />
-    {!isEnterpriseProject && (
-      <Tooltip title={t('header.github')} placement="bottom">
+      <ModuleActions placement="header" buttonStyle={iconButtonStyle} />
+      {!isEnterpriseProject && (
+        <Tooltip title={t('header.github')} placement="bottom">
+          <Button
+            aria-label={t('header.github')}
+            icon={
+              <AnimatedIcon variant="spin" mode="hover">
+                <GithubOutlined style={{ fontSize: 16 }} />
+              </AnimatedIcon>
+            }
+            size="small"
+            type="default"
+            onClick={redirectGithub}
+            style={iconButtonStyle}
+          />
+        </Tooltip>
+      )}
+      <Fullscreen buttonStyle={iconButtonStyle} />
+      {renderThemeToggleAction(t, isDark, handleThemeToggle)}
+      <Tooltip title={t('header.preferences')} placement="bottom">
         <Button
-          aria-label={t('header.github')}
+          aria-label={t('header.preferences')}
           icon={
             <AnimatedIcon variant="spin" mode="hover">
-              <GithubOutlined style={{ fontSize: 16 }} />
+              <SettingOutlined />
             </AnimatedIcon>
           }
           size="small"
-          type="default"
-          onClick={redirectGithub}
+          onClick={onSettingClick}
           style={iconButtonStyle}
         />
       </Tooltip>
-    )}
-    <Fullscreen buttonStyle={iconButtonStyle} />
-    {renderThemeToggleAction(t, isDark, handleThemeToggle)}
-    <Tooltip title={t('header.preferences')} placement="bottom">
-      <Button
-        aria-label={t('header.preferences')}
-        icon={
-          <AnimatedIcon variant="spin" mode="hover">
-            <SettingOutlined />
-          </AnimatedIcon>
-        }
-        size="small"
-        onClick={onSettingClick}
-        style={iconButtonStyle}
-      />
-    </Tooltip>
-    {!isEnterpriseProject && (
-      <Tooltip title={t('header.wrappedTooltip')} placement="bottom">
-        <Button
-          aria-label={t('header.wrappedTooltip')}
-          icon={
-            <AnimatedIcon variant="spin" mode="hover">
-              <RocketOutlined style={{ fontSize: 16 }} />
-            </AnimatedIcon>
-          }
-          size="small"
-          onClick={redirectWrapped}
-          style={iconButtonStyle}
-        />
-      </Tooltip>
-    )}
-    {!isEnterpriseProject && (
-      <Tooltip title={t('header.wiki')} placement="bottom">
-        <Button
-          aria-label={t('header.wiki')}
-          icon={
-            <AnimatedIcon variant="spin" mode="hover">
-              <BookOutlined style={{ fontSize: 16 }} />
-            </AnimatedIcon>
-          }
-          size="small"
-          onClick={redirectWiki}
-          style={iconButtonStyle}
-        />
-      </Tooltip>
-    )}
-    <LanguageSwitcher buttonStyle={iconButtonStyle} />
-  </Space>
-)
+      {!isEnterpriseProject && (
+        <Tooltip title={t('header.wrappedTooltip')} placement="bottom">
+          <Button
+            aria-label={t('header.wrappedTooltip')}
+            icon={
+              <AnimatedIcon variant="spin" mode="hover">
+                <RocketOutlined style={{ fontSize: 16 }} />
+              </AnimatedIcon>
+            }
+            size="small"
+            onClick={redirectWrapped}
+            style={iconButtonStyle}
+          />
+        </Tooltip>
+      )}
+      {!isEnterpriseProject && (
+        <Tooltip title={t('header.wiki')} placement="bottom">
+          <Button
+            aria-label={t('header.wiki')}
+            icon={
+              <AnimatedIcon variant="spin" mode="hover">
+                <BookOutlined style={{ fontSize: 16 }} />
+              </AnimatedIcon>
+            }
+            size="small"
+            onClick={redirectWiki}
+            style={iconButtonStyle}
+          />
+        </Tooltip>
+      )}
+      <LanguageSwitcher buttonStyle={iconButtonStyle} />
+    </Space>
+  )
+}
 
 const renderMobileActions = ({
   t,

@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { createCrmStore, type CrmState } from './crmStore'
 
@@ -6,7 +6,7 @@ const Context = createContext<ReturnType<typeof createCrmStore> | null>(null)
 
 export function CrmProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createCrmStore)
-  return createElement(Context.Provider, { value: store }, children)
+  return <Context.Provider value={store}>{children}</Context.Provider>
 }
 
 export function useCrmStore<T>(selector: (state: CrmState) => T): T {

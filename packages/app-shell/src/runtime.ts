@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
+import { type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
 
 export type AppShellRoute = {
   path?: string
@@ -25,7 +25,7 @@ type AppShellRuntime = {
 }
 
 function PassthroughAuthRouter({ children }: PropsWithChildren) {
-  return createElement(Fragment, null, children)
+  return children
 }
 
 const runtime: AppShellRuntime = {

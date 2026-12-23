@@ -1,11 +1,11 @@
-import { createContext, createElement, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { createExampleRequestProvider, type ExampleRequestProvider } from './requests'
 
 const Context = createContext<ExampleRequestProvider | null>(null)
 
 export function ExampleRequestsProvider({ children }: { children: ReactNode }) {
   const [provider] = useState(createExampleRequestProvider)
-  return createElement(Context.Provider, { value: provider }, children)
+  return <Context.Provider value={provider}>{children}</Context.Provider>
 }
 
 export function useExampleRequests() {

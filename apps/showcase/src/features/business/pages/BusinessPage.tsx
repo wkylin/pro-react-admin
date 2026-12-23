@@ -1,4 +1,3 @@
-import { createElement } from 'react'
 import { Table, type TableColumnsType } from 'antd'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 import type { Certificate } from '../model/types'
@@ -45,26 +44,26 @@ const fixColumns: TableColumnsType<Certificate> = [
 const Business = () => {
   const { companies: fetchData, loading } = useCompanyCertificates()
 
-  return createElement(
-    FixTabPanel,
-    null,
-    <>
-      {fetchData.map((item, index) => (
-        <section className="my-4" key={item.grid}>
-          <section className="my-4 text-lg">
-            {index + 1}
-            <span>.</span> {item.name} : {item.list.length}
+  return (
+    <FixTabPanel>
+      <section className="p-4">
+        {fetchData.map((item, index) => (
+          <section className="my-4" key={item.grid}>
+            <section className="my-4 text-lg">
+              {index + 1}
+              <span>.</span> {item.name} : {item.list.length}
+            </section>
+            <Table
+              loading={loading}
+              columns={fixColumns}
+              dataSource={item.list}
+              rowKey="certificateNo"
+              pagination={false}
+            />
           </section>
-          <Table
-            loading={loading}
-            columns={fixColumns}
-            dataSource={item.list}
-            rowKey="certificateNo"
-            pagination={false}
-          />
-        </section>
-      ))}
-    </>
+        ))}
+      </section>
+    </FixTabPanel>
   )
 }
 

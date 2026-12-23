@@ -86,11 +86,7 @@ const SafeHtml = memo<SafeHtmlProps>(
 
     if (!cleanHtml && fallback) return <>{fallback}</>
 
-    return React.createElement(WrapperEl, {
-      ...props,
-      className: `safe-html ${className}`,
-      dangerouslySetInnerHTML: { __html: cleanHtml },
-    })
+    return <WrapperEl {...props} className={`safe-html ${className}`} dangerouslySetInnerHTML={{ __html: cleanHtml }} />
   }
 )
 

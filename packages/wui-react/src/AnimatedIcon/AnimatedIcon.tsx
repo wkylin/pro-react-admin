@@ -58,7 +58,7 @@ const AnimatedIcon: React.FC<AnimatedIconProps> = ({
   }, [childType])
 
   if (MotionIcon) {
-    return React.createElement(MotionIcon, { ...(children.props as any), ...rest, ...motionProps })
+    return <MotionIcon {...(children.props as any)} {...rest} {...motionProps} />
   }
 
   return (

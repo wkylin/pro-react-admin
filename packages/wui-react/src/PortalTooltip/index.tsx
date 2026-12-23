@@ -211,9 +211,11 @@ const PortalTooltip = ({
     if (trigger === 'click' && !isControlled) setVisible((current) => !current)
   }
 
-  const child: React.ReactElement<TriggerProps> = React.isValidElement<TriggerProps>(children)
-    ? children
-    : React.createElement('span', undefined, children)
+  const child: React.ReactElement<TriggerProps> = React.isValidElement<TriggerProps>(children) ? (
+    children
+  ) : (
+    <span>{children}</span>
+  )
 
   const triggerProps = {
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {

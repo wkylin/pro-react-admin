@@ -7,6 +7,7 @@ import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import monacoEditorPlugin from 'vite-plugin-monaco-editor-esm'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +22,11 @@ import { createDevProxy, createDevTrackingStatusPlugin } from '../dev-proxy.ts'
 import { buildStats } from '../stats.ts'
 import { injectBootSplashHtml } from '../boot-splash.mjs'
 import { resolveDevPort } from './dev-port.mjs'
+import {
+  collectOptimizeDepsInclude,
+  createOptimizeDepsIncludeWatchPlugin,
+  listWorkspacePackageSourceRoots,
+} from './optimize-deps.mjs'
 
 const configDir = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(configDir, '../..')
@@ -109,9 +115,42 @@ export default defineConfig(({ mode, command }) => {
   const optimizedAudio = path.join(root, 'public-optimized/audio')
   if (isBuild && fs.existsSync(optimizedAudio)) copyTargets.push({ src: `${optimizedAudio}/*`, dest: 'audio' })
 
+  const entryRelativeToViteRoot = path.relative(configDir, selected.entry).split(path.sep).join('/')
   const entryUrl = isBuild
-    ? path.relative(configDir, selected.entry).split(path.sep).join('/')
+    ? entryRelativeToViteRoot
     : `/@fs/${selected.entry.split(path.sep).join('/').replace(/^\/+/, '')}`
+  // Scan from the real application entry. The HTML template has no module
+  // script because transformIndexHtml injects it later, so the default HTML
+  // glob cannot see lazy route dependencies. Keep the path relative to the
+  // Vite root (build/vite), which is the cwd used by the dependency scanner.
+  const dependencyScanEntries = [entryRelativeToViteRoot]
+  // Runtime discovery is what produced "optimized dependencies changed.
+  // reloading" on first visits to lazy routes. Collect every current-app and
+  // workspace-package bare import up front, then turn discovery off so Vite
+  // never full-reloads the page to pick up a dep it missed at startup.
+  const optimizeDepsSourceRoots = [selected.sourceRoot, ...listWorkspacePackageSourceRoots(root)]
+  const optimizeDepsAliases = Object.keys(aliases)
+  const collectInclude = () =>
+    collectOptimizeDepsInclude({
+      workspaceRoot: root,
+      sourceRoots: optimizeDepsSourceRoots,
+      aliases: optimizeDepsAliases,
+    })
+  const optimizeDepsInclude = collectInclude()
+  // Vite 8 hashes optimizeDeps.include/exclude, but not optimizeDeps.entries.
+  // Keep a plugin name keyed by the scan entry and include list so an old
+  // incomplete prebundle cache cannot be reused after this contract changes.
+  const dependencyScanCacheKey = createHash('sha256')
+    .update(['noDiscovery', ...dependencyScanEntries, ...optimizeDepsInclude].join('\n'))
+    .digest('hex')
+    .slice(0, 12)
+  const dependencyScanCachePlugin: Plugin = {
+    name: `dependency-scan-entries:${dependencyScanCacheKey}`,
+  }
+  const optimizeDepsIncludeWatchPlugin = createOptimizeDepsIncludeWatchPlugin({
+    collectInclude,
+    initialInclude: optimizeDepsInclude,
+  })
   const applicationHtml: Plugin = {
     name: 'application-html',
     transformIndexHtml: {
@@ -181,6 +220,8 @@ export default defineConfig(({ mode, command }) => {
   return {
     root: configDir,
     plugins: [
+      dependencyScanCachePlugin,
+      optimizeDepsIncludeWatchPlugin,
       svgr({ include: '**/*.svg', svgrOptions: { icon: true, exportType: 'default' } }),
       react(),
       ...(isBuild ? [] : [createDevTrackingStatusPlugin(env)]),
@@ -269,9 +310,12 @@ export default defineConfig(({ mode, command }) => {
     cacheDir: path.join(root, 'node_modules/.vite', `${project}-${role || 'standalone'}-${mode}`),
     optimizeDeps: {
       // The HTML template gets its module script from transformIndexHtml, which the
-      // dependency scanner cannot see. Scan the real application entry so every
-      // lazy route dependency is pre-bundled before navigation discovers it.
-      entries: [selected.entry.split(path.sep).join('/')],
+      // dependency scanner cannot see. Keep the real application entry, and
+      // prebundle the collected include list with discovery disabled so lazy
+      // routes cannot trigger a runtime optimize + full reload.
+      entries: dependencyScanEntries,
+      include: optimizeDepsInclude,
+      noDiscovery: true,
     },
     publicDir: path.join(root, 'public'),
     resolve: {

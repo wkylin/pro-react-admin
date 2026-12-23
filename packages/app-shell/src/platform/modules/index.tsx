@@ -1,6 +1,5 @@
 import {
   createContext,
-  createElement,
   useContext,
   type ComponentType,
   type PropsWithChildren,
@@ -55,11 +54,10 @@ const ModuleContext = createContext<ModuleRegistry | null>(null)
 
 /** Provider state and effect cleanup follow this application's React lifetime. */
 export function ApplicationModules({ registry, children }: PropsWithChildren<{ registry: ModuleRegistry }>) {
-  const content = registry.modules.reduceRight(
-    (child, definition) =>
-      definition.Provider ? createElement(definition.Provider, { key: definition.id, children: child }) : child,
-    children
-  )
+  const content = registry.modules.reduceRight<ReactNode>((child, definition) => {
+    const Provider = definition.Provider
+    return Provider ? <Provider key={definition.id}>{child}</Provider> : child
+  }, children)
   return <ModuleContext.Provider value={registry}>{content}</ModuleContext.Provider>
 }
 

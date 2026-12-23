@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import { useStore } from 'zustand'
-import { createContext, createElement, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import type { Notification, NotificationDraft } from './types'
 
 export interface NotificationsState {
@@ -65,7 +65,7 @@ const Context = createContext<ReturnType<typeof createNotificationsStore> | null
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createNotificationsStore)
-  return createElement(Context.Provider, { value: store }, children)
+  return <Context.Provider value={store}>{children}</Context.Provider>
 }
 
 export function useNotificationsStore<T>(selector: (state: NotificationsState) => T): T {
