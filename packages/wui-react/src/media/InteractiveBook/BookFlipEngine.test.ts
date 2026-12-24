@@ -375,10 +375,13 @@ describe('BookFlipEngine', () => {
     frames.clear()
     closingFrame(1200)
     expect(book.pages[PAGE_COUNT - 2].style.transform).toBe('')
+    expect(book.pages[PAGE_COUNT - 2].classList.contains('bookFlipUnderCover')).toBe(true)
+    expect(book.pages[PAGE_COUNT - 1].classList.contains('bookFlipUnderCover')).toBe(false)
     expect(book.pages[PAGE_COUNT - 1].style.transform).toMatch(/^rotateY\(/)
     expect(book.pages[PAGE_COUNT - 1].style.transformOrigin).toBe('100% 50%')
     finishAnimation()
     expect(book.engine.getPage()).toBe(PAGE_COUNT - 1)
+    expect(book.pages[PAGE_COUNT - 2].classList.contains('bookFlipUnderCover')).toBe(false)
 
     book.engine.previous()
     const openingFrame = [...frames.values()][0]
@@ -400,11 +403,14 @@ describe('BookFlipEngine', () => {
     closingFrame(1200)
     expect(book.pages[1].style.transform).toBe('')
     expect(book.pages[1].style.zIndex).toBe('2')
+    expect(book.pages[1].classList.contains('bookFlipUnderCover')).toBe(true)
+    expect(book.pages[0].classList.contains('bookFlipUnderCover')).toBe(false)
     expect(book.pages[0].style.transform).toMatch(/^rotateY\(-/)
     expect(book.pages[0].style.transformOrigin).toBe('0 50%')
     expect(book.pages[0].style.zIndex).toBe('5')
     finishAnimation()
     expect(book.engine.getPage()).toBe(0)
+    expect(book.pages[1].classList.contains('bookFlipUnderCover')).toBe(false)
 
     book.engine.next()
     const openingFrame = [...frames.values()][0]
@@ -616,6 +622,28 @@ describe('BookFlipEngine', () => {
     expect(book.onFrame).toHaveBeenLastCalledWith(expect.objectContaining({ direction: 'back', preview: true }))
     const shadow = stage.querySelector<HTMLElement>('.bookFlipShadow')!
     expect(Number.parseFloat(shadow.style.height)).toBeLessThan(HEIGHT / 2)
+    book.engine.destroy()
+  })
+
+  test('hover corner curl keeps the flat leaf under the gutter overlay', () => {
+    const gutter = document.createElement('div')
+    gutter.style.zIndex = '4'
+    const book = createBook({ single: false, startPage: 3, gutter })
+    const stage = book.host.firstElementChild as HTMLDivElement
+    stage.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: WIDTH * 2 - 5, clientY: 5 }))
+    expect(frames.size).toBe(1)
+    const entryFrame = [...frames.values()][0]
+    frames.clear()
+    entryFrame(1200)
+    expect(frames.size).toBe(0)
+    expect(book.onFrame).toHaveBeenLastCalledWith(expect.objectContaining({ direction: 'forward', preview: true }))
+
+    const flatLeaf = stage.querySelector<HTMLElement>('.bookFlipTurning:not(.bookFlipMirrorContent)')
+    const flap = stage.querySelector<HTMLElement>('.bookFlipMirrorContent')
+    expect(flatLeaf).not.toBeNull()
+    expect(flap).not.toBeNull()
+    expect(Number(flatLeaf!.style.zIndex)).toBeLessThan(Number(gutter.style.zIndex))
+    expect(Number(flap!.style.zIndex)).toBeGreaterThan(Number(gutter.style.zIndex))
     book.engine.destroy()
   })
 

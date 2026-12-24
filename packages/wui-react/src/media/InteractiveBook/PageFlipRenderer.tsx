@@ -128,12 +128,18 @@ export default function PageFlipRenderer({
     const syncFrame = (frame: TurnFrame | null) => {
       book?.toggleAttribute('data-book-animating', !!frame)
       if (!frame) {
+        book?.removeAttribute('data-cover-closing')
         const page = engine?.getPage() ?? startPageRef.current
         positionPages(page)
         positionCover(page > 0 && page < lastPage ? 1 : 0, page === lastPage)
         return
       }
       const { from, to, progress, preview } = frame
+      if (!preview && (to === 0 || to === lastPage)) {
+        book?.setAttribute('data-cover-closing', to === 0 ? 'front' : 'back')
+      } else {
+        book?.removeAttribute('data-cover-closing')
+      }
       // The paper stack width rides this value, so it has to move every frame;
       // quantising it makes the edge strip jump at the start of a turn.
       positionPages(from + (to - from) * progress)
@@ -179,6 +185,7 @@ export default function PageFlipRenderer({
       engine?.destroy()
       engineRef.current = null
       book?.removeAttribute('data-book-animating')
+      book?.removeAttribute('data-cover-closing')
       book?.removeAttribute('data-cover-turning')
     }
   }, [width, height, single, reducedMotion, pageElements, gutterElement])

@@ -399,9 +399,17 @@ export class BookFlipEngine {
       turn.front.classList.add('bookFlipTurning')
       ;(turn.temporaryFace ?? turn.back).classList.add('bookFlipTurning')
     }
+    if (single && turn.hard) {
+      if (turn.toSpread === 0 || turn.toSpread === this.spreads.length - 1) {
+        turn.front.classList.add('bookFlipUnderCover')
+      } else if (turn.fromSpread === 0 || turn.fromSpread === this.spreads.length - 1) {
+        turn.back.classList.add('bookFlipUnderCover')
+      }
+    }
     turn.front.classList.remove('--simple')
     turn.back.classList.remove('--simple')
-    turn.front.style.zIndex = '5'
+    /* Soft curls leave the spine edge flat, so the leaf stays under the gutter overlay. */
+    turn.front.style.zIndex = !turn.hard && !turn.slide ? '3' : '5'
     turn.back.style.zIndex = '6'
     turn.front.style.backfaceVisibility = 'hidden'
     turn.back.style.backfaceVisibility = 'hidden'
@@ -555,7 +563,14 @@ export class BookFlipEngine {
       page.style.clipPath = ''
       page.style.backfaceVisibility = ''
       page.style.willChange = ''
-      page.classList.remove('--left', '--right', '--simple', 'bookFlipMirrorContent', 'bookFlipTurning')
+      page.classList.remove(
+        '--left',
+        '--right',
+        '--simple',
+        'bookFlipMirrorContent',
+        'bookFlipTurning',
+        'bookFlipUnderCover'
+      )
       page.inert = !visible
       page.setAttribute('aria-hidden', String(!visible))
       if (visible) return

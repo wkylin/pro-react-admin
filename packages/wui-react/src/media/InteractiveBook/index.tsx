@@ -63,6 +63,7 @@ import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } fr
 import { bookTitleParts } from './bookTitle'
 import { resolveBookDesign, type BookDesignOptions } from './bookDesign'
 import { resolvePageBackground } from './bookPageBackground'
+import { isDarkPaperColor } from './bookPaperTone'
 export type {
   BookDesignOptions,
   BookCoverDesign,
@@ -2183,6 +2184,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       ref={containerRef}
       className={cn(styles.container, isSinglePage && styles.singlePageContainer, className)}
       data-interactive-book
+      data-book-paper={isDarkPaperColor(paperColor) ? 'dark' : undefined}
       data-book-spine-shape={resolvedBinding.spine}
       data-book-jacket={dustJacket ? (jacketAttached ? 'attached' : 'removed') : undefined}
       /* Tied to the rulers being on screen, not to the jacket being on: the toolbar
@@ -2314,6 +2316,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             inert={isTurningBook}
             aria-hidden={isTurningBook || undefined}
             data-view-dragging={isDraggingView || undefined}
+            data-book-closing={isClosing || undefined}
             data-leaf-clip={clipLeaves ? undefined : 'false'}
             /* The painted 3D case is the closed book as soon as it is ready; the CSS
                volume stays a fallback only, so the hand-off cannot double-draw. */

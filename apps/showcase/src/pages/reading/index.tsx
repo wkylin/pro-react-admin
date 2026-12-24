@@ -396,6 +396,13 @@ export default function ReadingRoom() {
                         mutedColor: resolvedTheme === 'dark' ? '#a9b3b5' : '#6e7c76',
                         ruleColor: resolvedTheme === 'dark' ? '#46545b' : '#d9ded7',
                       },
+                      binding: {
+                        ...readerAppearance.design.binding,
+                        headband:
+                          resolvedTheme === 'dark'
+                            ? { color: selectedBook.titleColor, secondaryColor: '#3d4a54' }
+                            : readerAppearance.design.binding.headband,
+                      },
                     }}
                     onClose={dismissReader}
                   />
