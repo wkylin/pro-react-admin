@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@pro-react-admin/contracts": "workspace:*",
-    "axios": "^1.21.0",
+    "axios": "^1.22.0",
     "crypto-js": "^4.2.0",
     "jsencrypt": "^3.5.4",
     "qs": "^6.17.1",
