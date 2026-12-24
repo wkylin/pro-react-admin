@@ -1075,16 +1075,76 @@ for (const mode of ['double', 'single']) {
     const mesh = page.locator('[data-book-mesh]')
     await expect(book).toHaveAttribute('aria-busy', 'false')
     await expect(mesh).toHaveAttribute('data-book-mesh-active', 'true')
-    const { data: closedPixels, info: closedImage } = await sharp(await mesh.locator('canvas').screenshot())
+    // The canvas can extend outside a narrow viewport. An element screenshot
+    // scrolls it and can hide the ribbon under the toolbar; sample the visible
+    // canvas area in the unscrolled viewport instead.
+    const canvasBounds = (await mesh.locator('canvas').boundingBox())!
+    const { data: closedPixels, info: closedImage } = await sharp(await page.screenshot())
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true })
     let bluePixels = 0
-    for (let index = 0; index < closedPixels.length; index += closedImage.channels) {
-      const [r, g, b] = closedPixels.subarray(index, index + 3)
-      if (b - r > 25 && b - g > 20) bluePixels++
+    for (
+      let y = Math.max(0, Math.ceil(canvasBounds.y));
+      y < Math.min(closedImage.height, canvasBounds.y + canvasBounds.height);
+      y++
+    ) {
+      for (
+        let x = Math.max(0, Math.ceil(canvasBounds.x));
+        x < Math.min(closedImage.width, canvasBounds.x + canvasBounds.width);
+        x++
+      ) {
+        const index = (y * closedImage.width + x) * closedImage.channels
+        const [r, g, b] = closedPixels.subarray(index, index + 3)
+        if (b - r > 25 && b - g > 20) bluePixels++
+      }
     }
     expect(bluePixels, 'the closed 3D ribbon should retain the blue gradient end').toBeGreaterThan(12)
+    const viewportBounds = (await page.locator('[data-interactive-book-viewport]').boundingBox())!
+    const tailBounds = (pixels: Buffer, image: { width: number; height: number; channels: number }) => {
+      const points: Array<{ x: number; y: number }> = []
+      for (
+        let y = Math.max(0, Math.floor(viewportBounds.y + viewportBounds.height) - 2);
+        y < Math.min(image.height, Math.ceil(viewportBounds.y + viewportBounds.height) + 25);
+        y++
+      ) {
+        for (
+          let x = Math.max(0, Math.floor(viewportBounds.x) - 15);
+          x < Math.min(image.width, Math.ceil(viewportBounds.x + viewportBounds.width) + 15);
+          x++
+        ) {
+          const index = (y * image.width + x) * image.channels
+          const [r, g, b] = pixels.subarray(index, index + 3)
+          if (b - r > 25 && b - g > 20) points.push({ x, y })
+        }
+      }
+      return {
+        count: points.length,
+        left: Math.min(...points.map((point) => point.x)),
+        right: Math.max(...points.map((point) => point.x)),
+        bottom: Math.max(...points.map((point) => point.y)),
+      }
+    }
+    const closedTail = tailBounds(closedPixels, closedImage)
+    expect(closedTail.count).toBeGreaterThan(12)
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-book-mesh]')!.style.visibility = 'hidden'
+      document.querySelector('[data-book-preview-surface]')!.removeAttribute('data-mesh-closed')
+    })
+    await expect(page.locator('[data-book-front-snapshot]')).toBeVisible()
+    const { data: snapshotPixels, info: snapshotImage } = await sharp(await page.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const snapshotTail = tailBounds(snapshotPixels, snapshotImage)
+    expect(snapshotTail.count).toBeGreaterThan(closedTail.count * 0.7)
+    expect(Math.abs(snapshotTail.left - closedTail.left)).toBeLessThanOrEqual(2)
+    expect(Math.abs(snapshotTail.right - closedTail.right)).toBeLessThanOrEqual(2)
+    expect(Math.abs(snapshotTail.bottom - closedTail.bottom)).toBeLessThanOrEqual(2)
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('[data-book-mesh]')!.style.visibility = ''
+      document.querySelector('[data-book-preview-surface]')!.setAttribute('data-mesh-closed', 'true')
+    })
     await mesh.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
     })

@@ -190,6 +190,12 @@
       .sheet:global(.bookFlipUnderCover) {
         opacity: clamp(0, calc((var(--book-openness) - 0.025) / 0.075), 1);
       }
+
+      /* The ribbon printed on the stationary page must leave with the exposed ends. */
+      .sheet:global(.--simple) [data-book-ribbon='page'],
+      .sheet:global(.bookFlipUnderCover) [data-book-ribbon='page'] {
+        opacity: var(--book-reading-visibility);
+      }
     }
 
     /* Fade the print, keeping an opaque paper surface beneath the closing cover. */
@@ -1099,8 +1105,9 @@
   background: var(--book-color);
   backface-visibility: hidden;
 
-  &:has([data-book-front-snapshot]) {
+  &:has([data-book-front-snapshot], [data-book-back-snapshot]) {
     overflow: visible;
+    contain: none;
     background: transparent;
   }
 }
