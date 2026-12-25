@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const loginEnterprise = jest.fn()
+const requestPasswordReset = jest.fn()
 const setEnterpriseAuthenticated = jest.fn().mockResolvedValue(undefined)
 const navigate = jest.fn()
 jest.doMock('@pro-react-admin/auth/browser', () => ({
   ...jest.requireActual('@pro-react-admin/auth/browser'),
   loginEnterprise,
+  requestPasswordReset,
   authService: { setEnterpriseAuthenticated },
 }))
 jest.doMock('react-router-dom', () => ({ useNavigate: () => navigate }))
@@ -43,6 +45,7 @@ afterAll(() => {
 
 beforeEach(() => {
   loginEnterprise.mockReset()
+  requestPasswordReset.mockReset()
   setEnterpriseAuthenticated.mockClear()
   navigate.mockClear()
 })
@@ -85,6 +88,20 @@ test('requires a second factor before creating an enterprise session and retains
   })
   await waitFor(() => expect(setEnterpriseAuthenticated).toHaveBeenCalledWith(session))
   expect(navigate).toHaveBeenCalledWith('/', { replace: true })
+})
+
+test('submits a password reset request with tenant and email only', async () => {
+  requestPasswordReset.mockResolvedValue({ accepted: true })
+  render(<EnterpriseSignIn />)
+  fireEvent.click(screen.getByRole('button', { name: 'identity.forgotPassword' }))
+  fireEvent.change(screen.getByLabelText('identity.tenant'), { target: { value: 'acme' } })
+  fireEvent.change(screen.getByLabelText('admin.email'), { target: { value: 'alice@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'identity.forgotPasswordSubmit' }))
+  await waitFor(() =>
+    expect(requestPasswordReset).toHaveBeenCalledWith({ tenantId: 'acme', email: 'alice@example.com' })
+  )
+  expect(screen.getByText('identity.forgotPasswordAccepted')).toBeInTheDocument()
+  expect(loginEnterprise).not.toHaveBeenCalled()
 })
 
 test('prefills the local SQLite demo account only for the development starter', async () => {

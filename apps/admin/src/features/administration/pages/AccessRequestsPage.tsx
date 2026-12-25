@@ -3,6 +3,7 @@ import { Button, Select, Space, Table, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import AccessReviewDialog from './AccessReviewDialog'
+import PasswordResetPanel from './PasswordResetPanel'
 import type { AccessRequest, AccessStatus } from '../api/accessRequests'
 import { useAdministration } from '../model/AdministrationProvider'
 import { readAccessRequestQuery, writeAccessRequestQuery } from '../model/accessRequestQuery'
@@ -142,6 +143,7 @@ export default function AccessRequestsPage() {
         scroll={{ x: 640 }}
       />
       {selected && <AccessReviewDialog selected={selected} onClose={() => setSelected(null)} onDecided={reload} />}
+      <PasswordResetPanel />
     </ResourceWorkspace>
   )
 }

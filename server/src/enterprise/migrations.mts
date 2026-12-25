@@ -175,6 +175,26 @@ export const ENTERPRISE_MIGRATIONS = [
   defineMigration(5, 'platform-admins', PLATFORM_ADMINS_V5_SQL),
   defineMigration(6, 'crm-customers-follow-ups-and-opportunities', CRM_SCHEMA_SQL.join(';\n') + ';'),
   defineMigration(7, 'assistant-audit', ASSISTANT_SCHEMA_SQL.join(';\n') + ';'),
+  defineMigration(
+    8,
+    'password-reset-requests',
+    `CREATE TABLE password_reset_requests (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  user_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','stale')),
+  reviewer_id TEXT,
+  decision_reason TEXT,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  FOREIGN KEY(tenant_id, user_id) REFERENCES users(tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX password_reset_requests_tenant_date ON password_reset_requests(tenant_id, created_at DESC, id);
+CREATE UNIQUE INDEX password_reset_requests_pending ON password_reset_requests(tenant_id, user_id) WHERE status='pending';
+`
+  ),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -706,6 +726,21 @@ function validateVersion7Structure(db: DatabaseSync) {
   }
 }
 
+function validateVersion8Structure(db: DatabaseSync) {
+  validateVersion7Structure(db)
+  const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
+  const migration = ENTERPRISE_MIGRATIONS[7]
+  for (const statement of migration.sql.split(';')) {
+    const trimmed = statement.trim()
+    if (!trimmed) continue
+    const name = /^CREATE (?:UNIQUE )?(?:TABLE|INDEX) (\w+)/.exec(trimmed)?.[1]
+    if (!name) throw new Error('Unsupported password reset migration statement')
+    const stored = lookup.get(name)
+    if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(trimmed))
+      throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
+  }
+}
+
 function validateLegacyV1(db: DatabaseSync) {
   const requiredTables = ['tenants', 'roles', 'users', 'sessions', 'audit']
   const names = new Set(tableNames(db))
@@ -814,6 +849,7 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 5) validateVersion5Structure(db)
   else if (userVersion === 6) validateVersion6Structure(db)
   else if (userVersion === 7) validateVersion7Structure(db)
+  else if (userVersion === 8) validateVersion8Structure(db)
 
   return {
     userVersion,

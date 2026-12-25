@@ -113,21 +113,34 @@ test('authenticated CRM endpoints persist across a SQLite reopen', async (t) => 
   const f = await fixture(t)
   const base = '/admin/crm'
   const token = f.admin.token
-  assert.equal((await f.request('GET',base+'/customers')).status,401)
-  const customer = await f.request('POST',base+'/customers',token,{company:'Example',contact:'Chen',email:'chen@example.test'})
-  assert.equal(customer.status,201)
-  const customerId=customer.body.id
-  const follow=await f.request('POST',base+'/follow-ups',token,{customerId,kind:'meeting',content:'Discuss quote'})
-  assert.equal(follow.status,201)
-  const opportunity=await f.request('POST',base+'/opportunities',token,{customerId,title:'New project',amount:123,expectedCloseOn:'2028-01-01'})
-  assert.equal(opportunity.status,201)
+  assert.equal((await f.request('GET', base + '/customers')).status, 401)
+  const customer = await f.request('POST', base + '/customers', token, {
+    company: 'Example',
+    contact: 'Chen',
+    email: 'chen@example.test',
+  })
+  assert.equal(customer.status, 201)
+  const customerId = customer.body.id
+  const follow = await f.request('POST', base + '/follow-ups', token, {
+    customerId,
+    kind: 'meeting',
+    content: 'Discuss quote',
+  })
+  assert.equal(follow.status, 201)
+  const opportunity = await f.request('POST', base + '/opportunities', token, {
+    customerId,
+    title: 'New project',
+    amount: 123,
+    expectedCloseOn: '2028-01-01',
+  })
+  assert.equal(opportunity.status, 201)
   f.reopen()
-  const path=base+'/opportunities/'+opportunity.body.id
-  const patch={expectedStage:'discovery',stage:'proposal'}
-  assert.equal((await f.request('PATCH',path,token,patch)).status,200)
-  assert.equal((await f.request('PATCH',path,token,patch)).status,409)
-  assert.equal((await f.request('GET',path,token)).body.stage,'proposal')
-  assert.equal((await f.request('GET',base+'/follow-ups?customerId='+customerId,token)).body.total,1)
+  const path = base + '/opportunities/' + opportunity.body.id
+  const patch = { expectedStage: 'discovery', stage: 'proposal' }
+  assert.equal((await f.request('PATCH', path, token, patch)).status, 200)
+  assert.equal((await f.request('PATCH', path, token, patch)).status, 409)
+  assert.equal((await f.request('GET', path, token)).body.stage, 'proposal')
+  assert.equal((await f.request('GET', base + '/follow-ups?customerId=' + customerId, token)).body.total, 1)
 })
 
 test('SQLite approval contract', async (t) => {
@@ -879,6 +892,97 @@ test('login rate limits rejected attempts and sets retry metadata', async (t) =>
   assert.equal(blocked.status, 429)
   assert.ok(Number(blocked.headers.get('retry-after')) > 0)
 })
+test('password reset is accepted anonymously and applied only by another administrator', async (t) => {
+  const f = await fixture(t)
+  const nextPassword = 'Replacement-password-42'
+  const unknown = await f.request('POST', '/auth/password-resets', undefined, {
+    tenantId: 'alpha',
+    email: 'missing@example.com',
+  })
+  assert.equal(unknown.status, 200)
+  assert.deepEqual(unknown.body, { accepted: true })
+  assert.equal((await f.request('GET', '/admin/password-resets')).status, 401)
+
+  const sole = await f.request('POST', '/auth/password-resets', undefined, {
+    tenantId: 'beta',
+    email: 'admin@example.com',
+  })
+  assert.equal(sole.status, 200)
+  assert.deepEqual(sole.body, { accepted: true })
+  const beta = await f.login('beta')
+  const betaList = await f.request('GET', '/admin/password-resets', beta.token, undefined, 'beta')
+  assert.equal(betaList.status, 200)
+  assert.equal(betaList.body.total, 0)
+
+  const reviewer = await f.request('POST', '/admin/users', f.admin.token, {
+    name: 'Reviewer',
+    email: 'reviewer@example.com',
+    role: 'tenant-admin',
+    status: 'active',
+    password: adminPassword,
+  })
+  assert.equal(reviewer.status, 201)
+  const requested = await f.request('POST', '/auth/password-resets', undefined, {
+    tenantId: 'alpha',
+    email: 'admin@example.com',
+    password: 'should-not-be-accepted',
+  })
+  assert.equal(requested.status, 400)
+  const accepted = await f.request('POST', '/auth/password-resets', undefined, {
+    tenantId: 'alpha',
+    email: 'admin@example.com',
+  })
+  assert.equal(accepted.status, 200)
+  assert.deepEqual(accepted.body, { accepted: true })
+  const again = await f.request('POST', '/auth/password-resets', undefined, {
+    tenantId: 'alpha',
+    email: 'admin@example.com',
+  })
+  assert.equal(again.status, 200)
+  const listed = await f.request('GET', '/admin/password-resets?status=pending', f.admin.token)
+  assert.equal(listed.status, 200)
+  assert.equal(listed.body.total, 1)
+  assert.equal(listed.body.items[0].email, 'admin@example.com')
+  assert.equal(JSON.stringify(listed.body).includes(nextPassword), false)
+  const requestId = listed.body.items[0].id
+
+  const self = await f.request('POST', `/admin/password-resets/${requestId}/decision`, f.admin.token, {
+    decision: 'approve',
+    reason: 'self',
+    password: nextPassword,
+  })
+  assert.equal(self.status, 403)
+  const short = await f.request(
+    'POST',
+    `/admin/password-resets/${requestId}/decision`,
+    (await f.login('alpha', 'reviewer@example.com')).token,
+    { decision: 'approve', reason: 'too short', password: 'short' }
+  )
+  assert.equal(short.status, 400)
+  const reviewerSession = await f.login('alpha', 'reviewer@example.com')
+  const approved = await f.request('POST', `/admin/password-resets/${requestId}/decision`, reviewerSession.token, {
+    decision: 'approve',
+    reason: 'verified identity',
+    password: nextPassword,
+  })
+  assert.equal(approved.status, 200)
+  assert.equal(approved.body.status, 'approved')
+  assert.equal(JSON.stringify(approved.body).includes(nextPassword), false)
+  assert.equal((await f.request('GET', '/auth/session', f.admin.token)).status, 401)
+  assert.equal(
+    (
+      await f.request('POST', '/auth/login', undefined, {
+        tenantId: 'alpha',
+        email: 'admin@example.com',
+        password: adminPassword,
+      })
+    ).status,
+    401
+  )
+  const restored = await f.login('alpha', 'admin@example.com', nextPassword)
+  assert.ok(restored.token)
+})
+
 test('production configuration refuses volatile/serverless storage and validates session TTL', () => {
   assert.throws(() => openEnterpriseService({ NODE_ENV: 'production' }), /persistent volume/)
   assert.throws(

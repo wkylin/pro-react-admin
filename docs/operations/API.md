@@ -58,7 +58,7 @@ CORS 只允许配置的可信 origin（开发额外允许 loopback），允许 c
 
 ## 企业业务接口边界
 
-用户、角色、租户与审计页面通过 DataProvider 接入 `/api/admin/...`，接口与资源结构、初始化配置见[企业资源](./ENTERPRISE.md)。企业登录使用 POST /api/auth/login；启用验证器的账号在密码正确后还需动态码或一次性恢复码，签发会话前由服务端校验。`/api/auth/totp` 提供当前身份的绑定、启用、恢复码更新与停用，完整流程见[企业登录验证器](./ENTERPRISE.md#企业账号登录验证器-totp)。当前会话 GET/DELETE /api/auth/session；GET /api/auth/session/tenants 仅列出当前身份可用组织，POST /api/auth/session/tenant 在已有成员关系间切换。平台管理员的 `GET/POST /api/admin/tenants`、`GET/PATCH/DELETE /api/admin/tenants/:id` 用于跨租户管理；DELETE 停用租户并撤销会话，保留数据。授权使用 GET /api/permissions/current，角色目录使用 GET /api/roles。其它企业 API 要求 Bearer 会话；X-Tenant-ID 可选但必须与会话一致。Tracking 管理 token、GitHub token、浏览器演示邮箱均不能访问企业服务。
+用户、角色、租户与审计页面通过 DataProvider 接入 `/api/admin/...`，接口与资源结构、初始化配置见[企业资源](./ENTERPRISE.md)。企业登录使用 POST /api/auth/login。忘记密码使用 POST /api/auth/password-resets，只提交租户和邮箱；另一名管理员通过 GET /api/admin/password-resets 和 POST /api/admin/password-resets/:id/decision 审批，批准时设置新密码。启用验证器的账号在密码正确后还需动态码或一次性恢复码，签发会话前由服务端校验。`/api/auth/totp` 提供当前身份的绑定、启用、恢复码更新与停用，完整流程见[企业登录验证器](./ENTERPRISE.md#企业账号登录验证器-totp)。当前会话 GET/DELETE /api/auth/session；GET /api/auth/session/tenants 仅列出当前身份可用组织，POST /api/auth/session/tenant 在已有成员关系间切换。平台管理员的 `GET/POST /api/admin/tenants`、`GET/PATCH/DELETE /api/admin/tenants/:id` 用于跨租户管理；DELETE 停用租户并撤销会话，保留数据。授权使用 GET /api/permissions/current，角色目录使用 GET /api/roles。其它企业 API 要求 Bearer 会话；X-Tenant-ID 可选但必须与会话一致。Tracking 管理 token、GitHub token、浏览器演示邮箱均不能访问企业服务。
 
 HTTP adapter 管理鉴权入口、no-store 和每 IP 登录限速；service.mts 负责租户过滤、角色授予边界、最后管理员保护和事务审计；store.mts 负责表、外键、索引、WAL、schema 版本。业务核心执行 `pnpm run typecheck:api`，真实 HTTP 回归执行 `pnpm run test:api`。
 

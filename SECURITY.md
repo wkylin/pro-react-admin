@@ -26,4 +26,4 @@ Module Federation Remote 在 Host 页执行，必须来自受信任来源。mani
 
 服务端 secret、管理 token、私钥、数据库连接串、OAuth client secret、`GITHUB_SESSION_SECRET` 和 `SENTRY_AUTH_TOKEN` 只放在 API 或构建主机。浏览器只获得 `build/client-env.js` 白名单变量。本地凭据文件如 `.env.local`、`.env.development.local` 保持不提交，日志先脱敏。发布前核验依赖、构建、接口授权和回滚资源，见 [部署](./docs/deployment/DEPLOY.md)。
 
-当前身份方案是本地账号、租户成员、RBAC 和 TOTP。OIDC/SSO、自助注册、邀请和找回密码尚未实现。[OIDC ADR](./docs/decisions/ADR-001-oidc-identity-and-tenant-roles.md) 签字前，生产 SSO 保持关闭。
+当前身份方案是本地账号、租户成员、RBAC 和 TOTP。忘记密码由登录页提交租户和邮箱，另一名管理员审批时设置新密码并撤销该成员会话；申请人不能自行设置密码，接口不返回新密码，系统也不发送邮件。只有一名可审批管理员的组织无法完成这次重置。OIDC/SSO、自助注册和邀请尚未实现。[OIDC ADR](./docs/decisions/ADR-001-oidc-identity-and-tenant-roles.md) 签字前，生产 SSO 保持关闭。

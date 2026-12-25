@@ -3,12 +3,7 @@ const { randomUUID } = require('node:crypto')
 const process = require('node:process')
 const { AbortController } = globalThis
 const { normalizeSearchOptions, searchTavily, TavilySearchError } = require('./tavily-search.cjs')
-const {
-  AssistantError,
-  completeChat,
-  normalizeChatRequest,
-  resolveAssistantConfig,
-} = require('../assistant/chat.cjs')
+const { AssistantError, completeChat, normalizeChatRequest, resolveAssistantConfig } = require('../assistant/chat.cjs')
 const { loadAssistantKnowledge } = require('../assistant/knowledge.cjs')
 const { retrieveFoundation } = require('../assistant/retrieve.cjs')
 
@@ -148,6 +143,24 @@ function createEnterpriseRouter(
       return res.status(429).json({ message: 'login_rate_limited' })
     }
     res.json(await service.login(req.body))
+  })
+  router.post('/auth/password-resets', async (req, res) => {
+    const clientKey = `password-reset:${req.ip || 'unknown'}`
+    if (loginLimiter) {
+      await loginLimiter(clientKey, loginLimit)
+      return res.json(await service.requestPasswordReset(req.body))
+    }
+    const now = Date.now()
+    for (const [key, bucket] of buckets) if (bucket.until <= now) buckets.delete(key)
+    if (!buckets.has(clientKey) && buckets.size >= 10_000)
+      return res.status(429).json({ message: 'login_rate_limited' })
+    const bucket = buckets.get(clientKey) || { until: now + 600_000, count: 0 }
+    buckets.set(clientKey, bucket)
+    if (++bucket.count > loginLimit) {
+      res.setHeader('Retry-After', Math.ceil((bucket.until - now) / 1000))
+      return res.status(429).json({ message: 'login_rate_limited' })
+    }
+    res.json(await service.requestPasswordReset(req.body))
   })
   router.use(
     [
@@ -378,7 +391,9 @@ function createEnterpriseRouter(
       res.off('close', abortUpstream)
     }
   })
-  router.get('/admin/assistant-audit', async (req, res) => res.json(await service.listAssistantAudit(req.principal, req.query)))
+  router.get('/admin/assistant-audit', async (req, res) =>
+    res.json(await service.listAssistantAudit(req.principal, req.query))
+  )
   router.get('/roles', async (req, res) =>
     res.json((await service.list(req.principal, 'roles', { page: 1, pageSize: 200 })).items)
   )
@@ -441,6 +456,16 @@ function createEnterpriseRouter(
     if (events) events.publish(req.principal.tenantId, 'access_requests')
     res.json(result)
   })
+  router.get('/admin/password-resets', async (req, res) =>
+    res.json(await service.listPasswordResets(req.principal, req.query))
+  )
+  router.post('/admin/password-resets/:id/decision', async (req, res) => {
+    const result = await service.decidePasswordReset(req.principal, req.params.id, req.body)
+    if (result.status === 'approved') publishMutation(req.principal, 'users')
+    else if (events) events.publish(req.principal.tenantId, 'audit')
+    if (events) events.publish(req.principal.tenantId, 'access_requests')
+    res.json(result)
+  })
   for (const resource of ['customers', 'follow-ups', 'opportunities']) {
     const path = `/admin/crm/${resource}`
     router.get(path, async (req, res) => res.json(await service.listCrm(req.principal, resource, req.query)))
@@ -450,7 +475,9 @@ function createEnterpriseRouter(
       res.status(201).json(result)
     })
     if (resource === 'follow-ups') continue
-    router.get(`${path}/:id`, async (req, res) => res.json(await service.getCrm(req.principal, resource, req.params.id)))
+    router.get(`${path}/:id`, async (req, res) =>
+      res.json(await service.getCrm(req.principal, resource, req.params.id))
+    )
     router.patch(`${path}/:id`, async (req, res) => {
       const result = await service.writeCrm(req.principal, resource, req.params.id, req.body)
       if (events) events.publish(req.principal.tenantId, 'audit')

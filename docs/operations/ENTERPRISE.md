@@ -14,6 +14,8 @@ pnpm run test:e2e:enterprise
 
 Enterprise 开发和构建默认使用真实租户登录。分别启动 admin-api 与 admin；没有自定义数据库或远端 API 时，API 启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 
+截至 2026-12-26，当前开发 API 使用 `api/data/enterprise-demo.sqlite`。本地只有一个租户 `demo`，名称 Local Demo，状态启用。该租户有两名启用中的管理员：`admin@demo.local`（Demo Administrator）和 `reviewer@demo.local`（Reset Reviewer）。启动器首次播种只创建前者；后者保存在这份会跨重启保留的本地演示库中。
+
 ## 平台租户与权限管理
 
 企业入口的“租户管理”显示所有租户 ID、名称、初始管理员邮箱、成员数和状态。仅被运维人员明确授予平台管理员身份的账号可以访问；普通 `tenant-admin` 的 `*:*` 仍只覆盖当前租户。新建租户须同时填写初始管理员姓名、邮箱和至少 12 位密码；租户 ID 创建后不可修改。编辑可改名称或状态；“删除（停用）”会撤销目标租户会话，保留成员和审计数据，可编辑状态重新启用。当前登录租户不能被停用。平台操作写入审计。
@@ -74,7 +76,7 @@ schema v2 将 `principals`（身份）与 `users`/`tenant_memberships`（组织�
 
 业务写入、相关会话撤销和审计插入使用 BEGIN IMMEDIATE 事务；审计失败时整个操作回滚。初始化、登录、注销也记录审计。审计 API 只读，数据库触发器拒绝 UPDATE/DELETE；拥有数据库文件管理权限的人仍能绕过触发器，不等于 WORM 或外部合规审计。
 
-登录有每 IP 每 10 分钟 20 次的进程内限速；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP；尚无自助注册、邀请、通用密码找回、OIDC/SSO、层级组织，以及供管理员使用的跨组织账号关联/解绑流程。
+登录有每 IP 每 10 分钟 20 次的进程内限速；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP。忘记密码使用 `POST /api/auth/password-resets`，正文只有 `tenantId` 和 `email`，不接收新密码。无论账号是否存在，成功响应都是 `{ "accepted": true }`，避免据此判断账号是否存在。仅当该租户的有效成员存在，且另有一名持有 `access:approve` 的有效成员时，才写入待审批申请；同一成员已有待审批申请时不重复创建。管理员用 `GET /api/admin/password-resets` 查看，用 `POST /api/admin/password-resets/:id/decision` 提交 `decision`、`reason`，批准时还必须提交 12 到 256 位的 `password`。审批人不能是被重置的成员。批准后更新该组织内的密码哈希、撤销该成员会话并写审计；响应不含密码。驳回不改密码。只有一名可审批管理员的组织不会产生可处理的申请。尚无自助注册、邀请、OIDC/SSO、层级组织，以及供管理员使用的跨组织账号关联/解绑流程。
 
 ## RBAC 资源范围与独立审批
 
@@ -199,7 +201,7 @@ SQLite 生产配置模板为根 `.env.enterprise.production.local.example`，API
 
 ## SQLite 迁移、备份与恢复
 
-当前 SQLite schema v7、PostgreSQL schema v4 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
+当前 SQLite schema v8、PostgreSQL schema v5 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表，SQLite v8 与 PostgreSQL v5 新增密码重置申请表。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
 
 运维命令从仓库根执行。`--db` 可覆盖 `ENTERPRISE_DB_PATH`；没有传时使用 `.env.development.local` 中的配置或开发默认路径：
 

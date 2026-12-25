@@ -59,7 +59,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 4, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 5, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -302,7 +302,68 @@ test('PostgreSQL approval contract', async (t) => {
   await verifyApprovalContract(t, service)
 })
 
-test('schema v1 and v2 upgrade to v4 without changing existing rows', async () => {
+test('password reset on PostgreSQL is applied only by another administrator', async () => {
+  const { hashPassword } = await import('./domain.mts')
+  const reviewerId = 'reset-reviewer-user'
+  const principalId = 'reset-reviewer-principal'
+  await store.run('INSERT INTO principals (id, created_at) VALUES (?, ?)', principalId, new Date().toISOString())
+  await store.run(
+    'INSERT INTO users (id,tenant_id,name,email,role,status,password_hash,principal_id) VALUES (?,?,?,?,?,?,?,?)',
+    reviewerId,
+    'acme',
+    'Reviewer',
+    'reset-reviewer@acme.test',
+    'tenant-admin',
+    'active',
+    await hashPassword('ReviewerPassword1'),
+    principalId
+  )
+  const unknown = await request('/auth/password-resets', {
+    method: 'POST',
+    body: { tenantId: 'acme', email: 'missing@acme.test' },
+  })
+  assert.equal(unknown.status, 200)
+  assert.deepEqual(unknown.body, { accepted: true })
+  const accepted = await request('/auth/password-resets', {
+    method: 'POST',
+    body: { tenantId: 'acme', email: 'admin@acme.test' },
+  })
+  assert.equal(accepted.status, 200)
+  const reviewerLogin = await request('/auth/login', {
+    method: 'POST',
+    body: { tenantId: 'acme', email: 'reset-reviewer@acme.test', password: 'ReviewerPassword1' },
+  })
+  assert.equal(reviewerLogin.status, 200)
+  const listed = await request('/admin/password-resets?status=pending', { token: reviewerLogin.body.token })
+  assert.equal(listed.status, 200)
+  assert.equal(listed.body.total, 1)
+  const approved = await request(`/admin/password-resets/${listed.body.items[0].id}/decision`, {
+    method: 'POST',
+    token: reviewerLogin.body.token,
+    body: { decision: 'approve', reason: 'verified identity', password: 'ReplacementPassword1' },
+  })
+  assert.equal(approved.status, 200)
+  assert.equal(approved.body.status, 'approved')
+  assert.equal(JSON.stringify(approved.body).includes('ReplacementPassword1'), false)
+  const oldLogin = await request('/auth/login', {
+    method: 'POST',
+    body: { tenantId: 'acme', email: 'admin@acme.test', password: 'StrongPassword123!' },
+  })
+  assert.equal(oldLogin.status, 401)
+  const nextLogin = await request('/auth/login', {
+    method: 'POST',
+    body: {
+      tenantId: 'acme',
+      email: 'admin@acme.test',
+      password: 'ReplacementPassword1',
+      recoveryCode: undefined,
+    },
+  })
+  assert.equal(nextLogin.status, 200)
+  assert.equal(nextLogin.body.totpRequired, true)
+})
+
+test('schema v1 and v2 upgrade to v5 without changing existing rows', async () => {
   const isolated = new PGlite()
   const testPool = {
     query: (sql, values) => isolated.query(sql, values),
@@ -313,13 +374,17 @@ test('schema v1 and v2 upgrade to v4 without changing existing rows', async () =
   try {
     await migratePostgresEnterpriseDatabase(testStore)
     await testStore.run("INSERT INTO tenants VALUES ('legacy','Legacy','active')")
+    await testStore.query('DROP TABLE password_reset_requests')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
     await testStore.query('DROP TABLE assistant_audit')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=4')
     await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 4, applied: true })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 5, applied: true })
+    await testStore.query('DROP TABLE password_reset_requests')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
     await testStore.query('DROP TABLE assistant_audit')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=4')
     await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
@@ -331,8 +396,8 @@ test('schema v1 and v2 upgrade to v4 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 4, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 4 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 5, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 5 })
     assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()

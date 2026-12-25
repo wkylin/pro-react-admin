@@ -145,6 +145,15 @@ pnpm --filter @pro-react-admin/admin dev
 
 这是具有真实 SQLite 持久化和服务端 RBAC 的本地开发账号。重启后数据保留；修改密码或启用 TOTP 后，使用新密码和动态码登录。启动器只在开发环境、未配置 `ENTERPRISE_DB_PATH`、`ENTERPRISE_BOOTSTRAP_*`、外部 API，且默认 `api/data/enterprise.sqlite` 不存在时创建演示库；不会向自建或生产数据库写入演示账号。浏览器服务绑定回环地址以限制固定演示凭据的本地访问。
 
+截至 2026-12-26，当前开发 API 使用的本地库是 `api/data/enterprise-demo.sqlite`。其中只有一个租户：`demo`，名称 Local Demo，状态启用。该租户有两名启用中的 `tenant-admin`：
+
+| 邮箱 | 姓名 | 角色 | 状态 |
+| --- | --- | --- | --- |
+| `admin@demo.local` | Demo Administrator | `tenant-admin` | 启用 |
+| `reviewer@demo.local` | Reset Reviewer | `tenant-admin` | 启用 |
+
+启动器首次播种时只创建 `admin@demo.local`。`reviewer@demo.local` 是后来写入这份本地演示库的成员，重启后仍会保留。登录页一键填入的仍是上表中的默认演示账号。
+
 本地 `demo` 管理员可以在左侧“租户管理”查看租户 ID 列表，创建租户并设置初始管理员，编辑名称/状态，以及停用租户；“权限管理”提供按角色授权的编辑入口。平台身份只自动授予隔离的本地演示账号。自建租户管理员默认没有跨租户权限，需要运维人员在迁移数据库后显式运行 `pnpm run api:platform-admin grant --tenant acme --email admin@example.com`；详见[平台租户与权限管理](../operations/ENTERPRISE.md#平台租户与权限管理)。
 
 需要本地演示账号时显式打开 Mock：

@@ -64,7 +64,7 @@ pnpm --filter @pro-react-admin/admin dev
 
 ## 还没做的
 
-- 没有 OIDC/SSO、自助注册、邀请和找回密码。
+- 没有 OIDC/SSO、自助注册和邀请。忘记密码需由另一名管理员审批并设置新密码，系统不发送邮件。
 - SQLite 只适合单实例。多实例用 PostgreSQL，并由部署方完成备份、恢复和 RPO/RTO。
 - 公开 Pages / Vercel 演示是只读虚构数据，不是交付环境。
 

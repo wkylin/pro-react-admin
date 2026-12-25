@@ -21,6 +21,7 @@ export { useCredentialAutofillGuard } from './browser/hooks/useCredentialAutofil
 export { isDemoPermissionMode, getUserPermissions, getRoles } from './browser/api/permission.ts'
 export {
   loginEnterprise,
+  requestPasswordReset,
   listEnterpriseTenants,
   switchEnterpriseTenant,
   getTotpStatus,

@@ -47,7 +47,7 @@
 | starter 路由 | `BrowserRouter`，地址中没有 `#/`                                  |
 | 请求         | Axios 与 Fetch 双适配，统一读取 `APP_BASE_URL`                    |
 | 权限         | 同构 RBAC；演示在浏览器执行，真实模式由服务端执行                 |
-| 企业数据     | 本地或自托管 SQLite schema v7；生产可选 Neon PostgreSQL schema v4 |
+| 企业数据     | 本地或自托管 SQLite schema v8；生产可选 Neon PostgreSQL schema v5 |
 | 组件库       | Storybook 10.6；Webpack 开发端口 6006，Vite 开发端口 6008         |
 | 质量         | Jest、Playwright、ESLint、类型检查、导入边界、路由契约            |
 
@@ -157,7 +157,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 pnpm --filter @pro-react-admin/admin dev
 ```
 
-登录页可一键填入 `demo` / `admin@demo.local` / `DemoAdmin123!`。这是带 SQLite 持久化和服务端 RBAC 的本地账号。首次启动 API 会创建被 Git 忽略的演示库；重启后数据保留。
+登录页可一键填入 `demo` / `admin@demo.local` / `DemoAdmin123!`。这是带 SQLite 持久化和服务端 RBAC 的本地账号。首次启动 API 会创建被 Git 忽略的演示库；重启后数据保留。截至 2026-12-26，当前开发 API 使用的 `api/data/enterprise-demo.sqlite` 里只有一个租户 `demo`（Local Demo，启用），成员是启用中的管理员 `admin@demo.local`（Demo Administrator）和 `reviewer@demo.local`（Reset Reviewer）。启动器首次播种只创建前者。
 
 ### 直接生成自己的企业工程
 

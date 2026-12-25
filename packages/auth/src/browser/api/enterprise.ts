@@ -67,6 +67,19 @@ export async function loginEnterprise(input: {
   return parseEnterpriseSession(payload)
 }
 
+export async function requestPasswordReset(input: { tenantId: string; email: string }) {
+  const payload = unwrapPayload(
+    await apiClient.post('/api/auth/password-resets', input, {
+      needToken: false,
+      encrypt: false,
+      showError: false,
+      cancelDuplicate: false,
+    })
+  )
+  if (!isRecord(payload) || payload.accepted !== true) throw new Error('无效的重置申请响应')
+  return { accepted: true as const }
+}
+
 export interface TotpStatus {
   enabled: boolean
   available: boolean

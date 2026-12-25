@@ -190,8 +190,32 @@ const EVENT_SCHEMA_SQL = [
     FOR EACH ROW EXECUTE FUNCTION enterprise_notify_audit()`,
 ] as const
 
-export const POSTGRES_SCHEMA_VERSION = 4
-const migrations = [SCHEMA_SQL, EVENT_SCHEMA_SQL, CRM_SCHEMA_SQL, ASSISTANT_SCHEMA_SQL] as const
+const PASSWORD_RESET_SCHEMA_SQL = [
+  `CREATE TABLE password_reset_requests (
+    id text PRIMARY KEY,
+    tenant_id text NOT NULL REFERENCES tenants(id),
+    user_id text NOT NULL,
+    email text NOT NULL,
+    name text NOT NULL,
+    status text NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'stale')),
+    reviewer_id text,
+    decision_reason text,
+    created_at text NOT NULL,
+    decided_at text,
+    FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON DELETE CASCADE
+  )`,
+  `CREATE INDEX password_reset_requests_tenant_date ON password_reset_requests(tenant_id, created_at DESC, id)`,
+  `CREATE UNIQUE INDEX password_reset_requests_pending ON password_reset_requests(tenant_id, user_id) WHERE status = 'pending'`,
+] as const
+
+export const POSTGRES_SCHEMA_VERSION = 5
+const migrations = [
+  SCHEMA_SQL,
+  EVENT_SCHEMA_SQL,
+  CRM_SCHEMA_SQL,
+  ASSISTANT_SCHEMA_SQL,
+  PASSWORD_RESET_SCHEMA_SQL,
+] as const
 const checksums = migrations.map((statements) => createHash('sha256').update(statements.join('\n')).digest('hex'))
 
 export async function migratePostgresEnterpriseDatabase(store: PostgresEnterpriseStore) {
@@ -225,10 +249,7 @@ export async function migratePostgresEnterpriseDatabase(store: PostgresEnterpris
   })
 }
 
-export async function verifyPostgresEnterpriseDatabase(
-  store: PostgresEnterpriseStore,
-  { allowPrevious = false } = {}
-) {
+export async function verifyPostgresEnterpriseDatabase(store: PostgresEnterpriseStore, { allowPrevious = false } = {}) {
   let rows
   try {
     rows = await store.all<{ version: number; checksum: string }>(

@@ -87,6 +87,18 @@ type AccessRequestRow = {
   created_at: string
   decided_at: string | null
 }
+type PasswordResetRow = {
+  id: string
+  tenant_id: string
+  user_id: string
+  email: string
+  name: string
+  status: AccessStatus
+  reviewer_id: string | null
+  decision_reason: string | null
+  created_at: string
+  decided_at: string | null
+}
 type TotpRow = {
   principal_id: string
   secret_ciphertext: string
@@ -1014,25 +1026,25 @@ export class PostgresEnterpriseService {
   }
   async getCrm(principal: Principal, resource: CrmResource, id: string) {
     await this.ensureCrmReady()
-    return crmRecord(await this.store.one<Record<string, unknown>>(...crmDetail(principal,resource,id)))
+    return crmRecord(await this.store.one<Record<string, unknown>>(...crmDetail(principal, resource, id)))
   }
   async writeCrm(principal: Principal, resource: CrmResource, id: string | undefined, value: unknown) {
     await this.ensureCrmReady()
     return this.store.transaction(async () => {
       const actor = await this.authenticateHash(principal.sessionHash)
       const change = crmMutation(actor, resource, id, value, new Date(this.now()).toISOString())
-      for (const {query,code} of change.checks) {
+      for (const { query, code } of change.checks) {
         if (!(await this.store.one(...query))) return fail(code === 'invalid_owner' ? 400 : 404, code)
       }
       for (const statement of change.writes) {
-        const {changes} = await this.store.run(...statement)
+        const { changes } = await this.store.run(...statement)
         if (changes !== 1) {
-          if (resource === 'opportunities' && id !== undefined) return fail(409,'stale_stage')
+          if (resource === 'opportunities' && id !== undefined) return fail(409, 'stale_stage')
           return fail(404, 'record_not_found')
         }
       }
-      await this.audit(actor,change.action,change.resource,change.id)
-      return await this.getCrm(actor,resource,change.id)
+      await this.audit(actor, change.action, change.resource, change.id)
+      return await this.getCrm(actor, resource, change.id)
     })
   }
   async list(principal: Principal, resource: Resource, value: unknown) {
@@ -1389,6 +1401,158 @@ export class PostgresEnterpriseService {
       return complete('approved', reason)
     })
   }
+  private publicPasswordReset(row: PasswordResetRow) {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      email: row.email,
+      name: row.name,
+      status: row.status,
+      reviewerId: row.reviewer_id,
+      decisionReason: row.decision_reason,
+      createdAt: row.created_at,
+      decidedAt: row.decided_at,
+    }
+  }
+  private async ensurePasswordResetReady() {
+    if (this.schemaVersion < POSTGRES_SCHEMA_VERSION) {
+      const { version } = await verifyPostgresEnterpriseDatabase(this.store, { allowPrevious: true })
+      if (version < POSTGRES_SCHEMA_VERSION) return fail(503, 'password_reset_migration_required')
+      this.schemaVersion = version
+    }
+  }
+  async requestPasswordReset(value: unknown) {
+    await this.ensurePasswordResetReady()
+    const input = object(value)
+    onlyFields(input, ['tenantId', 'email'])
+    const id = tenantId(input.tenantId)
+    const address = email(input.email)
+    return await this.store.transaction(async () => {
+      const tenant = await this.store.one<{ status: string }>('SELECT status FROM tenants WHERE id=?', id)
+      const user = await this.store.one<UserRow>(
+        "SELECT * FROM users WHERE tenant_id=? AND email=? AND status='active'",
+        id,
+        address
+      )
+      if (tenant?.status === 'active' && user && (await this.countApprovers(id, [user.id])) > 0) {
+        const pending = await this.store.one<PasswordResetRow>(
+          "SELECT * FROM password_reset_requests WHERE tenant_id=? AND user_id=? AND status='pending'",
+          id,
+          user.id
+        )
+        if (!pending) {
+          const requestId = randomUUID()
+          await this.store.run(
+            `INSERT INTO password_reset_requests
+             (id,tenant_id,user_id,email,name,status,reviewer_id,decision_reason,created_at,decided_at)
+             VALUES (?,?,?,?,?,'pending',NULL,NULL,?,NULL)`,
+            requestId,
+            id,
+            user.id,
+            user.email,
+            user.name,
+            new Date(this.now()).toISOString()
+          )
+          await this.store.query('SELECT pg_advisory_xact_lock(70618352)')
+          await this.store.run(
+            'INSERT INTO audit (id,tenant_id,actor,action,resource,"recordId",at) VALUES (?,?,?,?,?,?,?)',
+            randomUUID(),
+            id,
+            user.email,
+            'password_reset_request',
+            'password_reset_requests',
+            requestId,
+            new Date(this.now()).toISOString()
+          )
+        }
+      }
+      return { accepted: true as const }
+    })
+  }
+  async listPasswordResets(principal: Principal, value: unknown) {
+    await this.ensurePasswordResetReady()
+    this.require(principal, 'access:read')
+    const query = object(value)
+    onlyFields(query, ['page', 'pageSize', 'status'])
+    const page = Number(query.page ?? 1)
+    const pageSize = Number(query.pageSize ?? 20)
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+      return fail(400, 'invalid_pagination')
+    const status = query.status
+    if (status !== undefined && !['pending', 'approved', 'rejected', 'stale'].includes(String(status)))
+      return fail(400, 'invalid_access_status')
+    const where = `tenant_id=?${status ? ' AND status=?' : ''}`
+    const bindings = status ? [principal.tenantId, String(status)] : [principal.tenantId]
+    const total =
+      (
+        await this.store.one<{ total: number }>(
+          `SELECT COUNT(*) AS total FROM password_reset_requests WHERE ${where}`,
+          ...bindings
+        )
+      )?.total ?? 0
+    const rows = await this.store.all<PasswordResetRow>(
+      `SELECT * FROM password_reset_requests WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`,
+      ...bindings,
+      pageSize,
+      (page - 1) * pageSize
+    )
+    return { items: rows.map((row) => this.publicPasswordReset(row)), total }
+  }
+  async decidePasswordReset(principal: Principal, id: string, value: unknown) {
+    await this.ensurePasswordResetReady()
+    const input = object(value)
+    onlyFields(input, ['decision', 'reason', 'password'])
+    if (input.decision !== 'approve' && input.decision !== 'reject') return fail(400, 'invalid_access_decision')
+    if (input.decision === 'reject' && input.password !== undefined) return fail(400, 'unknown_field')
+    const reason = text(input.reason, 'reason', 500)
+    const requestId = text(id, 'id', 128)
+    const passwordHash = input.decision === 'approve' ? await hashPassword(password(input.password)) : undefined
+    return await this.store.transaction(async () => {
+      const reviewer = await this.authenticateHash(principal.sessionHash)
+      this.require(reviewer, 'access:approve')
+      const row = await this.store.one<PasswordResetRow>(
+        'SELECT * FROM password_reset_requests WHERE tenant_id=? AND id=?',
+        reviewer.tenantId,
+        requestId
+      )
+      if (!row) return fail(404, 'record_not_found')
+      if (row.status !== 'pending') return fail(409, 'access_request_closed')
+      if (row.user_id === reviewer.user.id) return fail(403, 'independent_review_required')
+      const decidedAt = new Date(this.now()).toISOString()
+      const complete = async (status: AccessStatus, decisionReason: string) => {
+        await this.store.run(
+          `UPDATE password_reset_requests SET status=?,reviewer_id=?,decision_reason=?,decided_at=?
+           WHERE tenant_id=? AND id=? AND status='pending'`,
+          status,
+          reviewer.user.id,
+          decisionReason,
+          decidedAt,
+          reviewer.tenantId,
+          requestId
+        )
+        await this.audit(reviewer, `password_reset_${status}`, 'password_reset_requests', requestId)
+        return this.publicPasswordReset(
+          (await this.store.one<PasswordResetRow>('SELECT * FROM password_reset_requests WHERE id=?', requestId))!
+        )
+      }
+      if (input.decision === 'reject') return complete('rejected', reason)
+      if (!passwordHash) return fail(400, 'invalid_password')
+      const user = await this.store.one<UserRow>(
+        "SELECT * FROM users WHERE tenant_id=? AND id=? AND status='active'",
+        reviewer.tenantId,
+        row.user_id
+      )
+      if (!user) return complete('stale', 'target_unavailable')
+      await this.store.run(
+        'UPDATE users SET password_hash=? WHERE tenant_id=? AND id=?',
+        passwordHash,
+        reviewer.tenantId,
+        row.user_id
+      )
+      await this.store.run('DELETE FROM sessions WHERE tenant_id=? AND user_id=?', reviewer.tenantId, row.user_id)
+      return complete('approved', reason)
+    })
+  }
   private parseRole(input: Record<string, unknown>): Omit<Role, 'id'> {
     const code = text(input.code, 'role_code', 64)
     if (!/^[a-z][a-z0-9_-]*$/.test(code)) fail(400, 'invalid_role_code')
@@ -1614,10 +1778,7 @@ export class PostgresEnterpriseService {
       throw error
     }
   }
-  async beginAssistantAudit(
-    principal: Principal,
-    entry: { id: string; questionSummary: string; citations: string[] }
-  ) {
+  async beginAssistantAudit(principal: Principal, entry: { id: string; questionSummary: string; citations: string[] }) {
     await this.store.run(
       `INSERT INTO assistant_audit
         (id,tenant_id,principal_id,actor,question_summary,citations,status,error_code,created_at,completed_at)

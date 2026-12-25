@@ -64,7 +64,7 @@ To generate your own enterprise entry, run `pnpm run project:create myApp --pres
 
 ## Not in this repository yet
 
-- No OIDC/SSO, self-service registration, invitations, or password recovery.
+- No OIDC/SSO, self-service registration, or invitations. A forgotten password is reset only after another administrator approves the request and sets the new password. The service does not send email.
 - SQLite is single-instance only. Multiple instances need PostgreSQL, plus the deployer-owned backup, restore, and RPO/RTO drill.
 - The public Pages and Vercel demos are read-only fictional data, not a delivery environment.
 
