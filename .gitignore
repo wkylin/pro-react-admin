@@ -89,3 +89,5 @@ apps/admin-api-vercel/.vercel/
 /server/src/enterprise/assistant-schema.mjs
 /server/src/enterprise/totp.mjs
 /packages/auth/src/accessDecision.js
+/apps/admin-api/src/bootstrap/vercel.mjs
+/apps/admin-api/src/transport/vercel/resource-stream.mjs

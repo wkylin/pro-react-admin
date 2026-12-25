@@ -1,1 +1,1 @@
-export { default } from '../../admin-api/src/bootstrap/vercel.ts'
+export { default } from '../../admin-api/src/bootstrap/vercel.mts'

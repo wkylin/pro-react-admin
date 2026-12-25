@@ -16,6 +16,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.mts",
     "src/**/*.cjs",
     "../../server/src/enterprise/**/*.mts",
     "../../server/src/enterprise/router.cjs"

@@ -4,10 +4,12 @@
   "regions": ["sin1"],
   "functions": {
     "api/[...path].ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "installCommand": ""
     },
     "api/resource-stream.ts": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "installCommand": ""
     }
   },
   "rewrites": [{ "source": "/api/:first/:rest*", "destination": "/api/:first" }]

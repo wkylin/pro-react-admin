@@ -31,6 +31,8 @@ const sources = [
   'server/src/enterprise/assistant-schema.mts',
   'server/src/enterprise/totp.mts',
   'packages/auth/src/accessDecision.ts',
+  'apps/admin-api/src/bootstrap/vercel.mts',
+  'apps/admin-api/src/transport/vercel/resource-stream.mts',
 ]
 
 for (const source of sources) {

@@ -14,6 +14,8 @@
   },
   "include": [
     "api/**/*.ts",
+    "../../admin-api/src/bootstrap/vercel.mts",
+    "../../admin-api/src/transport/vercel/resource-stream.mts",
     "../../server/src/enterprise/**/*.mts",
     "../../server/src/enterprise/router.cjs",
     "../../packages/auth/src/accessDecision.ts"
