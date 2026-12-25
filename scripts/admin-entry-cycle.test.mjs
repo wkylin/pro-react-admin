@@ -1,20 +1,61 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const adminLockDir = path.join(repoRoot, 'node_modules/.vite/admin-standalone-development/lock')
 
-async function isReachable(origin) {
+async function readOriginHtml(origin) {
   try {
     const response = await fetch(origin, { redirect: 'manual' })
-    return response.status > 0
+    return await response.text()
+  } catch {
+    return ''
+  }
+}
+
+async function isAdminOrigin(origin) {
+  const html = await readOriginHtml(origin)
+  return html.includes('apps/admin/src/index.tsx')
+}
+
+function isProcessAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
   } catch {
     return false
   }
+}
+
+async function readAdminLockOrigin() {
+  let files
+  try {
+    files = await readdir(adminLockDir)
+  } catch {
+    return null
+  }
+
+  for (const file of files) {
+    if (!file.endsWith('.json')) continue
+    try {
+      const record = JSON.parse(await readFile(path.join(adminLockDir, file), 'utf8'))
+      const localUrl = record?.urls?.local?.[0]
+      if (record?.command !== 'dev' || !Number.isInteger(record?.pid) || !isProcessAlive(record.pid)) continue
+      if (typeof localUrl !== 'string' || localUrl.length === 0) continue
+      const origin = new URL(localUrl).origin
+      if (await isAdminOrigin(origin)) return origin
+    } catch {
+      // Ignore a stale or partial Vite lock and keep looking.
+    }
+  }
+
+  return null
 }
 
 async function allocatePort() {
@@ -32,10 +73,10 @@ async function allocatePort() {
 async function waitForOrigin(origin, timeoutMs) {
   const started = Date.now()
   while (Date.now() - started < timeoutMs) {
-    if (await isReachable(origin)) return
+    if (await isAdminOrigin(origin)) return
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
-  throw new Error(`Timed out waiting for ${origin}`)
+  throw new Error(`Timed out waiting for admin at ${origin}`)
 }
 
 function stopProcess(child) {
@@ -54,8 +95,11 @@ test('admin independent start renders the tenant sign-in page', async () => {
 
   try {
     if (!adminUrl) {
+      const existingAdminOrigin = await readAdminLockOrigin()
       const defaultOrigin = 'http://127.0.0.1:8080'
-      if (await isReachable(defaultOrigin)) {
+      if (existingAdminOrigin) {
+        adminUrl = `${existingAdminOrigin}/#/signin`
+      } else if (await isAdminOrigin(defaultOrigin)) {
         adminUrl = `${defaultOrigin}/#/signin`
       } else {
         const port = await allocatePort()
@@ -72,7 +116,7 @@ test('admin independent start renders the tenant sign-in page', async () => {
     }
 
     browser = await chromium.launch({ headless: true })
-    const page = await browser.newPage()
+    const page = await browser.newPage({ locale: 'en-US' })
     const pageErrors = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 

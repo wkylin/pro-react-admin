@@ -2,6 +2,49 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.0.3](https://github.com/wkylin/pro-react-admin/compare/v7.0.0...v7.0.3) (2026-12-26)
+
+### Features
+
+- Align the application version with `@w.ui/wui-react` 7.0.3.
+- Add the admin access governance workspace.
+
+### Bug Fixes
+
+- Keep InteractiveBook cover, ribbon, page-turn, and dark reading behavior stable.
+- Prebundle Vite dependencies from the real app entry and skip runtime discovery.
+- Restore clean-checkout app and Storybook builds, and keep Vercel default and micro-frontend deploys on pnpm 11.
+- Remove empty component CSS rules and keep the published library on the 7.0.3 package version.
+
+The application and `@w.ui/wui-react` now share version 7.0.3. See [v7.0.0 release notes](docs/releases/v7.0.0.md) for the workspace layout this patch continues.
+
+## [7.0.0](https://github.com/wkylin/pro-react-admin/compare/v6.1.1...v7.0.0) (2026-12-20)
+
+### Features
+
+- Move independently startable apps into `apps/` and shared runtime packages into `packages/`.
+- Keep organization management, sales, terms, and privacy on the admin entry.
+- Publish `@w.ui/wui-react` with 15 root components and 7 grouped entries.
+
+### Bug Fixes
+
+- Raise built-in module host compatibility to `<8.0.0` so 7.0.0 hosts can still load those modules.
+
+The application Release and npm publication use separate `v7.0.0` and `wui-react-v7.0.0` tags. See [release notes](docs/releases/v7.0.0.md) for upgrade and startup commands.
+
+## [6.1.1](https://github.com/wkylin/pro-react-admin/compare/v6.0.0...v6.1.1) (2026-10-29)
+
+### Features
+
+- Give every Storybook component page the same scenario, preview, caution, and Props structure.
+- Rewrite the npm package home around install, shortest usage, and import entries.
+
+### Bug Fixes
+
+- Check Storybook document coverage and Props descriptions when components change.
+
+The application Release and npm publication use separate `v6.1.1` and `wui-react-v6.1.1` tags. See [release notes](docs/releases/v6.1.1.md) for the documentation-focused package update.
+
 ## [6.0.0](https://github.com/wkylin/pro-react-admin/compare/v5.1.0...v6.0.0) (2026-10-25)
 
 ### Features

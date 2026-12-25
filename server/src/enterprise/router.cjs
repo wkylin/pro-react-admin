@@ -3,11 +3,19 @@ const { randomUUID } = require('node:crypto')
 const process = require('node:process')
 const { AbortController } = globalThis
 const { normalizeSearchOptions, searchTavily, TavilySearchError } = require('./tavily-search.cjs')
+const {
+  AssistantError,
+  completeChat,
+  normalizeChatRequest,
+  resolveAssistantConfig,
+} = require('../assistant/chat.cjs')
+const { loadAssistantKnowledge } = require('../assistant/knowledge.cjs')
+const { retrieveFoundation } = require('../assistant/retrieve.cjs')
 
 /**
  * HTTP owns transport/rate limits. Domain code owns authorization and transactions.
  * @param {any} service
- * @param {{ loginLimit?: number, loginLimiter?: (clientKey: string, limit: number) => Promise<void>, searchLimit?: number, searchLimiter?: (clientKey: string, limit: number) => Promise<void>, tavilyFetch?: typeof globalThis.fetch, events?: any, businessErrorClass?: typeof import('./domain.mts').BusinessError, requestLogger?: { info: (entry: string) => void, error: (entry: string) => void } }} [options]
+ * @param {{ loginLimit?: number, loginLimiter?: (clientKey: string, limit: number) => Promise<void>, searchLimit?: number, searchLimiter?: (clientKey: string, limit: number) => Promise<void>, assistantLimit?: number, assistantLimiter?: (clientKey: string, limit: number) => Promise<void>, tavilyFetch?: typeof globalThis.fetch, assistantFetch?: typeof globalThis.fetch, assistantEnv?: NodeJS.ProcessEnv, events?: any, businessErrorClass?: typeof import('./domain.mts').BusinessError, requestLogger?: { info: (entry: string) => void, error: (entry: string) => void } }} [options]
  */
 function createEnterpriseRouter(
   service,
@@ -16,18 +24,30 @@ function createEnterpriseRouter(
     loginLimiter,
     searchLimit = 20,
     searchLimiter,
+    assistantLimit = 20,
+    assistantLimiter,
     tavilyFetch = globalThis.fetch,
+    assistantFetch = globalThis.fetch,
+    assistantEnv = process.env,
     events,
     businessErrorClass,
     requestLogger = globalThis.console,
   } = {}
 ) {
   const BusinessError = businessErrorClass ?? require('./domain.mts').BusinessError
-  if (!Number.isInteger(loginLimit) || loginLimit < 1 || !Number.isInteger(searchLimit) || searchLimit < 1)
+  if (
+    !Number.isInteger(loginLimit) ||
+    loginLimit < 1 ||
+    !Number.isInteger(searchLimit) ||
+    searchLimit < 1 ||
+    !Number.isInteger(assistantLimit) ||
+    assistantLimit < 1
+  )
     throw new Error('Invalid request limit')
   const router = express.Router()
   const buckets = new Map()
   const searchBuckets = new Map()
+  const assistantBuckets = new Map()
   const chargeSearchLimit = async (principal) => {
     const clientKey = `tavily:${principal.tenantId}:${principal.principalId}`
     if (searchLimiter) {
@@ -53,6 +73,37 @@ function createEnterpriseRouter(
     }
     bucket.count += 1
     return bucket.count > searchLimit ? Math.max(1, Math.ceil((bucket.until - now) / 1000)) : 0
+  }
+  const chargeAssistantLimit = async (principal) => {
+    const clientKey = `assistant:${principal.tenantId}:${principal.principalId}`
+    if (assistantLimiter) {
+      try {
+        await assistantLimiter(clientKey, assistantLimit)
+        return 0
+      } catch (error) {
+        if (error?.code === 'login_rate_limited') return 60
+        throw error
+      }
+    }
+
+    const now = Date.now()
+    for (const [key, bucket] of assistantBuckets) if (bucket.until <= now) assistantBuckets.delete(key)
+    let bucket = assistantBuckets.get(clientKey)
+    if (!bucket && assistantBuckets.size >= 10_000) {
+      const oldestKey = assistantBuckets.keys().next().value
+      if (oldestKey !== undefined) assistantBuckets.delete(oldestKey)
+    }
+    if (!bucket || bucket.until <= now) {
+      bucket = { until: now + 60_000, count: 0 }
+      assistantBuckets.set(clientKey, bucket)
+    }
+    bucket.count += 1
+    return bucket.count > assistantLimit ? Math.max(1, Math.ceil((bucket.until - now) / 1000)) : 0
+  }
+  const hasAnyPermission = (permissions, codes) =>
+    permissions.some((permission) => codes.includes(permission) || permission === '*:*')
+  const writeSse = (res, event, data) => {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
   }
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -202,6 +253,132 @@ function createEnterpriseRouter(
       res.off('close', abortUpstream)
     }
   })
+  router.post('/ai/assistant/chat', async (req, res) => {
+    let request
+    try {
+      request = normalizeChatRequest(req.body)
+    } catch (error) {
+      if (error instanceof AssistantError) return res.status(error.status).json({ error: error.code })
+      throw error
+    }
+
+    const permissionState = await service.permissions(req.principal)
+    const permissions = Array.isArray(permissionState?.permissions) ? permissionState.permissions : []
+    if (!hasAnyPermission(permissions, ['assistant:read', 'assistant:*']))
+      return res.status(403).json({ error: 'forbidden' })
+    if (!resolveAssistantConfig(assistantEnv).configured)
+      return res.status(503).json({ error: 'assistant_not_configured' })
+
+    let retryAfter
+    try {
+      retryAfter = await chargeAssistantLimit(req.principal)
+    } catch (error) {
+      if (error?.code !== 'login_rate_limited') throw error
+      retryAfter = 60
+    }
+    if (retryAfter) {
+      res.setHeader('Retry-After', retryAfter)
+      return res.status(429).json({ error: 'assistant_rate_limited' })
+    }
+
+    const knowledge = loadAssistantKnowledge()
+    const retrieval = retrieveFoundation(request.question, knowledge, request)
+    const citations = retrieval.sections.map((section) => section.id)
+    try {
+      await service.beginAssistantAudit(req.principal, {
+        id: req.requestId,
+        questionSummary: Array.from(request.question).slice(0, 120).join(''),
+        citations,
+      })
+    } catch (error) {
+      requestLogger.error(
+        JSON.stringify({
+          event: 'assistant_audit_start_failed',
+          requestId: req.requestId,
+          errorName: typeof error?.name === 'string' ? error.name : 'Error',
+        })
+      )
+      return res.status(500).json({ error: 'assistant_audit_failed' })
+    }
+
+    const wantsJson = req.accepts(['text/event-stream', 'application/json']) === 'application/json'
+    const upstreamController = new AbortController()
+    const abortUpstream = () => {
+      if (!res.writableEnded) upstreamController.abort()
+    }
+    req.once('aborted', abortUpstream)
+    res.once('close', abortUpstream)
+    let sseStarted = false
+    const finishAudit = async (status, errorCode) => {
+      try {
+        await service.finishAssistantAudit(req.principal, { id: req.requestId, status, errorCode })
+      } catch (error) {
+        requestLogger.error(
+          JSON.stringify({
+            event: 'assistant_audit_finish_failed',
+            requestId: req.requestId,
+            errorName: typeof error?.name === 'string' ? error.name : 'Error',
+          })
+        )
+        throw error
+      }
+    }
+    try {
+      if (!wantsJson) {
+        res.status(200)
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        sseStarted = true
+      }
+      const result = await completeChat({
+        request,
+        env: assistantEnv,
+        fetchImpl: assistantFetch,
+        signal: upstreamController.signal,
+        stream: !wantsJson,
+        onEvent: wantsJson ? undefined : (event, data) => writeSse(res, event, data),
+        knowledge,
+      })
+      try {
+        await finishAudit('completed')
+      } catch {
+        if (sseStarted) {
+          writeSse(res, 'error', { error: 'assistant_audit_failed' })
+          return res.end()
+        }
+        return res.status(500).json({ error: 'assistant_audit_failed' })
+      }
+      if (wantsJson)
+        return res.json({
+          answer: result.answer,
+          citations: result.citations,
+          commands: result.commands,
+          reading: result.reading,
+        })
+      return res.end()
+    } catch (error) {
+      const cancelled = req.aborted || res.destroyed || error?.code === 'assistant_cancelled'
+      try {
+        await finishAudit(cancelled ? 'cancelled' : 'failed', cancelled ? 'assistant_cancelled' : error?.code)
+      } catch {
+        if (sseStarted) {
+          writeSse(res, 'error', { error: 'assistant_audit_failed' })
+          return res.end()
+        }
+      }
+      if (cancelled) return
+      if (sseStarted) {
+        writeSse(res, 'error', { error: error instanceof AssistantError ? error.code : 'assistant_unavailable' })
+        return res.end()
+      }
+      if (error instanceof AssistantError) return res.status(error.status).json({ error: error.code })
+      throw error
+    } finally {
+      req.off('aborted', abortUpstream)
+      res.off('close', abortUpstream)
+    }
+  })
+  router.get('/admin/assistant-audit', async (req, res) => res.json(await service.listAssistantAudit(req.principal, req.query)))
   router.get('/roles', async (req, res) =>
     res.json((await service.list(req.principal, 'roles', { page: 1, pageSize: 200 })).items)
   )

@@ -35,7 +35,6 @@
 | `pnpm-workspace.yaml`                      | 工作区成员与 pnpm 配置。                       |
 | `postcss.config.js`                        | Webpack/Vite 共用的 PostCSS 配置。             |
 | `qodana.yaml`                              | Qodana GitHub Actions 的扫描配置。             |
-| `skills-lock.json`                         | 仓库 Agent 技能版本记录；不参与应用构建。      |
 | `tsconfig.json`                            | 应用类型检查。                                 |
 | `vercel.json`                              | 默认应用的 Vercel 构建与响应头。               |
 | `vercel.mfe.json`                          | 聚合微前端的 Vercel 构建与响应头。             |
@@ -50,7 +49,6 @@
 
 | 目录                            | 作用                                                    |
 | ------------------------------- | ------------------------------------------------------- |
-| `.agents/`、`agent/`、`.qoder/` | Agent 技能的不同工具格式及 Qoder 链接；不参与应用构建。 |
 | `.github/`                      | CI、Pages、发布和安全扫描工作流。                       |
 | `.husky/`                       | 提交前运行 lint-staged。                                |
 | `apps/storybook/`               | Storybook 宿主，配置在 `.storybook/`，不另建空的 `src/`。 |

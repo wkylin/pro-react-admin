@@ -56,6 +56,10 @@ storybook-static-vite
 .lhkit
 
 
+# Superpowers 计划、设计和本地 SDD 工作区，不提交
+/docs/superpowers/
+/.superpowers/
+
 # 一次性报告输出（避免误提交）
 /npm-audit*.json
 /depcheck-full.json
@@ -82,5 +86,6 @@ apps/admin-api-vercel/.vercel/
 /server/src/enterprise/domain.mjs
 /server/src/enterprise/crm.mjs
 /server/src/enterprise/crm-schema.mjs
+/server/src/enterprise/assistant-schema.mjs
 /server/src/enterprise/totp.mjs
 /packages/auth/src/accessDecision.js

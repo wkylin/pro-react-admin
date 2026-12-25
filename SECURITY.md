@@ -1,11 +1,29 @@
 # 安全问题与部署边界
 
-涉及凭据泄露、越权或可执行远程代码的问题，请优先使用仓库 GitHub Security 页的私密报告功能（维护者需启用），或通过维护者公开联系方式私下报告。没有可用私密渠道时，公开 issue 只描述问题范围，不附活跃凭据或可利用细节。
+涉及凭据泄露、越权或可执行远程代码的问题，请使用仓库 GitHub Security 页的私密报告（维护者需启用），或通过维护者公开联系方式私下报告。没有可用私密渠道时，公开 issue 只写问题范围，不附活跃凭据或可利用细节。
 
-提供受影响版本/commit、配置、最小复现、影响范围和脱敏日志。维护者确认后协调修复与披露；项目目前不承诺固定安全响应 SLA 或商业支持。
+请提供受影响版本或 commit、配置、最小复现、影响范围和脱敏日志。维护者确认后协调修复与披露。项目目前不承诺固定安全响应 SLA 或商业支持。
 
-仓库环境模板开启演示模式。正式构建关闭 REACT_APP_USE_MOCK，并显式启用 server/src/enterprise、独立 PostgreSQL Enterprise API 或其它真实身份与授权服务；前端菜单、按钮和 localStorage 缓存不代替服务端 RBAC/tenant 校验。企业服务使用租户绑定的随机会话、scrypt 密码、逐次数据库授权及事务审计；演示审计、角色编辑和业务页面模板申请记录均不提供生产持久化。SQLite 版本适合持久卷上的单实例，不能部署到临时文件系统；数据库管理者可绕过审计触发器。PostgreSQL 生产路径见[Vercel + Neon 指南](./docs/deployment/VERCEL_NEON_ENTERPRISE.md)。初始化、账号生命周期与 OIDC/SSO 等边界见[企业资源](./docs/operations/ENTERPRISE.md)。
+## 真实模式
 
-Module Federation Remote 是在 Host 页执行的代码，须来自受信任来源。manifest 版本校验不是来源验证；跨 origin 配置应限制允许来源并维护 CSP。需要隔离不可信应用时使用独立 origin/iframe。
+共享 `.env` 默认开启浏览器演示登录。`admin` 默认走真实租户登录。正式构建设置 `REACT_APP_USE_MOCK=false`，并启用 `server/src/enterprise`、独立 PostgreSQL Enterprise API，或其它真实身份与授权服务。真实模式只请求真实接口。公开 Pages / Vercel 演示构建固定为浏览器演示登录。
 
-服务端 secret、管理 token、私钥不放入浏览器环境白名单，不提交 .env.local 或包含凭据的日志。发布前核验依赖、构建、接口授权和回滚资源；部署说明见[文档](./docs/deployment/DEPLOY.md)。
+企业服务把租户写在会话表里。`X-Tenant-ID` 若出现，必须与当前会话一致。密码用 scrypt。每次请求重新读取数据库会话、用户状态和角色。权限变更需要另一人审批。业务写入和审计在同一事务提交。平台管理员只能由数据库主机上的运维命令授予。租户删除是可恢复的停用，并撤销该租户会话。
+
+`ENTERPRISE_TOTP_KEY` 只放在 API 进程，用 `openssl rand -hex 32` 生成后长期保留。已有验证器绑定时，缺失或更换该密钥会使 API 拒绝启动。`ENTERPRISE_BOOTSTRAP_*` 只用于首次 `pnpm run api:bootstrap`，完成后从主机环境中移除。
+
+前端菜单和按钮只改善体验。服务端每次请求验证数据库会话。浏览器 `localStorage` 只保存当前会话，供界面恢复。同一 origin 只保留一个活动会话。真实模式只接受有效的 `enterprise_session`。GitHub 演示登录使用 HttpOnly cookie，权限固定为普通演示角色。企业 API 只接受企业会话。
+
+演示审计、角色编辑、页面模板和内存 CRM 的数据留在当前会话，刷新后重置。SQLite 部署在持久卷上，适合单实例。数据库管理员可以绕过审计触发器。多实例使用 PostgreSQL，见 [Vercel + Neon 指南](./docs/deployment/VERCEL_NEON_ENTERPRISE.md)。初始化、账号生命周期和身份边界见 [企业资源](./docs/operations/ENTERPRISE.md)。
+
+## 微前端与助手
+
+Module Federation Remote 在 Host 页执行，必须来自受信任来源。manifest 版本校验核对版本。来源验证靠允许来源和 CSP。不可信应用使用独立 origin 或 iframe。静态模块契约 v2 只覆盖编译期装配，当前没有运行期插件沙箱。
+
+技术底座助手和 Tavily 的密钥只放在 API 进程：`ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY`、`XAI_API_KEY`、`TAVILY_API_KEY`。助手工具只查手册、项目清单和命令说明。`ENTERPRISE_LOCAL_DEMO=true` 只用于本地 showcase，用来打开隔离演示库上的搜索和助手。
+
+## 密钥与发布
+
+服务端 secret、管理 token、私钥、数据库连接串、OAuth client secret、`GITHUB_SESSION_SECRET` 和 `SENTRY_AUTH_TOKEN` 只放在 API 或构建主机。浏览器只获得 `build/client-env.js` 白名单变量。本地凭据文件如 `.env.local`、`.env.development.local` 保持不提交，日志先脱敏。发布前核验依赖、构建、接口授权和回滚资源，见 [部署](./docs/deployment/DEPLOY.md)。
+
+当前身份方案是本地账号、租户成员、RBAC 和 TOTP。OIDC/SSO、自助注册、邀请和找回密码尚未实现。[OIDC ADR](./docs/decisions/ADR-001-oidc-identity-and-tenant-roles.md) 签字前，生产 SSO 保持关闭。

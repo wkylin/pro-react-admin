@@ -32,7 +32,7 @@ export default function BusinessPage({
   const titleId = headingId ?? generatedId
   return (
     <FixTabPanel fill={fill} showScrollProgress={false}>
-      <section className={`${styles.page} ${className}`} aria-labelledby={titleId}>
+      <section className={`${styles.page} ${fill ? styles.pageFill : ''} ${className}`} aria-labelledby={titleId}>
         <header className={styles.header}>
           <div className={styles.heading}>
             {eyebrow && <div className={styles.eyebrow}>{eyebrow}</div>}

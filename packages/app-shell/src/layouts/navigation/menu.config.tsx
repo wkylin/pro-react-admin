@@ -43,6 +43,7 @@ import {
   PlayCircleOutlined,
   BookOutlined,
   RadarChartOutlined,
+  CommentOutlined,
 } from '@ant-design/icons'
 
 const icons = {
@@ -86,6 +87,7 @@ const icons = {
   PlayCircleOutlined,
   BookOutlined,
   RadarChartOutlined,
+  CommentOutlined,
 }
 
 export const mainLayoutMenu = createNavigationTree(routePolicies)

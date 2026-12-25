@@ -134,6 +134,15 @@
     "i18nKey": "adminOverview.customerDetail",
     "availability": "enterprise"
   },
+  "/assistant": {
+    "permission": "assistant:read",
+    "title": "技术底座助手",
+    "i18nKey": "assistant.title",
+    "menu": {
+      "order": 14,
+      "icon": "CommentOutlined"
+    }
+  },
   "/sales/opportunities": {
     "permission": "crm:read",
     "title": "商机管理",

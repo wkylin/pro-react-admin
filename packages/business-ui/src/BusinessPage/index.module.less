@@ -11,6 +11,17 @@
   color: var(--wui-text-primary);
 }
 
+.pageFill {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  > :last-child {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .header {
   display: flex;
   align-items: center;

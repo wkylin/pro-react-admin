@@ -59,7 +59,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 3, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 4, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -302,7 +302,7 @@ test('PostgreSQL approval contract', async (t) => {
   await verifyApprovalContract(t, service)
 })
 
-test('schema v1 and v2 upgrade to v3 without changing existing rows', async () => {
+test('schema v1 and v2 upgrade to v4 without changing existing rows', async () => {
   const isolated = new PGlite()
   const testPool = {
     query: (sql, values) => isolated.query(sql, values),
@@ -313,11 +313,15 @@ test('schema v1 and v2 upgrade to v3 without changing existing rows', async () =
   try {
     await migratePostgresEnterpriseDatabase(testStore)
     await testStore.run("INSERT INTO tenants VALUES ('legacy','Legacy','active')")
+    await testStore.query('DROP TABLE assistant_audit')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=4')
     await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 3, applied: true })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 4, applied: true })
+    await testStore.query('DROP TABLE assistant_audit')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=4')
     await testStore.query('DROP TABLE crm_follow_ups,crm_opportunities,crm_customers')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     await testStore.query('DROP TRIGGER audit_notify_insert ON audit')
@@ -327,8 +331,8 @@ test('schema v1 and v2 upgrade to v3 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 3, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 3 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 4, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 4 })
     assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()

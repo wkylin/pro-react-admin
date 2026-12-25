@@ -75,7 +75,7 @@ if (enterpriseService) {
     })
   )
 } else {
-  app.use(['/api/auth', '/api/admin', '/api/permissions/current', '/api/roles'], (_req, res) => {
+  app.use(['/api/auth', '/api/admin', '/api/permissions/current', '/api/roles', '/api/ai'], (_req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.status(503).json({ error: 'enterprise_not_configured', message: '企业业务 API 尚未启用' })
   })

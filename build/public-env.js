@@ -18,5 +18,15 @@ export function createPublicEnv({ mode, project, source = {} }) {
     if (value !== undefined) result[key] = value
   }
 
+  // Showcase filter starts read ENTERPRISE_LOCAL_DEMO from local env files.
+  // The browser only receives the allowlisted flag, and only in local development.
+  if (
+    project === 'showcase' &&
+    result.NODE_ENV !== 'production' &&
+    !source.VERCEL &&
+    source.ENTERPRISE_LOCAL_DEMO === 'true'
+  )
+    result.REACT_APP_ENTERPRISE_LOCAL_DEMO = 'true'
+
   return result
 }

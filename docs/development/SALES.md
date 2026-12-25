@@ -28,7 +28,7 @@
 
 ## 数据库升级
 
-SQLite 新 schema 为 v6，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v3。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
+SQLite 新 schema 为 v7，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v4。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
 
 ## 验证
 

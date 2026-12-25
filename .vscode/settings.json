@@ -1,4 +1,10 @@
 {
+  "json.schemas": [
+    {
+      "fileMatch": ["package.json", "**/package.json"],
+      "url": "./schemas/package.schema.json"
+    }
+  ],
   "cSpell.ignoreWords": [
     "basicpage",
     "binl",

@@ -59,6 +59,7 @@ overrides:
   glob: 14.0.9
   maplibre-gl: 5.24.1
   minimatch: 11.0.10
+  'dotgitignore>minimatch': 3.1.5
   mongodb@7: 7.9.0
   semver@5: 5.7.3
   semver@6: 6.3.2

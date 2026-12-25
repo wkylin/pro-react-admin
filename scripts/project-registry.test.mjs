@@ -145,6 +145,7 @@ test('enterprise preset creates a protected, tenant-backed Vite starter', async 
   assert.match(starter.files['routers/authRouter.tsx'], /AuthRouter/)
   assert.doesNotMatch(starter.files['routers/authRouter.tsx'], /AuthRouterBase|@app\/routing/)
   assert.match(starter.files['modules.ts'], /@admin\/features\/administration\/module/)
+  assert.match(starter.files['modules.ts'], /@admin\/features\/assistant\/module/)
   assert.match(starter.files['pages/Home.tsx'], /@admin\/features\/administration\/pages\/HomePage/)
   assert.doesNotMatch(Object.values(starter.files).join('\n'), /salesModule|@features\/administration|@app\/bootstrap/)
   assert.match(starter.files['routers/index.tsx'], /path: 'signin', name: 'Sign in', auth: false/)

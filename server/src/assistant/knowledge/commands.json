@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "commands": [
+    {
+      "command": "pnpm --filter @pro-react-admin/admin build",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/admin dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/admin-api dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/myApp dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/shell dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/showcase build",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/showcase dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/starter build",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/starter dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --filter @pro-react-admin/starter typecheck",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm --version",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm >=11",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env BUILD_TOOL=vite pnpm run build:mf:vercel",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build -- --stats",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-a dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-b dev",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env PAGES_TARGET=all pnpm run build:pages",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec cross-env PROJECT=admin pnpm run serve:dist",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm exec serve -s dist-vercel -l 5080",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm install",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run api:bootstrap",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run api:db",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run api:pg",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run api:platform-admin",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:lib",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:lib:analyze",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:lib:types",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:lib:vite",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:lib:webpack",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:projectA",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:projectA:standalone",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:projectB",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:projectB:standalone",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:shell",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:mf:vercel",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:pages",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:production:projectA",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run build:production:projectB",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:aliases",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:assistant-knowledge",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:bundle-budget",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:component-catalog",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:deployment-config",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:deployment-contracts",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:docs",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:i18n",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:import-boundaries",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:lib-package",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:lib-release",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:lib-size",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:lib-smoke",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:mfe-artifacts",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:pages",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:project-contracts",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:project-registry",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:route-contract",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:scripts",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:stories",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run check:theme-tokens",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run ci:quality",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run generate:docs",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run preview:vite",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:create",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:create billing --remote --port 8083",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:create customer",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:create customer --dry-run",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:create myApp --preset enterprise",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:doctor",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run project:list",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run serve:dist",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run serve:storybook",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:api",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:coverage",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e:enterprise",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e:enterprise:api",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e:mfe",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e:typecheck",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:e2e:vite",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:jest",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:report",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:report:build",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:tooling",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run test:watch",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run typecheck",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run typecheck:api",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run typecheck:boundaries",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run typecheck:lib",
+      "source": "repository"
+    },
+    {
+      "command": "pnpm run typecheck:storybook",
+      "source": "repository"
+    }
+  ]
+}

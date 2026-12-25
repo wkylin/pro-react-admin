@@ -6,7 +6,7 @@ import { loginEnterprise } from '@pro-react-admin/auth/browser'
 import { authService } from '@pro-react-admin/auth/browser'
 import { useCredentialAutofillGuard } from '@pro-react-admin/auth/browser'
 import { isRecord } from '@pro-react-admin/data/browser'
-import { getEnv, getEnvBool } from '@platform/config/env'
+import { getEnv } from '@platform/config/env'
 import demoAccount from '@platform/auth/mocks/enterpriseDemo'
 import AuthShowcase, { AuthBackdrop } from './AuthShowcase'
 import styles from './EnterpriseSignIn.module.less'
@@ -22,10 +22,14 @@ export default function EnterpriseSignIn() {
   const [pendingCredentials, setPendingCredentials] = useState<Pick<Credentials, 'tenantId' | 'email' | 'password'>>()
   const [form] = Form.useForm<Credentials>()
   const credentialGuard = useCredentialAutofillGuard<'tenantId' | 'email' | 'password'>()
+  const localDemoCredentials = {
+    tenantId: demoAccount.tenantId,
+    email: demoAccount.email,
+    password: demoAccount.password,
+  }
   const showLocalDemo =
-    (typeof __APP_DEMO__ === 'undefined' || __APP_DEMO__) &&
     getEnv('NODE_ENV') === 'development' &&
-    getEnvBool('REACT_APP_ENTERPRISE_LOCAL_DEMO')
+    Boolean(localDemoCredentials.tenantId && localDemoCredentials.email && localDemoCredentials.password)
   const submit = async (credentials: Credentials) => {
     setBusy(true)
     setError(undefined)
@@ -83,19 +87,23 @@ export default function EnterpriseSignIn() {
             <div className={styles.demoPanel}>
               <div className={styles.demoTop}>
                 <span className={styles.demoTitle}>{t('identity.localDemoTitle')}</span>
-                <Button size="small" onClick={() => form.setFieldsValue(demoAccount)} disabled={busy || needsTotp}>
+                <Button
+                  size="small"
+                  onClick={() => form.setFieldsValue(localDemoCredentials)}
+                  disabled={busy || needsTotp}
+                >
                   {t('identity.fillLocalDemo')}
                 </Button>
               </div>
               <div className={styles.demoCredentials}>
                 <span>
-                  {t('identity.tenant')} <code>{demoAccount.tenantId}</code>
+                  {t('identity.tenant')} <code>{localDemoCredentials.tenantId}</code>
                 </span>
                 <span>
-                  {t('admin.email')} <code>{demoAccount.email}</code>
+                  {t('admin.email')} <code>{localDemoCredentials.email}</code>
                 </span>
                 <span>
-                  {t('identity.password')} <code>{demoAccount.password}</code>
+                  {t('identity.password')} <code>{localDemoCredentials.password}</code>
                 </span>
               </div>
               <Typography.Text type="secondary" className={styles.demoNote}>
@@ -110,6 +118,7 @@ export default function EnterpriseSignIn() {
             layout="vertical"
             size="large"
             noValidate
+            initialValues={showLocalDemo ? localDemoCredentials : undefined}
             onFinish={(values) => void submit(values)}
           >
             <Form.Item

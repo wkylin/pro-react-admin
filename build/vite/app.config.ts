@@ -88,10 +88,13 @@ export default defineConfig(({ mode, command }) => {
       root,
       'packages/auth/src/browser/mocks/permission.enterprise.ts'
     )
-    aliases['@platform/auth/mocks/enterpriseDemo'] = path.join(
-      root,
-      'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
-    )
+    // Keep the documented local demo account out of production bundles.
+    if (isBuild) {
+      aliases['@platform/auth/mocks/enterpriseDemo'] = path.join(
+        root,
+        'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
+      )
+    }
   }
   if (selected.project.authentication === 'enterprise')
     aliases['@stateless/SoundBar'] = path.join(root, 'packages/app-shell/src/layouts/proHeader/NoSoundBar.tsx')

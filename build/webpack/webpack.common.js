@@ -121,6 +121,13 @@ const clientEnv = Object.fromEntries(
   clientEnvKeys.filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]])
 )
 clientEnv.BUILD_TOOL = 'webpack'
+if (
+  paths.projectName === 'showcase' &&
+  process.env.NODE_ENV !== 'production' &&
+  !process.env.VERCEL &&
+  process.env.ENTERPRISE_LOCAL_DEMO === 'true'
+)
+  clientEnv.REACT_APP_ENTERPRISE_LOCAL_DEMO = 'true'
 const isDemoBuild = ['true', '1', 'yes', 'y', 'on'].includes((clientEnv.REACT_APP_USE_MOCK || '').toLowerCase())
 
 const config = {
@@ -170,10 +177,15 @@ const config = {
               root,
               'packages/auth/src/browser/mocks/permission.enterprise.ts'
             ),
-            '@platform/auth/mocks/enterpriseDemo$': path.resolve(
-              root,
-              'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
-            ),
+            // Keep the documented local demo account out of production bundles.
+            ...(!isDev
+              ? {
+                  '@platform/auth/mocks/enterpriseDemo$': path.resolve(
+                    root,
+                    'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
+                  ),
+                }
+              : {}),
           }
         : {}),
       ...(paths.project.authentication === 'enterprise'

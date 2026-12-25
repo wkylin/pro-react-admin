@@ -87,11 +87,9 @@ test('requires a second factor before creating an enterprise session and retains
   expect(navigate).toHaveBeenCalledWith('/', { replace: true })
 })
 
-test('shows and fills the local SQLite demo account only for the development starter', async () => {
+test('prefills the local SQLite demo account only for the development starter', async () => {
   const originalNodeEnv = process.env.NODE_ENV
-  const originalDemo = process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO
   process.env.NODE_ENV = 'development'
-  process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO = 'true'
   try {
     loginEnterprise.mockResolvedValue({
       token: 'session-token',
@@ -99,12 +97,14 @@ test('shows and fills the local SQLite demo account only for the development sta
       expiresAt: Date.now() + 60_000,
       user: {},
     })
-    const { rerender } = render(<EnterpriseSignIn />)
+    const view = render(<EnterpriseSignIn />)
     expect(screen.getByText('identity.localDemoTitle')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'identity.fillLocalDemo' }))
     expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
     expect(screen.getByLabelText('admin.email')).toHaveValue('admin@demo.local')
     expect(screen.getByLabelText('identity.password')).toHaveValue('DemoAdmin123!')
+    fireEvent.change(screen.getByLabelText('identity.tenant'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'identity.fillLocalDemo' }))
+    expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
     fireEvent.click(screen.getByRole('button', { name: 'identity.signIn' }))
     await waitFor(() =>
       expect(loginEnterprise).toHaveBeenCalledWith({
@@ -113,12 +113,12 @@ test('shows and fills the local SQLite demo account only for the development sta
         password: 'DemoAdmin123!',
       })
     )
-    process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO = 'false'
-    rerender(<EnterpriseSignIn />)
+    view.unmount()
+    process.env.NODE_ENV = 'production'
+    render(<EnterpriseSignIn />)
     expect(screen.queryByText('identity.localDemoTitle')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('identity.tenant')).toHaveValue('')
   } finally {
     process.env.NODE_ENV = originalNodeEnv
-    if (originalDemo === undefined) delete process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO
-    else process.env.REACT_APP_ENTERPRISE_LOCAL_DEMO = originalDemo
   }
 })

@@ -87,6 +87,31 @@ test('only allowlisted values enter the browser environment', () => {
   assert.equal(result.SENTRY_AUTH_TOKEN, undefined)
   assert.equal(result.VITE_BUILD_STATS, undefined)
   assert.equal(result.ENTERPRISE_LOCAL_DEMO, undefined)
+  assert.equal(result.REACT_APP_ENTERPRISE_LOCAL_DEMO, undefined)
+})
+
+test('showcase development exposes the local enterprise demo flag to the browser', () => {
+  const enabled = createPublicEnv({
+    mode: 'development',
+    project: 'showcase',
+    source: { NODE_ENV: 'development', ENTERPRISE_LOCAL_DEMO: 'true' },
+  })
+  assert.equal(enabled.REACT_APP_ENTERPRISE_LOCAL_DEMO, 'true')
+  assert.equal(enabled.ENTERPRISE_LOCAL_DEMO, undefined)
+
+  const production = createPublicEnv({
+    mode: 'production',
+    project: 'showcase',
+    source: { NODE_ENV: 'production', ENTERPRISE_LOCAL_DEMO: 'true' },
+  })
+  assert.equal(production.REACT_APP_ENTERPRISE_LOCAL_DEMO, undefined)
+
+  const admin = createPublicEnv({
+    mode: 'development',
+    project: 'admin',
+    source: { NODE_ENV: 'development', ENTERPRISE_LOCAL_DEMO: 'true' },
+  })
+  assert.equal(admin.REACT_APP_ENTERPRISE_LOCAL_DEMO, undefined)
 })
 
 test('an explicit empty contact key disables the shared form configuration', () => {

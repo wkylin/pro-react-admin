@@ -70,7 +70,7 @@ Enterprise 的应用组合、销售和组织管理已迁至 `apps/admin/src`。�
 
 ## 数据与功能
 
-`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理与持久化销售模块，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
+`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理、持久化销售模块和技术底座助手，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
 `platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 
@@ -94,7 +94,7 @@ Sentry 在启用时动态加载；设置抽屉、鼠标效果、轨迹按需加�
 
 | 领域       | 当前实现                                                                                                                                                                     | 尚未覆盖的边界                                                                   |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 身份与数据 | 身份和组织成员分离，支持活动组织切换；SQLite schema v6 有离线迁移、校验备份、恢复及旧 schema 回滚演练；PostgreSQL 有独立的版本化迁移与 API                                   | 旧 fixture 不代表真实部署库；没有账号关联/解绑运营流程、OIDC 或获批的 RPO/RTO    |
+| 身份与数据 | 身份和组织成员分离，支持活动组织切换；SQLite schema v7 有离线迁移、校验备份、恢复及旧 schema 回滚演练；PostgreSQL 有独立的版本化迁移与 API                                   | 旧 fixture 不代表真实部署库；没有账号关联/解绑运营流程、OIDC 或获批的 RPO/RTO    |
 | 资源更新   | SQLite API 写入后发布租户和权限过滤的资源失效事件；PostgreSQL API 使用 `LISTEN/NOTIFY` 与审计游标轮询回退；客户端清理缓存                                                    | SQLite 事件日志只在单实例进程内；没有记录内容订阅、后台刷新或乐观更新            |
 | 模块扩展   | 静态 manifest v2 声明能力、宿主版本范围、依赖、迁移边界和卸载策略；旧 v1 直接拒绝                                                                                            | 清单只声明迁移要求，不执行迁移；没有运行期加载、来源信任或插件沙箱               |
 | 类型与体验 | 全局 TypeScript strict 已开启，新业务核心、平台/共享层、Tabs 和 Sider 有独立 strict 门禁；en/zh 资源与 JSX 文案回归门禁已加入 `ci:quality`；Web Vitals 采集及 p75 汇总已实现 | 部分历史展示页与遗留 JS 的严格类型和本地化尚未完成，真实设备性能基线仍待部署流量 |

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { PostgresEnterpriseStore } from './postgres-store.mts'
 import { CRM_SCHEMA_SQL } from './crm-schema.mts'
+import { ASSISTANT_SCHEMA_SQL } from './assistant-schema.mts'
 
 // PostgreSQL starts at version 1 with the complete SQLite v5 business model.
 // Later changes belong in a new entry; never edit a migration already deployed.
@@ -189,8 +190,8 @@ const EVENT_SCHEMA_SQL = [
     FOR EACH ROW EXECUTE FUNCTION enterprise_notify_audit()`,
 ] as const
 
-export const POSTGRES_SCHEMA_VERSION = 3
-const migrations = [SCHEMA_SQL, EVENT_SCHEMA_SQL, CRM_SCHEMA_SQL] as const
+export const POSTGRES_SCHEMA_VERSION = 4
+const migrations = [SCHEMA_SQL, EVENT_SCHEMA_SQL, CRM_SCHEMA_SQL, ASSISTANT_SCHEMA_SQL] as const
 const checksums = migrations.map((statements) => createHash('sha256').update(statements.join('\n')).digest('hex'))
 
 export async function migratePostgresEnterpriseDatabase(store: PostgresEnterpriseStore) {

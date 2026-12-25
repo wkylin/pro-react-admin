@@ -66,6 +66,7 @@ test('keeps daily work first and limits the sidebar to three levels', () => {
     '/examples/engineering',
     '/sales',
     '/account/security',
+    '/assistant',
   ])
   const depth = (items: readonly NavigationItem[]): number =>
     items.length ? Math.max(...items.map((item) => 1 + depth(item.children ?? []))) : 0
@@ -209,7 +210,13 @@ test('CRM is available to demo template readers only when the selected project r
     navigationLeaves(filterNavigationByRoutes(tree, new Set(['/patterns/requests']))).map((item) => item.path)
   ).not.toContain('/patterns/crm')
   const enterprise = createNavigationTree(enterprisePolicies as Readonly<Record<string, RoutePolicy>>)
-  expect(enterprise.map((item) => item.path)).toEqual(['/', '/administration', '/sales', '/account/security'])
+  expect(enterprise.map((item) => item.path)).toEqual([
+    '/',
+    '/administration',
+    '/sales',
+    '/account/security',
+    '/assistant',
+  ])
   expect(navigationLeaves(filterNavigationTree(enterprise, reader)).map((item) => item.path)).not.toContain(
     '/sales/customers'
   )

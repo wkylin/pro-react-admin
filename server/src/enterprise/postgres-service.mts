@@ -58,6 +58,8 @@ const permissionCatalog = new Set([
   'crm:read',
   'crm:create',
   'crm:update',
+  'assistant:read',
+  'assistant:*',
   'tenant:create',
   'tenant:update',
   'tenant:delete',
@@ -1610,6 +1612,79 @@ export class PostgresEnterpriseService {
       if (error instanceof BusinessError) throw error
       if (error && typeof error === 'object' && 'code' in error && error.code === '23505') fail(409, 'duplicate_record')
       throw error
+    }
+  }
+  async beginAssistantAudit(
+    principal: Principal,
+    entry: { id: string; questionSummary: string; citations: string[] }
+  ) {
+    await this.store.run(
+      `INSERT INTO assistant_audit
+        (id,tenant_id,principal_id,actor,question_summary,citations,status,error_code,created_at,completed_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      entry.id,
+      principal.tenantId,
+      principal.principalId,
+      principal.user.email,
+      entry.questionSummary,
+      JSON.stringify(entry.citations),
+      'accepted',
+      null,
+      new Date(this.now()).toISOString(),
+      null
+    )
+  }
+  async finishAssistantAudit(
+    principal: Principal,
+    entry: { id: string; status: 'completed' | 'failed' | 'cancelled'; errorCode?: string | null }
+  ) {
+    const result = await this.store.run(
+      `UPDATE assistant_audit SET status=?, error_code=?, completed_at=? WHERE id=? AND tenant_id=?`,
+      entry.status,
+      entry.errorCode ?? null,
+      new Date(this.now()).toISOString(),
+      entry.id,
+      principal.tenantId
+    )
+    if (result.changes !== 1) fail(500, 'assistant_audit_failed')
+  }
+  async listAssistantAudit(principal: Principal, value: unknown) {
+    this.require(principal, 'audit:read', undefined, true)
+    const query = object(value)
+    const page = Number(query.page ?? 1)
+    const pageSize = Number(query.pageSize ?? 20)
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      page > 1_000_000 ||
+      !Number.isInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > 200
+    )
+      fail(400, 'invalid_pagination')
+    const total =
+      (
+        await this.store.one<{ total: number }>(
+          'SELECT COUNT(*) AS total FROM assistant_audit WHERE tenant_id=?',
+          principal.tenantId
+        )
+      )?.total ?? 0
+    const items = await this.store.all<Record<string, unknown>>(
+      `SELECT id,tenant_id AS "tenantId",principal_id AS "principalId",actor,question_summary AS "questionSummary",
+              citations,status,error_code AS "errorCode",created_at AS "createdAt",completed_at AS "completedAt"
+       FROM assistant_audit WHERE tenant_id=? ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?`,
+      principal.tenantId,
+      pageSize,
+      (page - 1) * pageSize
+    )
+    return {
+      items: items.map((item) => ({
+        ...item,
+        citations: typeof item.citations === 'string' ? JSON.parse(item.citations) : item.citations,
+      })),
+      total,
+      page,
+      pageSize,
     }
   }
 }

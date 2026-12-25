@@ -135,7 +135,7 @@ test('legacy v1 migration preserves credentials, per-tenant authorization, sessi
   }
 
   const migrated = await migrateEnterpriseDatabase(database)
-  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6])
+  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6, 7])
   assert.ok(migrated.preMigrationBackup)
   const oldBackup = await verifyEnterpriseDatabase(migrated.preMigrationBackup, { requireManifest: true })
   assert.equal(oldBackup.schemaVersion, 1)

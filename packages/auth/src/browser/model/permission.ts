@@ -46,6 +46,7 @@ export type Resource =
   | 'echarts'
   | 'chatgpt'
   | 'ai-workbench'
+  | 'assistant'
   | 'postmessage'
   | 'geo'
   | 'print'

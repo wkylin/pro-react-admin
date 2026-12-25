@@ -185,6 +185,13 @@ export function enterpriseLogicalFingerprint(db: DatabaseSync) {
         hashRows(db, hash, table, `SELECT * FROM ${table} ORDER BY tenant_id,id`)
     }
   }
+  if (version >= 7 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM assistant_audit)'))
+    hashRows(
+      db,
+      hash,
+      'assistant_audit',
+      'SELECT id,tenant_id,principal_id,actor,question_summary,citations,status,error_code,created_at,completed_at FROM assistant_audit ORDER BY tenant_id,created_at,id'
+    )
   return hash.digest('hex')
 }
 

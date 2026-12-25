@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "facts": [
+    "页面模板、内存 CRM 和通知目前只装配在 showcase。",
+    "admin 真实模式装配 administration、sales 与 assistant；Mock 模式只装配 administration。",
+    "当前没有运行期下载第三方插件，也没有插件沙箱。",
+    "OIDC、SSO、邀请注册和账号关联尚未实现。",
+    "静态 Pages 演示不提供真实助手。"
+  ],
+  "section": {
+    "id": "boundaries",
+    "title": "当前边界",
+    "titleEn": "Current boundaries",
+    "questions": [
+      "现在能不能接 OIDC",
+      "运行期插件",
+      "页面模板",
+      "what is not implemented"
+    ],
+    "aliases": [
+      "现在能不能接 OIDC",
+      "运行期插件",
+      "页面模板",
+      "what is not implemented"
+    ],
+    "keywords": [
+      "oidc",
+      "sso",
+      "插件市场",
+      "mock",
+      "尚未实现",
+      "边界"
+    ],
+    "summary": "选型时需要同时看到已经具备的能力和尚未覆盖的部分： - 模块采用编译期静态装配。当前没有运行期下载第三方插件，也没有插件沙箱。 - 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。OIDC、SSO、邀请注册和账号关联尚未实现。 - SQLite 面向单实例。进程内 WebSocket 不能作为多实例一致性保证。 - 页面模板和内存 CRM 只存在于 showcase，数据保存在模块内存中，刷新后重置。 - 浏览器 Mock 中的角色编辑不会改变固定测试账号的登录权限。 - 同一浏览器、同一 origin 只有一个活动登录身份。 - Module Federation 不提供权限或样式隔离。不可信子应用需要独立 origin。 - 部分历史展示页仍是遗留 JavaScript，严格类型和中英文覆盖尚未铺满。 更完整的能力表见[技术架构](architecture/ARCHITECTURE.md#当前能力与边界)。OIDC 相关待确认事项见[架构决策](decisions/ADR-001-oidc-identity-and-tenant-roles.md)。",
+    "commands": [],
+    "paths": [],
+    "docs": [
+      "architecture/ARCHITECTURE.md",
+      "decisions/ADR-001-oidc-identity-and-tenant-roles.md"
+    ]
+  }
+}

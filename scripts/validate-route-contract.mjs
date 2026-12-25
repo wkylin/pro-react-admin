@@ -12,13 +12,16 @@ const iconsSource = fs.readFileSync(`${root}/packages/app-shell/src/layouts/navi
 const importedIcons = new Set(iconsSource.match(/\b[A-Za-z][A-Za-z0-9]*Outlined\b/g) ?? [])
 const positions = new Set()
 for (const route of routes.filter((route) => !route.index)) {
-  if (declarations.has(route.path))
-    issues.push(`Duplicate route ${route.path}: ${declarations.get(route.path)} and ${route.file}`)
-  declarations.set(route.path, route.file)
+  const app = route.file.split('/')[1] ?? route.file
+  const key = `${app}:${route.path}`
+  if (declarations.has(key))
+    issues.push(`Duplicate route ${route.path}: ${declarations.get(key)} and ${route.file}`)
+  declarations.set(key, route.file)
 }
 for (const menu of menus) {
   const policy = policies[menu.path]
-  if (!declarations.has(menu.path) && !policy.menuGroup) issues.push(`Menu has no declared route: ${menu.path}`)
+  if (![...declarations.keys()].some((key) => key.endsWith(`:${menu.path}`)) && !policy.menuGroup)
+    issues.push(`Menu has no declared route: ${menu.path}`)
   if (!menu.title || !Number.isInteger(menu.order) || menu.order < 0)
     issues.push(`Invalid navigation metadata: ${menu.path}`)
   if (menu.icon && !importedIcons.has(menu.icon)) issues.push(`Navigation icon is not registered: ${menu.icon}`)
@@ -50,7 +53,10 @@ for (const [routePath, policy] of Object.entries(policies)) {
     )
   )
     issues.push(`Invalid permission code: ${routePath}`)
-  if (!declarations.has(routePath) && !declarations.has(`${routePath}/*`) && !policy.menuGroup)
+  if (
+    ![...declarations.keys()].some((key) => key.endsWith(`:${routePath}`) || key.endsWith(`:${routePath}/*`)) &&
+    !policy.menuGroup
+  )
     issues.push(`Policy has no route or explicit menu group: ${routePath}`)
 }
 for (const [routePath, policy] of Object.entries(enterprisePolicies)) {
@@ -70,5 +76,5 @@ if (issues.length) {
   process.exitCode = 1
 } else
   console.log(
-    `[route-contract] ${declarations.size} routes and ${menus.length} menu entries respect canonical policies.`
+    `[route-contract] ${new Set([...declarations.keys()].map((key) => key.slice(key.indexOf(':') + 1))).size} routes and ${menus.length} menu entries respect canonical policies.`
   )

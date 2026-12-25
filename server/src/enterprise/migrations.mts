@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { CRM_SCHEMA_SQL } from './crm-schema.mts'
+import { ASSISTANT_SCHEMA_SQL } from './assistant-schema.mts'
 
 interface Migration {
   version: number
@@ -173,6 +174,7 @@ export const ENTERPRISE_MIGRATIONS = [
   defineMigration(4, 'totp-authenticators-and-recovery-codes', TOTP_V4_SQL),
   defineMigration(5, 'platform-admins', PLATFORM_ADMINS_V5_SQL),
   defineMigration(6, 'crm-customers-follow-ups-and-opportunities', CRM_SCHEMA_SQL.join(';\n') + ';'),
+  defineMigration(7, 'assistant-audit', ASSISTANT_SCHEMA_SQL.join(';\n') + ';'),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -692,6 +694,18 @@ function validateVersion6Structure(db: DatabaseSync) {
   }
 }
 
+function validateVersion7Structure(db: DatabaseSync) {
+  validateVersion6Structure(db)
+  const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
+  for (const statement of ASSISTANT_SCHEMA_SQL) {
+    const name = /^CREATE (?:TABLE|INDEX) (\w+)/.exec(statement)?.[1]
+    if (!name) throw new Error('Unsupported assistant migration statement')
+    const stored = lookup.get(name)
+    if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(statement))
+      throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
+  }
+}
+
 function validateLegacyV1(db: DatabaseSync) {
   const requiredTables = ['tenants', 'roles', 'users', 'sessions', 'audit']
   const names = new Set(tableNames(db))
@@ -799,6 +813,7 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 4) validateVersion4Structure(db)
   else if (userVersion === 5) validateVersion5Structure(db)
   else if (userVersion === 6) validateVersion6Structure(db)
+  else if (userVersion === 7) validateVersion7Structure(db)
 
   return {
     userVersion,

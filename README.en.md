@@ -2,105 +2,70 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-**An enterprise-oriented, pluggable React frontend foundation**: contracts, quality gates, and working reference implementations that turn one-off admin pages into an evolvable engineering base.
+**A pluggable React foundation for enterprise admin products.** One source tree runs on Vite or Webpack. Features plug in through a module contract. Tenant isolation, server-side authorization, and transactional audit live in a separate API.
 
-**[Try the read-only access preview →](https://pro-react-admin.vercel.app/#/preview/access)** · **[3-minute demo script](./docs/promotion/DEMO_SCRIPT_3MIN.md)** · **[Engineering facts & benchmarks](./docs/promotion/ENGINEERING_FACTS.md)** · **[Design partner program](./docs/promotion/DESIGN_PARTNER.md)**
+**[Read-only access preview →](https://pro-react-admin.vercel.app/#/preview/access)** · **[Full demo](https://pro-react-admin.vercel.app)** · **[Foundation guide](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
 
-> This is an enterprise-oriented reference implementation, not yet a commercial product with large-scale enterprise customers. We are looking for 1–3 real-world design partners and will publish scope, limitations, and reproducible facts openly.
-
-## Why not another admin template
-
-| Dimension                | Typical template                    | This repository                                                                                                                                                                        |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture evolution   | Pages and routes crowd into one app | Project registry, module compatibility contract, route/access policies, and import-boundary gates; supports multi-project scaffolding and microfrontends                               |
-| Engineering delivery     | Single bundler or demo-first setup  | One source tree supports Vite 8 / Webpack 5, with bundle budgets, Storybook, and deployment contracts                                                                                  |
-| Reference implementation | Mostly browser mocks                | Local Node + SQLite API (tenant sign-in, server authorization, persistent users/roles, transactional audit), business page patterns, CRM, tracking SDK, PWA, and a separate UI package |
-
-**Reproducible facts**: 21 workspace projects · 183 test/spec files · 106 root scripts · 18 `ci:quality` gates · 160 Storybook UI entries · 15 public components across 7 groups · Node.js `>=22.22.2` / pnpm `>=11`. See [Engineering Facts & Benchmarks](./docs/promotion/ENGINEERING_FACTS.md) for definitions, local measurements, and reproduction commands.
-
-[Source](https://github.com/wkylin/pro-react-admin) · [Engineering guide](./docs/architecture/ENGINEERING_OVERVIEW.md) · [Full demo](https://pro-react-admin.vercel.app) · [Storybook](https://wkylin.github.io/pro-react-admin/storybook/) · [Design partner program](./docs/promotion/DESIGN_PARTNER.md)
+This is a working reference implementation. The public preview uses fictional data. Production identity, databases, and RPO/RTO stay with the deploying team.
 
 ![Desktop workspace with business overview, navigation, and common actions](./docs/media/workspace-overview.png)
 
-Screenshots and the [3-minute demo video](./docs/media/demo-walkthrough-3min.webm) ([MP4](./docs/media/demo-walkthrough-3min.mp4) · [English subtitles](./docs/media/demo-walkthrough-3min.en.vtt)) show a local demo. The public preview uses fictional data and is read-only.
+## What is distinctive
 
-<details>
-<summary>Access management and mobile notifications</summary>
+| | What this foundation does |
+| --- | --- |
+| Control plane | The session owns the tenant. Permission changes need a second approver. A business write and its audit share one transaction. Hiding a menu does not replace server authorization. |
+| Assembly | `config/project-registry.json` owns entries and outputs. Module contract v2 owns routes, resources, and Providers. Route policy owns titles, menus, and permissions. |
+| Delivery | 21 workspace projects. Apps default to Vite 8; `BUILD_TOOL=webpack` selects Webpack 5. `ci:quality` runs 19 checks, including import boundaries, the route contract, and the assistant knowledge pack. |
+| Data | Single-instance SQLite, or a separate Vercel API plus Neon PostgreSQL. Page patterns and the in-memory CRM stay in the current session and never write the enterprise database. |
 
-| Public access preview                                                               | Mobile notifications                                                                           |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| ![Fictional members, approvals, and audit records](./docs/media/access-preview.png) | <img src="./docs/media/mobile-notifications.png" alt="Mobile notification list" width="260" /> |
+React 19, Ant Design 6, React Router 7, Zustand 5, TypeScript 6. Requires Node.js `>=22.22.2` and pnpm `>=11`. Repository version `7.0.3`. The workspace currently has 108 root scripts and 185 test/spec files.
 
-</details>
+## Pick an entry
 
-Built with React 19, Ant Design 6, React Router 7, Zustand 5, and TypeScript 6.
+| Goal | Entry | Data |
+| --- | --- | --- |
+| Full UI, charts, editors, page patterns, in-memory CRM | `showcase` | Browser demo accounts. The password is generated in the current browser. |
+| Real tenants: users, roles, approvals, audit, sales, foundation assistant | `admin` + `admin-api` | Local SQLite demo tenant. Mock mode keeps organization management only. |
+| Start a new product | `pnpm run project:create myApp --preset enterprise` | Reuses sign-in, organization management, and audit. |
+| Independently shipped apps behind one portal | `shell`, `project-a`, `project-b` | Module Federation. Remotes stay on 8081 and 8082. |
+| A small shell without the showcase | `apps/starter` | Standalone Vite app, outside the main registry. |
+| Reuse the UI | `@w.ui/wui-react` | [Package usage](./NPM_README.md). The admin app stays private. |
 
-## Start your project
+The foundation assistant is available in real `admin` mode and in `showcase`. Model keys stay on the API process and never go into `REACT_APP_*`.
 
-Use **Node.js >=22.22.2** and **pnpm >=11**, as declared in the root `package.json`.
+## Run it
 
 ```bash
-# If pnpm is not installed: npm install --global pnpm@11
 git clone https://github.com/wkylin/pro-react-admin.git
 cd pro-react-admin
 pnpm install --frozen-lockfile
-pnpm run project:create myApp --preset enterprise
-pnpm install
-pnpm --filter @pro-react-admin/admin-api dev
-pnpm --filter @pro-react-admin/myApp dev
 ```
 
-Run these commands from the repository root. Start the local API and the generated app in separate terminals.
+Full demo, two terminals:
 
-The Enterprise preset creates an independent project within the workspace. It defaults to Vite. First API startup creates an isolated SQLite demo tenant. Open the address printed in the terminal and use the local demo account shown on the sign-in page.
+```bash
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/showcase dev
+```
 
-To inspect the generated files before creating a project, use `pnpm run project:create myApp --preset enterprise --dry-run`. See the [project scaffold guide](./docs/development/MULTI_PROJECT.md) for module registration, build commands, and production configuration.
+Open the printed `/#/signin` URL and choose `admin@test.com`. The password is generated for that browser. There is no shared fixed password.
 
-## Explore the demo
+Enterprise control plane, two terminals:
 
-- [Public access preview](https://pro-react-admin.vercel.app/#/preview/access): browse fictional members, approvals, and audit records without signing in or changing data.
-- [Full showcase](https://pro-react-admin.vercel.app): sign in to explore the dashboard, notifications, and business page patterns.
-- [All GitHub Pages applications](https://wkylin.github.io/pro-react-admin/portal.html): showcase, Enterprise demo, multi-project examples, microfrontends, and Storybook. New changes appear after a successful deployment.
+```bash
+pnpm --filter @pro-react-admin/admin-api dev
+pnpm --filter @pro-react-admin/admin dev
+```
 
-To run the showcase locally, start `pnpm --filter @pro-react-admin/admin-api dev` and `pnpm --filter @pro-react-admin/showcase dev`. Open the printed `/#/signin` address, select `admin@test.com` to fill the password generated for your browser, then sign in and complete the slider interaction. There is no shared fixed password. Development tracking uses memory and does not require MongoDB.
+The first API start creates the isolated demo tenant `demo` / `admin@demo.local` / `DemoAdmin123!`. The sign-in page can fill it in, and the database survives restarts. The web app starts at 8080 and the API at 5200; if a port is taken, use the address printed in the terminal.
 
-The showcase uses browser demo providers. Dashboard figures are demo data. Business page pattern records live only in the current browser workspace session, including when those patterns are opened from Enterprise.
+To generate your own enterprise entry, run `pnpm run project:create myApp --preset enterprise`, then start `admin-api` and `@pro-react-admin/myApp`.
 
-The Enterprise preset instead uses `server/src/enterprise/` for tenant sign-in, server authorization, persistent resources, and audit records. Its local SQLite demo tenant persists across restarts. A production deployment needs its own API, database, and configuration; follow the [Enterprise guide](./docs/operations/ENTERPRISE.md).
+## Not in this repository yet
 
-## Webpack or Vite
+- No OIDC/SSO, self-service registration, invitations, or password recovery.
+- SQLite is single-instance only. Multiple instances need PostgreSQL, plus the deployer-owned backup, restore, and RPO/RTO drill.
+- The public Pages and Vercel demos are read-only fictional data, not a delivery environment.
 
-Independent app scripts default to Vite. Set `BUILD_TOOL=webpack` to use Webpack. Both use the same application and component source.
-
-| Task                  | Webpack                                                            | Vite                                                      |
-| --------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| Showcase frontend     | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase dev`   | `pnpm --filter @pro-react-admin/showcase dev`             |
-| Local API             | `pnpm --filter @pro-react-admin/admin-api dev`                     | `pnpm --filter @pro-react-admin/admin-api dev`            |
-| Build the default app | `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build` | `pnpm --filter @pro-react-admin/showcase build`           |
-| Default app output    | `dist`                                                             | `dist-vite`                                               |
-| Storybook development | `pnpm --filter @pro-react-admin/storybook storybook`               | `pnpm --filter @pro-react-admin/storybook storybook:vite` |
-| Build the UI package  | `pnpm run build:lib`                                               | `pnpm run build:lib:vite`                                 |
-
-For a generated Enterprise project, use `pnpm --filter @pro-react-admin/myApp build`. To select Webpack explicitly, use `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/myApp build`. Stop the current development server before switching. Both UI package builds write to `packages/wui-react/dist`, so run them sequentially. See the [build guide](./docs/development/BUILD.md) for output paths, environment variables, and bundle reports.
-
-## Use the components separately
-
-The admin application is private in `package.json`. The UI package, [`@w.ui/wui-react`](./NPM_README.md), has its own build and release process. It provides base components and grouped layout, forms, data display, animation, media, visualization, and editor entry points.
-
-Browse the [interactive Storybook](https://wkylin.github.io/pro-react-admin/storybook/) or run `pnpm --filter @pro-react-admin/storybook storybook` locally. The [package usage guide](./NPM_README.md) lists installation commands, peer dependencies, imports, and integration requirements.
-
-## Guides and contribution
-
-Most detailed engineering and deployment guides are currently in Chinese.
-
-- [Getting started: commands, accounts, and local previews](./docs/development/GETTING_STARTED.md)
-- [Business page patterns: UI, source, Providers, and permissions](./docs/development/PAGE_PATTERNS.md)
-- [Showcase CRM demo: customers, follow-ups, and opportunity stages](./docs/development/CRM_DEMO.md), with session-only fictional data. Real Enterprise builds include persistent, tenant-scoped sales records. See the [Enterprise sales workspace](./docs/development/SALES.md)
-- [Architecture and module boundaries](./docs/architecture/ARCHITECTURE.md)
-- [Tenant permissions and Enterprise resources](./docs/operations/ENTERPRISE.md)
-- [Multi-project scaffolding](./docs/development/MULTI_PROJECT.md) and [microfrontends](./docs/deployment/MFE_DEPLOYMENT.md)
-- [GitHub Pages and Vercel deployment](./docs/deployment/PAGES_VERCEL_GUIDE.md)
-- [Quality checks](./docs/development/QUALITY.md), [contribution guide](./CONTRIBUTING.md), and [security policy](./SECURITY.md)
-- [Full documentation index](./docs/README.md)
-
-Licensed under the [MIT License](./LICENSE).
+Most engineering guides are in Chinese. Start with [Getting started](./docs/development/GETTING_STARTED.md), [Enterprise resources](./docs/operations/ENTERPRISE.md), [Deployment](./docs/deployment/DEPLOY.md), and the [documentation index](./docs/README.md). See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md). Licensed under [MIT](./LICENSE).

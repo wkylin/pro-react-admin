@@ -46,7 +46,7 @@ export const administrationModule: ApplicationModule = {
 }
 ```
 
-应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；业务模块按应用组合，default 只装配展示功能，Enterprise 在真实模式装配组织管理和销售。
+应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；业务模块按应用组合，default 只装配展示功能，Enterprise 在真实模式装配组织管理、销售和技术底座助手。
 
 标题、语言键、菜单位置和页面权限维护在 `config/route-policy.json`（默认入口）和 `config/route-policy.enterprise.json`（企业入口）。增加模块页面时，在目标项目策略中声明精确路径及权限；如需侧栏或搜索入口，再声明 menu。既有导航会按项目实际路由及当前权限过滤。`check:route-contract` 同时扫描应用 `.routes.tsx` 和各 feature 的 `routes.tsx`，检查重复页面、孤立菜单与失效策略。
 

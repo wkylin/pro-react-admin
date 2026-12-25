@@ -28,6 +28,7 @@ const sources = [
   'server/src/enterprise/domain.mts',
   'server/src/enterprise/crm.mts',
   'server/src/enterprise/crm-schema.mts',
+  'server/src/enterprise/assistant-schema.mts',
   'server/src/enterprise/totp.mts',
   'packages/auth/src/accessDecision.ts',
 ]
