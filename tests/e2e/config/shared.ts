@@ -17,7 +17,7 @@ export const sharedConfig = {
   projects: [{ name: 'chromium' }],
 } satisfies PlaywrightTestConfig
 
-export function e2eReport(target: 'webpack' | 'vite' | 'enterprise-demo' | 'enterprise-api' | 'mfe') {
+export function e2eReport(target: 'webpack' | 'vite' | 'enterprise-demo' | 'enterprise-api' | 'cross-browser' | 'mfe') {
   const directory = path.join(workspaceRoot, 'tests/reports/e2e', target)
   return {
     outputDir: path.join(directory, 'artifacts'),

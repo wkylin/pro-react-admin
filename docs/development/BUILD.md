@@ -38,7 +38,7 @@ pnpm run serve:dist
 
 生产构建前可运行 `pnpm run optimize:media`，CI 默认跳过（`OPTIMIZE_MEDIA=1` 可强制）；FFmpeg 说明见[媒体](./FFMPEG_INSTALLATION.md)。`BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats` 关闭 Sentry 上传，并生成 `artifacts/build/webpack/showcase/stats.json` 与可交互的 `report.html`。前者供体积门禁读取，后者供浏览器检查模块/包占比。`artifacts/` 被 Git 忽略，不进入部署目录。直接调用 Webpack 不会执行这些准备步骤。
 
-统一工程入口支持 `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats`，将当前项目产物与 `artifacts/build/webpack/enterprise/{stats.json,report.html}` 同时生成。构建计划、doctor、dry-run、项目脚手架及预览共享注册表解析，见[多项目](./MULTI_PROJECT.md)。
+统一工程入口支持 `BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats`，将当前项目产物与 `artifacts/build/webpack/admin/{stats.json,report.html}` 同时生成。构建计划、doctor、dry-run、项目脚手架及预览共享注册表解析，见[多项目](./MULTI_PROJECT.md)。
 
 ### Vite
 
@@ -55,7 +55,7 @@ showcase 的 `dev` 只启动 Vite 前端；开发埋点和 GitHub 演示登录�
 
 `BUILD_TOOL=vite pnpm run serve:dist` 和 `test:e2e:vite` 读取 `dist-vite`，默认 Webpack 预览与测试读取 `dist`。
 
-Vite 默认应用输出 `dist-vite`，其它项目输出 `dist-vite-<项目名>`；预览端口为 5174。构建 Pages 或聚合微前端时，脚本会按部署契约设置 `VITE_OUT_DIR`。`--stats` 生成 `artifacts/build/vite/<项目名>/stats.json` 和可交互的 `report.html`；`check:bundle-budget` 当前只读取 Webpack stats。运行 `pnpm --filter @pro-react-admin/showcase build -- --stats` 可分析默认 Vite 应用。Storybook 与组件库的双构建命令见 [Storybook](./STORYBOOK.md) 和 [组件库构建](../deployment/LIBRARY_PUBLISH_GUIDE.md)。
+Vite 默认应用输出 `dist-vite`，其它项目输出 `dist-vite-<项目名>`；预览端口为 5174。构建 Pages 或聚合微前端时，脚本会按部署契约设置 `VITE_OUT_DIR`。`--stats` 生成 `artifacts/build/vite/<项目名>/stats.json` 和可交互的 `report.html`。运行 `pnpm --filter @pro-react-admin/showcase build -- --stats` 可分析默认 Vite 应用。Storybook 与组件库的双构建命令见 [Storybook](./STORYBOOK.md) 和 [组件库构建](../deployment/LIBRARY_PUBLISH_GUIDE.md)。
 
 旧根目录的 `build-stats.json` 是一次构建的静态体积快照，既不是配置，也不会随新代码更新，已删除。重新运行带 `--stats` 的 showcase 构建生成本次结果；两种分析图分别由仓库已安装的 `webpack-bundle-analyzer` 与 `rollup-plugin-visualizer` 生成。运行 `pnpm run analyze:report` 后访问 `http://localhost:8766/webpack/showcase/report.html` 或 `/vite/showcase/report.html`；HTML 文件也可以直接在浏览器打开。
 
@@ -70,6 +70,8 @@ Vite 默认应用输出 `dist-vite`，其它项目输出 `dist-vite-<项目名>`
 展示路由使用 @loadable/component，认证与管理模块使用 React.lazy 按需加载。企业项目使用自己的路由树，避免导入展示路由清单。首页与作品集现在也是异步入口；shared/vendor 分块会影响实际初始加载，所以仅添加 lazy 不足以证明减小首屏。
 
 config/bundle-budget.json 保存原始 JS/CSS 预算。check-bundle-budget 从 entrypoint 汇总初始体积，并对全部 JS/CSS（含异步 chunk）检查单资源预算；`assetAllowances` 为按路由或语言按需加载的重型资源（Monaco worker/编辑器、完整长篇小说文本）声明单独上限和原因。它不包含图片、视频、source map，不是 gzip 大小。更新预算需先比较新的 stats 和加载行为。本次门禁按新结果收紧为展示初始 3.2 MiB、企业初始 3 MiB、单资源 3 MiB；企业全部 JS/CSS 另有 5 MiB 限额；stats 显式列出缓存资源，避免隐藏分组漏检异步 chunk。
+
+Vite 的 `config/vite-bundle-budget.json` 单独限制入口及其静态依赖的 JS/CSS gzip 大小之和，不包含 HTML、字体或懒加载路由。构建时加 `--stats` 后运行 `node scripts/check-vite-bundle-budget.mjs showcase` 或 `node scripts/check-vite-bundle-budget.mjs admin`；CI 会检查两个入口。压缩体积是资源预算，不等同于真实用户的加载时间。
 
 Sentry 在启用时动态导入；设置抽屉、鼠标与轨迹效果按需加载且装饰默认关闭。入口体积仍需汇总所有共享 chunk，不能把压缩前产物等同于首屏速度。
 

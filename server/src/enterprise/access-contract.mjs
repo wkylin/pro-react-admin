@@ -52,6 +52,63 @@ export async function verifyApprovalContract(t, service) {
     assert.equal((await service.listAccessRequests(actor, { status: 'pending' })).total, 1)
     assert.equal((await service.list(actor, 'audit', { search: 'access_propose' })).total, 1)
     await service.decideAccess(reviewer, first.id, { decision: 'reject', reason: 'More information needed' })
-    assert.notEqual((await service.proposeAccess(actor, proposal)).id, first.id)
+    const replacement = await service.proposeAccess(actor, proposal)
+    assert.notEqual(replacement.id, first.id)
+    await service.decideAccess(reviewer, replacement.id, { decision: 'reject', reason: 'Contract cleanup' })
+  })
+
+  await t.test('approval is atomic on audit failure and changes existing session permissions', async (approval) => {
+    const memberToken = (await service.login({ ...credentials, email: 'member0@contract.test' })).token
+    const listAsMember = async () => service.list(await service.authenticate(memberToken), 'users', {})
+    await assert.rejects(listAsMember, { status: 403 })
+
+    const change = { kind: 'role', targetId: role.id, change: { permissions: ['user:read'] } }
+    const { fingerprint } = await service.previewAccess(actor, change)
+    const request = await service.proposeAccess(actor, { ...change, fingerprint, reason: 'Grant user read' })
+    const decide = () => service.decideAccess(reviewer, request.id, { decision: 'approve', reason: 'Reviewed' })
+    await assert.rejects(
+      async () =>
+        service.decideAccess(actor, request.id, {
+          decision: 'approve',
+          reason: 'Self review',
+        }),
+      { status: 403, code: 'independent_review_required' }
+    )
+    const auditBefore = (await service.list(actor, 'audit', { search: 'access_approved' })).total
+
+    await approval.test('audit failure rolls back the role and approval', async (failure) => {
+      failure.mock.method(service, 'audit', () => {
+        throw new Error('audit_unavailable')
+      })
+      await assert.rejects(async () => decide(), /audit_unavailable/)
+      assert.deepEqual((await service.getOne(actor, 'roles', role.id)).permissions, [])
+      assert.ok(
+        (await service.listAccessRequests(actor, { status: 'pending' })).items.some((item) => item.id === request.id)
+      )
+      assert.equal((await service.list(actor, 'audit', { search: 'access_approved' })).total, auditBefore)
+      await assert.rejects(listAsMember, { status: 403 })
+    })
+
+    assert.equal((await decide()).status, 'approved')
+    assert.ok((await listAsMember()).total > 0)
+    assert.equal((await service.list(actor, 'audit', { search: 'access_approved' })).total, auditBefore + 1)
+
+    const revoke = { kind: 'role', targetId: role.id, change: { permissions: [] } }
+    const revokedPreview = await service.previewAccess(actor, revoke)
+    const revocation = await service.proposeAccess(actor, {
+      ...revoke,
+      fingerprint: revokedPreview.fingerprint,
+      reason: 'Revoke user read',
+    })
+    assert.equal(
+      (
+        await service.decideAccess(reviewer, revocation.id, {
+          decision: 'approve',
+          reason: 'Reviewed',
+        })
+      ).status,
+      'approved'
+    )
+    await assert.rejects(listAsMember, { status: 403 })
   })
 }

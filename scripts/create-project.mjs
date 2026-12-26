@@ -92,6 +92,26 @@ export function createProjectDraft(
   }
   return { registry: next, files, appFiles }
 }
+
+// Validate the entire destination and workspace edit before creating any files.
+export function planProjectDestination(name, appDirectory, workspace) {
+  try {
+    fs.lstatSync(appDirectory)
+    throw new Error(`Refusing to overwrite ${appDirectory}`)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  const member = `  - apps/${name}`
+  const newline = workspace.includes('\r\n') ? '\r\n' : '\n'
+  const lines = workspace.split(newline)
+  if (lines.includes(member)) throw new Error(`Workspace already contains apps/${name}`)
+  const anchor = '  - apps/starter'
+  const anchorIndex = lines.indexOf(anchor)
+  if (anchorIndex < 0) throw new Error('Cannot register project: apps/starter is missing from pnpm-workspace.yaml')
+  lines.splice(anchorIndex + 1, 0, member)
+  return lines.join(newline)
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [name, ...args] = process.argv.slice(2)
   const usage = 'Usage: create-project.mjs <name> [--preset enterprise] [--remote --port 8083] [--dry-run]'
@@ -112,8 +132,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else throw new Error(usage)
   }
   const draft = createProjectDraft(name, { remote, port, preset })
+  const appDirectory = path.resolve(workspaceRoot, 'apps', name)
   const directory = path.resolve(workspaceRoot, draft.registry.projects[name].sourceRoot)
-  if (fs.existsSync(directory)) throw new Error(`Refusing to overwrite ${directory}`)
+  const workspaceFile = path.join(workspaceRoot, 'pnpm-workspace.yaml')
+  const workspace = fs.readFileSync(workspaceFile, 'utf8')
+  const nextWorkspace = planProjectDestination(name, appDirectory, workspace)
   if (dryRun)
     console.log(
       JSON.stringify(
@@ -132,18 +155,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       fs.mkdirSync(path.dirname(output), { recursive: true })
       fs.writeFileSync(output, await format(source, { filepath: output }), { flag: 'wx' })
     }
-    const appDirectory = path.resolve(workspaceRoot, 'apps', name)
     for (const [relative, source] of Object.entries(draft.appFiles)) {
       const output = path.join(appDirectory, relative)
       fs.mkdirSync(path.dirname(output), { recursive: true })
       fs.writeFileSync(output, source, { flag: 'wx' })
     }
-    const workspaceFile = path.join(workspaceRoot, 'pnpm-workspace.yaml')
-    const workspace = fs.readFileSync(workspaceFile, 'utf8')
-    const member = `  - apps/${name}`
-    if (!workspace.split('\n').includes(member)) {
-      fs.writeFileSync(workspaceFile, workspace.replace('  - apps/starter\n', `  - apps/starter\n${member}\n`))
-    }
+    fs.writeFileSync(workspaceFile, nextWorkspace)
     fs.writeFileSync(registryFile, JSON.stringify(draft.registry, null, 2) + '\n')
     for (const script of [
       'sync-project-contracts.mjs',

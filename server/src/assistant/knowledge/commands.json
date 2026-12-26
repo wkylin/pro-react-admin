@@ -314,6 +314,10 @@
       "source": "repository"
     },
     {
+      "command": "pnpm run test:e2e:cross-browser",
+      "source": "repository"
+    },
+    {
       "command": "pnpm run test:e2e:enterprise",
       "source": "repository"
     },

@@ -41,32 +41,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Validate package scripts
-        run: pnpm run check:scripts
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
 
-      - name: Lint Markdown documentation
-        run: pnpm run markdownlint
-
-      - name: Lint source and formatting
-        run: pnpm run lint
+      - name: Run shared quality gate
+        run: pnpm run ci:quality
 
       - name: Validate project and client environment configuration
         run: pnpm run check:project-registry
-
-      - name: Validate shared path aliases
-        run: pnpm run check:aliases
-
-      - name: Validate route, menu and permission contracts
-        run: pnpm run check:route-contract
-
-      - name: Validate documentation against current source
-        run: pnpm run check:docs
-
-      - name: Validate translated interface copy
-        run: pnpm run check:i18n
-
-      - name: Enforce shared-layer dependency direction
-        run: pnpm run check:import-boundaries
 
       - name: Validate generated component catalog
         run: pnpm run check:component-catalog
@@ -77,35 +59,8 @@ jobs:
       - name: Validate Vercel build targets and response headers
         run: pnpm run check:deployment-config
 
-      - name: Type-check the application
-        run: pnpm run typecheck
-
-      - name: Strict type-check core architecture boundaries
-        run: pnpm run typecheck:boundaries
-
-      - name: Strict type-check enterprise business backend
-        run: pnpm run typecheck:api
-
-      - name: Verify persistent enterprise API, tenant isolation and transactional audit
-        run: pnpm run test:api
-
-      - name: Strict type-check the public component library
-        run: pnpm run typecheck:lib
-
-      - name: Type-check browser test cases and configuration
-        run: pnpm run test:e2e:typecheck
-
-      - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Test project tooling and scaffolding
-        run: pnpm run test:tooling
-
       - name: Validate generated deployment contracts
         run: pnpm run check:deployment-contracts
-
-      - name: Run Jest with coverage
-        run: pnpm run test:coverage --runInBand
 
       - name: Build production application and collect Webpack stats
         run: BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats
@@ -174,6 +129,16 @@ jobs:
 
       - name: Build Vite application and bundle report
         run: BUILD_TOOL=vite pnpm --filter @pro-react-admin/showcase build -- --stats
+        env:
+          PUBLIC_URL: /
+
+      - name: Enforce Vite showcase bundle budget
+        run: node scripts/check-vite-bundle-budget.mjs showcase
+
+      - name: Build Vite enterprise application and enforce bundle budget
+        run: |
+          BUILD_TOOL=vite pnpm --filter @pro-react-admin/admin build -- --stats
+          node scripts/check-vite-bundle-budget.mjs admin
         env:
           PUBLIC_URL: /
 
@@ -378,6 +343,38 @@ jobs:
           name: enterprise-demo-mock-browser-report-${{ github.run_id }}
           path: tests/reports/
           if-no-files-found: ignore
+
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.29.1
+          run_install: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build enterprise application for the real API
+        run: BUILD_TOOL=webpack REACT_APP_USE_MOCK=false pnpm --filter @pro-react-admin/admin build
+        env:
+          PUBLIC_URL: /
+          APP_BASE_URL: ''
+      - name: Install Firefox and WebKit
+        run: pnpm exec playwright install --with-deps firefox webkit
+      - name: Verify enterprise workflows in Firefox and WebKit
+        run: pnpm run test:e2e:cross-browser
+      - name: Upload cross-browser report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cross-browser-report-${{ github.run_id }}
+          path: tests/reports/e2e/cross-browser/
+          if-no-files-found: ignore
+          retention-days: 14
 
   enterprise-api:
     runs-on: ubuntu-latest

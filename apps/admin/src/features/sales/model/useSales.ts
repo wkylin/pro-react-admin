@@ -28,18 +28,24 @@ export function useSalesAccess() {
     read,
     create: read && hasEffectivePermission(current, 'crm:create'),
     update: read && hasEffectivePermission(current, 'crm:update'),
+    scope: JSON.stringify(current?.roles ?? []),
   }
 }
 
 export function useSales<Q, T>(load: (query: Q, signal: AbortSignal) => Promise<T>, query: Q, delay = 0) {
   const identity = useSessionIdentity()
-  const { read } = useSalesAccess()
+  const { read, scope } = useSalesAccess()
   const version = useSyncExternalStore(subscribe, getRevision)
-  const key = JSON.stringify([identity, query])
+  const key = JSON.stringify([identity, scope, query])
   const request = useEffectEvent((signal: AbortSignal) => load(query, signal))
   const [result, setResult] = useState<{ key: string; version: number; data?: T; error?: string }>()
   useEffect(() => {
-    if (!read) return
+    if (!read) {
+      setResult(undefined)
+      return
+    }
+    // Do not retain data across scope changes, even if the previous identity returns later.
+    setResult((previous) => (previous?.key === key ? previous : undefined))
     const controller = new AbortController()
     const { signal } = controller
     const timer = setTimeout(async () => {

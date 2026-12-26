@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {
   loadProjectRegistry,
@@ -118,6 +120,38 @@ test('project scaffolding creates a registered standalone and remote without han
   assert.equal(remote.registry.remotes.at(-1).envKey, 'MFE_BILLING_URL')
   assert.throws(() => createProjectDraft('billing', { remote: true, port: 8081 }, registry), /Duplicate/)
   assert.throws(() => createProjectDraft('../escape', {}, registry))
+})
+
+test('project scaffolding checks its destination and workspace before writing', async (t) => {
+  const { planProjectDestination } = await import('./create-project.mjs')
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'project-scaffold-'))
+  t.after(() => fs.rmSync(temporary, { recursive: true, force: true }))
+  const destination = path.join(temporary, 'customer')
+  const workspace = 'packages:\n  - apps/starter\n  - apps/admin\n'
+  assert.equal(
+    planProjectDestination('customer', destination, workspace),
+    'packages:\n  - apps/starter\n  - apps/customer\n  - apps/admin\n'
+  )
+  assert.equal(
+    planProjectDestination('customer', destination, 'packages:\r\n  - apps/starter'),
+    'packages:\r\n  - apps/starter\r\n  - apps/customer'
+  )
+  assert.throws(() => planProjectDestination('customer', destination, 'packages:\n  - apps/admin\n'), /missing/)
+  assert.throws(
+    () => planProjectDestination('customer', destination, workspace + '  - apps/customer\n'),
+    /already contains/
+  )
+  assert.equal(fs.existsSync(destination), false)
+
+  fs.mkdirSync(destination)
+  fs.writeFileSync(path.join(destination, 'README.md'), 'existing content')
+  assert.throws(() => planProjectDestination('customer', destination, workspace), /Refusing to overwrite/)
+  assert.equal(fs.readFileSync(path.join(destination, 'README.md'), 'utf8'), 'existing content')
+  assert.equal(fs.existsSync(path.join(destination, 'src')), false)
+
+  fs.rmSync(destination, { recursive: true })
+  fs.symlinkSync(path.join(temporary, 'missing'), destination)
+  assert.throws(() => planProjectDestination('customer', destination, workspace), /Refusing to overwrite/)
 })
 
 test('enterprise preset creates a protected, tenant-backed Vite starter', async () => {
