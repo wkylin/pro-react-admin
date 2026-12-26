@@ -6,14 +6,14 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| 应用与公共包源码文件          |  739 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  600 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| 应用与公共包源码文件          |  757 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  616 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
 | `packages/wui-react/src` 文件 |  564 | 组件库源码、stories 与组件文档                                      |
 | 组件库 TS/JS 源文件           |  395 | 组件库自身源码，不含 MDX                                            |
-| 样式文件                      |   65 | Less、CSS、SCSS                                                     |
-| CSS Modules                   |   59 | 文件名含 `.module.`                                                 |
+| 样式文件                      |   67 | Less、CSS、SCSS                                                     |
+| CSS Modules                   |   61 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  161 | `*.stories.*`                                                       |
-| TS/JS 测试文件                |  124 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
+| TS/JS 测试文件                |  126 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
 | 根 package scripts            |  108 | `package.json#scripts` 命令数                                       |
 | pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 
@@ -24,15 +24,15 @@
 | `apps/showcase/src/components` 与 `packages/app-shell/src/components` |   12 | 含 `index.*` 的模块目录                                   |
 | `apps/showcase/src/components/stateful`                               |    0 | 含 `index.*` 的直接子目录                                 |
 | `apps/showcase/src/components` 独立目录                               |    8 | 未归入现有分类目录的直接子目录                            |
-| `packages/app-shell/src/auth/components` TSX 文件                     |    5 | 认证、鉴权和权限守卫相关模块                              |
+| `packages/app-shell/src/auth/components` TSX 文件                     |    6 | 认证、鉴权和权限守卫相关模块                              |
 | `apps/showcase/src/hooks` 与 `packages/app-shell/src/hooks`           |   23 | 含入口文件的直接 Hook 模块目录，不含聚合入口              |
 | 已删除的 `src/shared/ui`                                              |    0 | 跨应用控件见 `packages/business-ui`                       |
 | `packages/business-ui/src`                                            |    3 | 跨应用后台页面控件                                        |
 | `packages/wui-react/src`                                              |   22 | 已进入独立源码边界的组件库模块                            |
 | `packages/app-shell/src/layouts`                                      |    9 | 应用壳与直接布局组件入口                                  |
 | `apps/showcase/src/pages` 页面入口                                    |   61 | 含 `index.*` 的页面模块目录（直接子目录 40）              |
-| 业务域                                                                |    4 | 已建立 feature-first 入口的业务域（含 showcase 与 admin） |
-| 项目入口                                                              |   10 | 含 `index.*` 的项目模块目录                               |
+| 业务域                                                                |    5 | 已建立 feature-first 入口的业务域（含 showcase 与 admin） |
+| 项目入口                                                              |   12 | 含 `index.*` 的项目模块目录                               |
 
 ## 应用与壳组件入口
 
@@ -183,7 +183,7 @@
 
 ## 鉴权与权限组件文件
 
-| 模块             | 模块           | 模块               | 模块              |
-| ---------------- | -------------- | ------------------ | ----------------- |
-| `AuthButton`     | `AuthShowcase` | `EnterpriseSignIn` | `PermissionGuard` |
-| `ProtectedRoute` |                |                    |                   |
+| 模块              | 模块             | 模块           | 模块               |
+| ----------------- | ---------------- | -------------- | ------------------ |
+| `AccessGate`      | `AuthButton`     | `AuthShowcase` | `EnterpriseSignIn` |
+| `PermissionGuard` | `ProtectedRoute` |                |                    |
