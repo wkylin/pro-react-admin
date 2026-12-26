@@ -6,14 +6,14 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| 应用与公共包源码文件          |  757 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  616 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| 应用与公共包源码文件          |  760 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  618 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
 | `packages/wui-react/src` 文件 |  564 | 组件库源码、stories 与组件文档                                      |
 | 组件库 TS/JS 源文件           |  395 | 组件库自身源码，不含 MDX                                            |
-| 样式文件                      |   67 | Less、CSS、SCSS                                                     |
-| CSS Modules                   |   61 | 文件名含 `.module.`                                                 |
+| 样式文件                      |   68 | Less、CSS、SCSS                                                     |
+| CSS Modules                   |   62 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  161 | `*.stories.*`                                                       |
-| TS/JS 测试文件                |  126 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
+| TS/JS 测试文件                |  127 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
 | 根 package scripts            |  108 | `package.json#scripts` 命令数                                       |
 | pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 
@@ -21,7 +21,7 @@
 
 | 当前目录                                                              | 数量 | 说明                                                      |
 | --------------------------------------------------------------------- | ---: | --------------------------------------------------------- |
-| `apps/showcase/src/components` 与 `packages/app-shell/src/components` |   12 | 含 `index.*` 的模块目录                                   |
+| `apps/showcase/src/components` 与 `packages/app-shell/src/components` |   13 | 含 `index.*` 的模块目录                                   |
 | `apps/showcase/src/components/stateful`                               |    0 | 含 `index.*` 的直接子目录                                 |
 | `apps/showcase/src/components` 独立目录                               |    8 | 未归入现有分类目录的直接子目录                            |
 | `packages/app-shell/src/auth/components` TSX 文件                     |    6 | 认证、鉴权和权限守卫相关模块                              |
@@ -38,11 +38,12 @@
 
 以下清单按当前目录统计 showcase 与 app-shell 组件。
 
-| 模块                                           | 模块                                         | 模块                                            | 模块                                              |
-| ---------------------------------------------- | -------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
-| `apps/showcase/src/components/AnimInViewBasic` | `apps/showcase/src/components/CustomSwitch`  | `apps/showcase/src/components/DeploymentFlow`   | `apps/showcase/src/components/DescBox`            |
-| `apps/showcase/src/components/DottedStepper`   | `apps/showcase/src/components/LandingPage`   | `apps/showcase/src/components/NumberFlowFix`    | `apps/showcase/src/components/SectionNotFound`    |
-| `packages/app-shell/src/components/NoMatch`    | `packages/app-shell/src/components/SafeLink` | `packages/app-shell/src/components/ScrollToTop` | `packages/app-shell/src/components/SettingDrawer` |
+| 模块                                              | 模块                                            | 模块                                          | 模块                                            |
+| ------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| `apps/showcase/src/components/AnimInViewBasic`    | `apps/showcase/src/components/CustomSwitch`     | `apps/showcase/src/components/DeploymentFlow` | `apps/showcase/src/components/DescBox`          |
+| `apps/showcase/src/components/DottedStepper`      | `apps/showcase/src/components/LandingPage`      | `apps/showcase/src/components/NumberFlowFix`  | `apps/showcase/src/components/SectionNotFound`  |
+| `packages/app-shell/src/components/NoMatch`       | `packages/app-shell/src/components/PageLoading` | `packages/app-shell/src/components/SafeLink`  | `packages/app-shell/src/components/ScrollToTop` |
+| `packages/app-shell/src/components/SettingDrawer` |                                                 |                                               |                                                 |
 
 ## Stateful 目录入口
 

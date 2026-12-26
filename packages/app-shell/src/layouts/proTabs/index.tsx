@@ -19,7 +19,7 @@ import { SyncOutlined, FireOutlined, EllipsisOutlined, CloseOutlined } from '@an
 import ErrorBoundary from '@platform/errors/ErrorBoundary'
 import { useTranslation } from 'react-i18next'
 import { useProTabContext, type Pane } from '@layouts/proTabs/context'
-import Loading from '@wui/data-display/Loading'
+import PageLoading from '../../components/PageLoading'
 import Fullscreen from '../fullscreen'
 import KeepAlive from '@platform/keep-alive'
 import styles from './index.module.less'
@@ -374,7 +374,7 @@ const ProTabs = ({ panesItem, tabActiveKey }: ProTabsProps) => {
           <ErrorBoundary key={`${pane.key}:${pane.generation ?? 0}`} onReset={fixError} navigate={redirectTo}>
             <div className="layout-tabpanel">
               <KeepAlive id={pane.key} active={pane.key === visibleActiveKey} persistOnUnmount={pane.key === '/'}>
-                <Suspense fallback={<Loading />}>{pane.content}</Suspense>
+                <Suspense fallback={<PageLoading />}>{pane.content}</Suspense>
               </KeepAlive>
             </div>
           </ErrorBoundary>

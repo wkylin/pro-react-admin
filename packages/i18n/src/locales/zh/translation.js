@@ -268,6 +268,7 @@ const zh = {
     viewOverview: '查看项目概览',
   },
   admin: {
+    pageLoading: '正在准备页面…',
     administration: '组织管理',
     users: '用户管理',
     usersDescription: '管理成员、角色和账号状态。',

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectPageLoading, holdLazyScripts } from './fixtures/pageLoading'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'))
@@ -43,6 +44,24 @@ test('notifications center opens from the workspace header and lazy detail route
   await detail.getByRole('button', { name: 'Back to notification center', exact: true }).click()
   await expect(page).toHaveURL(/#\/notifications$/)
   await expect(page.getByRole('heading', { name: 'Notification center', exact: true })).toBeVisible()
+})
+
+test('enterprise notification route shows a page loading state until its lazy chunk is ready', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible()
+  const held = await holdLazyScripts(page)
+  try {
+    await page.evaluate(() => {
+      window.location.hash = '#/notifications'
+    })
+    const loading = await expectPageLoading(page, held)
+    held.release()
+    await expect(page.getByRole('heading', { name: 'Notification center', exact: true })).toBeVisible()
+    await expect(loading).toHaveCount(0)
+  } finally {
+    held.release()
+  }
 })
 
 test('real user creation remains disabled for independent review and survives a reload with server audit', async ({

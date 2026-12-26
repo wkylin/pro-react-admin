@@ -283,6 +283,7 @@ const en = {
     viewOverview: 'View project overview',
   },
   admin: {
+    pageLoading: 'Preparing page…',
     administration: 'Administration',
     users: 'Users',
     usersDescription: 'Manage members, roles, and account status.',

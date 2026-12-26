@@ -3,7 +3,7 @@ import loadable, {
   type LoadableComponent,
   type OptionsWithoutResolver,
 } from '@loadable/component'
-import Loading from '@wui/data-display/Loading'
+import PageLoading from '@stateless/PageLoading'
 
 /**
  * 统一懒加载处理函数
@@ -21,7 +21,7 @@ const lazyLoad = <Props,>(
     })
 
   return loadable(safeImportFunc, {
-    fallback: <Loading />,
+    fallback: <PageLoading />,
     ...options,
   })
 }
@@ -32,14 +32,19 @@ const lazyLoad = <Props,>(
  */
 export const lazyComponents = {
   // 布局组件
-  Layout: lazyLoad(() => import('@pro-react-admin/app-shell').then((module) => ({ default: module.AdminLayout }))),
+  Layout: lazyLoad(() => import('@pro-react-admin/app-shell').then((module) => ({ default: module.AdminLayout })), {
+    fallback: <PageLoading fullPage />,
+  }),
   Dashboard: lazyLoad(() => import('@pages/dashboard')),
   MyPortfilo: lazyLoad(() => import('@pages/portfilo')),
 
   // 认证相关（直接导入，不需要懒加载）
   // SignIn 和 SignUp 在路由中直接导入，不使用懒加载
-  AuthCallback: lazyLoad(() =>
-    import('../../auth/AuthCallback').then(({ AuthCallback }) => ({ default: AuthCallback }))
+  AuthCallback: lazyLoad(
+    () => import('../../auth/AuthCallback').then(({ AuthCallback }) => ({ default: AuthCallback })),
+    {
+      fallback: <PageLoading fullPage />,
+    }
   ),
 
   // 业务页面
