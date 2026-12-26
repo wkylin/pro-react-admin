@@ -21,6 +21,16 @@
   "NumberFlowFix": [],
   "SectionNotFound": [],
   "NoMatch": [],
+  "PageLoading": [
+    {
+      "name": "fullPage",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "Fill the viewport when loading a root-level page.",
+      "description": "是否占满视口；用于根级页面加载。默认随父容器填充。",
+      "defaultValue": "false"
+    }
+  ],
   "SafeLink": [
     {
       "name": "replace",

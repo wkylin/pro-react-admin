@@ -2,8 +2,13 @@ import { useTranslation } from 'react-i18next'
 import logo from '../../assets/images/pro-logo.png'
 import styles from './index.module.less'
 
+export interface PageLoadingProps {
+  /** Fill the viewport when loading a root-level page. */
+  fullPage?: boolean
+}
+
 /** The shared loading state for a lazily loaded application page. */
-export default function PageLoading({ fullPage = false }: { fullPage?: boolean }) {
+export default function PageLoading({ fullPage = false }: PageLoadingProps) {
   const { t } = useTranslation(undefined, { useSuspense: false })
 
   return (

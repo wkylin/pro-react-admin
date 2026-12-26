@@ -134,6 +134,7 @@
   "LandingPage": "当前视频和返回地址写在组件源码里；没有 Props 可替换视频或文案，浏览器自动播放策略也会影响背景播放。",
   "NoMatch": "页面从 Router 读取当前路径；挂载期间会锁定 body 滚动，卸载时恢复。",
   "NumberFlowFix": "当前组件没有公开 Props；展示内容来自内部实现，不能通过 Story 参数更新。",
+  "PageLoading": "页面区域内使用默认布局并给容器确定高度；仅根级页面加载时启用 fullPage。加载文案由当前语言决定。",
   "SafeLink": "普通站内点击会检查权限；外部 URL 或 target=\"_blank\" 会跳过该检查。新窗口链接的 rel 需按业务要求显式传入。",
   "SectionNotFound": "返回模块首页会从当前路径去掉最后一段；应在 Router 内使用，并核对这个规则符合路由结构。",
   "SettingDrawer": "open 由父组件控制；关闭动作需要在 onClose 中更新外部状态。",
