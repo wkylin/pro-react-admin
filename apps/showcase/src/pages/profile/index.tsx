@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, App, Avatar, Button, Result, Select, Skeleton, Space, Switch, Tag } from 'antd'
+import type { RefSelectProps } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { BusinessPage } from '@pro-react-admin/business-ui'
@@ -41,6 +42,7 @@ function ProfileWorkspace({
   const registry = useApplicationModules()
   const { current, loading, status, refreshPermissions } = usePermission()
   const { themeSettings, updateSettings } = useProThemeContext()
+  const themeSelect = useRef<RefSelectProps>(null)
   const [profile, setProfile] = useState(() => {
     const defaults = createProfileDefaults(user.name || user.login)
     try {
@@ -175,11 +177,20 @@ function ProfileWorkspace({
                   <p className={styles.description}>{t('profilePage.themeHelp')}</p>
                 </div>
                 <Select<ThemeMode>
+                  ref={themeSelect}
                   id="profile-theme"
                   className={styles.select}
                   aria-label={t('profilePage.theme')}
                   value={themeSettings.themeMode}
-                  onChange={(themeMode) => updateSettings({ themeMode })}
+                  onChange={(themeMode) => {
+                    const bounds = themeSelect.current?.nativeElement.getBoundingClientRect()
+                    updateSettings(
+                      { themeMode },
+                      bounds
+                        ? { origin: { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } }
+                        : undefined
+                    )
+                  }}
                   options={(['light', 'dark', 'system'] as const).map((value) => ({
                     value,
                     label: t(`profilePage.themes.${value}`),

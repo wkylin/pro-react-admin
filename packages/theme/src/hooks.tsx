@@ -5,10 +5,12 @@ import React, {
   useMemo,
   useEffect,
   useLayoutEffect,
+  useCallback,
   type PropsWithChildren,
 } from 'react'
 import { getThemeVariables } from './palette'
 import tokens from './tokens.json'
+import { finishThemeTransition, transitionTheme, type ThemeTransitionOrigin } from './themeTransition'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type NavTheme = 'light' | 'dark'
@@ -49,7 +51,7 @@ export interface ProThemeContextValue {
   themeSettings: ThemeSettings
   resolvedTheme: 'light' | 'dark'
   setThemeSettings: React.Dispatch<React.SetStateAction<ThemeSettings>>
-  updateSettings: (settings: Partial<ThemeSettings>) => void
+  updateSettings: (settings: Partial<ThemeSettings>, options?: { origin?: ThemeTransitionOrigin }) => void
 }
 
 const ProThemeContext = createContext<ProThemeContextValue | null>(null)
@@ -126,8 +128,7 @@ const ProThemeProvider: React.FC<ProThemeProviderProps> = ({
     }
 
     if (appearanceChanged) {
-      // Commit the new colors before restoring normal hover / interaction transitions.
-      html.getBoundingClientRect()
+      // Restore normal hover / interaction transitions after the new colors have painted.
       firstFrame = requestAnimationFrame(() => {
         secondFrame = requestAnimationFrame(() => html.removeAttribute('data-theme-switching'))
       })
@@ -152,13 +153,24 @@ const ProThemeProvider: React.FC<ProThemeProviderProps> = ({
     }
   }, [])
 
-  const updateSettings = (settings: Partial<ThemeSettings>) => {
-    setThemeSettings((prev) => ({ ...prev, ...settings }))
-  }
+  const updateSettings = useCallback(
+    (settings: Partial<ThemeSettings>, options?: { origin?: ThemeTransitionOrigin }) => {
+      const update = () => setThemeSettings((prev) => ({ ...prev, ...settings }))
+      const nextMode = settings.themeMode
+      if (nextMode) finishThemeTransition()
+      const nextTheme = nextMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : nextMode
+      if (options?.origin && nextTheme && nextTheme !== resolvedTheme) {
+        transitionTheme(update, nextTheme, options.origin)
+      } else {
+        update()
+      }
+    },
+    [resolvedTheme, systemPrefersDark]
+  )
 
   const themeProvider = useMemo<ProThemeContextValue>(
     () => ({ themeSettings, resolvedTheme, setThemeSettings, updateSettings }),
-    [themeSettings, resolvedTheme]
+    [themeSettings, resolvedTheme, updateSettings]
   )
 
   return <ProThemeContext.Provider value={themeProvider}>{children}</ProThemeContext.Provider>

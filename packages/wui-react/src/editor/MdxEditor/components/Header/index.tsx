@@ -13,7 +13,7 @@ export default function Header({
   title?: string
   labels: { theme?: string; copy?: string; download?: string }
   theme: string
-  onThemeChange: () => void
+  onThemeChange: React.MouseEventHandler<HTMLButtonElement>
   onCopy: () => void
   onDownload: () => void
 }) {
@@ -28,6 +28,7 @@ export default function Header({
           className={styles.mdxIconBtn}
           onClick={onThemeChange}
           type="button"
+          data-theme-toggle=""
           aria-label={labels.theme ?? 'Toggle theme'}
           title={labels.theme ?? 'Toggle theme'}
         >

@@ -13,7 +13,7 @@ const RichTextEditor = () => {
         <ProMdxEditor
           title={t('menu.editorTiptap')}
           theme={resolvedTheme}
-          onThemeChange={(themeMode) => updateSettings({ themeMode })}
+          onThemeChange={(themeMode, origin) => updateSettings({ themeMode }, { origin })}
         />
       </section>
     </FixTabPanel>

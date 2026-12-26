@@ -229,6 +229,26 @@ html[data-theme-switching] *::after {
   transition: none !important;
 }
 
+/* Keep snapshots opaque so the radial mask is the only theme transition. */
+html[data-theme-radial]::view-transition {
+  pointer-events: none;
+}
+
+html[data-theme-radial]::view-transition-old(root),
+html[data-theme-radial]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-radial='light']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-radial='dark']::view-transition-new(root),
+html[data-theme-radial='light']::view-transition-old(root) {
+  clip-path: var(--theme-radial-start);
+}
+
 :root {
   --duration: 0.5;
 }

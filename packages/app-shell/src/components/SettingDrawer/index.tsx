@@ -134,7 +134,17 @@ const SettingDrawer: React.FC<SettingDrawerProps> = ({ open, onClose }) => {
           <div className="mb-2 text-sm">{t('settingDrawer.enableDarkMode')}</div>
           <Radio.Group
             value={themeSettings.themeMode}
-            onChange={(e) => changeSetting('themeMode', e.target.value)}
+            onChange={(e) => {
+              const target = e.nativeEvent.target
+              const anchor = target instanceof Element ? (target.closest('label') ?? target) : null
+              const bounds = anchor?.getBoundingClientRect()
+              updateSettings(
+                { themeMode: e.target.value },
+                bounds
+                  ? { origin: { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } }
+                  : undefined
+              )
+            }}
             optionType="button"
             buttonStyle="solid"
           >

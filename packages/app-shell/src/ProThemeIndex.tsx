@@ -28,10 +28,13 @@ const ProThemeIndex: React.FC = () => {
   useRemoveGlobalLoader()
   const { themeSettings, resolvedTheme } = useProThemeContext()
   const { colorPrimary, compactAlgorithm } = themeSettings
-  const appearance = useMemo(
-    () => createAdminTheme({ colorPrimary, compactAlgorithm }, resolvedTheme),
-    [colorPrimary, compactAlgorithm, resolvedTheme]
-  )
+  // Ant Design caches derivative themes by algorithm identity. Keep both variants
+  // stable across appearance changes so returning to a theme reuses its cache.
+  const appearances = useMemo(() => {
+    const settings = { colorPrimary, compactAlgorithm }
+    return { light: createAdminTheme(settings, 'light'), dark: createAdminTheme(settings, 'dark') }
+  }, [colorPrimary, compactAlgorithm])
+  const appearance = appearances[resolvedTheme]
   const { i18n } = useTranslation()
   const isChinese = i18n.resolvedLanguage?.startsWith('zh') ?? true
   useEffect(() => {

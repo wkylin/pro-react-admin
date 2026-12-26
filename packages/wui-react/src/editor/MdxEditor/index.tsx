@@ -1,4 +1,13 @@
-import { useMemo, useRef, useState, useEffect, useCallback, type UIEvent } from 'react'
+import {
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  type MouseEvent,
+  type UIEvent,
+} from 'react'
 import Header from './components/Header/index'
 import Toolbar from './components/Toolbar/index'
 import EditorCore from './components/EditorCore/index'
@@ -28,7 +37,7 @@ export interface MdxEditorProps {
   onChange?: (markdown: string) => void
   readOnly?: boolean
   theme?: 'light' | 'dark'
-  onThemeChange?: (theme: 'light' | 'dark') => void
+  onThemeChange?: (theme: 'light' | 'dark', origin?: { x: number; y: number }) => void
   title?: string
   labels?: { theme?: string; copy?: string; download?: string; placeholder?: string; source?: string }
   downloadFileName?: string
@@ -64,6 +73,13 @@ export default function ProMdxEditor({
   const [toast, setToast] = useState<Toast | null>(null)
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('light')
   const activeTheme = theme ?? localTheme
+  const requestedTheme = useRef(activeTheme)
+  const committedTheme = useRef(activeTheme)
+  const themeRequestId = useRef(0)
+  useLayoutEffect(() => {
+    committedTheme.current = activeTheme
+    requestedTheme.current = activeTheme
+  }, [activeTheme])
   const [editorKey, setEditorKey] = useState(0) // 用于强制刷新工具栏
   const lastMarkdownFromEditorRef = useRef(markdown)
   const toastTimerRef = useRef<number | null>(null)
@@ -137,11 +153,25 @@ export default function ProMdxEditor({
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2000)
   }, [])
 
-  const handleThemeChange = useCallback(() => {
-    const next = activeTheme === 'dark' ? 'light' : 'dark'
-    if (theme === undefined) setLocalTheme(next)
-    onThemeChange?.(next)
-  }, [activeTheme, theme, onThemeChange])
+  const handleThemeChange = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const next = requestedTheme.current === 'dark' ? 'light' : 'dark'
+      if (theme === undefined) setLocalTheme(next)
+      const bounds = event.currentTarget.getBoundingClientRect()
+      const origin =
+        event.detail > 0
+          ? { x: event.clientX, y: event.clientY }
+          : { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+      onThemeChange?.(next, origin)
+      requestedTheme.current = next
+      const requestId = ++themeRequestId.current
+      // Keep same-turn clicks reversible while respecting a controlled parent that rejects the change.
+      queueMicrotask(() => {
+        if (requestId === themeRequestId.current) requestedTheme.current = committedTheme.current
+      })
+    },
+    [theme, onThemeChange]
+  )
   useEffect(() => {
     editor?.setEditable(!readOnly, false)
   }, [editor, readOnly])

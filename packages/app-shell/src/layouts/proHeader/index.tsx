@@ -70,7 +70,7 @@ interface HeaderActionsProps {
   isTopDarkHeader: boolean
   darkHeaderText: string
   isDark: boolean
-  handleThemeToggle: () => void
+  handleThemeToggle: (event: React.MouseEvent<HTMLElement>) => void
   onSettingClick?: () => void
   redirectGithub: () => void
   redirectWiki: () => void
@@ -357,11 +357,16 @@ const renderDesktopNav = (isMobile: boolean, layout: HeaderLayout | undefined, c
   )
 }
 
-const renderThemeToggleAction = (t: TFunction, isDark: boolean, handleThemeToggle: () => void): ReactNode => (
+const renderThemeToggleAction = (
+  t: TFunction,
+  isDark: boolean,
+  handleThemeToggle: (event: React.MouseEvent<HTMLElement>) => void
+): ReactNode => (
   <Tooltip title={isDark ? t('header.themeLight') : t('header.themeDark')} placement="bottom">
     <Button
       aria-label={isDark ? t('header.themeLight') : t('header.themeDark')}
       aria-pressed={isDark}
+      data-theme-toggle=""
       onClick={handleThemeToggle}
       size="small"
       style={HEADER_ACTION_BUTTON_STYLE}
@@ -705,6 +710,10 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
   } = theme.useToken()
   const { themeSettings, resolvedTheme, updateSettings } = useProThemeContext()
   const isDark = resolvedTheme === 'dark'
+  const requestedTheme = React.useRef(resolvedTheme)
+  React.useLayoutEffect(() => {
+    requestedTheme.current = resolvedTheme
+  }, [resolvedTheme])
   const effectiveNavTheme = isDark ? 'dark' : themeSettings.navTheme
 
   const isTopDarkHeader = layout === 'top' && effectiveNavTheme === 'dark'
@@ -715,9 +724,56 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
   const headerHoverBg = isTopDarkHeader ? darkNavigation.hover : colorBgTextHover
   const headerFocusColor = isTopDarkHeader ? getThemeAccents('dark', themeSettings.colorPrimary).primary : colorPrimary
 
-  const handleThemeToggle = () => {
-    updateSettings({ themeMode: isDark ? 'light' : 'dark' })
+  const toggleThemeAt = React.useCallback(
+    (origin: { x: number; y: number }) => {
+      const nextTheme = requestedTheme.current === 'dark' ? 'light' : 'dark'
+      updateSettings({ themeMode: nextTheme }, { origin })
+      requestedTheme.current = nextTheme
+    },
+    [updateSettings]
+  )
+
+  const handleThemeToggle = (event: React.MouseEvent<HTMLElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const origin =
+      event.detail > 0
+        ? { x: event.clientX, y: event.clientY }
+        : { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+    toggleThemeAt(origin)
   }
+
+  React.useEffect(() => {
+    // Chromium may hit-test an active view-transition snapshot as <html>, even when its
+    // pseudo-elements have pointer-events: none. Keep the theme button reversible.
+    const onSnapshotClick = (event: MouseEvent) => {
+      if (!document.documentElement.dataset.themeRadial || event.target !== document.documentElement || !event.detail)
+        return
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-theme-toggle]')).find((element) => {
+        const bounds = element.getBoundingClientRect()
+        return (
+          bounds.width > 0 &&
+          bounds.height > 0 &&
+          event.clientX >= bounds.left &&
+          event.clientX <= bounds.right &&
+          event.clientY >= bounds.top &&
+          event.clientY <= bounds.bottom
+        )
+      })
+      if (button)
+        button.dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: event.clientX,
+            clientY: event.clientY,
+            detail: event.detail,
+            view: window,
+          })
+        )
+    }
+    window.addEventListener('click', onSnapshotClick, true)
+    return () => window.removeEventListener('click', onSnapshotClick, true)
+  }, [])
 
   // 全局搜索弹窗控制
   const [searchOpen, setSearchOpen] = React.useState(false)
