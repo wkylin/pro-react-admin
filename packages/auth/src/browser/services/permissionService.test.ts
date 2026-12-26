@@ -103,3 +103,66 @@ describe('permission cache validity', () => {
     expect(permissionService.peekPermissions()).toBeNull()
   })
 })
+
+describe('showcase workbench cache upgrade', () => {
+  const getUserPermissions = jest.fn()
+  const upgraded = {
+    userId: '4',
+    username: 'user',
+    roles: [],
+    permissions: ['ai-workbench:read'],
+    routes: ['/ai-workbench'],
+  }
+  const stale = { userId: '4', username: 'user', roles: [{ code: 'user' }], permissions: ['home:read'], routes: ['/'] }
+
+  beforeEach(() => {
+    jest.resetModules()
+    localStorage.clear()
+    process.env.REACT_APP_USE_MOCK = 'true'
+    getUserPermissions.mockReset().mockResolvedValue(upgraded)
+    jest.doMock('../api/permission', () => ({ getUserPermissions, isDemoPermissionMode: () => true }))
+  })
+
+  afterAll(() => {
+    if (previousMockMode === undefined) delete process.env.REACT_APP_USE_MOCK
+    else process.env.REACT_APP_USE_MOCK = previousMockMode
+  })
+
+  test.each(['user', 'github'])('refreshes stale %s showcase permissions on reload', async (identity) => {
+    if (identity === 'github') localStorage.setItem('github_demo_user', JSON.stringify({ id: 42, login: 'octocat' }))
+    else localStorage.setItem('token', JSON.stringify({ token: 'user@test.com' }))
+    localStorage.setItem('permissions_auth_key', identity === 'github' ? 'token:github-demo:42' : 'token:user@test.com')
+    localStorage.setItem('permissions_fetch_time', String(Date.now()))
+    localStorage.setItem('user_permissions', JSON.stringify(stale))
+    const { permissionService } = require('./permissionService')
+    expect(permissionService.peekPermissions()).toBeNull()
+    await expect(permissionService.getPermissions()).resolves.toEqual(upgraded)
+    expect(getUserPermissions).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not refresh a real enterprise permission cache', () => {
+    const session = {
+      token: 'a'.repeat(43),
+      tenantId: 'acme',
+      expiresAt: Date.now() + 60000,
+      user: { id: '1', name: 'User', email: 'user@example.test' },
+    }
+    localStorage.setItem('enterprise_session', JSON.stringify(session))
+    localStorage.setItem('permissions_auth_key', `tenant:acme|token:${session.token}`)
+    localStorage.setItem('permissions_fetch_time', String(Date.now()))
+    localStorage.setItem('user_permissions', JSON.stringify(stale))
+    const { permissionService } = require('./permissionService')
+    expect(permissionService.peekPermissions()).toEqual(stale)
+    expect(getUserPermissions).not.toHaveBeenCalled()
+  })
+
+  test('does not replace a custom showcase permission snapshot', () => {
+    localStorage.setItem('token', JSON.stringify({ token: 'custom@example.test' }))
+    localStorage.setItem('permissions_auth_key', 'token:custom@example.test')
+    localStorage.setItem('permissions_fetch_time', String(Date.now()))
+    localStorage.setItem('user_permissions', JSON.stringify(stale))
+    const { permissionService } = require('./permissionService')
+    expect(permissionService.peekPermissions()).toEqual(stale)
+    expect(getUserPermissions).not.toHaveBeenCalled()
+  })
+})

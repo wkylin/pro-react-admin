@@ -42,6 +42,7 @@ const managerRoutes = [
 // 业务员：业务相关功能
 const businessRoutes = [
   '/',
+  '/ai-workbench',
   '/business',
   '/dashboard',
   '/demo',
@@ -55,6 +56,7 @@ const businessRoutes = [
 // 普通用户：基础查看功能
 const userRoutes = [
   '/',
+  '/ai-workbench',
   '/demo',
   '/component-playground',
   '/dashboard',
@@ -65,7 +67,7 @@ const userRoutes = [
   '/svg-viewer',
 ]
 
-const reviewerRoutes = ['/', '/profile', '/permission', '/administration/access-requests']
+const reviewerRoutes = ['/', '/ai-workbench', '/profile', '/permission', '/administration/access-requests']
 
 /**
  * 预定义角色
@@ -103,7 +105,7 @@ export const mockRoles: Role[] = [
     name: '业务员',
     code: 'business_user',
     description: '拥有业务相关权限',
-    permissions: ['home:read', 'business:*', 'tech:read'],
+    permissions: ['home:read', 'business:*', 'tech:read', 'ai-workbench:read'],
     isDefault: true,
   },
   {
@@ -111,7 +113,7 @@ export const mockRoles: Role[] = [
     name: '普通用户',
     code: 'user',
     description: '仅拥有基本权限',
-    permissions: ['home:read', 'dashboard:read'],
+    permissions: ['home:read', 'dashboard:read', 'ai-workbench:read'],
     isDefault: true,
   },
   {
@@ -119,7 +121,7 @@ export const mockRoles: Role[] = [
     name: '独立审批人',
     code: 'reviewer',
     description: '审核其他成员提交的访问权限变更',
-    permissions: ['home:read', 'profile:read', 'permission:read', 'access:read', 'access:approve'],
+    permissions: ['home:read', 'profile:read', 'permission:read', 'access:read', 'access:approve', 'ai-workbench:read'],
     isDefault: false,
   },
 ]

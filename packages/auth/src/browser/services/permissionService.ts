@@ -167,7 +167,24 @@ class PermissionService {
       }
 
       if (stored && lastFetch) {
-        this.userPermissions = this.normalizeUserPermissions(JSON.parse(stored))
+        const cached = this.normalizeUserPermissions(JSON.parse(stored))
+        // Refresh pre-workbench showcase grants for the built-in demo and GitHub
+        // visitors. Never rewrite or broaden a real enterprise permission cache.
+        const staleShowcaseRole = cached.roles.some((role) => ['user', 'business_user', 'reviewer'].includes(role.code))
+        const isBuiltInDemoIdentity =
+          currentAuthKey.startsWith('token:github-demo:') ||
+          ['token:user@test.com', 'token:business@test.com', 'token:reviewer@test.com'].includes(currentAuthKey)
+        if (
+          permissionAPI.isDemoPermissionMode?.() &&
+          !readEnterpriseSession() &&
+          isBuiltInDemoIdentity &&
+          staleShowcaseRole &&
+          (!cached.routes.includes('/ai-workbench') || !cached.permissions.includes('ai-workbench:read'))
+        ) {
+          this.clearCache()
+          return
+        }
+        this.userPermissions = cached
         this.cachedAuthKey = currentAuthKey
         this.lastFetchTime = parseInt(lastFetch, 10)
 
