@@ -1002,6 +1002,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const showHardcover = (isClosedCover && !isTurning && !isClosing) || isTurningBook
   const turnoverRef = useRef(false)
   const turnoverFrameRef = useRef(0)
+  const turnoverFocusRef = useRef(false)
   const lastReportedPage = useRef(-1)
   const turningRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -1493,12 +1494,21 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       bookWrapperRef.current?.getBoundingClientRect()
       turnoverFrameRef.current = requestAnimationFrame(() => {
         setIsTurningBook(false)
-        turnoverFrameRef.current = requestAnimationFrame(() => coverTriggerRef.current?.focus({ preventScroll: true }))
+        turnoverFrameRef.current = requestAnimationFrame(() => {
+          if (turnoverFocusRef.current && document.activeElement === containerRef.current) {
+            coverTriggerRef.current?.focus({ preventScroll: true })
+          }
+          turnoverFocusRef.current = false
+        })
       })
     })
   }
-  const turnToFrontCover = () => {
+  const turnToFrontCover = (trigger: HTMLElement) => {
     if (isTurning || isTurningBook || !atBackCover || (!meshReady && !meshFailed)) return
+    // The back-cover control disappears during turnover. Keep focus inside the
+    // book while its front cover is being prepared, without moving unrelated focus.
+    turnoverFocusRef.current = document.activeElement === trigger
+    if (turnoverFocusRef.current) containerRef.current?.focus({ preventScroll: true })
     turnoverRef.current = true
     if (reducedMotion) finishTurnover()
     else setIsTurningBook(true)
@@ -2182,6 +2192,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   return (
     <div
       ref={containerRef}
+      tabIndex={-1}
       className={cn(styles.container, isSinglePage && styles.singlePageContainer, className)}
       data-interactive-book
       data-book-paper={isDarkPaperColor(paperColor) ? 'dark' : undefined}
@@ -2557,11 +2568,11 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                   type="button"
                   className={cn(styles.angleControl, isSelected && styles.angleControlActive)}
                   aria-pressed={isSelected}
-                  onClick={() => {
+                  onClick={(event) => {
                     /* On the back cover "封面" is a destination, not a camera
                          preset: turn the whole book over instead of orbiting. */
                     if (atBackCover && preset.label === '封面') {
-                      turnToFrontCover()
+                      turnToFrontCover(event.currentTarget)
                       return
                     }
                     setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })
@@ -2684,7 +2695,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               </div>
               {atBackCover ? (
                 <button
-                  onClick={turnToFrontCover}
+                  onClick={(event) => turnToFrontCover(event.currentTarget)}
                   disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
                   className={styles.returnCoverButton}
                 >

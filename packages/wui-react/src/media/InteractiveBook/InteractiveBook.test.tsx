@@ -162,6 +162,51 @@ test('an external close dismisses a reader already returned from the back to the
   expect(onClose).toHaveBeenCalledTimes(1)
   expect(closeCalls).not.toHaveBeenCalled()
 })
+test.each(['book-pending', 'book-ready', 'other-ready'] as const)(
+  'returning to the front preserves focus correctly: %s',
+  async (scenario) => {
+    const onKeyDown = jest.fn()
+    const { container } = render(
+      <div role="dialog" onKeyDown={onKeyDown}>
+        <button type="button">Other action</button>
+        <InteractiveBook pages={pages} open />
+      </div>
+    )
+    await screen.findByTestId('hardcover')
+    finishFlip(flipProps.pages.length - 1)
+    act(() => meshProps.onReady?.())
+    const trigger = screen.getByRole('button', { name: '封面' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    const book = container.querySelector<HTMLElement>('[data-interactive-book]')!
+    expect(book).toHaveFocus()
+
+    const frames: FrameRequestCallback[] = []
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback)
+      return frames.length
+    })
+    if (scenario === 'other-ready') screen.getByRole('button', { name: 'Other action' }).focus()
+    act(() => {
+      if (scenario === 'book-pending') meshProps.onPending?.()
+      meshProps.onTurnComplete?.()
+    })
+    for (let index = 0; index < 3; index += 1) {
+      act(() => frames.shift()?.(0))
+    }
+    const expectedFocus =
+      scenario === 'book-pending'
+        ? book
+        : scenario === 'book-ready'
+          ? screen.getByRole('button', { name: /点击打开/ })
+          : screen.getByRole('button', { name: 'Other action' })
+    expect(document.activeElement).toBe(expectedFocus)
+    if (scenario === 'book-pending') {
+      fireEvent.keyDown(book, { key: 'Escape' })
+      expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }))
+    }
+  }
+)
 test('preview angle buttons can be hidden while the configured rotatable cover remains available', async () => {
   render(<InteractiveBook pages={pages} showViewControls={false} tilt={4} rotation={32} />)
   await screen.findByTestId('hardcover')
