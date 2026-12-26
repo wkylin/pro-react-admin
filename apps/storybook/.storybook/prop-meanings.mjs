@@ -521,6 +521,7 @@ const componentExact = {
     onChange: '表格分页、筛选或排序变化时调用的 Ant Design Table 回调。',
     scroll: '传给底层 Ant Design Table 的滚动配置。',
   },
+  PageLoading: { fullPage: '是否占满视口；用于根级页面加载。默认随父容器填充。' },
   SafeLink: { onClick: '导航点击回调；权限和外链处理仍由 SafeLink 执行。' },
   Watermark: { content: '绘制在目标容器上的水印文字或内容。' },
   WatermarkProvider: { content: '覆盖子内容的水印文字。' },
