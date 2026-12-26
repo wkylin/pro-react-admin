@@ -5,25 +5,37 @@ const escapeHtml = (value) =>
   })
 
 const entryDetails = {
+  项目概览: {
+    category: 'PLATFORM GUIDE',
+    description: '了解工程能力、源码目录、交付路径与在线演示入口。',
+    mark: 'OV',
+  },
   默认应用: {
     category: 'CORE WORKSPACE',
-    description: '从登录到工作台，体验完整的后台应用与常见业务流程。',
+    description: '从登录到工作台，体验展示应用、业务页面模板与常用组件交互。',
     mark: 'PA',
   },
   企业演示: {
-    category: 'ENTERPRISE',
-    description: '浏览围绕企业管理场景组织的独立演示应用。',
+    category: 'ENTERPRISE DEMO',
+    description: '使用浏览器演示账号，体验精简企业入口与组织管理。',
     mark: 'EN',
   },
-  projectA: {
-    category: 'STANDALONE PROJECT',
-    description: '作为独立项目运行，也可以作为 Remote 接入微前端。',
-    mark: 'A',
+  企业入口: {
+    category: 'LIVE ENTERPRISE',
+    description: '真实租户登录、销售 CRM、通知中心与技术底座助手，连接独立企业 API。',
+    mark: 'EP',
   },
-  projectB: {
+  'project-a': {
     category: 'STANDALONE PROJECT',
-    description: '查看独立路由、共享状态，以及它与 Shell 的组合方式。',
+    description: '独立业务项目，内置登录、路由与状态管理，也可作为 Remote 接入微前端。',
+    mark: 'A',
+    title: 'Project A',
+  },
+  'project-b': {
+    category: 'STANDALONE PROJECT',
+    description: '公开路由与共享状态示例，可独立访问，也可在 Shell 中作为 Remote 加载。',
     mark: 'B',
+    title: 'Project B',
   },
   微前端: {
     category: 'MODULE FEDERATION',
@@ -48,17 +60,44 @@ function renderEntryCard([label, href]) {
     description: '打开应用体验。',
     mark: label.slice(0, 2).toUpperCase(),
   }
+  const title = details.title || label
 
   return `
     <a class="entry-card" href="${escapeHtml(href)}">
       <span class="entry-card__mark" aria-hidden="true">${escapeHtml(details.mark)}</span>
       <span class="entry-card__content">
         <span class="entry-card__category">${escapeHtml(details.category)}</span>
-        <span class="entry-card__title">${escapeHtml(label)}</span>
+        <span class="entry-card__title">${escapeHtml(title)}</span>
         <span class="entry-card__description">${escapeHtml(details.description)}</span>
       </span>
       <span class="entry-card__arrow" aria-hidden="true">${arrowIcon}</span>
     </a>`
+}
+
+export function buildPortalLinks(tasks, repository = 'wkylin/pro-react-admin') {
+  const hasShowcase = tasks.some((task) => task.name === 'showcase')
+  const hasEnterprise = tasks.some((task) => task.name === 'admin')
+  return [
+    ...(hasShowcase
+      ? [
+          ['默认应用', './#/signin'],
+          ['项目概览', './#/overview'],
+        ]
+      : []),
+    ...(hasEnterprise
+      ? [
+          ['企业演示', './enterprise/#/signin'],
+          ...(repository === 'wkylin/pro-react-admin'
+            ? [['企业入口', 'https://pro-react-admin-enterprise.vercel.app/#/signin']]
+            : []),
+        ]
+      : []),
+    ...tasks
+      .filter((task) => task.kind === 'app' && task.action === 'build' && task.destination.startsWith('projects/'))
+      .map((task) => [task.name, `./${task.destination}/`]),
+    ...(tasks.some((task) => task.destination === 'mfe') ? [['微前端', './mfe/#/portal']] : []),
+    ['Storybook', './storybook/'],
+  ]
 }
 
 export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-admin') {
@@ -74,7 +113,7 @@ export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#edf3f8">
-    <meta name="description" content="探索 Pro React Admin ${escapeHtml(version)}：从独立后台到 Module Federation 微前端，了解一套工程底座如何承载多种应用形态。">
+    <meta name="description" content="探索 Pro React Admin ${escapeHtml(version)}：从独立后台、企业工作区到 Module Federation 微前端，了解一套可插拔工程底座如何承载多种应用形态。">
     <title>Pro React Admin ${escapeHtml(version)} · Platform Explorer</title>
     <style>
       :root {
@@ -281,9 +320,9 @@ export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-
       <main>
         <section class="hero" aria-labelledby="page-title">
           <div class="hero__copy">
-            <p class="eyebrow"><span class="eyebrow__dot"></span>ENGINEERING PLATFORM · 5.1</p>
+            <p class="eyebrow"><span class="eyebrow__dot"></span>ENGINEERING PLATFORM · ${escapeHtml(version)}</p>
             <h1 id="page-title">统一工程底座，<br><span>承载多种应用。</span></h1>
-            <p class="hero__description">从独立后台、业务项目到 Module Federation 微前端，这里把它们放进同一套可复用、可演进的工程体系。选择一个入口，开始体验。</p>
+            <p class="hero__description">从独立后台、企业工作区到 Module Federation 微前端，这里把它们放进同一套可插拔、可演进的工程体系。选择一个入口，开始体验。</p>
             <div class="hero__actions">
               <a class="primary-link" href="${escapeHtml(featuredHref)}">从「${escapeHtml(featuredLabel)}」开始${arrowIcon}</a>
               <span class="hero__hint">可独立运行，也可组合扩展</span>
@@ -319,6 +358,7 @@ export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-
             </svg>
             <div class="topology__protocols" aria-label="架构特性">
               <span class="protocol-chip"><strong>Federation</strong> · runtime loading</span>
+              <span class="protocol-chip"><strong>Contracts</strong> · modular features</span>
               <span class="protocol-chip"><strong>Bridge</strong> · explicit communication</span>
             </div>
           </figure>
@@ -333,14 +373,14 @@ export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-
           </nav>
         </section>
 
-        <aside class="architecture-note" aria-label="微前端架构说明">
+        <aside class="architecture-note" aria-label="平台架构说明">
           <div>
             <p class="architecture-note__eyebrow">HOW THE PARTS FIT</p>
-            <h3>Host 负责装配，Remote 保持独立。</h3>
-            <p>Shell 在运行时加载 Project A 与 Project B；Remote 保留自己的路由、入口和构建边界。跨应用消息由经过版本与来源校验的 Bridge 显式传递。</p>
+            <h3>模块契约装配，应用保持独立。</h3>
+            <p>应用由项目注册表声明入口与构建，业务按模块契约装配。Shell 在运行时加载 Project A 与 Project B；企业入口连接独立 API，提供租户隔离、RBAC、持久化与审计，展示应用保留浏览器演示数据。</p>
           </div>
           <div class="architecture-tags" aria-label="关键能力">
-            <span>独立开发与构建</span><span>运行时组合</span><span>显式跨应用通信</span>
+            <span>独立开发与构建</span><span>模块契约装配</span><span>真实租户 API</span><span>显式跨应用通信</span>
           </div>
         </aside>
       </main>
@@ -349,6 +389,8 @@ export function renderPortalHtml(version, links, repository = 'wkylin/pro-react-
         <span>Pro React Admin · 用一套工程规范连接更多业务。</span>
         <nav class="footer__links" aria-label="页脚导航">
           <a href="${escapeHtml(repositoryUrl)}" target="_blank" rel="noreferrer">查看源码</a>
+          <a href="${escapeHtml(`${repositoryUrl}/blob/main/docs/FOUNDATION.md`)}" target="_blank" rel="noreferrer">技术底座手册</a>
+          <a href="${escapeHtml(`${repositoryUrl}/blob/main/docs/deployment/VERCEL_NEON_ENTERPRISE.md`)}" target="_blank" rel="noreferrer">企业部署指南</a>
           <a href="${escapeHtml(`${repositoryUrl}/blob/main/docs/deployment/MFE_DEPLOYMENT.md`)}" target="_blank" rel="noreferrer">微前端架构说明</a>
         </nav>
       </footer>

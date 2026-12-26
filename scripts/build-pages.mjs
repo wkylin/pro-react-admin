@@ -4,7 +4,7 @@ import process from 'node:process'
 import { log } from 'node:console'
 import { spawnSync } from 'node:child_process'
 import { createPagesPlan, createPagesTaskEnv } from '../config/pages-plan.mjs'
-import { renderPortalHtml } from './pages-portal.mjs'
+import { buildPortalLinks, renderPortalHtml } from './pages-portal.mjs'
 import { workspaceRoot, resolveInside } from '../config/project-registry.mjs'
 import { localCli } from './local-cli.mjs'
 
@@ -55,15 +55,7 @@ if (process.argv.includes('--dry-run')) {
     // Copy immediately: ordinary projects and federation remotes share their registered build directory.
     fs.cpSync(source, destination, { recursive: true })
   }
-  const links = [
-    ...(plan.tasks.some((task) => task.name === 'showcase') ? [['默认应用', './#/signin']] : []),
-    ...plan.tasks.filter((task) => task.name === 'admin').map(() => ['企业演示', './enterprise/#/signin']),
-    ...plan.tasks
-      .filter((task) => task.kind === 'app' && task.action === 'build' && task.destination.startsWith('projects/'))
-      .map((task) => [task.name, `./${task.destination}/`]),
-    ...(plan.tasks.some((task) => task.destination === 'mfe') ? [['微前端', './mfe/#/portal']] : []),
-    ['Storybook', './storybook/'],
-  ]
+  const links = buildPortalLinks(plan.tasks, repository)
   const html = renderPortalHtml(version, links, repository)
   fs.writeFileSync(path.join(output, 'portal.html'), html)
   if (!fs.existsSync(path.join(output, 'index.html'))) fs.writeFileSync(path.join(output, 'index.html'), html)
