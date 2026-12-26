@@ -55,7 +55,12 @@ test('notification editing validates fields and updates the shared list, detail,
   const updated = page
     .getByRole('row')
     .filter({ has: page.getByRole('button', { name: '发布审批已完成', exact: true }) })
+  await expect
+    .poll(() => new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('search'))
+    .toBe('发布审批已完成')
+  await expect(page.getByText(/1 条匹配消息/)).toBeVisible()
   await expect(updated.getByText('已读', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '新功能上线', exact: true })).toHaveCount(0)
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: '导出筛选结果', exact: true }).click()
   const download = await downloadPromise
