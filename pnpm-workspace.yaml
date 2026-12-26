@@ -66,6 +66,8 @@ overrides:
   semver@7: 7.8.6
   terser: 5.51.3
   webpack-dev-middleware@6: 7.4.6
+  # 3.7.0 loses the buffer/string backing after clearCache; fixed upstream in 3.7.1.
+  webpack-sources@3: 3.7.1
   ws@7: 7.5.14
   ws@8: 8.23.0
 minimumReleaseAgeExclude:

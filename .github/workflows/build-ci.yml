@@ -103,6 +103,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  vercel-default:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.29.1
+          run_install: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Build Vercel default demo with cold and warm Webpack cache
+        run: |
+          node scripts/build-vercel-default.mjs
+          test -s dist/index.html && test -s dist/version.json
+          node scripts/build-vercel-default.mjs
+          test -s dist/index.html && test -s dist/version.json
+        env:
+          VERCEL: '1'
+          VERCEL_ENV: production
+
   vite:
     runs-on: ubuntu-latest
     timeout-minutes: 45
