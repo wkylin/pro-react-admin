@@ -1004,6 +1004,8 @@ const en = {
     connectionSettings: 'Connection settings',
     connecting: 'Connecting search service…',
     automaticConnectionHint: 'Run a search to connect automatically using the configured demo account.',
+    publicSearchHint:
+      'Guest search uses basic search and returns up to 5 results. Each IP can search 5 times per 10 minutes; the whole site can search 30 times per 24 hours. Do not enter sensitive information.',
     demoAccountHint: 'For the local demo service. Use your own account when connecting to another service.',
     disconnectSearch: 'Disconnect search service',
     connectHint: 'Demo sign-in does not connect live search. Connect an enterprise account to run this query.',

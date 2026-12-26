@@ -39,15 +39,16 @@ node --input-type=module -e "import fs from 'node:fs'; if (!fs.existsSync('.env.
 
 用编辑器打开 `.env.development.local`。共享 `.env` 默认开启浏览器演示登录，本地模板只补 API 配置。admin-api 与 admin 分别启动；没有自定义后端配置时，API 启动会创建隔离的本地 SQLite 演示租户。浏览器 Mock 演示需显式设置 `REACT_APP_USE_MOCK=true`，自建租户按[真实用户登录](#真实用户登录)配置。
 
-| 配置                     | 默认值与作用                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------- |
-| `REACT_APP_USE_MOCK`     | `true`：演示账号；`false`：真实租户登录和 REST 数据                                |
-| `APP_BASE_URL`           | 空：前端请求走同源开发代理；外部 API 可填完整地址                                  |
-| `ENTERPRISE_ENABLED`     | 通用 API 默认 `false`；admin-api 本地启动在真实模式会自动启用                      |
-| `ENTERPRISE_LOCAL_DEMO`  | 默认关闭；设为 `true` 后，admin-api 启动时启用隔离的企业演示 API，保留前端演示登录 |
-| `TRACKING_STORE`         | `memory`：埋点使用内存，与企业 SQLite 持久化独立                                   |
-| `TRACKING_API_PORT`      | `5200`：本地 API 的起始端口，占用时递增                                            |
-| `ENTERPRISE_BOOTSTRAP_*` | 默认注释；仅首次创建真实租户时填写，完成后删除                                     |
+| 配置                             | 默认值与作用                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `REACT_APP_USE_MOCK`             | `true`：演示账号；`false`：真实租户登录和 REST 数据                                |
+| `APP_BASE_URL`                   | 空：前端请求走同源开发代理；外部 API 可填完整地址                                  |
+| `REACT_APP_PUBLIC_TAVILY_ORIGIN` | 可选的线上访客搜索 API HTTPS origin，仅生产展示站构建使用                          |
+| `ENTERPRISE_ENABLED`             | 通用 API 默认 `false`；admin-api 本地启动在真实模式会自动启用                      |
+| `ENTERPRISE_LOCAL_DEMO`          | 默认关闭；设为 `true` 后，admin-api 启动时启用隔离的企业演示 API，保留前端演示登录 |
+| `TRACKING_STORE`                 | `memory`：埋点使用内存，与企业 SQLite 持久化独立                                   |
+| `TRACKING_API_PORT`              | `5200`：本地 API 的起始端口，占用时递增                                            |
+| `ENTERPRISE_BOOTSTRAP_*`         | 默认注释；仅首次创建真实租户时填写，完成后删除                                     |
 
 `.env.development.local` 已被 Git 忽略，模板可以提交，实际凭据只保留在本机。不要直接覆盖已有配置。前端开发入口、`api:bootstrap` 与 `pnpm --filter @pro-react-admin/admin-api dev` 都会读取它。外部命令环境变量优先于文件；配置修改后重启服务。
 

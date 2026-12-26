@@ -414,7 +414,32 @@ export class PostgresEnterpriseService {
       now,
       now
     )
-    if (row && row.attempts > limit) return fail(429, 'login_rate_limited')
+    if (!row) throw new Error('Rate limit charge failed')
+    if (row.attempts > limit) return fail(429, 'login_rate_limited')
+  }
+  /** Shared anonymous search quota. A database failure must deny the upstream call. */
+  async chargeDemoSearchLimit(clientIp: string) {
+    await this.store.transaction(async () => {
+      const now = this.now()
+      const key = createHash('sha256').update('public-tavily-global').digest('hex')
+      const row = await this.store.one<{ attempts: number }>(
+        `INSERT INTO login_rate_limits (client_key,window_started_at,attempts) VALUES (?,?,1)
+       ON CONFLICT (client_key) DO UPDATE SET
+         attempts=CASE WHEN ?-login_rate_limits.window_started_at>=86400000 THEN 1
+           ELSE login_rate_limits.attempts+1 END,
+         window_started_at=CASE WHEN ?-login_rate_limits.window_started_at>=86400000 THEN ?
+           ELSE login_rate_limits.window_started_at END
+       RETURNING attempts`,
+        key,
+        now,
+        now,
+        now,
+        now
+      )
+      if (!row) throw new Error('Demo search quota charge failed')
+      if (row.attempts > 30) return fail(429, 'tavily_quota_exceeded')
+      await this.chargeLoginLimit(`public-tavily-ip:${clientIp}`, 5)
+    })
   }
   /** Durable per-account limit; failed OTP transactions cannot roll back this charge. */
   private async chargeSecondFactor(principalId: string) {

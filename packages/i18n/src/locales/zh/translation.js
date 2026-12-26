@@ -948,6 +948,8 @@ const zh = {
     connectionSettings: '连接设置',
     connecting: '正在连接搜索服务…',
     automaticConnectionHint: '运行搜索时会自动使用已配置的演示账号连接服务。',
+    publicSearchHint:
+      '访客搜索使用基础搜索，最多返回 5 条结果。每个 IP 10 分钟内最多搜索 5 次，全站每 24 小时最多 30 次。请勿输入敏感信息。',
     demoAccountHint: '适用于本地演示服务，连接其他服务时请使用对应账号。',
     disconnectSearch: '断开搜索服务',
     connectHint: '演示登录尚未连接真实搜索，连接企业账号后即可运行当前问题。',

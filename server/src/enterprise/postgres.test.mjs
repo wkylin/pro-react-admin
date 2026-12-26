@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
+import { createHash } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import express from 'express'
@@ -14,12 +15,24 @@ import { verifyApprovalContract } from './access-contract.mjs'
 import { verifyCrmContract } from './crm-contract.mjs'
 
 const db = new PGlite()
+let transactionQueue = Promise.resolve()
 const pool = {
   async query(sql, values) {
     return db.query(sql, values)
   },
   async connect() {
-    return { query: (sql, values) => db.query(sql, values), release() {} }
+    const previous = transactionQueue
+    let unlock
+    transactionQueue = new Promise((resolve) => {
+      unlock = resolve
+    })
+    await previous
+    return {
+      query: (sql, values) => db.query(sql, values),
+      release() {
+        unlock()
+      },
+    }
   },
   async end() {
     await db.close()
@@ -29,6 +42,73 @@ const store = new PostgresEnterpriseStore('', pool)
 const service = new PostgresEnterpriseService(store, { totpKey: Buffer.alloc(32, 7) })
 let server
 let base
+
+test('transaction retries serialization errors and rejects when retry budget is exhausted', async () => {
+  const stubPool = {
+    async connect() {
+      return { async query() {}, release() {} }
+    },
+    async end() {},
+  }
+  const retryStore = new PostgresEnterpriseStore('', stubPool)
+  let attempts = 0
+  assert.equal(
+    await retryStore.transaction(() => {
+      attempts += 1
+      if (attempts < 3) throw Object.assign(new Error('conflict'), { code: '40001' })
+      return 'ok'
+    }),
+    'ok'
+  )
+  assert.equal(attempts, 3)
+  attempts = 0
+  await assert.rejects(
+    retryStore.transaction(() => {
+      attempts += 1
+      throw Object.assign(new Error('conflict'), { code: '40001' })
+    }),
+    (error) => error.code === '40001'
+  )
+  assert.equal(attempts, 3)
+})
+
+test('public search quota is shared and atomic across concurrent clients', async () => {
+  const hash = (value) => createHash('sha256').update(value).digest('hex')
+  const globalKey = hash('public-tavily-global')
+  for (let index = 0; index < 5; index += 1) await service.chargeDemoSearchLimit('same-ip')
+  await assert.rejects(service.chargeDemoSearchLimit('same-ip'), (error) => error.code === 'login_rate_limited')
+  assert.equal((await store.one('SELECT attempts FROM login_rate_limits WHERE client_key=?', globalKey)).attempts, 5)
+  const attempts = await Promise.allSettled(
+    Array.from({ length: 35 }, (_, index) => service.chargeDemoSearchLimit(`client-${index}`))
+  )
+  assert.equal(attempts.filter((result) => result.status === 'fulfilled').length, 25)
+  assert.equal(
+    attempts.filter((result) => result.status === 'rejected' && result.reason.code === 'tavily_quota_exceeded').length,
+    10
+  )
+  for (const [index, result] of attempts.entries()) {
+    if (result.status === 'rejected')
+      assert.equal(
+        await store.one(
+          'SELECT client_key FROM login_rate_limits WHERE client_key=?',
+          hash(`public-tavily-ip:client-${index}`)
+        ),
+        undefined
+      )
+  }
+  await assert.rejects(
+    service.chargeDemoSearchLimit('new-ip-after-quota'),
+    (error) => error.code === 'tavily_quota_exceeded'
+  )
+  assert.equal(
+    await store.one(
+      'SELECT client_key FROM login_rate_limits WHERE client_key=?',
+      hash('public-tavily-ip:new-ip-after-quota')
+    ),
+    undefined
+  )
+  assert.equal((await store.one('SELECT attempts FROM login_rate_limits WHERE client_key=?', globalKey)).attempts, 30)
+})
 
 before(async () => {
   await migratePostgresEnterpriseDatabase(store)

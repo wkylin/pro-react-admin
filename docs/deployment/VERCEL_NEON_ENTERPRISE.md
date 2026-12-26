@@ -35,17 +35,28 @@ API 项目的 `vercel-build` 会先检查类型，再把共享的 TypeScript 模
 
 在 API 项目的 Environment Variables 中核对：
 
-| 变量                        | 配置                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| `DATABASE_URL`              | Neon 的 PostgreSQL **pooled** 连接 URL，带 TLS 配置；仅 API 项目和运维终端可见       |
-| `DATABASE_URL_UNPOOLED`     | Neon 的 **direct** 连接 URL；仅 WebSocket Function 订阅数据库通知使用                |
-| `CORS_ORIGINS`              | 前端精确 origin，例如 `https://your-enterprise-frontend.vercel.app`；多个用逗号分隔  |
-| `ENTERPRISE_TOTP_KEY`       | 可选，`openssl rand -hex 32` 生成的 64 位十六进制密钥；启用验证器后必须保留原值      |
-| `ENTERPRISE_SESSION_TTL_MS` | 可选，默认 `28800000`（8 小时）                                                      |
-| `TAVILY_API_KEY`            | 可选，Tavily API Key；仅 Enterprise API 使用，不放进前端 Vercel 项目或 `REACT_APP_*` |
+| 变量                        | 配置                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Neon 的 PostgreSQL **pooled** 连接 URL，带 TLS 配置；仅 API 项目和运维终端可见                 |
+| `DATABASE_URL_UNPOOLED`     | Neon 的 **direct** 连接 URL；仅 WebSocket Function 订阅数据库通知使用                          |
+| `CORS_ORIGINS`              | 前端精确 origin，例如 `https://your-enterprise-frontend.vercel.app`；多个用逗号分隔            |
+| `ENTERPRISE_TOTP_KEY`       | 可选，`openssl rand -hex 32` 生成的 64 位十六进制密钥；启用验证器后必须保留原值                |
+| `ENTERPRISE_SESSION_TTL_MS` | 可选，默认 `28800000`（8 小时）                                                                |
+| `TAVILY_API_KEY`            | 可选，Tavily API Key；仅 Enterprise API 使用，不放进前端 Vercel 项目或 `REACT_APP_*`           |
+| `TAVILY_DEMO_ENABLED`       | 可选；仅设为 `true` 时开放受限的展示站访客搜索，默认关闭                                       |
 | `ASSISTANT_API_KEY`         | 可选，技术底座助手模型密钥；也可用 `DEEPSEEK_API_KEY` 或 `XAI_API_KEY`。仅 Enterprise API 使用 |
 
 如集成生成的连接变量名称不同，将**池化连接 URL**复制到 API 项目的 `DATABASE_URL`，直连 URL 复制到 `DATABASE_URL_UNPOOLED`。Neon 的事务池不支持 `LISTEN/NOTIFY`，事件订阅必须使用直连；Function 实例没有活跃 WebSocket 连接时会关闭此直连。[Neon 连接池限制](https://neon.com/docs/connect/connection-pooling) 预览环境若也要连接真实数据，应使用独立 Neon 分支或数据库，并显式设置对应环境变量；不要让预览写入生产租户。数据库 URL 和 Tavily key 都只配置在 API 项目。未设置 `TAVILY_API_KEY` 时，AI 工作台仍可使用模拟会话，联网搜索接口返回未配置状态。Vercel 的环境变量更新后需重新部署对应版本。
+
+### 可选：向展示站访客开放 Tavily
+
+访客搜索使用独立的 `POST /api/demo/tavily-search`，不登录企业账号，也不授予企业权限。要启用它，分别配置两个 Vercel 项目的 **Production** 环境：
+
+1. 在 `pro-react-admin-enterprise-api` 配置服务端 `TAVILY_API_KEY` 和 `TAVILY_DEMO_ENABLED=true`，并确认 `CORS_ORIGINS` 包含 `https://pro-react-admin.vercel.app`，然后重新部署 API。关闭功能时将 `TAVILY_DEMO_ENABLED` 删除或设为 `false` 并重新部署。
+2. 在展示站 `pro-react-admin` 配置构建变量 `REACT_APP_PUBLIC_TAVILY_ORIGIN=https://pro-react-admin-enterprise-api.vercel.app`，重新构建和部署展示站。该值仅用于访客搜索，不改变 `APP_BASE_URL` 或展示站的演示登录；必须是 HTTPS origin，不能包含路径。默认未配置，不会自动连接线上访客 API。
+3. 打开 `https://pro-react-admin.vercel.app/#/ai-workbench`，用访客账号运行一次搜索并检查来源。实际请求会消耗 Tavily 额度。
+
+该端点只在 Vercel API 中装配，并要求请求 Origin 为 `https://pro-react-admin.vercel.app`；GitHub Pages、预览域和自托管服务不因上述配置自动开放。服务端强制 basic 搜索、最多 5 条结果，禁用全文和图片，并使用数据库限制每 IP 每 10 分钟 5 次、全局每个 24 小时窗口 30 次；窗口从首个请求开始，数据库不可用时拒绝调用上游。详见 [Tavily Playground](../development/TAVILY_PLAYGROUND.md)。
 
 需要在桌面客户端查看数据库时，按 [DBeaver 连接 Neon 指南](./DBEAVER_NEON_CONNECTION.md)配置 PostgreSQL 主机、端口、账号和 SSL。
 

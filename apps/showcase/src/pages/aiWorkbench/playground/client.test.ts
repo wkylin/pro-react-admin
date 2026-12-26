@@ -56,6 +56,18 @@ it('sends normalized search parameters through the authenticated JSON endpoint',
   expect(init?.body).not.toContain('api_key')
 })
 
+it('uses the public endpoint without sending an existing enterprise credential', async () => {
+  const fetcher = jest.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => response())
+  await expect(searchTavily(request(), { fetcher, publicOrigin: 'https://search.example.test' })).resolves.toEqual(
+    payload()
+  )
+  const [url, init] = fetcher.mock.calls[0]
+  expect(url).toBe('https://search.example.test/api/demo/tavily-search')
+  expect(init?.headers).toEqual({ Accept: 'application/json', 'Content-Type': 'application/json' })
+  expect(init?.credentials).toBe('omit')
+  expect(JSON.parse(init!.body as string)).toEqual(request())
+})
+
 it('validates the draft before contacting any service', async () => {
   const fetcher = jest.fn()
   await expect(searchTavily({ ...request(), query: '' }, { fetcher })).rejects.toMatchObject({

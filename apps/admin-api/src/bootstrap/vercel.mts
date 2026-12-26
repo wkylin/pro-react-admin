@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import helmet from 'helmet'
 import cors from 'cors'
 import { createEnterpriseRouter } from '../../../../server/src/enterprise/router.cjs'
+import { createDemoTavilyRouter } from '../../../../server/src/enterprise/demo-tavily.cjs'
 import { BusinessError } from '../../../../server/src/enterprise/domain.mts'
 import { openPostgresEnterpriseService } from '../../../../server/src/enterprise/postgres-runtime.mts'
 
@@ -30,6 +31,10 @@ function createApp(
       },
       maxAge: 600,
     })
+  )
+  app.use(
+    '/api/demo',
+    createDemoTavilyRouter({ env, charge: (address: string) => service.chargeDemoSearchLimit(address) })
   )
   app.use(express.json({ limit: '1mb' }))
   app.get('/api/health', (_req: IncomingMessage, res: ServerResponse) => {

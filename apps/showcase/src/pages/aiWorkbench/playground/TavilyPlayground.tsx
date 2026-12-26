@@ -3,6 +3,7 @@ import { Alert, App, Button, Tag } from 'antd'
 import { BookOpen, History, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { BusinessPage } from '@pro-react-admin/business-ui'
+import { getEnv } from '@platform/config/env'
 import demoAccount from '@platform/auth/mocks/enterpriseDemo'
 import {
   getSessionIdentity,
@@ -19,12 +20,23 @@ import styles from './index.module.less'
 
 type Status = 'idle' | 'connecting' | 'running' | 'success' | 'error' | 'cancelled'
 
+function getPublicSearchOrigin() {
+  if (getEnv('NODE_ENV') !== 'production') return ''
+  try {
+    const url = new URL(getEnv('REACT_APP_PUBLIC_TAVILY_ORIGIN'))
+    return url.protocol === 'https:' && url.origin === url.href.replace(/\/$/, '') ? url.origin : ''
+  } catch {
+    return ''
+  }
+}
+
 export default function TavilyPlayground() {
   const { t, i18n } = useTranslation()
   const { message } = App.useApp()
   const [draft, setDraft] = useState(createDefaultRequest)
   const [status, setStatus] = useState<Status>('idle')
   const [hasSession, setHasSession] = useState(() => Boolean(readEnterpriseSession()))
+  const publicOrigin = getPublicSearchOrigin()
   const [invalidField, setInvalidField] = useState<keyof TavilySearchRequest>()
   const [failure, setFailure] = useState<{ code: string; connection?: boolean; retryAfter?: number }>()
   const [displayed, setDisplayed] = useState<SearchRun>()
@@ -32,6 +44,10 @@ export default function TavilyPlayground() {
   const [ownedSession, setOwnedSession] = useState<EnterpriseSession>()
   const ownedSessionRef = useRef<EnterpriseSession | undefined>(undefined)
   const rejectedHostSession = useRef<EnterpriseSession | undefined>(undefined)
+  const hostSession = readEnterpriseSession()
+  const publicDemo = Boolean(
+    publicOrigin && !hasSession && (!hostSession || hostSession.token === rejectedHostSession.current?.token)
+  )
   const identityRef = useRef(getSessionIdentity())
   const sequence = useRef(0)
   const activeRequest = useRef<{ id: number; controller: AbortController; identity: string } | undefined>(undefined)
@@ -110,15 +126,17 @@ export default function TavilyPlayground() {
   const execute = async (candidate: TavilySearchRequest) => {
     if (activeRequest.current) return
     if (getSessionIdentity() !== identityRef.current) return
+    let session = getSearchSession()
+    const host = readEnterpriseSession()
+    const usePublic = Boolean(publicOrigin && !session && (!host || host.token === rejectedHostSession.current?.token))
     let request: TavilySearchRequest
     try {
-      request = validateSearchRequest(candidate)
+      request = validateSearchRequest(usePublic ? { ...createDefaultRequest(), query: candidate.query } : candidate)
     } catch (error) {
       if (error instanceof TavilyValidationError) setInvalidField(error.field)
       return
     }
     setInvalidField(undefined)
-    let session = getSearchSession()
     if (!session && ownedSessionRef.current) releaseConnection()
     setHasSession(Boolean(session))
     const id = ++sequence.current
@@ -131,14 +149,14 @@ export default function TavilyPlayground() {
     setInvalidField(undefined)
     setFailure(undefined)
     setDisplayed(undefined)
-    setStatus(session ? 'running' : 'connecting')
+    setStatus(session || usePublic ? 'running' : 'connecting')
     const isActive = () =>
       activeRequest.current?.id === id &&
       !controller.signal.aborted &&
       getSessionIdentity() === identity &&
       identityRef.current === identity
     try {
-      if (!session) {
+      if (!session && !usePublic) {
         const connected = await connectSearchService(demoAccount, { signal: controller.signal })
         if (!isActive()) {
           if (!('totpRequired' in connected)) void disconnectSearchService(connected).catch(() => undefined)
@@ -156,7 +174,10 @@ export default function TavilyPlayground() {
         setHistory([])
         setStatus('running')
       }
-      const response = await searchTavily(request, { signal: controller.signal, session })
+      const response = await searchTavily(request, {
+        signal: controller.signal,
+        ...(session ? { session } : { publicOrigin }),
+      })
       if (!isActive()) return
       const run = { id, request, response, at }
       setDisplayed(run)
@@ -308,6 +329,7 @@ export default function TavilyPlayground() {
           draft={draft}
           running={running}
           hasSession={hasSession}
+          publicDemo={publicDemo}
           connecting={status === 'connecting'}
           invalidField={invalidField}
           onChange={(patch) => {

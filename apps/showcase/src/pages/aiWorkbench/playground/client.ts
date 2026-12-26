@@ -90,6 +90,7 @@ async function responseError(response: Response): Promise<TavilyClientError> {
 
 export interface TavilySearchOptions {
   session?: EnterpriseSession
+  publicOrigin?: string
   signal?: AbortSignal
   fetcher?: typeof fetch
   timeoutMs?: number
@@ -101,13 +102,15 @@ export async function searchTavily(
 ): Promise<TavilySearchResponse> {
   const validated = validateSearchRequest(request)
   if (options.signal?.aborted) throw new TavilyClientError('aborted')
-  let session: EnterpriseSession | null
-  try {
-    session = options.session ? parseEnterpriseSession(options.session) : readEnterpriseSession()
-  } catch {
-    throw new TavilyClientError('sessionRequired')
+  let session: EnterpriseSession | null = null
+  if (!options.publicOrigin) {
+    try {
+      session = options.session ? parseEnterpriseSession(options.session) : readEnterpriseSession()
+    } catch {
+      throw new TavilyClientError('sessionRequired')
+    }
+    if (!session || session.expiresAt <= Date.now()) throw new TavilyClientError('sessionRequired')
   }
-  if (!session || session.expiresAt <= Date.now()) throw new TavilyClientError('sessionRequired')
   const controller = new AbortController()
   let cancellationError: TavilyClientError | undefined
   let cancelRequest: (code: 'aborted' | 'timeout') => void
@@ -129,14 +132,15 @@ export async function searchTavily(
     let response: Response
     try {
       response = await (options.fetcher ?? fetch)(
-        `${getEnv('APP_BASE_URL').replace(/\/+$/, '')}/api/ai/tavily-search`,
+        options.publicOrigin
+          ? `${options.publicOrigin}/api/demo/tavily-search`
+          : `${getEnv('APP_BASE_URL').replace(/\/+$/, '')}/api/ai/tavily-search`,
         {
           method: 'POST',
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.token}`,
-            'X-Tenant-ID': session.tenantId,
+            ...(session ? { Authorization: `Bearer ${session.token}`, 'X-Tenant-ID': session.tenantId } : {}),
           },
           credentials: 'omit',
           signal: controller.signal,

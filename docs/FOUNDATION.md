@@ -271,18 +271,20 @@ node scripts/project-command.mjs build admin --dry-run
 
 ### 身份与数据开关
 
-| 变量                                   | 作用                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `REACT_APP_USE_MOCK=true`              | 启用浏览器演示登录和内存数据                                                              |
-| `REACT_APP_USE_MOCK=false`             | 使用真实租户登录，失败后不会降级为 Mock                                                   |
-| `APP_BASE_URL`                         | 为空表示同源代理；外部 API 填写完整地址                                                   |
-| `ENTERPRISE_ENABLED`                   | 打开企业租户与 RBAC 服务                                                                  |
-| `ENTERPRISE_LOCAL_DEMO=true`           | 仅用于本地 showcase：保留演示登录，同时打开隔离企业 API，供 Tavily 搜索和技术底座助手使用 |
+| 变量                                                     | 作用                                                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `REACT_APP_USE_MOCK=true`                                | 启用浏览器演示登录和内存数据                                                                                      |
+| `REACT_APP_USE_MOCK=false`                               | 使用真实租户登录，失败后不会降级为 Mock                                                                           |
+| `APP_BASE_URL`                                           | 为空表示同源代理；外部 API 填写完整地址                                                                           |
+| `REACT_APP_PUBLIC_TAVILY_ORIGIN`                         | 可选的访客搜索 API HTTPS origin，只用于已启用的线上展示站访客搜索                                                 |
+| `ENTERPRISE_ENABLED`                                     | 打开企业租户与 RBAC 服务                                                                                          |
+| `ENTERPRISE_LOCAL_DEMO=true`                             | 仅用于本地 showcase：保留演示登录，同时打开隔离企业 API，供 Tavily 搜索和技术底座助手使用                         |
+| `TAVILY_DEMO_ENABLED=true`                               | 仅 API 服务端启用限额的 Vercel 访客搜索；密钥仍只保留在 API 服务端                                                |
 | `ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY` 或 `XAI_API_KEY` | 仅 API 进程使用的助手模型密钥，不进入浏览器白名单。自定义地址时同时设置 `ASSISTANT_BASE_URL` 与 `ASSISTANT_MODEL` |
-| `BUILD_TOOL`                           | 选择 `vite` 或 `webpack`                                                                  |
-| `PUBLIC_URL`                           | 静态资源基路径                                                                            |
-| `MFE_ROLE`                             | 选择 `host` 或 `remote`                                                                   |
-| `MFE_PROJECTA_URL`、`MFE_PROJECTB_URL` | 覆盖 Remote 地址                                                                          |
+| `BUILD_TOOL`                                             | 选择 `vite` 或 `webpack`                                                                                          |
+| `PUBLIC_URL`                                             | 静态资源基路径                                                                                                    |
+| `MFE_ROLE`                                               | 选择 `host` 或 `remote`                                                                                           |
+| `MFE_PROJECTA_URL`、`MFE_PROJECTB_URL`                   | 覆盖 Remote 地址                                                                                                  |
 
 配置优先级为：进程环境变量，然后 `.env.<mode>.local`，然后 `.env.<mode>`，然后 `.env.local`，最后 `.env`。修改浏览器变量后必须重启开发服务或重新构建。生产构建读取 `.env.production.local`，不读取开发文件。浏览器白名单见[项目实现参考](reference/PROJECT_REFERENCE.md)。
 

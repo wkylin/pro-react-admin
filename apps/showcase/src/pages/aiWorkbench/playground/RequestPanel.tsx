@@ -9,6 +9,7 @@ interface Props {
   draft: TavilySearchRequest
   running: boolean
   hasSession: boolean
+  publicDemo: boolean
   connecting: boolean
   invalidField?: keyof TavilySearchRequest
   onChange: (patch: Partial<TavilySearchRequest>) => void
@@ -23,6 +24,7 @@ export default function RequestPanel({
   draft,
   running,
   hasSession,
+  publicDemo,
   connecting,
   invalidField,
   onChange,
@@ -110,11 +112,13 @@ export default function RequestPanel({
         <div className={styles.searchConnection} id={`${id}-connection`}>
           <p>
             {t(
-              hasSession
-                ? connectionName
-                  ? 'tavily.connectedSearchAccount'
-                  : 'tavily.usingEnterpriseSession'
-                : 'tavily.automaticConnectionHint',
+              publicDemo
+                ? 'tavily.publicSearchHint'
+                : hasSession
+                  ? connectionName
+                    ? 'tavily.connectedSearchAccount'
+                    : 'tavily.usingEnterpriseSession'
+                  : 'tavily.automaticConnectionHint',
               { account: connectionName }
             )}
           </p>
@@ -124,115 +128,119 @@ export default function RequestPanel({
             </Button>
           )}
         </div>
-        <div className={styles.fieldGrid}>
-          <Form.Item {...field('search_depth', t('tavily.depthLabel'))}>
-            <Select
-              id={`${id}-search_depth`}
-              aria-label={t('tavily.depthLabel')}
-              value={draft.search_depth}
-              options={selectOptions(['basic', 'advanced', 'fast', 'ultra-fast'], 'depth')}
-              onChange={(search_depth) => onChange({ search_depth })}
-              disabled={running}
+        {!publicDemo && (
+          <>
+            <div className={styles.fieldGrid}>
+              <Form.Item {...field('search_depth', t('tavily.depthLabel'))}>
+                <Select
+                  id={`${id}-search_depth`}
+                  aria-label={t('tavily.depthLabel')}
+                  value={draft.search_depth}
+                  options={selectOptions(['basic', 'advanced', 'fast', 'ultra-fast'], 'depth')}
+                  onChange={(search_depth) => onChange({ search_depth })}
+                  disabled={running}
+                />
+              </Form.Item>
+              <Form.Item {...field('topic', t('tavily.topicLabel'))}>
+                <Select
+                  id={`${id}-topic`}
+                  aria-label={t('tavily.topicLabel')}
+                  value={draft.topic}
+                  options={selectOptions(['general', 'news', 'finance'], 'topics')}
+                  onChange={(topic) => onChange({ topic })}
+                  disabled={running}
+                />
+              </Form.Item>
+              <Form.Item {...field('max_results', t('tavily.maxResults'))}>
+                <InputNumber
+                  id={`${id}-max_results`}
+                  aria-label={t('tavily.maxResults')}
+                  min={1}
+                  max={20}
+                  precision={0}
+                  value={draft.max_results}
+                  onChange={(value) => onChange({ max_results: value ?? 5 })}
+                  disabled={running}
+                />
+              </Form.Item>
+              <Form.Item {...field('time_range', t('tavily.timeLabel'))}>
+                <Select<NonNullable<TavilySearchRequest['time_range']> | 'all'>
+                  id={`${id}-time_range`}
+                  aria-label={t('tavily.timeLabel')}
+                  value={draft.time_range ?? 'all'}
+                  options={selectOptions(['all', 'day', 'week', 'month', 'year'], 'time')}
+                  onChange={(value) => onChange({ time_range: value === 'all' ? undefined : value })}
+                  disabled={running}
+                />
+              </Form.Item>
+            </div>
+            <Form.Item {...field('include_answer', t('tavily.answerLabel'))}>
+              <Select<Exclude<TavilySearchRequest['include_answer'], false> | 'none'>
+                id={`${id}-include_answer`}
+                aria-label={t('tavily.answerLabel')}
+                value={draft.include_answer || 'none'}
+                options={selectOptions(['none', 'basic', 'advanced'], 'answers')}
+                onChange={(value) => onChange({ include_answer: value === 'none' ? false : value })}
+                disabled={running}
+              />
+            </Form.Item>
+            <Collapse
+              ghost
+              className={styles.advanced}
+              activeKey={advancedOpen ? ['advanced'] : []}
+              onChange={(keys) => setAdvancedOpen(keys.includes('advanced'))}
+              items={[
+                {
+                  key: 'advanced',
+                  label: t('tavily.advanced'),
+                  forceRender: true,
+                  children: (
+                    <>
+                      {(['include_domains', 'exclude_domains'] as const).map((key) => (
+                        <Form.Item {...field(key, t(`tavily.${key}`))} key={key}>
+                          <Select
+                            id={`${id}-${key}`}
+                            aria-label={t(`tavily.${key}`)}
+                            mode="tags"
+                            tokenSeparators={[',', ' ', '\n']}
+                            value={draft[key]}
+                            onChange={(value: string[]) => onChange({ [key]: value })}
+                            placeholder={t('tavily.domainPlaceholder')}
+                            open={false}
+                            disabled={running}
+                          />
+                        </Form.Item>
+                      ))}
+                      <p className={styles.fieldHint}>{t('tavily.domainHint')}</p>
+                      <Form.Item {...field('include_raw_content', t('tavily.rawLabel'))}>
+                        <Select<Exclude<TavilySearchRequest['include_raw_content'], false> | 'none'>
+                          id={`${id}-include_raw_content`}
+                          aria-label={t('tavily.rawLabel')}
+                          value={draft.include_raw_content || 'none'}
+                          options={selectOptions(['none', 'markdown', 'text'], 'raw')}
+                          onChange={(value) => onChange({ include_raw_content: value === 'none' ? false : value })}
+                          disabled={running}
+                        />
+                      </Form.Item>
+                      <div className={styles.switchRow}>
+                        <label htmlFor={`${id}-images`}>{t('tavily.includeImages')}</label>
+                        <Switch
+                          id={`${id}-images`}
+                          aria-label={t('tavily.includeImages')}
+                          checked={draft.include_images}
+                          onChange={(include_images) => onChange({ include_images })}
+                          disabled={running}
+                        />
+                      </div>
+                    </>
+                  ),
+                },
+              ]}
             />
-          </Form.Item>
-          <Form.Item {...field('topic', t('tavily.topicLabel'))}>
-            <Select
-              id={`${id}-topic`}
-              aria-label={t('tavily.topicLabel')}
-              value={draft.topic}
-              options={selectOptions(['general', 'news', 'finance'], 'topics')}
-              onChange={(topic) => onChange({ topic })}
-              disabled={running}
-            />
-          </Form.Item>
-          <Form.Item {...field('max_results', t('tavily.maxResults'))}>
-            <InputNumber
-              id={`${id}-max_results`}
-              aria-label={t('tavily.maxResults')}
-              min={1}
-              max={20}
-              precision={0}
-              value={draft.max_results}
-              onChange={(value) => onChange({ max_results: value ?? 5 })}
-              disabled={running}
-            />
-          </Form.Item>
-          <Form.Item {...field('time_range', t('tavily.timeLabel'))}>
-            <Select<NonNullable<TavilySearchRequest['time_range']> | 'all'>
-              id={`${id}-time_range`}
-              aria-label={t('tavily.timeLabel')}
-              value={draft.time_range ?? 'all'}
-              options={selectOptions(['all', 'day', 'week', 'month', 'year'], 'time')}
-              onChange={(value) => onChange({ time_range: value === 'all' ? undefined : value })}
-              disabled={running}
-            />
-          </Form.Item>
-        </div>
-        <Form.Item {...field('include_answer', t('tavily.answerLabel'))}>
-          <Select<Exclude<TavilySearchRequest['include_answer'], false> | 'none'>
-            id={`${id}-include_answer`}
-            aria-label={t('tavily.answerLabel')}
-            value={draft.include_answer || 'none'}
-            options={selectOptions(['none', 'basic', 'advanced'], 'answers')}
-            onChange={(value) => onChange({ include_answer: value === 'none' ? false : value })}
-            disabled={running}
-          />
-        </Form.Item>
-        <Collapse
-          ghost
-          className={styles.advanced}
-          activeKey={advancedOpen ? ['advanced'] : []}
-          onChange={(keys) => setAdvancedOpen(keys.includes('advanced'))}
-          items={[
-            {
-              key: 'advanced',
-              label: t('tavily.advanced'),
-              forceRender: true,
-              children: (
-                <>
-                  {(['include_domains', 'exclude_domains'] as const).map((key) => (
-                    <Form.Item {...field(key, t(`tavily.${key}`))} key={key}>
-                      <Select
-                        id={`${id}-${key}`}
-                        aria-label={t(`tavily.${key}`)}
-                        mode="tags"
-                        tokenSeparators={[',', ' ', '\n']}
-                        value={draft[key]}
-                        onChange={(value: string[]) => onChange({ [key]: value })}
-                        placeholder={t('tavily.domainPlaceholder')}
-                        open={false}
-                        disabled={running}
-                      />
-                    </Form.Item>
-                  ))}
-                  <p className={styles.fieldHint}>{t('tavily.domainHint')}</p>
-                  <Form.Item {...field('include_raw_content', t('tavily.rawLabel'))}>
-                    <Select<Exclude<TavilySearchRequest['include_raw_content'], false> | 'none'>
-                      id={`${id}-include_raw_content`}
-                      aria-label={t('tavily.rawLabel')}
-                      value={draft.include_raw_content || 'none'}
-                      options={selectOptions(['none', 'markdown', 'text'], 'raw')}
-                      onChange={(value) => onChange({ include_raw_content: value === 'none' ? false : value })}
-                      disabled={running}
-                    />
-                  </Form.Item>
-                  <div className={styles.switchRow}>
-                    <label htmlFor={`${id}-images`}>{t('tavily.includeImages')}</label>
-                    <Switch
-                      id={`${id}-images`}
-                      aria-label={t('tavily.includeImages')}
-                      checked={draft.include_images}
-                      onChange={(include_images) => onChange({ include_images })}
-                      disabled={running}
-                    />
-                  </div>
-                </>
-              ),
-            },
-          ]}
-        />
 
-        <p className={styles.fieldHint}>{t('tavily.costHint')}</p>
+            <p className={styles.fieldHint}>{t('tavily.costHint')}</p>
+          </>
+        )}
       </Form>
     </section>
   )
