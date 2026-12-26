@@ -177,15 +177,6 @@ const config = {
               root,
               'packages/auth/src/browser/mocks/permission.enterprise.ts'
             ),
-            // Keep the documented local demo account out of production bundles.
-            ...(!isDev
-              ? {
-                  '@platform/auth/mocks/enterpriseDemo$': path.resolve(
-                    root,
-                    'packages/auth/src/browser/mocks/enterpriseDemo.empty.ts'
-                  ),
-                }
-              : {}),
           }
         : {}),
       ...(paths.project.authentication === 'enterprise'

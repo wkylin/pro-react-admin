@@ -23,7 +23,7 @@ describe('permission cache revocation', () => {
     const offline = new Error('offline')
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
     try {
-      getUserPermissions.mockResolvedValueOnce(authorized).mockRejectedValueOnce(offline)
+      getUserPermissions.mockResolvedValueOnce(authorized).mockRejectedValueOnce(offline).mockRejectedValueOnce(offline)
       const { permissionService } = require('./permissionService')
       await expect(permissionService.getPermissions()).resolves.toEqual(authorized)
       const denied = await permissionService.getPermissions(true)

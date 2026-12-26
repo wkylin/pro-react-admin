@@ -9,6 +9,16 @@ export const permissionMatrixGroups = [
   { key: 'audit', permissions: ['audit:read'] },
   { key: 'tenant', permissions: ['tenant:read', 'tenant:create', 'tenant:update', 'tenant:delete'] },
   { key: 'assistant', permissions: ['assistant:read'] },
+  {
+    key: 'notification',
+    permissions: [
+      'notification:read',
+      'notification:create',
+      'notification:update',
+      'notification:delete',
+      'notification:export',
+    ],
+  },
 ] as const
 
 export const enterprisePermissionCodes = [

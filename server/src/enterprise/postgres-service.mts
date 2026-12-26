@@ -1,7 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { crmDetail, crmMutation, crmRecord, listCrm, type CrmResource } from './crm.mts'
-import { POSTGRES_SCHEMA_VERSION, verifyPostgresEnterpriseDatabase } from './postgres-schema.mts'
+import {
+  POSTGRES_CRM_SCHEMA_VERSION,
+  POSTGRES_SCHEMA_VERSION,
+  verifyPostgresEnterpriseDatabase,
+} from './postgres-schema.mts'
 import { PostgresEnterpriseStore } from './postgres-store.mts'
 import {
   base32,
@@ -60,6 +64,11 @@ const permissionCatalog = new Set([
   'crm:update',
   'assistant:read',
   'assistant:*',
+  'notification:read',
+  'notification:create',
+  'notification:update',
+  'notification:delete',
+  'notification:export',
   'tenant:create',
   'tenant:update',
   'tenant:delete',
@@ -1014,9 +1023,9 @@ export class PostgresEnterpriseService {
     return await this.publicRole(tenant, row)
   }
   private async ensureCrmReady() {
-    if (this.schemaVersion < POSTGRES_SCHEMA_VERSION) {
+    if (this.schemaVersion < POSTGRES_CRM_SCHEMA_VERSION) {
       const { version } = await verifyPostgresEnterpriseDatabase(this.store, { allowPrevious: true })
-      if (version < POSTGRES_SCHEMA_VERSION) return fail(503, 'crm_migration_required')
+      if (version < POSTGRES_CRM_SCHEMA_VERSION) return fail(503, 'crm_migration_required')
       this.schemaVersion = version
     }
   }

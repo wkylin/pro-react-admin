@@ -143,6 +143,20 @@
       "icon": "CommentOutlined"
     }
   },
+  "/notification/:id": {
+    "title": "通知详情",
+    "i18nKey": "notificationCenter.detailTitle",
+    "permission": "notification:read"
+  },
+  "/notifications": {
+    "title": "通知中心",
+    "permission": "notification:read",
+    "i18nKey": "notificationCenter.title",
+    "menu": {
+      "order": 5,
+      "icon": "FileTextOutlined"
+    }
+  },
   "/sales/opportunities": {
     "permission": "crm:read",
     "title": "商机管理",

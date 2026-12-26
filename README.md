@@ -4,7 +4,7 @@
 
 **可插拔的企业 React 后台底座。** 同一份源码可选 Vite 或 Webpack；业务按模块契约装配；企业数据由独立 API 做租户隔离、服务端授权和事务审计。
 
-**[免登录访问预览 →](https://pro-react-admin.vercel.app/#/preview/access)** · **[完整演示](https://pro-react-admin.vercel.app)** · **[技术底座手册](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
+**[免登录访问预览 →](https://pro-react-admin.vercel.app/#/preview/access)** · **[完整演示](https://pro-react-admin.vercel.app)** · **[企业入口](https://pro-react-admin-enterprise.vercel.app/#/)** · **[技术底座手册](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
 
 当前是可运行的参考实现，公开预览使用虚构数据。生产身份、数据库和 RPO/RTO 由部署方提供。
 

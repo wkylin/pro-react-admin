@@ -52,3 +52,17 @@ test('sales grants follow the active module in secure projects', () => {
   expect(assignablePermissionCodes('enterprise')).not.toContain('crm:create')
   expect(assignablePermissionCodes('showcase')).not.toContain('crm:read')
 })
+
+test('notification grants cover the enterprise notifications module actions', () => {
+  const grants = [
+    'notification:read',
+    'notification:create',
+    'notification:update',
+    'notification:delete',
+    'notification:export',
+  ]
+  expect(assignablePermissionCodes('enterprise')).toEqual(expect.arrayContaining(grants))
+  expect(permissionMatrixGroupsForProject('enterprise').find(({ key }) => key === 'notification')?.permissions).toEqual(
+    grants
+  )
+})

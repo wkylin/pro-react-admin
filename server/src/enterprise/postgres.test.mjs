@@ -403,3 +403,46 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.close()
   }
 })
+
+test('schema v4 keeps CRM available before the password-reset migration', async () => {
+  const isolated = new PGlite()
+  const testPool = {
+    query: (sql, values) => isolated.query(sql, values),
+    connect: async () => ({ query: (sql, values) => isolated.query(sql, values), release() {} }),
+    end: () => isolated.close(),
+  }
+  const testStore = new PostgresEnterpriseStore('', testPool)
+  try {
+    await migratePostgresEnterpriseDatabase(testStore)
+    const current = new PostgresEnterpriseService(testStore, { totpKey: Buffer.alloc(32, 7) })
+    await current.bootstrap({
+      tenantId: 'crm-v4',
+      tenantName: 'CRM v4',
+      name: 'Admin',
+      email: 'admin@crm-v4.test',
+      password: 'StrongPassword123!',
+    })
+    await testStore.query('DROP TABLE password_reset_requests')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 4 })
+
+    const previous = new PostgresEnterpriseService(testStore, {
+      schemaVersion: 4,
+      totpKey: Buffer.alloc(32, 7),
+    })
+    const login = await previous.login({
+      tenantId: 'crm-v4',
+      email: 'admin@crm-v4.test',
+      password: 'StrongPassword123!',
+    })
+    const principal = await previous.authenticate(login.token)
+    const customers = await previous.listCrm(principal, 'customers', { page: 1, pageSize: 1 })
+    assert.equal(customers.total, 0)
+    await assert.rejects(
+      previous.requestPasswordReset({ tenantId: 'crm-v4', email: 'admin@crm-v4.test' }),
+      (error) => error.status === 503 && error.code === 'password_reset_migration_required'
+    )
+  } finally {
+    await testStore.close()
+  }
+})

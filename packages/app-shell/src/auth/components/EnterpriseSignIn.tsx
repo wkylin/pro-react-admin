@@ -6,7 +6,6 @@ import { loginEnterprise, requestPasswordReset } from '@pro-react-admin/auth/bro
 import { authService } from '@pro-react-admin/auth/browser'
 import { useCredentialAutofillGuard } from '@pro-react-admin/auth/browser'
 import { isRecord } from '@pro-react-admin/data/browser'
-import { getEnv } from '@platform/config/env'
 import demoAccount from '@platform/auth/mocks/enterpriseDemo'
 import AuthShowcase, { AuthBackdrop } from './AuthShowcase'
 import styles from './EnterpriseSignIn.module.less'
@@ -31,9 +30,9 @@ export default function EnterpriseSignIn() {
     email: demoAccount.email,
     password: demoAccount.password,
   }
-  const showLocalDemo =
-    getEnv('NODE_ENV') === 'development' &&
-    Boolean(localDemoCredentials.tenantId && localDemoCredentials.email && localDemoCredentials.password)
+  const showDemoAccount = Boolean(
+    localDemoCredentials.tenantId && localDemoCredentials.email && localDemoCredentials.password
+  )
   const submitReset = async (values: ResetRequest) => {
     setBusy(true)
     setError(undefined)
@@ -105,7 +104,7 @@ export default function EnterpriseSignIn() {
               {t(forgot ? 'identity.forgotPasswordNote' : 'identity.description')}
             </Typography.Paragraph>
           </div>
-          {showLocalDemo && (
+          {showDemoAccount && (
             <div className={styles.demoPanel}>
               <div className={styles.demoTop}>
                 <span className={styles.demoTitle}>{t('identity.localDemoTitle')}</span>
@@ -199,7 +198,7 @@ export default function EnterpriseSignIn() {
               layout="vertical"
               size="large"
               noValidate
-              initialValues={showLocalDemo ? localDemoCredentials : undefined}
+              initialValues={showDemoAccount ? localDemoCredentials : undefined}
               onFinish={(values) => void submit(values)}
             >
               <Form.Item
@@ -231,11 +230,7 @@ export default function EnterpriseSignIn() {
                   { max: 256, message: t('identity.passwordTooLong') },
                 ]}
               >
-                <Input.Password
-                  autoComplete="new-password"
-                  {...credentialGuard('password')}
-                  disabled={busy || needsTotp}
-                />
+                <Input.Password autoComplete="off" {...credentialGuard('password')} disabled={busy || needsTotp} />
               </Form.Item>
               {needsTotp && (
                 <>

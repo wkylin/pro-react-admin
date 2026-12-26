@@ -4,7 +4,7 @@ import { readStoredToken } from '@pro-react-admin/auth/browser'
 import { usePermission } from '@pro-react-admin/auth/browser'
 import { evaluateAccessRequirements } from '@pro-react-admin/auth/browser'
 import type { PermissionCode } from '@pro-react-admin/auth/browser'
-import { useTranslation } from 'react-i18next'
+import AccessGate from './AccessGate'
 
 interface ProtectedRouteProps {
   children: ReactNode
@@ -22,11 +22,11 @@ export const ProtectedRoute: FC<ProtectedRouteProps> = ({
   requireAll = false,
   fallback,
 }) => {
-  const { current, loading } = usePermission()
-  const { t } = useTranslation()
+  const { current, loading, status, refreshPermissions } = usePermission()
   if (!readStoredToken()) return <Navigate to="/signin" replace />
   if (!permission && !roles?.length) return <>{children}</>
-  if (loading && !current) return <div role="status">{t('identity.checkingPermissions')}</div>
+  if (!current && (loading || status === 'idle' || status === 'error'))
+    return <AccessGate failed={status === 'error'} onRetry={() => void refreshPermissions()} />
   const allowed = current && evaluateAccessRequirements(current, { permission, roles, requireAll })
   return allowed ? <>{children}</> : fallback !== undefined ? <>{fallback}</> : <Navigate to="/403" replace />
 }

@@ -4,7 +4,7 @@
 
 **A pluggable React foundation for enterprise admin products.** One source tree runs on Vite or Webpack. Features plug in through a module contract. Tenant isolation, server-side authorization, and transactional audit live in a separate API.
 
-**[Read-only access preview →](https://pro-react-admin.vercel.app/#/preview/access)** · **[Full demo](https://pro-react-admin.vercel.app)** · **[Foundation guide](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
+**[Read-only access preview →](https://pro-react-admin.vercel.app/#/preview/access)** · **[Full demo](https://pro-react-admin.vercel.app)** · **[Enterprise entry](https://pro-react-admin-enterprise.vercel.app/#/)** · **[Foundation guide](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
 
 This is a working reference implementation. The public preview uses fictional data. Production identity, databases, and RPO/RTO stay with the deploying team.
 

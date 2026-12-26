@@ -34,7 +34,7 @@
 - `showcase` 负责体验完整能力。登录使用浏览器演示账号，例如 `admin@test.com`。
 - `admin` 负责真实业务。默认连接本地 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`。查看浏览器 Mock 时，需要显式设置 `REACT_APP_USE_MOCK=true`。
 
-业务页面模板、内存 CRM 和通知目前只装配在 `showcase`。`admin` 在真实模式装配组织管理、销售和技术底座助手；Mock 模式只装配组织管理。部分文档仍写 Enterprise 也会显示页面模板，当前行为以 `apps/admin/src/modules.ts` 和 `apps/showcase/src/app/modules/default.ts` 为准。页面模板的学习路径见[业务页面模板](development/PAGE_PATTERNS.md)，企业入口的实际模块见[业务模块装配](architecture/MODULES.md)和[企业资源与数据接入](operations/ENTERPRISE.md)。
+业务页面模板和内存 CRM 目前只装配在 `showcase`；通知中心同时装配在 `showcase` 与 `admin` 真实模式。`admin` 在真实模式装配组织管理、销售、通知中心和技术底座助手；Mock 模式只装配组织管理。当前行为以 `apps/admin/src/modules.ts` 和 `apps/showcase/src/app/modules/default.ts` 为准。页面模板的学习路径见[业务页面模板](development/PAGE_PATTERNS.md)，企业入口的实际模块见[业务模块装配](architecture/MODULES.md)和[企业资源与数据接入](operations/ENTERPRISE.md)。
 
 ## 2. 技术栈
 
@@ -103,7 +103,7 @@ server/src/enterprise                     租户、RBAC、SQLite / PostgreSQL、
 | 入口            | 清单文件                                   | 启用模块                          |
 | --------------- | ------------------------------------------ | --------------------------------- |
 | showcase        | `apps/showcase/src/app/modules/default.ts` | notifications、page-patterns、crm |
-| admin 真实模式  | `apps/admin/src/modules.ts`                | administration、sales             |
+| admin 真实模式  | `apps/admin/src/modules.ts`                | administration、sales、notifications、assistant |
 | admin Mock 模式 | `apps/admin/src/modules.ts`                | administration                    |
 
 新增业务时，在目标应用的 `features/<领域>/` 编写 `module.ts` 和 `routes.tsx`，再把模块加入该应用清单。Header 通知按钮也由模块插槽决定。完整契约见[业务模块装配](architecture/MODULES.md)。

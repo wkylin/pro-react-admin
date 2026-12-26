@@ -55,7 +55,7 @@ test('requires a second factor before creating an enterprise session and retains
   loginEnterprise.mockResolvedValueOnce({ totpRequired: true }).mockResolvedValueOnce(session)
   render(<EnterpriseSignIn />)
 
-  expect(screen.getByLabelText('identity.tenant')).toHaveValue('')
+  expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
   expect(screen.getByLabelText('identity.tenant')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('admin.email')).toHaveAttribute('readonly')
   expect(screen.getByLabelText('identity.password')).toHaveAttribute('readonly')
@@ -104,38 +104,28 @@ test('submits a password reset request with tenant and email only', async () => 
   expect(loginEnterprise).not.toHaveBeenCalled()
 })
 
-test('prefills the local SQLite demo account only for the development starter', async () => {
-  const originalNodeEnv = process.env.NODE_ENV
-  process.env.NODE_ENV = 'development'
-  try {
-    loginEnterprise.mockResolvedValue({
-      token: 'session-token',
+test('shows the demo account and keeps the password field from requesting a generated password', async () => {
+  loginEnterprise.mockResolvedValue({
+    token: 'session-token',
+    tenantId: 'demo',
+    expiresAt: Date.now() + 60_000,
+    user: {},
+  })
+  render(<EnterpriseSignIn />)
+  expect(screen.getByText('identity.localDemoTitle')).toBeInTheDocument()
+  expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
+  expect(screen.getByLabelText('admin.email')).toHaveValue('admin@demo.local')
+  expect(screen.getByLabelText('identity.password')).toHaveValue('DemoAdmin123!')
+  expect(screen.getByLabelText('identity.password')).toHaveAttribute('autocomplete', 'off')
+  fireEvent.change(screen.getByLabelText('identity.tenant'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'identity.fillLocalDemo' }))
+  expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
+  fireEvent.click(screen.getByRole('button', { name: 'identity.signIn' }))
+  await waitFor(() =>
+    expect(loginEnterprise).toHaveBeenCalledWith({
       tenantId: 'demo',
-      expiresAt: Date.now() + 60_000,
-      user: {},
+      email: 'admin@demo.local',
+      password: 'DemoAdmin123!',
     })
-    const view = render(<EnterpriseSignIn />)
-    expect(screen.getByText('identity.localDemoTitle')).toBeInTheDocument()
-    expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
-    expect(screen.getByLabelText('admin.email')).toHaveValue('admin@demo.local')
-    expect(screen.getByLabelText('identity.password')).toHaveValue('DemoAdmin123!')
-    fireEvent.change(screen.getByLabelText('identity.tenant'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'identity.fillLocalDemo' }))
-    expect(screen.getByLabelText('identity.tenant')).toHaveValue('demo')
-    fireEvent.click(screen.getByRole('button', { name: 'identity.signIn' }))
-    await waitFor(() =>
-      expect(loginEnterprise).toHaveBeenCalledWith({
-        tenantId: 'demo',
-        email: 'admin@demo.local',
-        password: 'DemoAdmin123!',
-      })
-    )
-    view.unmount()
-    process.env.NODE_ENV = 'production'
-    render(<EnterpriseSignIn />)
-    expect(screen.queryByText('identity.localDemoTitle')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('identity.tenant')).toHaveValue('')
-  } finally {
-    process.env.NODE_ENV = originalNodeEnv
-  }
+  )
 })

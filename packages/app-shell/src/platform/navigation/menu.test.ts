@@ -213,6 +213,7 @@ test('CRM is available to demo template readers only when the selected project r
   expect(enterprise.map((item) => item.path)).toEqual([
     '/',
     '/administration',
+    '/notifications',
     '/sales',
     '/account/security',
     '/assistant',

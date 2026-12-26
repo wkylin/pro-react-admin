@@ -31,6 +31,20 @@ test('enterprise sign-in exposes a named main landmark, page heading, and labele
   await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
 })
 
+test('notifications center opens from the workspace header and lazy detail route', async ({ page }) => {
+  await signIn(page)
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  const drawer = page.getByRole('dialog')
+  await expect(drawer).toBeVisible()
+  await drawer.getByText('消息标题 6', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/notification\/6$/)
+  const detail = page.getByRole('tabpanel', { name: 'Notification details', exact: true })
+  await expect(detail.getByText('这是第 6 条消息的内容，支持详情查看。', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: 'Back to notification center', exact: true }).click()
+  await expect(page).toHaveURL(/#\/notifications$/)
+  await expect(page.getByRole('heading', { name: 'Notification center', exact: true })).toBeVisible()
+})
+
 test('real user creation remains disabled for independent review and survives a reload with server audit', async ({
   page,
 }) => {

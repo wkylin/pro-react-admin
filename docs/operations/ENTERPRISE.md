@@ -10,7 +10,7 @@ PROJECT=admin pnpm run serve:dist
 pnpm run test:e2e:enterprise
 ```
 
-企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器、持久化销售工作区和技术底座助手。助手接口是 `POST /api/ai/assistant/chat`，模型密钥只放在 API 进程的 `ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY` 或 `XAI_API_KEY` 中。完整展示应用还提供通知、内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配内存 CRM 或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
+企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器、持久化销售工作区、通知中心和技术底座助手。助手接口是 `POST /api/ai/assistant/chat`，模型密钥只放在 API 进程的 `ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY` 或 `XAI_API_KEY` 中。通知中心与展示应用一样使用当前实例内存中的演示数据，不写入企业 API；`notification:read` 控制页面访问，创建、编辑、删除和导出分别由 `notification:create`、`notification:update`、`notification:delete` 和 `notification:export` 控制。完整展示应用还提供内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配通知中心、内存 CRM、销售、助手或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
 
 Enterprise 开发和构建默认使用真实租户登录。分别启动 admin-api 与 admin；没有自定义数据库或远端 API 时，API 启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 

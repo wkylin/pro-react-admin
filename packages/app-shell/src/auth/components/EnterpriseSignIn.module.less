@@ -174,6 +174,28 @@
   color: #a4bad3;
 }
 
+.formSide :global(.ant-input-disabled),
+.formSide :global(.ant-input[disabled]),
+.formSide :global(.ant-input-affix-wrapper-disabled),
+.formSide :global(.wui-ant-input-disabled),
+.formSide :global(.wui-ant-input[disabled]),
+.formSide :global(.wui-ant-input-affix-wrapper-disabled) {
+  border-color: rgb(164 216 243 / 30%) !important;
+  background: rgb(127 180 226 / 10%) !important;
+  color: #f2f9ff !important;
+  opacity: 1;
+  cursor: default;
+}
+
+.formSide :global(.ant-input-affix-wrapper-disabled .ant-input),
+.formSide :global(.ant-input-affix-wrapper-disabled .ant-input[disabled]),
+.formSide :global(.wui-ant-input-affix-wrapper-disabled .wui-ant-input),
+.formSide :global(.wui-ant-input-affix-wrapper-disabled .wui-ant-input[disabled]) {
+  background: transparent !important;
+  color: #f2f9ff !important;
+  -webkit-text-fill-color: #f2f9ff;
+}
+
 .formSide :global(.ant-input-password-icon),
 .formSide :global(.wui-ant-input-password-icon) {
   color: #bdd2e8 !important;

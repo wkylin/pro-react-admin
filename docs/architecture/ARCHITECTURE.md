@@ -6,7 +6,7 @@
 
 Pro React Admin 是 React 管理应用工作区，包含组件展示应用、精简企业入口、多个独立项目、Module Federation Host/Remote 和独立 UI 包。它采用 React 19、Ant Design 6、React Router 7 Hash Router、Zustand 5、Webpack 5、TypeScript 6。声明版本见[自动生成参考](../reference/PROJECT_REFERENCE.md)，安装版本以 lockfile 为准。
 
-`showcase` 保留展示功能、通知和内存 CRM/页面模板；`admin` 在真实 API 模式下注册组织管理、审批、审计、登录验证器和持久化销售模块。设置 `REACT_APP_USE_MOCK=true` 时，企业构建只保留组织管理演示。两者入口、路由和产物独立。企业后端支持单实例 SQLite 自托管及独立 Vercel API + Neon PostgreSQL，真实模式为租户账号、RBAC、TOTP、客户/跟进/商机、会话撤销和事务审计提供持久化。
+`showcase` 保留展示功能、通知和内存 CRM/页面模板；`admin` 在真实 API 模式下注册组织管理、审批、审计、登录验证器、持久化销售模块、通知中心和技术底座助手。设置 `REACT_APP_USE_MOCK=true` 时，企业构建只保留组织管理演示。两者入口、路由和产物独立。企业后端支持单实例 SQLite 自托管及独立 Vercel API + Neon PostgreSQL，真实模式为租户账号、RBAC、TOTP、客户/跟进/商机、会话撤销和事务审计提供持久化。
 
 ```mermaid
 flowchart TD
@@ -70,7 +70,7 @@ Enterprise 的应用组合、销售和组织管理已迁至 `apps/admin/src`。�
 
 ## 数据与功能
 
-`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理、持久化销售模块和技术底座助手，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
+`platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理、持久化销售模块、通知中心和技术底座助手，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
 `platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 

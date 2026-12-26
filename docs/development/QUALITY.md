@@ -86,7 +86,7 @@ Playwright 用例位于 `tests/e2e/`，配置位于 `tests/e2e/config/`：`app.c
 
 ## 新架构回归
 
-模块装配检查契约版本、依赖顺序、缺失/循环依赖、大小写及参数名造成的路由冲突、精确权限策略、Header 插槽和 Provider 的根实例隔离与清理。默认浏览器新增通知插槽到 lazy 详情页的流程；企业浏览器检查未启用模块的按钮与页面不存在。
+模块装配检查契约版本、依赖顺序、缺失/循环依赖、大小写及参数名造成的路由冲突、精确权限策略、Header 插槽和 Provider 的根实例隔离与清理。默认浏览器与 Enterprise 真实模式浏览器都验证通知插槽到 lazy 详情页的流程；Enterprise Mock 浏览器检查未启用模块的按钮与页面不存在。
 
 单测核验双根 Store/KeepAlive 隔离、LRU 和计时器清理、导航环与叶子权限、实际参数面包屑、多个已挂载消费者同步撤权、跨标签页切号、demo Provider 关联/唯一性/审计，以及 REST unknown parser。tooling 使用 Node test runner，验证目录越界/重叠、项目 build plan、Remote override 和脚手架契约。
 

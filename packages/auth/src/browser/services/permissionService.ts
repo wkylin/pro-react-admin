@@ -269,9 +269,15 @@ class PermissionService {
     this.publish('loading')
     const pending = (async (): Promise<UserPermission> => {
       try {
-        const permissions = this.normalizeUserPermissions(
-          await withTimeout(permissionAPI.getUserPermissions(userId), 3000, '获取权限超时')
-        )
+        const load = () => withTimeout(permissionAPI.getUserPermissions(userId), 15000, '获取权限超时')
+        let loaded
+        try {
+          loaded = await load()
+        } catch (error) {
+          if (generation !== this.cacheGeneration || authKey !== this.getCurrentAuthKey()) throw error
+          loaded = await load()
+        }
+        const permissions = this.normalizeUserPermissions(loaded)
         if (generation !== this.cacheGeneration || authKey !== this.getCurrentAuthKey()) return denied()
         this.saveToStorage(permissions)
         return permissions

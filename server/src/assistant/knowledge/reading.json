@@ -160,6 +160,8 @@
       "/sales/customers",
       "/sales/customers/:id",
       "/assistant",
+      "/notification/:id",
+      "/notifications",
       "/sales/opportunities"
     ]
   }

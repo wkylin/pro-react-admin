@@ -1,0 +1,133 @@
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px;
+  color: #f5f9ff;
+  font-family: 'Avenir Next', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background:
+    radial-gradient(circle at 83% 13%, rgb(105 228 242 / 14%), transparent 36%),
+    radial-gradient(circle at 3% 87%, rgb(29 157 209 / 22%), transparent 39%),
+    linear-gradient(145deg, #071427 4%, #0b1d38 55%, #0a1730 100%);
+}
+
+.gate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(169 206 255 / 7%) 1px, transparent 1px),
+    linear-gradient(rgb(169 206 255 / 7%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(90deg, transparent, #000 17%, #000 88%, transparent);
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 420px);
+  text-align: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #d7ecff;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+}
+
+.mark {
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  gap: 3px;
+}
+
+.mark i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #69e4f2;
+}
+
+.mark i:nth-child(2),
+.mark i:nth-child(3) {
+  opacity: 0.45;
+}
+
+.eyebrow {
+  margin: 28px 0 0;
+  color: #8fb4d4;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+}
+
+.title {
+  margin: 12px 0 0;
+  color: #f5f9ff;
+  font-size: 22px;
+  font-weight: 560;
+  line-height: 1.4;
+}
+
+.track {
+  width: 168px;
+  height: 2px;
+  margin-top: 28px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(169 206 255 / 16%);
+}
+
+.track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #69e4f2;
+  animation: access-gate-slide 1.2s ease-in-out infinite;
+}
+
+.retry {
+  margin-top: 28px;
+  padding: 10px 18px;
+  border: 1px solid rgb(105 228 242 / 45%);
+  border-radius: 999px;
+  color: #f5f9ff;
+  background: rgb(105 228 242 / 12%);
+  cursor: pointer;
+}
+
+.retry:hover,
+.retry:focus-visible {
+  border-color: #69e4f2;
+  outline: none;
+}
+
+@keyframes access-gate-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track span {
+    width: 100%;
+    animation: none;
+  }
+}

@@ -7,7 +7,7 @@
 | 入口       | 清单文件                           | 启用模块                                     |
 | ---------- | ---------------------------------- | -------------------------------------------- |
 | default    | apps/showcase/src/app/modules/default.ts | notifications、page-patterns、crm |
-| enterprise | apps/admin/src/modules.ts | 真实 API：administration、sales；Mock：administration |
+| enterprise | apps/admin/src/modules.ts | 真实 API：administration、sales、notifications、assistant；Mock：administration |
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
   Providers --> Header[模块 Header 插槽]
 ```
 
-企业入口没有引用通知模块清单，公共 Header 也不再直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。仅 default 装配 `page-patterns`，申请记录只在该演示模块 Provider 内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。Enterprise 真实业务数据由服务端 API 提供，销售入口和权限见[企业销售模块](../development/SALES.md)。
+企业入口真实模式同样引用通知模块清单，Mock 模式不引用；公共 Header 不直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。仅 default 装配 `page-patterns`，申请记录只在该演示模块 Provider 内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。通知消息在 showcase 和 enterprise 都只保存在当前实例内存中，不写入企业 API。Enterprise 持久业务数据由服务端 API 提供，销售入口和权限见[企业销售模块](../development/SALES.md)。
 
 ## 声明与接入
 
@@ -46,7 +46,7 @@ export const administrationModule: ApplicationModule = {
 }
 ```
 
-应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；业务模块按应用组合，default 只装配展示功能，Enterprise 在真实模式装配组织管理、销售和技术底座助手。
+应用使用 `createModuleRegistry([administrationModule])` 创建一次注册表，把 `registry.routes` 放入主布局 children，用 `<ApplicationModules registry={registry}>` 包住主布局。应用的首页、登录、错误页和独立布局仍由应用路由管理。其它独立项目和 Remote 可以声明自己的模块清单；业务模块按应用组合，default 只装配展示功能，Enterprise 在真实模式装配组织管理、销售、通知和技术底座助手，Mock 模式只装配组织管理。
 
 标题、语言键、菜单位置和页面权限维护在 `config/route-policy.json`（默认入口）和 `config/route-policy.enterprise.json`（企业入口）。增加模块页面时，在目标项目策略中声明精确路径及权限；如需侧栏或搜索入口，再声明 menu。既有导航会按项目实际路由及当前权限过滤。`check:route-contract` 同时扫描应用 `.routes.tsx` 和各 feature 的 `routes.tsx`，检查重复页面、孤立菜单与失效策略。
 
@@ -83,4 +83,4 @@ BUILD_TOOL=webpack pnpm --filter @pro-react-admin/admin build -- --stats
 pnpm run test:e2e:enterprise
 ```
 
-单测从公开装配接口验证依赖 Provider 顺序、两个根的状态与卸载、资源目录、权限失败关闭、插槽选择和配置冲突。浏览器验证默认入口的通知插槽及 lazy 详情页，以及企业入口没有启用通知。运行命令和报告入口见[质量门禁](../development/QUALITY.md)。
+单测从公开装配接口验证依赖 Provider 顺序、两个根的状态与卸载、资源目录、权限失败关闭、插槽选择和配置冲突。浏览器验证默认入口和 Enterprise 真实模式的通知插槽及 lazy 详情页，以及 Enterprise Mock 模式没有启用通知。运行命令和报告入口见[质量门禁](../development/QUALITY.md)。

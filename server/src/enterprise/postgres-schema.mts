@@ -209,6 +209,8 @@ const PASSWORD_RESET_SCHEMA_SQL = [
 ] as const
 
 export const POSTGRES_SCHEMA_VERSION = 5
+// CRM tables are created by migration 3. Later schema versions must not hide them.
+export const POSTGRES_CRM_SCHEMA_VERSION = 3
 const migrations = [
   SCHEMA_SQL,
   EVENT_SCHEMA_SQL,

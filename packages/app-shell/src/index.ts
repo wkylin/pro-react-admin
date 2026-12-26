@@ -19,6 +19,7 @@ export type {
 } from './layouts/types.ts'
 export { default as ProThemeIndex } from './ProThemeIndex.tsx'
 export { ProtectedRoute } from './auth/components/ProtectedRoute.tsx'
+export { default as AccessGate } from './auth/components/AccessGate.tsx'
 export { default as SettingDrawer } from './components/SettingDrawer/index.tsx'
 export { default as SignIn } from './auth/signin/index.tsx'
 export { default as NoMatch } from './components/NoMatch/index.tsx'
