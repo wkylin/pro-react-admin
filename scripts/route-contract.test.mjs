@@ -19,3 +19,12 @@ test('discovers administration routes from the admin app source root', () => {
   assert.ok(administrationRoutes.length > 0)
   assert.ok(administrationRoutes.every((route) => route.file.startsWith('apps/admin/src/features/administration/')))
 })
+
+test('discovers notifications routes from the admin app source root', () => {
+  const adminRoutes = collectRouteDeclarations()
+    .filter((route) => route.file.startsWith('apps/admin/src/features/notifications/'))
+    .map((route) => route.path)
+    .sort()
+
+  assert.deepEqual(adminRoutes, ['/notification/:id', '/notifications'])
+})
