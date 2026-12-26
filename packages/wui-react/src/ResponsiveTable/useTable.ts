@@ -228,22 +228,45 @@ export default function useTable<T = any>(opts: UseTableOptions<T> = {}): UseTab
       if (availableBodyH <= 0) bodyH = hardMin
       else if (availableBodyH < minBodyHeight) bodyH = Math.max(hardMin, availableBodyH)
 
-      setTableScroll({
-        x: Math.max(width, minWidth),
-        y: Math.max(bodyH, hardMin),
+      const x = Math.max(width, minWidth)
+      const y = Math.max(bodyH, hardMin)
+      setTableScroll((previous) => (previous.x === x && previous.y === y ? previous : { x, y }))
+    }
+
+    let frame: number | undefined
+    let disposed = false
+    const scheduleCalc = () => {
+      if (disposed || frame !== undefined) return
+      if (typeof window.requestAnimationFrame !== 'function') {
+        calc()
+        return
+      }
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined
+        calc()
       })
+    }
+    const cancelPending = () => {
+      disposed = true
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
     }
 
     calc()
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(calc)
+      const ro = new ResizeObserver(scheduleCalc)
       ro.observe(node)
       if (paginationFooter) ro.observe(paginationFooter)
-      return () => ro.disconnect()
+      return () => {
+        ro.disconnect()
+        cancelPending()
+      }
     }
 
-    window.addEventListener('resize', calc)
-    return () => window.removeEventListener('resize', calc)
+    window.addEventListener('resize', scheduleCalc)
+    return () => {
+      window.removeEventListener('resize', scheduleCalc)
+      cancelPending()
+    }
   }, [containerRef, minBodyHeight, minWidth, pagination.pageSize])
 
   // 删除后处理：deleteFn 应返回 Promise；如果当前页删除后无条目且页码>1，则自动回退并触发 reload

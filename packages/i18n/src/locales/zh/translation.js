@@ -1223,6 +1223,8 @@ const zh = {
     search: '菜单搜索',
     searchTooltip: '全局菜单搜索 (Ctrl+K)',
     searchMenuPlaceholder: '搜索菜单名称、中文拼音或英文',
+    searchLoading: '正在加载菜单搜索…',
+    searchLoadFailed: '菜单搜索加载失败，请检查网络后刷新页面。',
     noMenuResults: '没有匹配的菜单',
     navigateResults: '导航',
     selectResult: '选择',

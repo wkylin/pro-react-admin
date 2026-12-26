@@ -1,6 +1,6 @@
 import batchStyles from '../batch-c.module.less'
 void batchStyles
-import React, { useEffect, useState } from 'react'
+import React, { memo, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import clsx from 'clsx'
 
@@ -16,7 +16,7 @@ type SparkleData = {
   color: string
   delay: number
   scale: number
-  lifespan: number
+  expiresAt: number
 }
 
 export type SparklesTextProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'children'> & {
@@ -25,7 +25,7 @@ export type SparklesTextProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'chi
   sparklesCount?: number
 }
 
-export type SparkleProps = Omit<SparkleData, 'lifespan'>
+export type SparkleProps = Omit<SparkleData, 'expiresAt'>
 
 const SparklesText = ({
   text,
@@ -36,44 +36,51 @@ const SparklesText = ({
   ...props
 }: SparklesTextProps) => {
   const [sparkles, setSparkles] = useState<SparkleData[]>([])
+  const nextId = useRef(0)
   const sparkleStyles: React.CSSProperties & Record<'--sparkles-first-color' | '--sparkles-second-color', string> = {
     '--sparkles-first-color': colors.first,
     '--sparkles-second-color': colors.second,
   }
 
   useEffect(() => {
-    const generateStar = () => {
+    const generateStar = (now: number): SparkleData => {
       const starX = `${Math.random() * 100}%`
       const starY = `${Math.random() * 100}%`
       const color = Math.random() > 0.5 ? colors.first : colors.second
       const delay = Math.random() * 2
       const scale = Math.random() * 1 + 0.3
-      const lifespan = Math.random() * 10 + 5
-      const id = `${starX}-${starY}-${Date.now()}`
-      return { id, x: starX, y: starY, color, delay, scale, lifespan }
+      const expiresAt = now + (Math.random() * 10 + 5) * 1000
+      const id = String(++nextId.current)
+      return { id, x: starX, y: starY, color, delay, scale, expiresAt }
     }
 
-    const initializeStars = () => {
-      const newSparkles = Array.from({ length: Math.min(500, Math.max(0, sparklesCount)) }, generateStar)
-      setSparkles(newSparkles)
-    }
-
-    const updateStars = () => {
-      setSparkles((currentSparkles) =>
-        currentSparkles.map((star) => {
-          if (star.lifespan <= 0) {
-            return generateStar()
-          } else {
-            return { ...star, lifespan: star.lifespan - 0.1 }
-          }
-        })
+    let current = Array.from({ length: Math.min(500, Math.max(0, sparklesCount)) }, () => generateStar(Date.now()))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const scheduleNext = () => {
+      if (!current.length) return
+      const nearest = Math.min(...current.map((star) => star.expiresAt))
+      timer = setTimeout(
+        () => {
+          const now = Date.now()
+          let changed = false
+          current = current.map((star) => {
+            if (star.expiresAt > now) return star
+            changed = true
+            return generateStar(now)
+          })
+          if (changed) setSparkles(current)
+          scheduleNext()
+        },
+        // Coalesce nearby expirations; a dense set cannot update more than
+        // once per 100 ms, matching the maximum rate of the old interval.
+        Math.max(100, Math.ceil(nearest - Date.now()))
       )
     }
 
-    initializeStars()
-    const interval = setInterval(updateStars, 100)
+    setSparkles(current)
+    scheduleNext()
 
-    return () => clearInterval(interval)
+    return () => clearTimeout(timer)
   }, [colors.first, colors.second, sparklesCount])
 
   return (
@@ -88,7 +95,7 @@ const SparklesText = ({
   )
 }
 
-const Sparkle = ({ x, y, color, delay, scale }: SparkleProps) => {
+const Sparkle = memo(({ x, y, color, delay, scale }: SparkleProps) => {
   return (
     <motion.svg
       aria-hidden="true"
@@ -110,6 +117,6 @@ const Sparkle = ({ x, y, color, delay, scale }: SparkleProps) => {
       />
     </motion.svg>
   )
-}
+})
 
 export default SparklesText

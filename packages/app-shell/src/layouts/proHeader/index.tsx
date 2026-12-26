@@ -1,11 +1,24 @@
-import React, { type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import React, { type CSSProperties, type ReactNode } from 'react'
 import PropTypes from 'prop-types'
 import LightIcon from '@assets/svg/light.svg'
 import DarkIcon from '@assets/svg/dark.svg'
 import { useProThemeContext } from '@theme/hooks'
-import { Layout, Space, Dropdown, theme, Avatar, message, Tooltip, Button, Tag, type MenuProps } from 'antd'
+import {
+  Layout,
+  Space,
+  Dropdown,
+  theme,
+  Avatar,
+  message,
+  Tooltip,
+  Button,
+  Tag,
+  Modal,
+  Spin,
+  Alert,
+  type MenuProps,
+} from 'antd'
 import { showMessage } from '@platform/feedback/message'
-import GlobalSearch from '@layouts/proHeader/components/GlobalSearch'
 import AnimatedIcon from '@wui/AnimatedIcon'
 import {
   UserOutlined,
@@ -52,7 +65,6 @@ import { getAppShellSoundBar } from '../../runtime'
 type HeaderLayout = string
 type HeaderMenuItems = NonNullable<MenuProps['items']>
 type LastDeniedRef = { current: string | null }
-type SearchOpenSetter = Dispatch<SetStateAction<boolean>>
 type MessageApi = ReturnType<typeof message.useMessage>[0]
 
 interface ProHeaderProps {
@@ -76,7 +88,7 @@ interface HeaderActionsProps {
   redirectWiki: () => void
   redirectWrapped: () => void
   mobileMoreItems: HeaderMenuItems
-  setSearchOpen: SearchOpenSetter
+  onSearchOpen: () => void
 }
 
 const DENIED_TIP = '您没有权限访问该页面'
@@ -389,7 +401,7 @@ const renderDesktopActions = ({
   redirectGithub,
   redirectWiki,
   redirectWrapped,
-  setSearchOpen,
+  onSearchOpen,
 }: HeaderActionsProps) => {
   const SoundBar = getAppShellSoundBar()
   return (
@@ -415,7 +427,7 @@ const renderDesktopActions = ({
           }
           size="small"
           style={iconButtonStyle}
-          onClick={() => setSearchOpen(true)}
+          onClick={onSearchOpen}
         />
       </Tooltip>
 
@@ -494,7 +506,7 @@ const renderMobileActions = ({
   isDark,
   handleThemeToggle,
   mobileMoreItems,
-  setSearchOpen,
+  onSearchOpen,
 }: HeaderActionsProps) => (
   <Space className={styles.headerActions} align="center" size={8}>
     <Tooltip title={t('header.search')}>
@@ -507,7 +519,7 @@ const renderMobileActions = ({
         }
         size="small"
         style={iconButtonStyle}
-        onClick={() => setSearchOpen(true)}
+        onClick={onSearchOpen}
       />
     </Tooltip>
     {renderThemeToggleAction(t, isDark, handleThemeToggle)}
@@ -777,17 +789,45 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
 
   // 全局搜索弹窗控制
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [Search, setSearch] = React.useState<typeof import('./components/GlobalSearch').default | null>(null)
+  const [searchFailed, setSearchFailed] = React.useState(false)
+  const searchLoading = React.useRef(false)
+  const mounted = React.useRef(true)
+  React.useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const loadSearch = React.useCallback(() => {
+    if (Search || searchFailed || searchLoading.current) return
+    searchLoading.current = true
+    void import('./components/GlobalSearch')
+      .then((module) => {
+        if (mounted.current) setSearch(() => module.default)
+      })
+      .catch(() => {
+        if (mounted.current) setSearchFailed(true)
+      })
+      .finally(() => {
+        searchLoading.current = false
+      })
+  }, [Search, searchFailed])
+  const openSearch = React.useCallback(() => {
+    setSearchOpen(true)
+    loadSearch()
+  }, [loadSearch])
   // 快捷键 ctrl+k/command+k 打开搜索
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setSearchOpen(true)
+        openSearch()
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [])
+  }, [openSearch])
 
   const iconButtonStyle = HEADER_ACTION_BUTTON_STYLE
 
@@ -838,7 +878,7 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
             redirectWiki,
             redirectWrapped,
             mobileMoreItems,
-            setSearchOpen,
+            onSearchOpen: openSearch,
           })}
           <Dropdown
             arrow
@@ -854,7 +894,17 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
             </Tag>
           )}
           {/* 全局搜索弹窗 */}
-          <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} onNavigate={redirectTo} />
+          {Search ? (
+            <Search open={searchOpen} onClose={() => setSearchOpen(false)} onNavigate={redirectTo} />
+          ) : searchOpen ? (
+            <Modal open title={t('header.search')} footer={null} onCancel={() => setSearchOpen(false)}>
+              {searchFailed ? (
+                <Alert type="error" showIcon message={t('header.searchLoadFailed')} />
+              ) : (
+                <Spin aria-label={t('header.searchLoading')} />
+              )}
+            </Modal>
+          ) : null}
         </div>
         {slots?.headerEnd}
         {contextHolder}

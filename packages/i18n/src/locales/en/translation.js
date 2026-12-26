@@ -1288,6 +1288,8 @@ const en = {
     search: 'Menu search',
     searchTooltip: 'Global menu search (Ctrl+K)',
     searchMenuPlaceholder: 'Search menus by name, Chinese pinyin, or English',
+    searchLoading: 'Loading menu search…',
+    searchLoadFailed: 'Could not load menu search. Check your connection and refresh the page.',
     noMenuResults: 'No matching menus',
     navigateResults: 'Navigate',
     selectResult: 'Select',

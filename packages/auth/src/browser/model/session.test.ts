@@ -53,3 +53,115 @@ test('session deadline clears credentials and notifies consumers without a netwo
     clearSession()
   }
 })
+
+test('session subscribers share browser listeners and a deadline timer', () => {
+  jest.useFakeTimers()
+  const addListener = jest.spyOn(window, 'addEventListener')
+  const removeListener = jest.spyOn(window, 'removeEventListener')
+  const listeners = Array.from({ length: 40 }, () => jest.fn())
+  const unsubscribe: Array<() => void> = []
+  try {
+    saveEnterpriseSession(session())
+    for (const listener of listeners) unsubscribe.push(subscribeSession(listener))
+    for (const event of ['storage', 'focus', 'pro-react-admin:session-changed']) {
+      expect(addListener.mock.calls.filter(([type]) => type === event)).toHaveLength(1)
+    }
+    expect(jest.getTimerCount()).toBe(1)
+    expect(listeners.every((listener) => listener.mock.calls.length === 1)).toBe(true)
+    window.dispatchEvent(new Event('focus'))
+    expect(listeners.every((listener) => listener.mock.calls.length === 2)).toBe(true)
+    expect(jest.getTimerCount()).toBe(1)
+    for (const stop of unsubscribe.splice(0)) stop()
+    for (const event of ['storage', 'focus', 'pro-react-admin:session-changed']) {
+      expect(removeListener.mock.calls.filter(([type]) => type === event)).toHaveLength(1)
+    }
+    expect(jest.getTimerCount()).toBe(0)
+  } finally {
+    for (const stop of unsubscribe) stop()
+    addListener.mockRestore()
+    removeListener.mockRestore()
+    jest.useRealTimers()
+    clearSession()
+  }
+})
+
+test('independent subscriptions and a cross-tab renewal retain the current session until its new deadline', () => {
+  jest.useFakeTimers()
+  const listener = jest.fn()
+  const unsubscribe: Array<() => void> = []
+  try {
+    saveEnterpriseSession(session())
+    unsubscribe.push(subscribeSession(listener), subscribeSession(listener))
+    listener.mockClear()
+    jest.advanceTimersByTime(30_000)
+    localStorage.setItem('enterprise_session', JSON.stringify(session()))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'enterprise_session' }))
+    expect(listener).toHaveBeenCalledTimes(2)
+    unsubscribe.shift()!()
+    listener.mockClear()
+    jest.advanceTimersByTime(30_002)
+    expect(readStoredToken()).toBe('a'.repeat(43))
+    window.dispatchEvent(new Event('focus'))
+    expect(listener).toHaveBeenCalledTimes(1)
+    jest.advanceTimersByTime(30_000)
+    expect(localStorage.getItem('enterprise_session')).toBeNull()
+    expect(listener).toHaveBeenCalledTimes(2)
+  } finally {
+    for (const stop of unsubscribe) stop()
+    jest.useRealTimers()
+    clearSession()
+  }
+})
+
+test('one failing session subscriber is reported without blocking other subscribers', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'reportError')
+  const report = jest.fn()
+  const failure = new Error('subscriber failed')
+  const failing = jest
+    .fn()
+    .mockImplementationOnce(() => {})
+    .mockImplementation(() => {
+      throw failure
+    })
+  const other = jest.fn()
+  Object.defineProperty(window, 'reportError', { value: report, configurable: true, writable: true })
+  const stopFailing = subscribeSession(failing)
+  const stopOther = subscribeSession(other)
+  try {
+    clearSession()
+    expect(report).toHaveBeenCalledWith(failure)
+    expect(other).toHaveBeenCalledTimes(2)
+  } finally {
+    stopFailing()
+    stopOther()
+    if (descriptor) Object.defineProperty(window, 'reportError', descriptor)
+    else Reflect.deleteProperty(window, 'reportError')
+  }
+})
+
+test('subscriber errors remain observable when reportError is unavailable', () => {
+  jest.useFakeTimers()
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'reportError')
+  const failure = new Error('subscriber failed')
+  const failing = jest
+    .fn()
+    .mockImplementationOnce(() => {})
+    .mockImplementation(() => {
+      throw failure
+    })
+  const other = jest.fn()
+  Object.defineProperty(window, 'reportError', { value: undefined, configurable: true, writable: true })
+  const stopFailing = subscribeSession(failing)
+  const stopOther = subscribeSession(other)
+  try {
+    clearSession()
+    expect(other).toHaveBeenCalledTimes(2)
+    expect(() => jest.runOnlyPendingTimers()).toThrow(failure)
+  } finally {
+    stopFailing()
+    stopOther()
+    if (descriptor) Object.defineProperty(window, 'reportError', descriptor)
+    else Reflect.deleteProperty(window, 'reportError')
+    jest.useRealTimers()
+  }
+})

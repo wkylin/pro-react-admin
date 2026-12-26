@@ -66,34 +66,67 @@ export function getSessionIdentity(): string {
   const session = readEnterpriseSession()
   return session ? `tenant:${session.tenantId}|token:${session.token}` : `token:${readStoredToken() || ''}`
 }
+
+// A session is shared by the whole tab, so subscribers also share its browser
+// listeners and expiration timer. Each subscription remains independently removable.
+const sessionSubscribers = new Set<{ listener: () => void }>()
+let sessionExpiry: ReturnType<typeof setTimeout> | undefined
+
+function scheduleSessionExpiry() {
+  clearTimeout(sessionExpiry)
+  sessionExpiry = undefined
+  const session = readEnterpriseSession()
+  if (!session) return
+  sessionExpiry = setTimeout(
+    () => {
+      // A session renewed in another tab must not be cleared by this old timer.
+      const current = readEnterpriseSession()
+      if (current?.token === session.token) sessionChanged()
+      else if (!current) clearSession()
+    },
+    Math.max(1, Math.min(session.expiresAt - Date.now() + 1, 2_147_483_647))
+  )
+}
+
+function sessionChanged() {
+  scheduleSessionExpiry()
+  for (const subscriber of [...sessionSubscribers]) {
+    if (!sessionSubscribers.has(subscriber)) continue
+    try {
+      subscriber.listener()
+    } catch (error) {
+      // A browser event reports a throwing listener without stopping its siblings.
+      if (typeof window.reportError === 'function') window.reportError(error)
+      else
+        setTimeout(() => {
+          throw error
+        }, 0)
+    }
+  }
+}
+
+function sessionStorageChanged(event: StorageEvent) {
+  if (event.key === null || sessionKeys.some((key) => key === event.key)) sessionChanged()
+}
+
 export function subscribeSession(listener: () => void): () => void {
-  let expiry: ReturnType<typeof setTimeout> | undefined
-  const changed = () => {
-    clearTimeout(expiry)
-    const session = readEnterpriseSession()
-    if (session)
-      expiry = setTimeout(
-        () => {
-          // A session renewed in another tab must not be cleared by this old timer.
-          if (readEnterpriseSession()?.token === session.token) changed()
-          else if (!readEnterpriseSession()) clearSession()
-        },
-        Math.max(1, Math.min(session.expiresAt - Date.now() + 1, 2_147_483_647))
-      )
-    listener()
+  const subscriber = { listener }
+  const first = sessionSubscribers.size === 0
+  sessionSubscribers.add(subscriber)
+  if (first) {
+    window.addEventListener('storage', sessionStorageChanged)
+    window.addEventListener(SESSION_CHANGED_EVENT, sessionChanged)
+    window.addEventListener('focus', sessionChanged)
+    scheduleSessionExpiry()
   }
-  const storage = (event: StorageEvent) => {
-    if (event.key === null || sessionKeys.some((key) => key === event.key)) changed()
-  }
-  window.addEventListener('storage', storage)
-  window.addEventListener(SESSION_CHANGED_EVENT, changed)
-  window.addEventListener('focus', changed)
-  changed()
+  listener()
   return () => {
-    clearTimeout(expiry)
-    window.removeEventListener('storage', storage)
-    window.removeEventListener(SESSION_CHANGED_EVENT, changed)
-    window.removeEventListener('focus', changed)
+    if (!sessionSubscribers.delete(subscriber) || sessionSubscribers.size) return
+    clearTimeout(sessionExpiry)
+    sessionExpiry = undefined
+    window.removeEventListener('storage', sessionStorageChanged)
+    window.removeEventListener(SESSION_CHANGED_EVENT, sessionChanged)
+    window.removeEventListener('focus', sessionChanged)
   }
 }
 

@@ -1,8 +1,8 @@
 {
   "description": "Sum of gzip sizes of statically imported initial JS/CSS assets; excludes HTML, fonts and lazy routes.",
-  "baseline": "2026-12-26 local Vite production builds: admin 832.4 KiB; showcase 889.5 KiB",
+  "baseline": "2026-12-26 local Vite production builds: admin 832.4 KiB; showcase 738.6 KiB after lazy menu search",
   "projects": {
     "admin": { "initialGzipBytes": 1048576 },
-    "showcase": { "initialGzipBytes": 1114112 }
+    "showcase": { "initialGzipBytes": 884736 }
   }
 }

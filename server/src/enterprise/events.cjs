@@ -132,20 +132,22 @@ function createEnterpriseEvents(service, { isAllowedOrigin = () => false } = {})
   }
 
   function authorizeEvent(client, record) {
-    if (record.tenantId !== client.tenantId) return false
+    if (record.tenantId !== client.tenantId) return 'revalidate'
     try {
       const principal = service.authenticateSession(client.sessionHash, client.tenantId, client.principalId)
-      return service.canReadEvent(principal, record.event.resource)
+      // A denial already used a current session; only errors need another session check.
+      return service.canReadEvent(principal, record.event.resource) ? 'allowed' : 'denied'
     } catch {
-      return false
+      return 'revalidate'
     }
   }
 
   function publish(tenantId, resource) {
     const event = hub.publish(tenantId, resource)
     for (const [socket, client] of clients) {
-      if (authorizeEvent(client, { event, tenantId })) send(socket, event)
-      else if (socket.readyState === WebSocket.OPEN) {
+      const authorization = authorizeEvent(client, { event, tenantId })
+      if (authorization === 'allowed') send(socket, event)
+      else if (authorization === 'revalidate' && socket.readyState === WebSocket.OPEN) {
         // A lost session or changed active organization ends the transport immediately.
         try {
           service.authenticateSession(client.sessionHash, client.tenantId, client.principalId)
@@ -228,8 +230,9 @@ function createEnterpriseEvents(service, { isAllowedOrigin = () => false } = {})
         })
       } else {
         for (const record of replay.events) {
-          if (authorizeEvent(client, record)) send(socket, record.event)
-          else {
+          const authorization = authorizeEvent(client, record)
+          if (authorization === 'allowed') send(socket, record.event)
+          else if (authorization === 'revalidate') {
             try {
               service.authenticateSession(client.sessionHash, client.tenantId, client.principalId)
             } catch {
