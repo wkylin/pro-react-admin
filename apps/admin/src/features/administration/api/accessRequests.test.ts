@@ -59,3 +59,56 @@ test('demo approval includes later directory pages and deduplicates a retried pr
   await expect(access.propose(change, 'Another reason', fingerprint)).rejects.toThrow('已有待审批申请')
   expect((await access.list({ page: 1, pageSize: 10 })).total).toBe(1)
 })
+
+test('demo request supports collaboration and only the requester can cancel', async () => {
+  const provider = createDemoAdministrationProvider(() => 'test', true)
+  let current = mockUserPermissions.super_admin
+  const access = createDemoAccessClient(provider, () => current)
+  const change = {
+    kind: 'role' as const,
+    targetId: 'r-2',
+    change: { permissions: ['home:read'], scopes: {} },
+  }
+  const preview = await access.preview(change)
+  const request = await access.propose(change, 'Limit access', preview.fingerprint)
+  const commented = await access.comment!(request.id, '  Review this change  ')
+  expect(commented.comments?.[0].body).toBe('Review this change')
+  await expect(access.comment!(request.id, '  ')).rejects.toThrow('请填写评论')
+  const attached = await access.attach!(request.id, {
+    name: 'review.txt',
+    contentType: 'text/plain',
+    sizeBytes: 12,
+  })
+  expect(attached.attachments?.[0]).toMatchObject({ name: 'review.txt', sizeBytes: 12 })
+
+  current = mockUserPermissions.reviewer
+  await expect(access.cancel(request.id)).rejects.toThrow('只有申请人可以撤回申请')
+  expect((await access.transfer!(request.id, 'other-reviewer')).workflow?.delegatedTo).toBe('other-reviewer')
+  current = mockUserPermissions.super_admin
+  expect((await access.cancel(request.id)).status).toBe('cancelled')
+  await expect(access.cancel(request.id)).rejects.toThrow('申请不存在或已处理')
+  expect((await access.list({ page: 1, pageSize: 10, status: 'cancelled' })).total).toBe(1)
+})
+
+test('demo requests expire after 72 hours and can no longer be approved', async () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'))
+  try {
+    const provider = createDemoAdministrationProvider(() => 'test', true)
+    let current = mockUserPermissions.super_admin
+    const access = createDemoAccessClient(provider, () => current)
+    const change = {
+      kind: 'role' as const,
+      targetId: 'r-2',
+      change: { permissions: ['home:read'], scopes: {} },
+    }
+    const { fingerprint } = await access.preview(change)
+    const request = await access.propose(change, 'Limit access', fingerprint)
+    jest.setSystemTime(new Date('2026-01-04T00:00:00Z'))
+    const expired = await access.list({ page: 1, pageSize: 10, status: 'expired' })
+    expect(expired.items[0]).toMatchObject({ id: request.id, status: 'expired', decisionReason: 'sla_expired' })
+    current = mockUserPermissions.reviewer
+    await expect(access.decide(request.id, 'approve', 'Too late')).rejects.toThrow('申请不存在或已处理')
+  } finally {
+    jest.useRealTimers()
+  }
+})
