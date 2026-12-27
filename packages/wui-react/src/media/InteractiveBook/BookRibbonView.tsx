@@ -8,10 +8,12 @@ export function BookRibbonArtwork({
   ribbon,
   height,
   endsOnly = false,
+  overlap = 2,
 }: {
   ribbon: ResolvedBookRibbon
   height: number
   endsOnly?: boolean
+  overlap?: number
 }) {
   const id = `ribbon-${useId().replaceAll(':', '')}`
   const { width, color, gradient } = ribbon
@@ -59,7 +61,7 @@ export function BookRibbonArtwork({
         </pattern>
         <clipPath id={`${id}-ends`}>
           <rect x="0" y={-RIBBON_HEAD} width={canvasWidth} height={RIBBON_HEAD + 2} />
-          <rect x="0" y={height - 2} width={canvasWidth} height={RIBBON_TAIL + 4} />
+          <rect x="0" y={height - overlap} width={canvasWidth} height={RIBBON_TAIL + overlap + 2} />
         </clipPath>
       </defs>
       <g clipPath={endsOnly ? `url(#${id}-ends)` : undefined}>
@@ -81,10 +83,12 @@ export function BookRibbonArtwork({
 
 export function BookRibbon({
   part,
+  overlap,
   height,
   ribbon,
 }: {
   part: 'page' | 'strand'
+  overlap?: number
   height: number
   ribbon: ResolvedBookRibbon
 }) {
@@ -107,7 +111,7 @@ export function BookRibbon({
         viewBox={`0 ${-RIBBON_HEAD} ${canvasWidth} ${height + RIBBON_HEAD + RIBBON_TAIL}`}
         preserveAspectRatio="none"
       >
-        <BookRibbonArtwork ribbon={ribbon} height={height} endsOnly={part === 'strand'} />
+        <BookRibbonArtwork ribbon={ribbon} height={height} endsOnly={part === 'strand'} overlap={overlap} />
       </svg>
     </span>
   )

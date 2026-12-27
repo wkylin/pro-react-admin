@@ -273,6 +273,15 @@ const meta: Meta<typeof InteractiveBook> = {
       },
       description: '合起时的水平旋转角（deg）',
     },
+    openTilt: {
+      control: {
+        type: 'range',
+        min: 0,
+        max: 36,
+        step: 1,
+      },
+      description: '翻开阅读时的垂直俯仰角（deg）',
+    },
     enable3DViewControls: {
       control: 'boolean',
       description: '启用合起时的 3D 拖动与视角快捷按钮',
@@ -376,6 +385,7 @@ export const Default: Story = {
     height: 500,
     tilt: 4,
     rotation: 24,
+    openTilt: 0,
     enable3DViewControls: true,
     contentsPerPage: 6,
     enableKeyboard: true,
@@ -1674,6 +1684,23 @@ export const ControlledMode: Story = {
     design: {
       frontCover: {
         image: AiCover,
+      },
+    },
+  },
+}
+
+export const OpenTiltReading: Story = {
+  ...Default,
+  name: '翻开阅读倾角',
+  args: {
+    ...Default.args,
+    defaultOpen: true,
+    openTilt: 16,
+    design: {
+      ...Default.args?.design,
+      binding: {
+        headband: { color: '#823c32', secondaryColor: '#ede4cb' },
+        ribbon: { color: '#87313c', width: 9 },
       },
     },
   },

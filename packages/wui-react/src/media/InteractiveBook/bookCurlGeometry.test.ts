@@ -35,6 +35,17 @@ describe('calculateBookCurl', () => {
     expect(result.shadow?.angleDeg).toBe(90)
   })
 
+  test.each(['forward', 'back'] as const)('keeps the lifted head on both faces during a %s turn', (direction) => {
+    const input = { pageWidth, pageHeight, corner: 'bottom' as const, pointer: { x: 10, y: 552 }, direction }
+    const flat = calculateBookCurl(input)
+    const raised = calculateBookCurl({ ...input, headroom: 24, foreEdge: 9 })
+    expect(raised.frontClipPath).toContain('-24px')
+    expect(raised.flapClipPath).toContain(direction === 'forward' ? '391px -24px' : '9px -24px')
+    expect(raised.shadow).toEqual(flat.shadow)
+    expect(raised.flapTransform).toEqual(flat.flapTransform)
+    expect(raised.revealClipPath).toEqual(flat.revealClipPath)
+  })
+
   test('top and bottom corner folds reflect into each other', () => {
     const top = calculateBookCurl({ pageWidth, pageHeight, corner: 'top', pointer: { x: 300, y: 100 } })
     const bottom = calculateBookCurl({ pageWidth, pageHeight, corner: 'bottom', pointer: { x: 300, y: 500 } })
@@ -48,6 +59,34 @@ describe('calculateBookCurl', () => {
     expect(a * pageWidth + c * 0 + e).toBeCloseTo(top.pointer.x, 4)
     expect(b * pageWidth + d * 0 + f).toBeCloseTo(top.pointer.y, 4)
   })
+
+  test.each(['forward', 'back'] as const)(
+    'projects a raised %s sheet about its crease and held corner',
+    (direction) => {
+      for (const corner of ['top', 'bottom'] as const) {
+        const input = { pageWidth, pageHeight, corner, pointer: { x: 0, y: corner === 'top' ? 48 : 552 }, direction }
+        const flat = calculateBookCurl(input)
+        const lifted = calculateBookCurl({ ...input, pitch: 36 })
+        const [reflection, projection] = lifted.flapTransform.split(' matrix3d(')
+        expect(reflection).toBe(flat.flapTransform)
+        expect(projection).toBeDefined()
+        const m = projection.slice(0, -1).split(',').map(Number)
+        const project = ({ x, y }: { x: number; y: number }) => {
+          const w = m[3] * x + m[7] * y + m[15]
+          return { x: (m[0] * x + m[4] * y + m[12]) / w, y: (m[1] * x + m[5] * y + m[13]) / w }
+        }
+        const x = direction === 'forward' ? pageWidth : 0
+        const y = corner === 'top' ? 0 : pageHeight
+        for (const point of [lifted.shadow!.start, lifted.shadow!.end, { x, y }]) {
+          expect(project(point).x).toBeCloseTo(point.x)
+          expect(project(point).y).toBeCloseTo(point.y)
+        }
+        const loose = project({ x, y: pageHeight - y })
+        expect(Math.abs(loose.y - y)).toBeGreaterThan(pageHeight)
+        expect(Math.abs(loose.y - y)).toBeLessThan(pageHeight * 1.15)
+      }
+    }
+  )
 
   test('mirrors a back turn into left-page coordinates without changing its progress', () => {
     const forward = calculateBookCurl({ pageWidth, pageHeight, corner: 'top', pointer: { x: 0, y: 0 } })

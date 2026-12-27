@@ -102,15 +102,17 @@
   --book-openness: 0;
   --book-side: 0;
   --book-read-progress: 0;
-  --book-reading-visibility: clamp(0, calc((var(--book-openness) - 0.65) / 0.3), 1);
+  --book-block-visibility: clamp(0, calc((var(--book-openness) - 0.02) / 0.3), 1);
+  --book-reading-visibility: clamp(0, calc((var(--book-openness) - 0.5) / 0.3), 1);
   --book-curvature: 0.55;
   --book-gutter-depth: 0.7;
   --book-spine-width: calc(var(--book-depth) + var(--book-board-thickness) * 2);
+  // The joint adds to the paper valley, even on a thick text block.
   --book-gutter-width: clamp(
     24px,
-    max(
-      calc(var(--page-width) * 0.065 + var(--page-width) * 0.03 * var(--book-curvature) + var(--book-joint-width)),
-      var(--book-spine-width)
+    calc(
+      max(calc(var(--page-width) * 0.065 + var(--page-width) * 0.03 * var(--book-curvature)), var(--book-depth)) +
+        var(--book-joint-width)
     ),
     90px
   );
@@ -119,6 +121,8 @@
   --book-paper-shade: 28 25 20;
   --book-paper-sheen: 255 255 255;
   --book-paper-edge-shade: 24 21 17;
+  --book-edge-paper: color-mix(in srgb, var(--reading-paper) 96%, var(--reading-rule));
+  --book-edge-line: color-mix(in srgb, var(--reading-rule) 90%, var(--reading-ink));
   --book-paper-grain: #0002;
   --book-binding-line: rgb(33 35 30 / 18%);
   --book-binding-line-shadow: rgb(33 35 30 / 16%);
@@ -148,9 +152,15 @@
 
   position: relative;
   transform-style: preserve-3d;
-  transform-origin: calc(75% - 50% * var(--book-side)) center calc(var(--book-depth) / -2);
+  transform-origin: calc((75% - 50% * var(--book-side)) * (1 - var(--book-openness)) + 50% * var(--book-openness))
+    center calc(var(--book-depth) / -2);
   transform: translateX(calc(var(--page-width) / -2 * (1 - var(--book-openness)) * (1 - 2 * var(--book-side))))
-    rotateX(calc(var(--book-preview-pitch, var(--book-tilt)) * (1 - var(--book-openness))))
+    rotateX(
+      calc(
+        var(--book-preview-pitch, var(--book-tilt)) * (1 - var(--book-openness)) + var(--book-open-tilt, 0deg) *
+          var(--book-openness)
+      )
+    )
     rotateY(
       calc(
         var(--book-preview-yaw, calc(-1 * var(--book-rotation))) * (1 - var(--book-openness)) *
@@ -177,11 +187,14 @@
   /* Once the pages are on screen the case must not animate again: re-enabling the
      transform transition on the last turn frame made the spread drift/scale after
      the opening had already finished. */
-  :global(.container)[data-book-view='pages'] & {
+  .container[data-book-view='pages'] & {
     transition: none;
   }
 
   &[data-cover-turning] {
+    --book-turn-perspective: max(2400px, calc(8 * var(--page-width)));
+    --book-case-lift: calc(4 * var(--book-openness) * (1 - var(--book-openness)));
+
     /* Fade the stationary paper only as the cover nearly closes. Its color can
        otherwise show through the antialiased edge of the cover snapshot. */
     &:is([data-book-closing], [data-cover-closing='front']):has([data-book-front-snapshot]),
@@ -191,16 +204,51 @@
         opacity: clamp(0, calc((var(--book-openness) - 0.025) / 0.075), 1);
       }
 
-      /* The ribbon printed on the stationary page must leave with the exposed ends. */
+      /* Fade the bookmark with its leaf as the case closes. */
       .sheet:global(.--simple) [data-book-ribbon='page'],
       .sheet:global(.bookFlipUnderCover) [data-book-ribbon='page'] {
         opacity: var(--book-reading-visibility);
       }
     }
 
-    /* Fade the print, keeping an opaque paper surface beneath the closing cover. */
-    .sheet:global(.--simple) .pageLayout {
-      opacity: clamp(0, calc((var(--book-openness) - 0.25) / 0.5), 1);
+    // Project the rim and its pastedown through the same hinge. Composite
+    // the two faces in paint order so the stationary leaf cannot cut
+    // through the outer cover as it passes the vertical.
+    .spreadBoards,
+    :global(.bookFlipStage) {
+      perspective: var(--book-turn-perspective);
+      transform-style: flat;
+    }
+
+    // Keep contact shade on the stationary leaf. The inside of the moving
+    // board loses a little more light as it approaches the vertical.
+    .innerCoverSheet::after,
+    .sheet:global(.--simple) > :global(.bookFlipContent)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: var(--book-case-lift);
+      background: linear-gradient(
+        var(--book-gutter-angle),
+        rgb(var(--book-paper-shade) / 22%),
+        rgb(var(--book-paper-shade) / 7%) 10%,
+        transparent 47%
+      );
+    }
+
+    .innerCoverSheet::after {
+      background: linear-gradient(
+        var(--book-gutter-angle),
+        rgb(var(--book-paper-shade) / 34%),
+        rgb(var(--book-paper-shade) / 14%) 10%,
+        rgb(var(--book-paper-shade) / 2%) 90%
+      );
+    }
+
+    .spreadBoards > div {
+      transform-style: preserve-3d;
     }
 
     /* The paper gutter gradient supplies contact shading during cover turns. */
@@ -242,6 +290,7 @@
 .bookWrapper[data-mesh-closed='true'] {
   .spreadBoards,
   .readingPageLayers,
+  .openPageBlocks,
   .flipHost {
     visibility: hidden;
   }
@@ -322,6 +371,42 @@
     z-index: 8;
     display: none;
     pointer-events: none;
+  }
+
+  :global(.bookFlipCast) {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    height: 100%;
+    transform-origin: 0 0;
+    pointer-events: none;
+    filter: blur(6px);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--book-spine-shadow, rgb(37 29 20));
+      clip-path: var(--fold-outline);
+      filter: var(--book-fold-bend);
+    }
+  }
+
+  :global(.bookFlipTurning ~ .bookFlipCast) {
+    display: block;
+  }
+
+  :global(.bookFlipTurning ~ .bookFlipShadowMask .bookFlipShadow) {
+    opacity: var(--fold-strength);
+    background: linear-gradient(
+      var(--fold-direction),
+      transparent 45%,
+      rgb(var(--book-paper-shade) / 6%) 65%,
+      transparent
+    );
+    filter: blur(3px);
+    mask-image: linear-gradient(transparent, #000 5px, #000 calc(100% - 5px), transparent);
   }
 
   :global(.bookFlipContent) {
@@ -712,11 +797,10 @@
   position: absolute;
   inset: 0;
   display: flex;
-  perspective: 2000px;
+  transform-style: preserve-3d;
   z-index: 0;
   pointer-events: none;
-  opacity: var(--book-reading-visibility);
-  transition: opacity 120ms linear;
+  opacity: var(--book-block-visibility);
 
   > div {
     position: relative;
@@ -769,6 +853,31 @@
   }
 }
 
+// Viewed edge-on, the pastedown projects to a line. The board still has
+// its physical thickness, perpendicular to the moving face.
+.boardEdge {
+  display: none;
+  position: absolute;
+  top: calc(-1 * var(--case-rim, var(--book-overhang)));
+  bottom: calc(-1 * var(--case-rim, var(--book-overhang)));
+  right: calc(100% + var(--book-overhang));
+  width: var(--book-board-thickness);
+  background: linear-gradient(90deg, #0005, #fff2), var(--book-case-rim-color);
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+
+  .bookWrapper[data-cover-turning] & {
+    display: block;
+  }
+
+  .spreadBoards > div + div & {
+    left: calc(100% + var(--book-overhang));
+    right: auto;
+    transform-origin: left center;
+    transform: rotateY(90deg);
+  }
+}
+
 /* Each soft leaf owns its edge, so the engine supplies clipping, rotation and hard-board occlusion. */
 
 .readingPageLayers {
@@ -779,10 +888,10 @@
   --stack-depth: clamp(0.7px, calc(var(--book-reading-edge-depth, 10px) * var(--stack-progress)), 14px);
 
   position: absolute;
-  inset: -1px -1px -1px 0;
+  inset: 0;
   z-index: 3;
   pointer-events: none;
-  opacity: var(--book-reading-visibility);
+  opacity: var(--book-block-visibility);
 
   > span {
     position: absolute;
@@ -794,34 +903,28 @@
     /* The strip is drawn from 0.4px hairlines; without a short transition every
        sub-pixel width step re-samples them and the edge shimmers while turning. */
     transition: width 120ms linear;
-
-    /* Fixed spacing leaves fewer lines when only a few sheets remain. */
-    background:
-      repeating-linear-gradient(
-        270deg,
-        color-mix(in srgb, var(--reading-rule) 90%, var(--reading-ink)) 0 0.4px,
-        transparent 0.4px 1.8px
-      ),
-      color-mix(in srgb, var(--reading-paper) 96%, var(--reading-rule));
   }
 
   .sheet:global(.--left) & {
     --stack-progress: var(--book-read-progress, 0);
 
-    inset: -1px 0 -1px -1px;
-
     > span {
+      --edge-direction: 90deg;
+
       inset: 0 auto 0 0;
       border-radius: 2px 0 0 2px;
-      background:
-        repeating-linear-gradient(
-          90deg,
-          color-mix(in srgb, var(--reading-rule) 90%, var(--reading-ink)) 0 0.4px,
-          transparent 0.4px 1.8px
-        ),
-        color-mix(in srgb, var(--reading-paper) 96%, var(--reading-rule));
     }
   }
+}
+
+// The same sheet edges are visible at every pitch. Only the bottom cut
+// changes height. The left open stack is already mirrored by scaleX(-1).
+.readingPageLayers > span,
+.openForeEdge,
+.openTailEdge::before {
+  background:
+    repeating-linear-gradient(var(--edge-direction, 270deg), var(--book-edge-line) 0 0.4px, transparent 0.4px 1.8px),
+    var(--book-edge-paper);
 }
 
 .jacketBoardEdge {
@@ -875,6 +978,10 @@
   z-index: 2;
   opacity: var(--book-reading-visibility);
   pointer-events: none;
+
+  &[data-ribbon-left] {
+    transform: scaleX(-1);
+  }
 }
 
 .readingHeadbands {
@@ -883,6 +990,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  transform-style: preserve-3d;
   opacity: var(--book-reading-visibility);
   pointer-events: none;
 
@@ -925,6 +1033,7 @@
     bottom: 0;
     left: calc(50% - 1px);
     width: 2px;
+    opacity: 0.45;
     background: var(--book-binding-line);
     box-shadow: 0 0 3px var(--book-binding-line-shadow);
   }
@@ -933,13 +1042,13 @@
   &::after {
     content: '';
     position: absolute;
-    top: 8px;
-    bottom: 8px;
+    top: 0;
+    bottom: 0;
     left: 50%;
     width: calc(var(--book-gutter-width) * 0.5);
     transform: translateX(-50%);
     background: linear-gradient(90deg, transparent, var(--book-spine-shadow, rgb(24 20 15)), transparent);
-    opacity: calc(0.3 * var(--book-gutter-depth));
+    opacity: calc(0.19 * var(--book-gutter-depth));
     filter: blur(3px);
   }
 }
@@ -1104,11 +1213,26 @@
   border-radius: 0;
   background: var(--book-color);
   backface-visibility: hidden;
+  overflow: visible;
+  contain: none;
 
   &:has([data-book-front-snapshot], [data-book-back-snapshot]) {
-    overflow: visible;
-    contain: none;
     background: transparent;
+  }
+
+  // The WebGL image includes the case overhang in its alpha bounds.
+  // Give the DOM artwork the same trim while the image is unavailable.
+  > :global(.bookFlipContent):not(:has([data-book-front-snapshot], [data-book-back-snapshot])) {
+    position: absolute;
+    inset: calc(-1 * var(--book-overhang)) calc(-1 * var(--book-overhang)) calc(-1 * var(--book-overhang)) 0;
+    width: auto;
+    height: auto;
+    overflow: hidden;
+  }
+
+  &.backCoverSheet > :global(.bookFlipContent):not(:has([data-book-back-snapshot])) {
+    right: 0;
+    left: calc(-1 * var(--book-overhang));
   }
 }
 
@@ -1138,6 +1262,7 @@
 
   &:has([data-book-jacket-flap]),
   &:has([data-book-jacket-flap]) > div {
+    contain: none;
     overflow: visible;
   }
 }
@@ -1483,6 +1608,11 @@
   border-radius: 999px;
   background: var(--book-chrome-bg);
   box-shadow: var(--book-chrome-shadow);
+
+  .jacketControl {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 /* Same pill vocabulary as the 3D view toolbar. */
@@ -1597,6 +1727,292 @@
   background-color: var(--book-chrome-divider);
 }
 
+.openTiltControl {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding-inline: 3px;
+  color: var(--book-chrome-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 12px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    width: 60px;
+    height: 14px;
+    touch-action: pan-y;
+  }
+
+  &:focus-within,
+  &:hover {
+    color: var(--book-chrome-ink-strong);
+  }
+}
+
+/* The pastedowns and the foot of the stack share the same baseline.
+   The warped paper rises from it, while the case stays level. */
+.container[data-open-3d='true'] .bookWrapper {
+  /* Order the rigid case, gatherings, sewing and leaves as planes. Keep
+     perspective on the individual pages, never intersect the flying sheet
+     with an independently rotated headband. */
+  transform-style: flat;
+
+  // Composite the leaf above all the sewing, including when it leaves
+  // the page bounds. Bend it locally before the engine reflects the flap.
+  .flipHost {
+    z-index: 4;
+  }
+
+  // SVG filter overflow is painted above the hit box. Extend just the
+  // upper corners of the grab strips, leaving text selection untouched.
+  :global(.bookFlipStage) {
+    &::before,
+    &::after {
+      top: calc(-1 * var(--book-headroom));
+      width: 92px;
+      clip-path: polygon(0 0, 100% 0, 100% var(--book-headroom), 28px var(--book-headroom), 28px 100%, 0 100%);
+    }
+
+    &::after {
+      transform: scaleX(-1);
+    }
+  }
+
+  :global(.bookFlipTurning ~ .bookFlipShadowMask) {
+    top: calc(-1 * var(--book-crease-head, 0px));
+    clip-path: inset(0 0 var(--book-crease-rise, 0));
+  }
+
+  .innerCoverSheet:global(.--left) {
+    clip-path: var(--book-left-reveal, none);
+  }
+
+  .innerCoverSheet:global(.--right) {
+    clip-path: var(--book-right-reveal, none);
+  }
+
+  // The exposed fore-edge belongs to the stack below. Keeping its ink
+  // outside the displacement filter prevents broken lines on tall pages.
+  .readingPageLayers {
+    display: none;
+  }
+
+  .sheet[data-density='soft'] {
+    --stack-progress: calc(1 - var(--book-read-progress));
+
+    clip-path: inset(calc(-1 * var(--book-headroom)) var(--stack-depth) 0 0);
+
+    &:global(.--left) {
+      --stack-progress: var(--book-read-progress);
+
+      clip-path: inset(calc(-1 * var(--book-headroom)) 0 0 var(--stack-depth));
+      filter: var(--book-left-bend);
+    }
+
+    &:global(.--right) {
+      filter: var(--book-right-bend);
+    }
+  }
+
+  .sheet[data-density='soft']::after {
+    background: linear-gradient(180deg, rgb(var(--book-paper-sheen) / 12%), transparent 3px);
+  }
+
+  .spreadBoards > div {
+    // Match the visible rim of the level book, including a flush case.
+    --case-rim: calc(var(--book-overhang) - var(--book-endpaper-overhang));
+    --case-left: calc(-1 * var(--book-overhang));
+    --case-right: 0px;
+
+    transform-style: preserve-3d;
+
+    &::before {
+      inset: calc(-1 * var(--case-rim)) var(--case-right) calc(-1 * var(--case-rim)) var(--case-left);
+      background: var(--book-case-rim-color);
+      box-shadow: 0 3px 7px rgb(25 22 18 / 14%);
+    }
+
+    &::after {
+      inset: 0 calc(var(--case-right) * 0.5) 0 calc(var(--case-left) * 0.5);
+    }
+
+    + div {
+      --case-left: 0px;
+      --case-right: calc(-1 * var(--book-overhang));
+    }
+  }
+
+  &.singlePage .spreadBoards > div + div {
+    --case-left: calc(-1 * var(--book-overhang));
+  }
+
+  .readingRibbon {
+    z-index: 3;
+  }
+
+  .readingHeadbands {
+    z-index: 2;
+  }
+
+  .readingHeadbands > i {
+    height: 5px;
+    top: -3px;
+    border-radius: 50% / 30%;
+    background:
+      linear-gradient(0deg, rgb(0 0 0 / 42%), transparent 50%, rgb(0 0 0 / 28%)),
+      repeating-linear-gradient(95deg, var(--book-headband-color) 0 2px, var(--book-headband-secondary) 2px 4px);
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 36%);
+
+    + i {
+      top: calc(100% - 2.5px);
+      bottom: auto;
+      transform: translateZ(-0.3px) rotateX(-32deg);
+    }
+  }
+}
+
+.openBoardTail {
+  position: absolute;
+  left: var(--case-left);
+  right: var(--case-right);
+  top: 100%;
+  height: var(--case-rim);
+  background: linear-gradient(rgb(255 255 255 / 10%), rgb(0 0 0 / 18%));
+}
+
+.openPageBlocks {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  opacity: var(--book-block-visibility);
+}
+
+.openPageBlock,
+.container[data-open-3d='true'] .sheet[data-density='soft'] {
+  --stack-depth: clamp(0.7px, calc(var(--book-reading-edge-depth) * var(--stack-progress)), 14px);
+}
+
+.openPageBlock {
+  --open-side-depth: var(--book-right-rise, 0px);
+  --stack-progress: calc(1 - var(--book-read-progress));
+  --cut-paper: color-mix(in srgb, var(--book-edge-paper) 97%, var(--book-edge-line));
+
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--page-width);
+  height: 100%;
+  transform-style: preserve-3d;
+  display: var(--book-right-cut, block);
+
+  &[data-open-stack='left'] {
+    --open-side-depth: var(--book-left-rise, 0px);
+    --stack-progress: var(--book-read-progress);
+
+    right: auto;
+    left: 0;
+    display: var(--book-left-cut, block);
+    transform: scaleX(-1);
+  }
+}
+
+.openTailEdge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--open-side-depth);
+  overflow: hidden;
+  background: var(--reading-paper);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--stack-depth);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgb(var(--book-gutter-shade) / 20%), transparent var(--book-gutter-width)),
+      linear-gradient(0deg, rgb(var(--book-paper-edge-shade) / 7%), transparent 30%);
+  }
+}
+
+.openSignature {
+  display: block;
+  width: calc(100% - var(--stack-depth) + 0.4px);
+  height: 100%;
+}
+
+.openSignaturePaper {
+  fill: var(--cut-paper);
+}
+
+.openSignatureLine,
+.openSignatureSeam {
+  fill: none;
+  stroke: var(--book-edge-line);
+  stroke-width: 1.6;
+  stroke-opacity: 0.8;
+}
+
+.openSignatureSeam {
+  stroke-width: 2.6;
+  stroke-opacity: 1;
+}
+
+.openForeEdge {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--open-side-depth) - 0.5px);
+  width: var(--stack-depth);
+}
+
+.openCorner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--stack-depth);
+  height: 100%;
+  background: var(--cut-paper);
+  mask-image: linear-gradient(to top right, #000 44%, transparent 72%), linear-gradient(transparent, #000 26%);
+  mask-composite: intersect;
+}
+
+// The fold and its projected shadow share the same moving profile,
+// including when the resting pages are level.
+.container .bookWrapper .flipHost .sheet[data-density='soft']:global(.bookFlipTurning) {
+  --book-gutter-angle: var(--book-fold-angle);
+  --book-page-spine-x: var(--book-fold-spine);
+
+  filter: var(--book-fold-bend);
+}
+
+// Paint the changing light in the leaf's own coordinates, before bending.
+.container .bookWrapper .flipHost .sheet[data-density='soft']:global(.bookFlipMirrorContent)::after {
+  opacity: var(--book-roll-strength, 0);
+  background: linear-gradient(
+    var(--book-roll-angle),
+    rgb(var(--book-paper-shade) / 3%) var(--book-roll-start),
+    rgb(var(--book-paper-shade) / 12%) calc(var(--book-roll-start) + 0.23 * var(--book-roll-span)),
+    rgb(var(--book-paper-shade) / 4%) calc(var(--book-roll-start) + 0.51 * var(--book-roll-span)),
+    rgb(var(--book-paper-sheen) / 24%) calc(var(--book-roll-start) + 0.83 * var(--book-roll-span)),
+    transparent calc(var(--book-roll-start) + var(--book-roll-span))
+  );
+}
+
 .closeNavButton {
   display: flex;
   align-items: center;
@@ -1654,12 +2070,17 @@
 
 .singlePageViewport {
   overflow: clip;
-  overflow-clip-margin: 45px;
+  overflow-clip-margin: 96px;
 }
 
 .singlePage {
   transform-origin: center center calc(var(--book-depth) / -2);
-  transform: rotateX(calc(var(--book-preview-pitch, var(--book-tilt)) * (1 - var(--book-openness))))
+  transform: rotateX(
+      calc(
+        var(--book-preview-pitch, var(--book-tilt)) * (1 - var(--book-openness)) + var(--book-open-tilt, 0deg) *
+          var(--book-openness)
+      )
+    )
     rotateY(
       calc(
         var(--book-preview-yaw, calc(-1 * var(--book-rotation))) * (1 - var(--book-openness)) *
@@ -1695,8 +2116,15 @@
 
   /* One leaf only: the turning sheet is trimmed at both trims of the book and
      may still lift above the head and below the tail. */
-  .flipHost :global(.bookFlipStage) {
+  .container[data-book-view='pages']
+    &:not([data-cover-turning], [data-leaf-clip='false'])
+    .flipHost
+    :global(.bookFlipStage) {
     clip-path: inset(-50% 0 -50% 0);
+
+    &:has(.innerCoverSheet[aria-hidden='false'] [data-book-jacket-flap]):not(:global(.bookFlipSoftActive)) {
+      clip-path: inset(-50% calc(-1 * var(--book-overhang)) -50%);
+    }
   }
 
   :global(.bookFlipShadowMask) {
@@ -1749,8 +2177,8 @@
 
   .navigation {
     bottom: 8px;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 4px;
+    padding: 6px;
     border-radius: 10px;
     max-width: calc(100vw - 32px);
   }
@@ -1761,8 +2189,25 @@
     height: 36px;
   }
 
+  .openTiltControl input {
+    width: 48px;
+    height: 18px;
+  }
+
   .navInfo {
-    min-width: 64px;
+    min-width: 52px;
+    max-width: 96px;
+  }
+
+  .navPage {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .readingProgress {
+    max-width: 100%;
   }
 
   .pageSurface,
@@ -1798,6 +2243,61 @@
   .angleControl {
     min-width: 38px;
     padding-inline: 7px;
+  }
+}
+
+@media (width <= 480px) {
+  .navigation {
+    gap: 2px;
+    max-width: calc(100vw - 12px);
+    padding-inline: 4px;
+    box-sizing: border-box;
+  }
+
+  .navigation .jacketControl {
+    gap: 3px;
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+
+  .openTiltControl {
+    padding-inline: 1px;
+
+    input {
+      width: 44px;
+    }
+  }
+
+  .navInfo {
+    min-width: 36px;
+  }
+
+  .navButton,
+  .closeNavButton {
+    min-width: 28px;
+    width: 32px;
+    padding-inline: 3px;
+  }
+
+  .navDivider {
+    display: none;
+  }
+
+  .returnCoverButton {
+    gap: 0;
+    padding-inline: 6px;
+    font-size: 0;
+  }
+}
+
+@media (width <= 350px) {
+  .navigation {
+    gap: 1px;
+  }
+
+  .navPage {
+    font-size: 11px;
+    letter-spacing: 0;
   }
 }
 

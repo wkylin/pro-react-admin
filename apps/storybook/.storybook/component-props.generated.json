@@ -5202,6 +5202,27 @@
       "description": "初始或当前旋转角度。"
     },
     {
+      "name": "openTilt",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "翻开阅读时的垂直俯仰角（deg），默认 0，范围 0–36",
+      "description": "翻开阅读时的垂直俯仰角。"
+    },
+    {
+      "name": "onOpenTiltChange",
+      "type": "(tilt: number) => void",
+      "required": false,
+      "sourceDescription": "工具栏调节翻开倾角时通知调用方",
+      "description": "翻开阅读倾角变化时调用的回调。"
+    },
+    {
+      "name": "showOpenTiltControl",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "是否在翻开态底部工具栏显示倾角调节；默认随 showNavigation 开启",
+      "description": "是否显示翻开阅读倾角调节。"
+    },
+    {
       "name": "enable3DViewControls",
       "type": "boolean",
       "required": false,

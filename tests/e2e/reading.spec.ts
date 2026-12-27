@@ -78,6 +78,31 @@ test('reading shares the 3D preview, paginates chapters and closes before leavin
   await expect(cover).toBeFocused()
 })
 
+test('a narrow reader keeps the bookmark and inline angle visible and closes with one Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openShelf(page)
+  await page.getByRole('button', { name: '阅读《孫子兵法》', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const slider = dialog.getByRole('slider', { name: '调整阅读倾角' })
+  await expect(slider).toBeVisible()
+  await expect(dialog.getByText('16°', { exact: true })).toBeVisible()
+  await dialog.getByTitle('下一页').click()
+  await expect(visiblePage(page).locator('[data-book-matter="endpaper"]')).toBeVisible()
+  await slider.press('End')
+  await expect(dialog.getByText('36°', { exact: true })).toBeVisible()
+  await expect(visiblePage(page).locator('[data-book-matter="endpaper"]')).toBeVisible()
+  const bookmark = (await dialog.locator('[data-book-ribbon="strand"]').boundingBox())!
+  await expect(dialog.locator('[data-book-ribbon="strand"]')).toHaveCount(1)
+  const close = (await dialog.getByTitle('合上书籍').boundingBox())!
+  expect(bookmark.y + bookmark.height).toBeLessThan(close.y)
+  expect(close.x + close.width).toBeLessThanOrEqual(320)
+  await expect(dialog).toHaveJSProperty('scrollHeight', 640)
+  await expect(dialog).toHaveJSProperty('scrollWidth', 320)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('closing while the resized shelf snapshot is decoding restores focus when the cover becomes ready', async ({
   page,
 }) => {

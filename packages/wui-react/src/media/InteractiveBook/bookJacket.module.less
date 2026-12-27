@@ -5,8 +5,7 @@
 }
 
 .flap {
-  /* The pastedown starts inside the sheet's 1px border; cover the complete board trim. */
-  --jacket-return-width: calc(var(--book-overhang) + 1px);
+  --jacket-return-width: var(--book-overhang);
   --jacket-padding-x: clamp(9px, calc(var(--page-width) * 0.04), 16px);
   --jacket-padding-y: min(clamp(12px, calc(var(--page-width) * 0.065), 24px), calc(var(--book-jacket-height) * 0.07));
   --jacket-padding-block: min(
@@ -15,7 +14,7 @@
   );
 
   position: absolute;
-  top: calc(var(--book-jacket-top) - var(--book-overhang) - 1px);
+  top: calc(var(--book-jacket-top) - var(--book-overhang));
   left: calc(-1 * var(--jacket-return-width));
   height: var(--book-jacket-height);
   z-index: 3;

@@ -1,4 +1,5 @@
-import { calculateBookCurl } from './bookCurlGeometry'
+import { calculateBookCurl, type BookCurlGeometry, type BookCurlShadow } from './bookCurlGeometry'
+import { unprojectPointerFromStage } from './bookOpenGeometry'
 
 type Direction = 'forward' | 'back'
 type Corner = 'top' | 'bottom'
@@ -14,6 +15,8 @@ export interface TurnFrame {
   direction: Direction
   progress: number
   preview: boolean
+  crease?: BookCurlShadow
+  revealClipPath?: string
 }
 
 export interface BookTurnSoundEvent {
@@ -38,6 +41,11 @@ export interface BookFlipEngineOptions {
   turnStyle?: 'fold' | 'rotate' | 'slide'
   onPage: (page: number) => void
   onTurning: (turning: boolean) => void
+  getPaperBounds?: (
+    from: number,
+    to: number,
+    progress: number
+  ) => { headroom: number; footroom: number; foreEdge: number; pitch?: number }
   onFrame: (frame: TurnFrame | null) => void
   onTurnStart?: (event: BookTurnSoundEvent) => void
   /** Binding gutter layer: above flat spread pages, below the turning leaf. */
@@ -57,7 +65,7 @@ interface Turn {
   temporaryFace: HTMLElement | null
   hard: boolean
   slide: boolean
-  /** Keep the fold level: pointer stays on the top edge, crease stays vertical. */
+  /** A horizontal pull keeps the bottom edge anchored and the crease vertical. */
   level?: boolean
 }
 
@@ -96,6 +104,7 @@ export class BookFlipEngine {
   private readonly stage: HTMLDivElement
   private readonly shadowMask: HTMLDivElement
   private readonly shadow: HTMLDivElement
+  private readonly cast: HTMLDivElement
   private readonly spreads: number[][]
   private spread = 0
   private turn: Turn | null = null
@@ -128,7 +137,10 @@ export class BookFlipEngine {
     this.shadow = document.createElement('div')
     this.shadow.className = 'bookFlipShadow'
     this.shadowMask.appendChild(this.shadow)
-    this.stage.append(...options.pages, ...(options.gutter ? [options.gutter] : []), this.shadowMask)
+    this.cast = document.createElement('div')
+    this.cast.className = 'bookFlipCast'
+    this.cast.setAttribute('aria-hidden', 'true')
+    this.stage.append(...options.pages, ...(options.gutter ? [options.gutter] : []), this.cast, this.shadowMask)
     options.host.appendChild(this.stage)
     this.spread = this.findSpread(options.startPage)
     this.paintStatic()
@@ -324,15 +336,16 @@ export class BookFlipEngine {
     const back = this.options.pages[backIndex]
     if (!front || !back) return null
     const hard = whole || front.dataset.density === 'hard' || back.dataset.density === 'hard'
-    /* A level fold is anchored on the head edge; the crease then stays vertical. */
-    const anchor: Corner = level ? 'top' : corner
+    // Project a level pull upwards from the foot. Anchoring it at the head
+    // magnified the lower corner down past the board on tilted spreads.
+    const anchor: Corner = level ? 'bottom' : corner
     const turn: Turn = {
       fromSpread: this.spread,
       toSpread,
       direction,
       corner: anchor,
       progress: 0,
-      pointerY: level ? 0 : anchor === 'top' ? 0 : this.options.height,
+      pointerY: anchor === 'top' ? 0 : this.options.height,
       preview,
       front,
       back,
@@ -380,6 +393,8 @@ export class BookFlipEngine {
           copiedScrollers[index].scrollTop = scroller.scrollTop
           copiedScrollers[index].scrollLeft = scroller.scrollLeft
         })
+        // The reverse face has no second bookmark.
+        temporaryFace.querySelector('[data-book-ribbon]')?.remove()
         temporaryFace.inert = true
         temporaryFace.setAttribute('aria-hidden', 'true')
         temporaryFace.removeAttribute('id')
@@ -396,7 +411,9 @@ export class BookFlipEngine {
       }
       // The folded sheet is allowed to leave the page box; clipping it to the
       // book outline cut the lifted paper short at the edges.
-      turn.front.classList.add('bookFlipTurning')
+      // A hover only clips the resting sheet. Keep its filter and raster
+      // unchanged until a drag actually lifts the page.
+      if (!turn.preview) turn.front.classList.add('bookFlipTurning')
       ;(turn.temporaryFace ?? turn.back).classList.add('bookFlipTurning')
     }
     if (single && turn.hard) {
@@ -411,12 +428,14 @@ export class BookFlipEngine {
     /* Soft curls leave the spine edge flat, so the leaf stays under the gutter overlay. */
     turn.front.style.zIndex = !turn.hard && !turn.slide ? '3' : '5'
     turn.back.style.zIndex = '6'
-    turn.front.style.backfaceVisibility = 'hidden'
+    if (!turn.preview) turn.front.style.backfaceVisibility = 'hidden'
     turn.back.style.backfaceVisibility = 'hidden'
     if (!turn.hard && !turn.slide) {
       // Hint the compositor once per turn instead of re-rasterizing the spread twice a frame.
       const fold = turn.temporaryFace ?? turn.back
-      turn.front.style.willChange = 'clip-path, transform'
+      this.cast.style.left = fold.style.left
+      this.cast.style.width = fold.style.width
+      if (!turn.preview) turn.front.style.willChange = 'clip-path, transform'
       fold.style.willChange = 'clip-path, transform'
     }
   }
@@ -425,7 +444,7 @@ export class BookFlipEngine {
     const { width, height, single } = this.options
     const p = clamp(turn.progress, 0, 1)
     turn.progress = p
-    let hasShadow = true
+    let curl: BookCurlGeometry | undefined
     if (turn.slide) {
       /* Flat paper: the leaf travels sideways without bending, so the next page
          is uncovered by pure translation and no curl geometry is involved. */
@@ -504,8 +523,9 @@ export class BookFlipEngine {
       const shade = 0.17 * Math.sin(Math.PI * p) ** 0.55
       this.shadow.style.background = `linear-gradient(to right, transparent, rgb(30 27 22 / ${shade * 0.4}) 24%, rgb(30 27 22 / ${shade}) 52%, transparent 100%)`
     } else {
-      hasShadow = this.paintSoftTurn(turn)
+      curl = this.paintSoftTurn(turn)
     }
+    const hasShadow = turn.slide || turn.hard || curl?.shadow
     this.shadow.style.display = hasShadow && p > 0.001 && p < 0.999 ? 'block' : 'none'
     this.options.onFrame({
       from: this.spreads[turn.fromSpread][0],
@@ -513,17 +533,30 @@ export class BookFlipEngine {
       direction: turn.direction,
       progress: p,
       preview: turn.preview,
+      crease: curl?.shadow ?? undefined,
+      revealClipPath: curl?.revealClipPath,
     })
   }
 
-  private paintSoftTurn(turn: Turn): boolean {
+  private paintSoftTurn(turn: Turn): BookCurlGeometry {
     const { width, height, single } = this.options
     const localX = width * (1 - 2 * turn.progress)
+    // The free corner has less room to twist as the sheet comes to rest.
+    // Limit the lift continuously, even if the pointer stays far off-axis.
+    const edge = turn.corner === 'top' ? 0 : height
+    const free = 1 - turn.progress
+    const limit = width * free * (0.7 + free)
+    const lift = limit > 0 ? limit * Math.tanh((turn.pointerY - edge) / limit) : 0
     const geometry = calculateBookCurl({
+      ...this.options.getPaperBounds?.(
+        this.spreads[turn.fromSpread][0],
+        this.spreads[turn.toSpread][0],
+        turn.preview ? 0 : turn.progress
+      ),
       pageWidth: width,
       pageHeight: height,
       corner: turn.corner,
-      pointer: { x: localX, y: turn.pointerY },
+      pointer: { x: localX, y: edge + lift },
       direction: turn.direction,
     })
     turn.front.style.clipPath = geometry.frontClipPath
@@ -536,17 +569,26 @@ export class BookFlipEngine {
     if (single) {
       turn.back.style.zIndex = '2'
     }
-    if (!geometry.shadow) return false
+    // The cast shadow follows the flap. Keep the contact shadow on the exposed stack.
+    const curl = Math.sin(Math.PI * geometry.progress)
+    const offset = Math.min(16, width * 0.045) * curl
+    this.cast.style.opacity = String(0.16 * curl)
+    this.cast.style.filter = `blur(${4 + offset * 0.5}px)`
+    this.cast.style.transform = `translate(${turn.direction === 'forward' ? offset : -offset}px, ${offset * 0.4}px) ${geometry.flapTransform}`
+    this.cast.style.setProperty('--fold-outline', geometry.flapClipPath)
+    if (!geometry.shadow) return geometry
     this.shadow.style.left = `${geometry.shadow.center.x + (single ? 0 : turn.direction === 'forward' ? width : 0)}px`
     this.shadow.style.top = `${geometry.shadow.center.y}px`
-    this.shadow.style.width = `${clamp(geometry.shadow.length * 0.16, 6, Math.min(28, width * 0.07))}px`
+    const breadth = Math.min(76, width * 0.22) * (0.55 + 0.45 * curl)
+    this.shadow.style.width = `${clamp(geometry.shadow.length * 0.2, 6, Math.max(6, breadth))}px`
     this.shadow.style.height = `${geometry.shadow.length + 2}px`
     this.shadow.style.transform = `translate(-50%, -50%) rotate(${geometry.shadow.angle - Math.PI / 2}rad)`
-    const shade = 0.18 * Math.sin(Math.PI * geometry.progress) ** 0.4
-    this.shadow.style.background = `linear-gradient(90deg, transparent, rgb(40 36 30 / ${shade * 0.25}) 28%, rgb(40 36 30 / ${shade}) 48%, rgb(40 36 30 / ${shade * 0.35}) 68%, transparent)`
-    this.shadow.style.maskImage = 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)'
-    this.shadow.style.filter = 'blur(2px)'
-    return true
+    this.shadow.style.setProperty('--fold-strength', String(Math.min(1, Math.sqrt(curl * 2.5))))
+    this.shadow.style.setProperty('--fold-direction', turn.direction === 'forward' ? '90deg' : '270deg')
+    this.shadow.style.background = ''
+    this.shadow.style.maskImage = ''
+    this.shadow.style.filter = ''
+    return geometry
   }
 
   private paintStatic(): void {
@@ -762,8 +804,7 @@ export class BookFlipEngine {
   }
 
   private point(event: PointerEvent): Point {
-    const rect = this.stage.getBoundingClientRect()
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    return unprojectPointerFromStage(this.stage, event.clientX, event.clientY)
   }
 
   private hitCorner(point: Point): { direction: Direction; corner: Corner } | null {
@@ -900,16 +941,16 @@ export class BookFlipEngine {
             this.turn.pointerY = clamp(cornerY + dy * 0.2, 0, this.options.height)
           }
         } else {
-          /* A corner pull is measured over one page, not the whole spread: a
-             170px drag reaches the half-way commit instead of 340px. */
+          // Keep the half-page commit distance, then let the corner
+          // follow the pointer across the binding up to the opposite trim.
           const totalWidth = this.options.width * (this.options.single ? 1 : 2)
-          const startEdge = pointer.direction === 'forward' ? totalWidth : 0
-          const span = this.options.width
-          this.turn.progress = clamp(
-            (pointer.direction === 'forward' ? startEdge - point.x : point.x - startEdge) / span,
-            0,
-            1
-          )
+          const distance = pointer.direction === 'forward' ? totalWidth - point.x : point.x
+          const pull = distance / this.options.width
+          const beyond = pull - 0.5
+          this.turn.progress =
+            !this.options.single && !this.turn.hard && !this.turn.slide && beyond > 0
+              ? 1 - 0.5 * (1 - Math.min(1, beyond / 1.5)) ** 3
+              : clamp(pull, 0, 1)
           if (!pointer.level) this.turn.pointerY = clamp(point.y, 0, this.options.height)
         }
         this.paintTurn(this.turn)

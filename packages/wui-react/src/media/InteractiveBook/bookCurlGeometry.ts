@@ -10,6 +10,12 @@ export type BookCurlDirection = 'forward' | 'back'
 export interface BookCurlInput {
   pageWidth: number
   pageHeight: number
+  /** Painted margins only. The hinge, corner and reflection use unwarped page coordinates. */
+  headroom?: number
+  footroom?: number
+  foreEdge?: number
+  /** Reading pitch in degrees, for perspective on the lifted sheet. */
+  pitch?: number
   corner: BookCurlCorner
   /**
    * Pointer in canonical right-page coordinates: spine x = 0, outer edge x =
@@ -157,8 +163,37 @@ function creaseShadow(
   }
 }
 
+// Project the reflected paper about the held corner A. For signed
+// perpendicular distance d from the crease, q' = A + (q - A)/(1 - k*d).
+// Both the grabbed point and every point on the crease stay put. The
+// opposite trim rises with the paper, including its ink and shadow.
+function projectFlap(anchor: BookCurlPoint, middle: BookCurlPoint, normal: BookCurlPoint, k: number) {
+  const x = k * normal.x
+  const y = k * normal.y
+  const c = x * middle.x + y * middle.y
+  const matrix = [
+    1 - x * anchor.x,
+    -x * anchor.y,
+    0,
+    -x,
+    -y * anchor.x,
+    1 - y * anchor.y,
+    0,
+    -y,
+    0,
+    0,
+    1,
+    0,
+    c * anchor.x,
+    c * anchor.y,
+    0,
+    1 + c,
+  ]
+  return ` matrix3d(${matrix.join(', ')})`
+}
+
 /**
- * Compute a flat paper curl from a dragged outer corner. The page rectangle is
+ * Compute a paper curl from a dragged outer corner. The page rectangle is
  * [0, pageWidth] × [0, pageHeight], with the spine at x = 0. The front face and
  * the page underneath remain in that rectangle; the folded back face uses the
  * returned clip path and reflection matrix. Put the back face's content inside
@@ -172,6 +207,10 @@ export function calculateBookCurl({
   corner,
   pointer,
   direction = 'forward',
+  headroom = 0,
+  footroom = 0,
+  foreEdge = 0,
+  pitch = 0,
 }: BookCurlInput): BookCurlGeometry {
   if (!Number.isFinite(pageWidth) || pageWidth <= 0 || !Number.isFinite(pageHeight) || pageHeight <= 0) {
     throw new RangeError('Book curl page dimensions must be positive finite numbers')
@@ -185,12 +224,13 @@ export function calculateBookCurl({
   const scale = radius > pageWidth ? pageWidth / radius : 1
   const constrained = { x: x * scale, y: cornerY + (y - cornerY) * scale }
   const tolerance = Math.max(1e-9, Math.max(pageWidth, pageHeight) * 1e-9)
-  const wholePage: Polygon = [
-    { x: 0, y: 0 },
-    { x: pageWidth, y: 0 },
-    { x: pageWidth, y: pageHeight },
-    { x: 0, y: pageHeight },
+  const bounds = (top: number, outside: number, bottom = pageHeight): Polygon => [
+    { x: 0, y: top },
+    { x: outside, y: top },
+    { x: outside, y: bottom },
+    { x: 0, y: bottom },
   ]
+  const wholePage = bounds(-headroom, pageWidth - foreEdge, pageHeight + footroom)
   const toPagePoint = (point: BookCurlPoint): BookCurlPoint =>
     direction === 'back' ? { x: pageWidth - point.x, y: point.y } : point
 
@@ -203,7 +243,7 @@ export function calculateBookCurl({
       progress: 0,
       flapTransform: 'matrix(1, 0, 0, 1, 0, 0)',
       flapClipPath: EMPTY_CLIP,
-      frontClipPath: polygonPath(wholePage),
+      frontClipPath: polygonPath(wholePage.map(toPagePoint)),
       revealClipPath: EMPTY_CLIP,
       shadow: null,
     }
@@ -238,14 +278,29 @@ export function calculateBookCurl({
       : shadow
   // H(x) = width - x is the left-page mirror; H · matrix · H is the back-turn transform.
   const matrix = direction === 'back' ? [a, -b, -b, d, pageWidth * (1 - a) - e, pageWidth * b + f] : [a, b, b, d, e, f]
+  const progress = clamp(dx / (2 * pageWidth), 0, 1)
+  let flapTransform = `matrix(${matrix.map(cssNumber).join(', ')})`
+  if (pitch > 0 && progress < 1) {
+    const lift = 0.32 * Math.sin((pitch * Math.PI) / 180) * Math.sin(progress * Math.PI)
+    flapTransform += projectFlap(
+      toPagePoint({ x: pageWidth - foreEdge, y: cornerY }),
+      toPagePoint(midpoint),
+      { x: direction === 'back' ? -normal.x : normal.x, y: normal.y },
+      lift / pageWidth
+    )
+  }
 
   return {
     pointer: toPagePoint(constrained),
-    progress: clamp(dx / (2 * pageWidth), 0, 1),
-    flapTransform: `matrix(${matrix.map(cssNumber).join(', ')})`,
+    progress,
+    flapTransform,
     flapClipPath: foldedPath,
     frontClipPath: polygonPath(flat.map(toPagePoint)),
-    revealClipPath: foldedPath,
+    // The pastedown behind the leaf stays flat and runs to the case edge.
+    revealClipPath:
+      headroom || footroom || foreEdge
+        ? polygonPath(clipPolygon(bounds(0, pageWidth), signedDistance, tolerance).map(toPagePoint))
+        : foldedPath,
     shadow: pageShadow,
   }
 }

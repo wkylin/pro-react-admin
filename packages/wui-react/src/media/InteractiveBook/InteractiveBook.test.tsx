@@ -1919,3 +1919,65 @@ test('paper gutter lighting tokens are clamped without changing page geometry', 
   expect(flatRoot.style.getPropertyValue('--book-curvature')).toBe('0')
   expect(flatRoot.style.getPropertyValue('--book-gutter-depth')).toBe('0')
 })
+
+test('open reading tilt defaults to a flat spread and can be seeded or clamped', async () => {
+  const { rerender } = render(<InteractiveBook pages={pages} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  const wrapper = document.querySelector<HTMLElement>('[data-book-preview-surface]')!
+  expect(wrapper.style.getPropertyValue('--book-open-tilt')).toBe('0deg')
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={16} />)
+  expect(
+    document.querySelector<HTMLElement>('[data-book-preview-surface]')!.style.getPropertyValue('--book-open-tilt')
+  ).toBe('16deg')
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={48} />)
+  expect(
+    document.querySelector<HTMLElement>('[data-book-preview-surface]')!.style.getPropertyValue('--book-open-tilt')
+  ).toBe('36deg')
+})
+
+test('the reading toolbar shows the slider and current angle without opening a panel', async () => {
+  const onOpenTiltChange = jest.fn()
+  render(<InteractiveBook pages={pages} defaultOpen openTilt={16} onOpenTiltChange={onOpenTiltChange} />)
+  await screen.findByTestId('hardcover')
+  const slider = screen.getByRole('slider', { name: '调整阅读倾角' })
+  expect(screen.queryByRole('button', { name: '阅读倾角' })).not.toBeInTheDocument()
+  expect(slider).toHaveValue('16')
+  expect(screen.getByText('16°')).toBeVisible()
+  for (const value of [0, 2, 4, 16, 32, 36]) {
+    fireEvent.change(slider, { target: { value: String(value) } })
+    expect(onOpenTiltChange).toHaveBeenLastCalledWith(value)
+    expect(slider).toHaveAttribute('aria-valuetext', `${value}°`)
+    expect(screen.getByText(`${value}°`)).toBeVisible()
+  }
+  fireEvent.keyDown(slider, { key: 'Home' })
+  expect(stopCalls).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(stopCalls).toHaveBeenCalledTimes(1)
+})
+
+test('the open tilt control can be hidden without removing navigation', async () => {
+  render(<InteractiveBook pages={pages} defaultOpen showOpenTiltControl={false} />)
+  await screen.findByTestId('hardcover')
+  expect(screen.getByRole('group', { name: '书籍阅读控制' })).toBeInTheDocument()
+  expect(screen.queryByRole('slider', { name: '调整阅读倾角' })).not.toBeInTheDocument()
+})
+
+test('an open spread mounts the 3D page block and marks hard-cover sides', async () => {
+  const { rerender } = render(<InteractiveBook pages={pages} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  const root = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  expect(root.querySelector('[data-open-page-blocks]')).not.toBeInTheDocument()
+  expect(root.style.getPropertyValue('--book-open-stack-depth')).toBe('18px')
+  expect(root.querySelector('[data-book-preview-surface]')).toHaveAttribute('data-open-hard-side')
+  expect(root.querySelector('[data-open-ribbon-tail]')).not.toBeInTheDocument()
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={16} />)
+  const strand = root.querySelector<HTMLElement>('[data-book-ribbon="strand"]')!
+  expect(strand.style.getPropertyValue('--ribbon-tail')).toBe('18px')
+  expect(root.querySelectorAll('[data-book-ribbon="strand"]')).toHaveLength(1)
+  expect(root.querySelectorAll('[data-open-stack]')).toHaveLength(1)
+  expect(root.querySelector('[data-open-stack="right"] [data-open-tail-edge]')).toBeInTheDocument()
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={16} design={{ binding: { ribbon: false } }} />)
+  expect(root.querySelector('[data-book-ribbon]')).not.toBeInTheDocument()
+})

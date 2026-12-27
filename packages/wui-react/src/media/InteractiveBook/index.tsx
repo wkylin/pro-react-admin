@@ -45,6 +45,8 @@ export type {
   BookBindingPageOptions,
   BookFrontMatterSection,
 } from './BookMatter'
+import { bookRise } from './bookBend'
+import { clampOpenTilt, resolveOpenStackDepth } from './bookOpenGeometry'
 import { createBookLayout, resolveBookBinding, type BookBindingOptions } from './bookStructure'
 export type { BookBindingOptions, BookRibbonOptions } from './bookStructure'
 import {
@@ -56,7 +58,9 @@ import {
   type BookDustJacketOptions,
 } from './BookDustJacket'
 import { BookJacketRulers } from './BookJacketRulers'
+import rulerStyles from './bookJacketRulers.module.less'
 import { BookRibbon } from './BookRibbonView'
+import { OpenBookVolume } from './OpenBookVolume'
 export type { BookDustJacketOptions, BookJacketFlapOptions } from './BookDustJacket'
 import styles from './index.module.less'
 import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } from './bookPagination'
@@ -186,6 +190,12 @@ export interface InteractiveBookProps {
   tilt?: number
   /** 合起时的水平旋转角（deg），默认 24，范围 0–60 */
   rotation?: number
+  /** 翻开阅读时的垂直俯仰角（deg），默认 0，范围 0–36 */
+  openTilt?: number
+  /** 工具栏调节翻开倾角时通知调用方 */
+  onOpenTiltChange?: (tilt: number) => void
+  /** 是否在翻开态底部工具栏显示倾角调节；默认随 showNavigation 开启 */
+  showOpenTiltControl?: boolean
   /** 启用合起时的 3D 拖动与视角快捷按钮，默认 true */
   enable3DViewControls?: boolean
   /** 是否显示合起时的视角快捷按钮；隐藏后仍可拖动旋转，默认 true */
@@ -820,6 +830,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     coverColor,
     tilt = 4,
     rotation = 24,
+    openTilt,
+    onOpenTiltChange,
+    showOpenTiltControl: showOpenTiltControlProp,
     enable3DViewControls = true,
     showViewControls = true,
     pagePadding,
@@ -902,6 +915,18 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     rawCoverTitleSize && /^\d+(?:\.\d+)?$/.test(rawCoverTitleSize) ? `${rawCoverTitleSize}px` : rawCoverTitleSize
   const bookTilt = Number.isFinite(tilt) ? Math.min(30, Math.max(0, tilt)) : 4
   const bookRotation = Number.isFinite(rotation) ? Math.min(60, Math.max(0, rotation)) : 24
+  const seededOpenTilt = clampOpenTilt(openTilt)
+  const [openTiltValue, setOpenTiltValue] = useState(seededOpenTilt)
+  useEffect(() => {
+    setOpenTiltValue(clampOpenTilt(openTilt))
+  }, [openTilt])
+  const showOpenTiltControl = showOpenTiltControlProp ?? showNavigation
+  const openStackDepth = resolveOpenStackDepth(bookDepth)
+  const applyOpenTilt = (next: number) => {
+    const tiltValue = clampOpenTilt(next)
+    setOpenTiltValue(tiltValue)
+    onOpenTiltChange?.(tiltValue)
+  }
   const [jacketEdits, setJacketEdits] = useState<{
     sourceHeight: BookDustJacketOptions['height']
     sourcePosition: BookDustJacketOptions['position']
@@ -1584,12 +1609,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     if (!container) return
     keyboardBooks.add(container)
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))
-      )
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))
         return
       const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
         .reverse()
@@ -1813,6 +1834,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     () => resolveBookBinding(binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor ?? '#f6f3eb'),
     [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
   )
+  const tilted = openTiltValue > 0 && view === 'pages'
+  const openRise = tilted ? bookRise(openStackDepth, openTiltValue) : 0
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
   const jacketRevisionMountedRef = useRef(false)
   useEffect(() => {
@@ -1913,6 +1936,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const visibleFrontArtwork = jacket ? jacketOverlay(frontArtwork, jacket.front) : frontArtwork
   const visibleBackArtwork = jacket ? jacketOverlay(backArtwork, jacket.back) : backArtwork
   const visibleSpineArtwork = jacket ? jacketOverlay(spineArtwork, jacket.spine) : undefined
+  const ribbonPage = frontMatter === false ? firstFacePage : firstFrontMatterPage
   const flipPages: FlipPage[] = [
     {
       key: 'cover',
@@ -2080,10 +2104,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               <div className={styles.readingPageLayers} aria-hidden="true">
                 <span />
               </div>
-              {resolvedBinding.ribbon &&
-                (frontMatter !== false ? page.key === 'endpaper' : index === firstFacePage) && (
-                  <BookRibbon part="page" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
-                )}
+              {resolvedBinding.ribbon && index === ribbonPage && (
+                <BookRibbon part="page" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
+              )}
             </>
           ),
         }
@@ -2188,6 +2211,11 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     (meshReady || meshFailed || jacketUpdating || keepRulerPreview)
   /* The closed back cover keeps only the 3D view bar; it carries the close action. */
   const hideNavigationOnBackCover = atBackCover && showClosedControls
+  // startPage is already anchored to the left face of a double spread.
+  const openLeftHard = !isSinglePage && flipPages[startPage]?.density === 'hard'
+  const openRightHard = flipPages[startPage + (isSinglePage ? 0 : 1)]?.density === 'hard'
+  const openHardSide =
+    openLeftHard && openRightHard ? 'both' : openLeftHard ? 'left' : openRightHard ? 'right' : undefined
 
   return (
     <div
@@ -2205,6 +2233,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       data-book-view={view}
       data-book-preview-pending={preparingClosedPreview || undefined}
       data-book-loading={preparingBook || undefined}
+      data-open-3d={tilted ? 'true' : undefined}
       aria-busy={isTurningBook || isClosing || preparingBook || jacketUpdating}
       onClickCapture={(event) => {
         if (isClosing) {
@@ -2225,6 +2254,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           minHeight: effectiveHeight + (isSinglePage ? 100 : 140),
           '--book-depth': `${bookDepth}px`,
           '--book-reading-edge-depth': `${readingEdgeDepth}px`,
+          '--book-open-stack-depth': `${openStackDepth}px`,
           '--book-board-thickness': `${resolvedBinding.boardThickness}px`,
           '--book-overhang': `${resolvedBinding.overhang}px`,
           '--book-endpaper-overhang': `${resolvedBinding.endpaperOverhang}px`,
@@ -2343,6 +2373,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 : undefined
             }
             data-book-preview-surface
+            data-open-hard-side={openHardSide}
             style={
               {
                 width: effectiveWidth * (isSinglePage ? 1 : 2),
@@ -2352,11 +2383,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 '--book-rotation': `${bookRotation}deg`,
                 '--book-preview-pitch': `${previewAngles.pitch}deg`,
                 '--book-preview-yaw': `${previewAngles.yaw}deg`,
+                '--book-open-tilt': `${openTiltValue}deg`,
               } as React.CSSProperties
             }
           >
             <div className={styles.spreadBoards} aria-hidden="true">
-              <div>{jacketAttached && <i className={styles.jacketBoardEdge} />}</div>
+              <div>
+                {!isSinglePage && <i className={styles.boardEdge} />}
+                {jacketAttached && <i className={styles.jacketBoardEdge} />}
+                {tilted && <i className={styles.openBoardTail} data-open-board-tail />}
+              </div>
               <div
                 style={
                   {
@@ -2365,12 +2401,24 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                   } as React.CSSProperties
                 }
               >
+                {!isSinglePage && <i className={styles.boardEdge} />}
                 {jacketAttached && <i className={styles.jacketBoardEdge} />}
+                {tilted && <i className={styles.openBoardTail} data-open-board-tail />}
               </div>
             </div>
             {resolvedBinding.ribbon && (
-              <div className={styles.readingRibbon} data-book-single={isSinglePage || undefined} aria-hidden="true">
-                <BookRibbon part="strand" height={effectiveHeight} ribbon={resolvedBinding.ribbon} />
+              <div
+                className={styles.readingRibbon}
+                data-book-single={isSinglePage || undefined}
+                data-ribbon-left={(!isSinglePage && ribbonPage === startPage) || undefined}
+                aria-hidden="true"
+              >
+                <BookRibbon
+                  part="strand"
+                  height={effectiveHeight}
+                  ribbon={resolvedBinding.ribbon}
+                  overlap={2 + openRise}
+                />
               </div>
             )}
             {resolvedBinding.headband && (
@@ -2378,6 +2426,13 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 <i data-book-binding-detail="headband" />
                 <i data-book-binding-detail="headband" />
               </div>
+            )}
+            {tilted && (
+              <OpenBookVolume
+                single={isSinglePage}
+                leftHard={openLeftHard && !isTurning}
+                rightHard={openRightHard && !isTurning}
+              />
             )}
             <div className={styles.closedVolume} aria-hidden="true">
               <div className={styles.volumeBackBoard}>
@@ -2409,6 +2464,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               width={effectiveWidth}
               height={effectiveHeight}
               single={isSinglePage}
+              rise={openRise}
+              pitch={openTiltValue}
+              edgeDepth={readingEdgeDepth}
               startPage={startPage}
               interactive={isOpen && !isClosing && !atBackCover && !isTurningBook}
               showCorners={showCornerFlip}
@@ -2726,6 +2784,22 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               >
                 {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
               </button>
+              {showOpenTiltControl && (
+                <label className={styles.openTiltControl} title="阅读倾角">
+                  <span aria-hidden="true">{openTiltValue}°</span>
+                  <input
+                    className={rulerStyles.slider}
+                    type="range"
+                    min={0}
+                    max={36}
+                    step={1}
+                    value={openTiltValue}
+                    aria-label="调整阅读倾角"
+                    aria-valuetext={`${openTiltValue}°`}
+                    onChange={(event) => applyOpenTilt(Number(event.currentTarget.value))}
+                  />
+                </label>
+              )}
               <button
                 type="button"
                 onClick={toggleSound}

@@ -1,4 +1,5 @@
 import { BookFlipEngine, type BookFlipEngineOptions } from './BookFlipEngine'
+import { projectStagePoint } from './bookOpenGeometry'
 
 const PAGE_COUNT = 8
 const WIDTH = 400
@@ -638,11 +639,13 @@ describe('BookFlipEngine', () => {
     expect(frames.size).toBe(0)
     expect(book.onFrame).toHaveBeenLastCalledWith(expect.objectContaining({ direction: 'forward', preview: true }))
 
-    const flatLeaf = stage.querySelector<HTMLElement>('.bookFlipTurning:not(.bookFlipMirrorContent)')
+    const flatLeaf = book.pages[4]
     const flap = stage.querySelector<HTMLElement>('.bookFlipMirrorContent')
-    expect(flatLeaf).not.toBeNull()
+    expect(flatLeaf).not.toHaveClass('bookFlipTurning')
+    expect(flatLeaf.style.willChange).toBe('')
+    expect(flatLeaf.style.clipPath).toMatch(/^polygon/)
     expect(flap).not.toBeNull()
-    expect(Number(flatLeaf!.style.zIndex)).toBeLessThan(Number(gutter.style.zIndex))
+    expect(Number(flatLeaf.style.zIndex)).toBeLessThan(Number(gutter.style.zIndex))
     expect(Number(flap!.style.zIndex)).toBeGreaterThan(Number(gutter.style.zIndex))
     book.engine.destroy()
   })
@@ -684,6 +687,92 @@ describe('BookFlipEngine', () => {
     expect(book.onTurning).toHaveBeenLastCalledWith(false)
     expect(book.onFrame.mock.calls.every(([frame]) => frame === null)).toBe(true)
     expect(frames.size).toBe(0)
+    book.engine.destroy()
+  })
+
+  test.each(['top', 'bottom'])('a %s pull keeps bending past the spine and settles flush at the far edge', (corner) => {
+    const book = createBook({ startPage: 3 })
+    const send = pointerInput(book.host)
+    const top = corner === 'top'
+    send('pointerdown', 9, top ? 10 : 590)
+    const pull = (x: number) => {
+      send('pointermove', x, top ? 150 : 450)
+      const flap = book.host.querySelector<HTMLElement>('.bookFlipMirrorContent')!
+      const matrix = flap.style.transform.match(/-?[\d.]+/g)!.map(Number)
+      return { progress: book.onFrame.mock.calls.at(-1)![0].progress, slope: matrix[1] }
+    }
+    expect(pull(200).progress).toBeCloseTo(0.5)
+    const middle = pull(400)
+    expect(middle.progress).toBeLessThan(1)
+    expect(Math.abs(middle.slope)).toBeGreaterThan(0.05)
+    expect(Math.abs(middle.slope)).toBeLessThan(0.25)
+    expect(book.host.querySelector<HTMLElement>('.bookFlipShadow')!.style.display).toBe('block')
+    const settling = pull(650)
+    expect(settling.progress).toBeGreaterThan(middle.progress)
+    expect(Math.abs(settling.slope)).toBeLessThan(Math.abs(middle.slope))
+    expect(pull(800)).toEqual({ progress: 1, slope: 0 })
+    send('pointerup', 800, top ? 150 : 450)
+    finishAnimation()
+    expect(book.visibleFaces()).toEqual([1, 2])
+    book.engine.destroy()
+  })
+
+  test('a tilted spread still turns from the projected bottom-right corner', () => {
+    const book = createBook({ startPage: 3 })
+    const viewport = document.createElement('div')
+    viewport.setAttribute('data-interactive-book-viewport', '')
+    const wrapper = document.createElement('div')
+    wrapper.setAttribute('data-book-preview-surface', '')
+    wrapper.style.setProperty('--book-openness', '1')
+    wrapper.style.setProperty('--book-open-tilt', '36deg')
+    wrapper.style.setProperty('--book-preview-pitch', '0deg')
+    wrapper.style.setProperty('--book-depth', '28px')
+    document.body.appendChild(viewport)
+    viewport.appendChild(wrapper)
+    wrapper.appendChild(book.host)
+
+    const stage = book.host.firstElementChild as HTMLElement
+    const layout = { left: 120, top: 80, width: WIDTH * 2, height: HEIGHT }
+    const rect = {
+      ...layout,
+      right: layout.left + layout.width,
+      bottom: layout.top + layout.height,
+      x: layout.left,
+      y: layout.top,
+      toJSON() {
+        return this
+      },
+    } as DOMRect
+    stage.getBoundingClientRect = () => rect
+    viewport.getBoundingClientRect = () => rect
+    Object.defineProperty(stage, 'offsetWidth', { configurable: true, value: layout.width })
+    Object.defineProperty(stage, 'offsetHeight', { configurable: true, value: layout.height })
+    Object.defineProperty(stage, 'offsetLeft', { configurable: true, value: 0 })
+    Object.defineProperty(stage, 'offsetTop', { configurable: true, value: 0 })
+
+    const projected = projectStagePoint({
+      x: WIDTH * 2 - 5,
+      y: HEIGHT - 5,
+      stageRect: layout,
+      viewportRect: layout,
+      perspective: 1800,
+      perspectiveOriginX: 0.5,
+      perspectiveOriginY: 0.4,
+      pitchDeg: 36,
+      stageWidth: WIDTH * 2,
+      stageHeight: HEIGHT,
+      transformOriginX: 0.5,
+      transformOriginY: 0.5,
+      transformOriginZ: -14,
+    })
+    expect(projected.x - layout.left).toBeGreaterThan(WIDTH * 2)
+    stage.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: projected.x, clientY: projected.y }))
+    expect(frames.size).toBe(1)
+    const input = pointerInput(book.host)
+    input('pointerdown', projected.x, projected.y)
+    input('pointerup', projected.x, projected.y)
+    finishAnimation()
+    expect(book.engine.getPage()).toBe(5)
     book.engine.destroy()
   })
 

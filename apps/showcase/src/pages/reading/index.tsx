@@ -11,13 +11,13 @@ import { createReadingPages, getReadingBookAppearance, readingBooks, type Readin
 import styles from './index.module.less'
 
 function getBookSize() {
-  if (typeof window === 'undefined') return { width: 380, height: 540, stageHeight: 680 }
+  if (typeof window === 'undefined') return { width: 380, height: 540, stageHeight: 708 }
   const columns = window.innerWidth > 768 ? 2 : 1
   const width = Math.floor(
-    Math.max(120, Math.min(430, (window.innerWidth - 96) / columns, (window.innerHeight - 190) / 1.43))
+    Math.max(120, Math.min(430, (window.innerWidth - 96) / columns, (window.innerHeight - 272) / 1.43))
   )
   const height = Math.round(width * 1.43)
-  return { width, height, stageHeight: height + (columns === 1 ? 104 : 140) }
+  return { width, height, stageHeight: height + 168 }
 }
 
 function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -385,6 +385,7 @@ export default function ReadingRoom() {
                     height={bookSize.height}
                     mode="auto"
                     open={bookOpen}
+                    openTilt={16}
                     design={{
                       ...readerAppearance.design,
                       ...readerMatter.design,

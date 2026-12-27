@@ -22,8 +22,7 @@ import { createRibbonOutline, getRibbonGradientLine, RIBBON_HEAD, RIBBON_TAIL } 
 
 const DEG = Math.PI / 180
 const CAMERA_DISTANCE = 1800
-const END_BEVEL_SIZE = 0.35
-const END_BEVEL_DEPTH = 1.5
+const JACKET_CLEARANCE = 0.35
 
 function makeRibbonTexture(ribbon: ResolvedBookRibbon, height: number) {
   if (!ribbon.gradient) return null
@@ -292,19 +291,16 @@ export function makeCaseGeometry(
   const { boardThickness, jointWidth, spineBow } = binding
   const overhang = binding.overhang
   const bindingCurve = jacket ? Math.max(0, spineBow - 0.18) : binding.bindingCurve
-  const bevelSize = jacket ? 0.05 : END_BEVEL_SIZE
-  const bevelDepth = jacket ? 0.2 : END_BEVEL_DEPTH
   const left = -width / 2 - jointWidth / 2
   const shoulder = left + binding.spineShoulder - (jacket ? 0.5 : 0)
   const innerLeft = jacket ? shoulder - spineBow + 0.18 : getBindingLeft(width, binding)
-  const right = width / 2 + overhang + (jacket ? END_BEVEL_SIZE + 0.25 : 0)
+  const right = width / 2 + overhang + (jacket ? JACKET_CLEARANCE + 0.25 : 0)
   const frontOuter = depth / 2 + boardThickness + (jacket ? 0.65 : 0)
   const frontInner = jacket ? frontOuter - 0.18 : depth / 2
   const backInner = -frontInner
   const backOuter = -frontOuter
   const shellHeight = jacket ? (jacketHeight ?? height + 2 * overhang) : height + 2 * overhang
-  const straightHeight = shellHeight - 2 * bevelDepth
-  const flapInner = depth / 2 - END_BEVEL_SIZE - 0.3
+  const flapInner = depth / 2 - JACKET_CLEARANCE - 0.3
   const flapLeft = right - width * (jacketFlapWidth ?? 0)
   const outline = new Shape()
   outline.moveTo(shoulder, frontOuter)
@@ -359,7 +355,7 @@ export function makeCaseGeometry(
   else outline.lineTo(shoulder, frontOuter)
   outline.closePath()
   const mesh = new ExtrudeGeometry(outline, {
-    depth: straightHeight,
+    depth: shellHeight,
     /* Square board edges: the bevel rolled the case at the four corners and the
        edge colour showed there as a step against the cover art. */
     bevelEnabled: false,
@@ -370,7 +366,7 @@ export function makeCaseGeometry(
     steps: 1,
   })
   mesh.rotateX(Math.PI / 2)
-  mesh.translate(0, straightHeight / 2, 0)
+  mesh.translate(0, shellHeight / 2, 0)
   const positions = mesh.getAttribute('position')
   const uvs = mesh.getAttribute('uv')
   const surfaceNormals = mesh.getAttribute('normal')
@@ -464,19 +460,11 @@ export function makeCaseGeometry(
     if (group.materialIndex !== 3) continue
     for (let vertex = group.start; vertex < group.start + group.count; vertex += 1) {
       const x = positions.getX(vertex)
-      const y = positions.getY(vertex)
       const z = positions.getZ(vertex)
-      const normalX = spineBow > 0 ? (x - shoulder) / (spineBow + bevelSize) ** 2 : -1
+      const normalX = spineBow > 0 ? (x - shoulder) / spineBow ** 2 : -1
       const normalZ = spineBow > 0 ? z / outerZ ** 2 : 0
       const length = Math.hypot(normalX, normalZ) || 1
-      const endProgress = Math.min(1, Math.max(0, (Math.abs(y) - straightHeight / 2) / bevelDepth))
-      const sideWeight = Math.cos((endProgress * Math.PI) / 2)
-      normals.setXYZ(
-        vertex,
-        (normalX / length) * sideWeight,
-        Math.sign(y) * Math.sin((endProgress * Math.PI) / 2),
-        (normalZ / length) * sideWeight
-      )
+      normals.setXYZ(vertex, normalX / length, 0, normalZ / length)
     }
   }
   normals.needsUpdate = true
@@ -603,7 +591,7 @@ function HardcoverModel({
   const frontTexture = useCanvasTexture(frontCanvas)
   const backTexture = useCanvasTexture(backCanvas)
   const spineTexture = useCanvasTexture(spineCanvas)
-  const { boardThickness, overhang, jointWidth, bindingCurve, paperInset, ribbon } = binding
+  const { boardThickness, overhang, bindingCurve, paperInset, ribbon } = binding
   const [foreEdgeArtwork, setForeEdgeArtwork] = useState<{ src: string; image: HTMLImageElement } | null>(null)
   useEffect(() => {
     if (!foreEdgeImage) return
@@ -848,15 +836,13 @@ function HardcoverModel({
   const ribbonTexture = useMemo(() => (ribbon ? makeRibbonTexture(ribbon, height) : null), [ribbon, height])
   useEffect(() => () => ribbonTexture?.dispose(), [ribbonTexture])
 
-  // Match the flat flip-engine cover's projected size at the renderer handoff.
-  const projectionScale = 1 - (depth / 2 + boardThickness + END_BEVEL_SIZE) / CAMERA_DISTANCE
-  const coverWidth = width + overhang + jointWidth / 2 - binding.spineShoulder + END_BEVEL_SIZE
+  // The model already includes the board overhang. Only undo the camera's
+  // magnification at the outside face, so its snapshot reaches the same
+  // head, tail and fore-edge as the open case on both sides of the hinge.
+  const projectionScale = 1 - (depth / 2 + boardThickness) / CAMERA_DISTANCE
 
   return (
-    <group
-      ref={groupRef}
-      scale={[(projectionScale * width) / coverWidth, (projectionScale * height) / (height + 2 * overhang), 1]}
-    >
+    <group ref={groupRef} scale={[projectionScale, projectionScale, 1]}>
       <mesh geometry={geometry} material={coverMaterials} />
       {jacketGeometry && jacketCanvases && (
         <mesh
@@ -872,7 +858,7 @@ function HardcoverModel({
             <mesh
               key={side}
               position={[
-                right + END_BEVEL_SIZE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
+                right + JACKET_CLEARANCE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
                 (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0),
                 side * (depth / 2 - 0.38),
               ]}
