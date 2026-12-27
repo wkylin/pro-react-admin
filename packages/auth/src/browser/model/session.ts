@@ -15,6 +15,9 @@ const sessionKeys = [
 
 export const SESSION_CHANGED_EVENT = 'pro-react-admin:session-changed'
 const CSRF_STORAGE_KEY = 'enterprise_csrf'
+const UNCONFIRMED_LOGOUT_KEY = 'enterprise_logout_unconfirmed'
+const UNKNOWN_SESSION = '*'
+let volatileUnconfirmedLogout: string | null = null
 
 export interface EnterpriseSession {
   token?: string
@@ -23,6 +26,54 @@ export interface EnterpriseSession {
   sessionId?: string
   csrfToken?: string
   user: { id: string; name: string; email: string }
+}
+
+/** Only the public session ID is retained; the session cookie remains HttpOnly. */
+export function readUnconfirmedLogout(): string | null {
+  try {
+    const value = localStorage.getItem(UNCONFIRMED_LOGOUT_KEY)
+    if (value) return value
+  } catch {
+    /* Shared storage can be unavailable. */
+  }
+  try {
+    const value = sessionStorage.getItem(UNCONFIRMED_LOGOUT_KEY)
+    if (value) return value
+  } catch {
+    /* Keep the in-memory fallback for this page. */
+  }
+  return volatileUnconfirmedLogout
+}
+
+export function markUnconfirmedLogout(sessionId?: string): void {
+  const value = sessionId || UNKNOWN_SESSION
+  try {
+    localStorage.setItem(UNCONFIRMED_LOGOUT_KEY, value)
+    volatileUnconfirmedLogout = null
+  } catch {
+    try {
+      sessionStorage.setItem(UNCONFIRMED_LOGOUT_KEY, value)
+      volatileUnconfirmedLogout = null
+    } catch {
+      volatileUnconfirmedLogout = value
+    }
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
+}
+
+export function clearUnconfirmedLogout(): void {
+  try {
+    localStorage.removeItem(UNCONFIRMED_LOGOUT_KEY)
+  } catch {
+    /* Storage may be unavailable. */
+  }
+  try {
+    sessionStorage.removeItem(UNCONFIRMED_LOGOUT_KEY)
+  } catch {
+    /* Storage may be unavailable. */
+  }
+  volatileUnconfirmedLogout = null
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
 }
 
 const enterpriseSentinel = (session: EnterpriseSession) => `enterprise:${session.tenantId}:${session.user.id}`
@@ -55,6 +106,7 @@ export function parseEnterpriseSession(value: unknown): EnterpriseSession {
 }
 
 export function readCsrfToken(): string | null {
+  if (readUnconfirmedLogout()) return null
   try {
     const stored = localStorage.getItem(CSRF_STORAGE_KEY)
     if (stored) return stored
@@ -94,6 +146,7 @@ export function saveCsrfToken(token: string | undefined): void {
 
 export function readEnterpriseSession(): EnterpriseSession | null {
   try {
+    if (readUnconfirmedLogout()) return null
     const raw = localStorage.getItem('enterprise_session')
     if (!raw) return null
     const session = parseEnterpriseSession(JSON.parse(raw))
@@ -150,7 +203,19 @@ function sessionChanged() {
 }
 
 function sessionStorageChanged(event: StorageEvent) {
-  if (event.key === null || event.key === CSRF_STORAGE_KEY || sessionKeys.some((key) => key === event.key))
+  if (event.key === UNCONFIRMED_LOGOUT_KEY && readUnconfirmedLogout()) {
+    try {
+      sessionStorage.removeItem(CSRF_STORAGE_KEY)
+    } catch {
+      /* This tab may not have session storage. */
+    }
+  }
+  if (
+    event.key === null ||
+    event.key === CSRF_STORAGE_KEY ||
+    event.key === UNCONFIRMED_LOGOUT_KEY ||
+    sessionKeys.some((key) => key === event.key)
+  )
     sessionChanged()
 }
 

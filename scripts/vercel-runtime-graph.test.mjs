@@ -5,9 +5,9 @@ import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { prepareRuntimeGraph } from '../../../admin-api-vercel/scripts/runtime-graph.mjs'
+import { prepareRuntimeGraph } from '../apps/admin-api-vercel/scripts/runtime-graph.mjs'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 test('Vercel runtime dependency graph loads from a clean generated directory', (t) => {
   const outputRoot = mkdtempSync(join(tmpdir(), 'enterprise-vercel-runtime-'))

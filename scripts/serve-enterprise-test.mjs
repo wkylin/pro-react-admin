@@ -25,6 +25,23 @@ try {
       password: 'Browser-test-password-42',
     })
     if (tenantId === 'alpha') {
+      // The real notification provider does not seed the browser demo messages.
+      // Provide one durable notification for the drawer/detail browser flow.
+      store.run(
+        `INSERT INTO notifications
+         (id,tenant_id,recipient_id,kind,title,body,resource,resource_id,read,created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        'ci-notification-alpha',
+        tenantId,
+        admin.id,
+        'fixture',
+        'CI notification',
+        'Browser fixture notification details.',
+        null,
+        null,
+        0,
+        new Date().toISOString()
+      )
       const session = await service.login({
         tenantId,
         email: 'admin@example.com',

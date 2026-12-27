@@ -705,7 +705,9 @@ const ProHeader = ({ layout, slots, onSettingClick, children, onMobileMenuClick 
       }
       if (key === '4') {
         if (isAuthenticated && user) {
-          authService.logout()
+          void authService.logout().then(({ revocationConfirmed }) => {
+            if (!revocationConfirmed) showMessage.warning(t('identity.logoutUnconfirmed'))
+          })
           return
         }
 

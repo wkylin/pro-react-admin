@@ -23,6 +23,8 @@
 
 GitHub Pages 的 Shell、A 和 B 使用浏览器演示数据，可在当前浏览器中创建需求和测试任务，不写企业数据库。相同 origin 的页面可以共享这份演示数据；不同域名或浏览器的数据不会自动共享。真实跨域协作需配置企业 API，见[微前端开发与部署](./docs/deployment/MFE_DEPLOYMENT.md)。静态预览的具体内容以 [Pages 部署清单](https://wkylin.github.io/pro-react-admin/deployment.json)为准。
 
+截至 2026-12-27，企业 API 的 Production 配置所指数据库迁移版本为 PostgreSQL v5；当前代码的目标版本为 v12。API 健康检查通过不代表真实登录和写入已就绪：Cookie 会话依赖 v6 及以上结构，升级前请使用静态企业演示。生产库升级须先完成备份、隔离演练及恢复准备，见 [Neon 部署指南](./docs/deployment/VERCEL_NEON_ENTERPRISE.md)。
+
 Vercel 也有分别部署的入口：[Shell](https://pro-react-admin-shell.vercel.app/#/portal)、[Project A](https://pro-react-admin-projecta.vercel.app/#/projectA/requirements)、[Project B](https://pro-react-admin-projectb.vercel.app/#/projectB/tasks)。不同域名的浏览器数据和语言偏好各自保存；数据模式以各站点的实际部署配置为准。
 
 ## 特点

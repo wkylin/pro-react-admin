@@ -1,8 +1,10 @@
 import { apiClient, isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
 import {
   parseEnterpriseSession,
+  clearUnconfirmedLogout,
   readCsrfToken,
   readEnterpriseSession,
+  readUnconfirmedLogout,
   saveCsrfToken,
   saveEnterpriseSession,
 } from '../model/session'
@@ -93,12 +95,17 @@ export async function loginEnterprise(input: {
   )
   if (isRecord(payload) && payload.totpRequired === true) return { totpRequired: true as const }
   const session = parseEnterpriseSession(payload)
+  clearUnconfirmedLogout()
   if (session.csrfToken) saveCsrfToken(session.csrfToken)
   return session
 }
 
 export async function restoreEnterpriseSession() {
   const current = readEnterpriseSession()
+  const unconfirmed = readUnconfirmedLogout()
+  // Without a public ID we cannot distinguish the old cookie from a new SSO
+  // session, so require an explicit password or TOTP sign-in.
+  if (unconfirmed === '*') return null
   const csrfToken = readCsrfToken()
   try {
     const payload = unwrapPayload(
@@ -115,6 +122,11 @@ export async function restoreEnterpriseSession() {
       )
     )
     const session = parseEnterpriseSession({ ...(current ?? {}), ...(isRecord(payload) ? payload : {}) })
+    // Re-read after the request: another tab may have failed to log out while
+    // this response was in flight. A different ID represents a new session.
+    const blocked = readUnconfirmedLogout()
+    if (blocked && (!session.sessionId || blocked === '*' || blocked === session.sessionId)) return null
+    if (blocked) clearUnconfirmedLogout()
     if (session.csrfToken) saveCsrfToken(session.csrfToken)
     saveEnterpriseSession(session)
     return session
@@ -163,6 +175,7 @@ export async function startOidcLogin(tenantId: string) {
 export async function completeOidcTotp(input: { totpCode?: string; recoveryCode?: string }) {
   const payload = unwrapPayload(await apiClient.post('/api/auth/oidc/totp', input, publicAuthOptions))
   const session = parseEnterpriseSession(payload)
+  clearUnconfirmedLogout()
   if (session.csrfToken) saveCsrfToken(session.csrfToken)
   return session
 }

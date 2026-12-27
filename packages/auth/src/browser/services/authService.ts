@@ -8,6 +8,8 @@ import {
   subscribeSession,
   SESSION_CHANGED_EVENT,
   clearSession,
+  clearUnconfirmedLogout,
+  markUnconfirmedLogout,
   type EnterpriseSession,
 } from '../model/session'
 
@@ -312,23 +314,39 @@ class AuthService {
     }
   }
 
-  logout(): void {
+  async logout(): Promise<{ revocationConfirmed: boolean }> {
     if (localStorage.getItem('github_demo_user')) void this.revokeDemoSession()
     const enterprise = readEnterpriseSession()
-    if (enterprise)
-      void request
-        .delete(
+    let revocationConfirmed = true
+    if (enterprise) {
+      try {
+        await request.delete(
           '/api/auth/session',
           {},
           {
             headers: { 'X-Tenant-ID': enterprise.tenantId },
             showError: false,
             encrypt: false,
+            cancelDuplicate: false,
+            timeout: 5000,
           }
         )
-        .catch((error: unknown) =>
-          logger.warn('服务端会话注销失败:', error instanceof Error ? error.message : 'unknown')
-        )
+      } catch (error: unknown) {
+        // An already-invalid session is revoked; other failures are uncertain.
+        revocationConfirmed = Boolean(error && typeof error === 'object' && 'status' in error && error.status === 401)
+        if (!revocationConfirmed) logger.warn('服务端会话注销失败:', error instanceof Error ? error.message : 'unknown')
+      }
+      const current = readEnterpriseSession()
+      if (
+        current &&
+        (current.tenantId !== enterprise.tenantId ||
+          current.user.id !== enterprise.user.id ||
+          current.sessionId !== enterprise.sessionId)
+      )
+        return { revocationConfirmed }
+      if (revocationConfirmed) clearUnconfirmedLogout()
+      else markUnconfirmedLogout(enterprise.sessionId)
+    }
     this.authState = {
       user: null,
       token: null,
@@ -357,6 +375,7 @@ class AuthService {
     if (typeof window !== 'undefined') {
       window.location.href = '#/signin'
     }
+    return { revocationConfirmed }
   }
 
   getToken(): string | null {

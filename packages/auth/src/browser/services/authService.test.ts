@@ -59,3 +59,78 @@ test('GitHub demo callback stores only public profile data and restores through 
     localStorage.clear()
   }
 })
+
+test('enterprise logout keeps the session and CSRF token until server revocation finishes', async () => {
+  jest.resetModules()
+  localStorage.clear()
+  sessionStorage.clear()
+  localStorage.setItem(
+    'enterprise_session',
+    JSON.stringify({
+      tenantId: 'alpha',
+      expiresAt: Date.now() + 60_000,
+      user: { id: 'admin', name: 'Admin', email: 'admin@example.com' },
+    })
+  )
+  localStorage.setItem('enterprise_csrf', 'csrf-token')
+  let finish!: () => void
+  const completion = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const removeSession = jest.fn().mockImplementation(async () => {
+    // Axios request interceptors run asynchronously, so the credentials must
+    // still exist after the logout request has been scheduled.
+    await Promise.resolve()
+    expect(localStorage.getItem('enterprise_session')).not.toBeNull()
+    expect(localStorage.getItem('enterprise_csrf')).toBe('csrf-token')
+    await completion
+  })
+  jest.doMock('@pro-react-admin/data/browser', () => ({ __esModule: true, default: { delete: removeSession } }))
+  jest.doMock('../api/permission', () => ({ isDemoPermissionMode: () => false }))
+  jest.doMock('./permissionService', () => ({
+    permissionService: { syncPermissions: jest.fn(), logoutCleanup: jest.fn() },
+  }))
+  const { authService } = require('./authService') as typeof import('./authService')
+  const pending = authService.logout()
+  expect(localStorage.getItem('enterprise_session')).not.toBeNull()
+  finish()
+  expect(await pending).toEqual({ revocationConfirmed: true })
+  expect(removeSession).toHaveBeenCalledWith(
+    '/api/auth/session',
+    {},
+    expect.objectContaining({ headers: { 'X-Tenant-ID': 'alpha' } })
+  )
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+  expect(localStorage.getItem('enterprise_csrf')).toBeNull()
+  expect(localStorage.getItem('enterprise_logout_unconfirmed')).toBeNull()
+})
+
+test('failed enterprise revocation clears local credentials and preserves an explicit warning marker', async () => {
+  jest.resetModules()
+  localStorage.clear()
+  sessionStorage.clear()
+  localStorage.setItem(
+    'enterprise_session',
+    JSON.stringify({
+      tenantId: 'alpha',
+      sessionId: 'public-session-id',
+      expiresAt: Date.now() + 60_000,
+      user: { id: 'admin', name: 'Admin', email: 'admin@example.com' },
+    })
+  )
+  localStorage.setItem('enterprise_csrf', 'csrf-token')
+  const removeSession = jest.fn().mockRejectedValue(new Error('network unavailable'))
+  jest.doMock('@pro-react-admin/data/browser', () => ({ __esModule: true, default: { delete: removeSession } }))
+  jest.doMock('../api/permission', () => ({ isDemoPermissionMode: () => false }))
+  jest.doMock('./permissionService', () => ({
+    permissionService: { syncPermissions: jest.fn(), logoutCleanup: jest.fn() },
+  }))
+  const { authService } = require('./authService') as typeof import('./authService')
+  expect(await authService.logout()).toEqual({ revocationConfirmed: false })
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+  expect(localStorage.getItem('enterprise_csrf')).toBeNull()
+  expect(localStorage.getItem('enterprise_logout_unconfirmed')).toBe('public-session-id')
+  expect(authService.isAuthenticated()).toBe(false)
+  localStorage.clear()
+  sessionStorage.clear()
+})

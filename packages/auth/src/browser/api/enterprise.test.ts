@@ -1,0 +1,64 @@
+import { clearSession, markUnconfirmedLogout, readUnconfirmedLogout } from '../model/session'
+
+const get = jest.fn()
+const post = jest.fn()
+jest.doMock('@pro-react-admin/data/browser', () => ({
+  apiClient: { get: (...args: unknown[]) => get(...args), post: (...args: unknown[]) => post(...args) },
+  isRecord: (value: unknown) => Boolean(value && typeof value === 'object' && !Array.isArray(value)),
+  unwrapPayload: (value: unknown) => value,
+}))
+const { loginEnterprise, restoreEnterpriseSession } = require('./enterprise') as typeof import('./enterprise')
+
+const session = (sessionId: string) => ({
+  tenantId: 'alpha',
+  sessionId,
+  csrfToken: 'csrf-value',
+  expiresAt: Date.now() + 60_000,
+  user: { id: 'admin', name: 'Admin', email: 'admin@example.com' },
+})
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  get.mockReset()
+  post.mockReset()
+})
+
+test('the old cookie cannot restore an unconfirmed logout', async () => {
+  markUnconfirmedLogout('old-id')
+  get.mockResolvedValue(session('old-id'))
+  expect(await restoreEnterpriseSession()).toBeNull()
+  expect(readUnconfirmedLogout()).toBe('old-id')
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+  expect(localStorage.getItem('enterprise_csrf')).toBeNull()
+})
+
+test('a new SSO session can replace the old cookie after explicit authentication', async () => {
+  markUnconfirmedLogout('old-id')
+  get.mockResolvedValue(session('new-id'))
+  expect((await restoreEnterpriseSession())?.sessionId).toBe('new-id')
+  expect(readUnconfirmedLogout()).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toContain('new-id')
+})
+
+test('an unconfirmed logout appearing during restore blocks the old response', async () => {
+  let finish!: (value: unknown) => void
+  get.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  const restoring = restoreEnterpriseSession()
+  markUnconfirmedLogout('old-id')
+  finish(session('old-id'))
+  expect(await restoring).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+})
+
+test('an unknown old session requires explicit login rather than automatic restoration', async () => {
+  markUnconfirmedLogout()
+  expect(await restoreEnterpriseSession()).toBeNull()
+  expect(get).not.toHaveBeenCalled()
+  post.mockResolvedValueOnce({ totpRequired: true }).mockResolvedValueOnce(session('new-id'))
+  await loginEnterprise({ tenantId: 'alpha', email: 'admin@example.com', password: 'password' })
+  expect(readUnconfirmedLogout()).toBe('*')
+  await loginEnterprise({ tenantId: 'alpha', email: 'admin@example.com', password: 'password', totpCode: '123456' })
+  expect(readUnconfirmedLogout()).toBeNull()
+  clearSession()
+})

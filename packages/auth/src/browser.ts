@@ -8,6 +8,7 @@ export {
   getRequestIdentity,
   readStoredToken,
   readCsrfToken,
+  readUnconfirmedLogout,
   saveCsrfToken,
   clearSession,
   handleAuthenticationFailure,

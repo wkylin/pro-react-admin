@@ -37,10 +37,10 @@ test('notifications center opens from the workspace header and lazy detail route
   await page.getByRole('button', { name: 'Notifications', exact: true }).click()
   const drawer = page.getByRole('dialog')
   await expect(drawer).toBeVisible()
-  await drawer.getByText('消息标题 6', { exact: true }).click()
-  await expect(page).toHaveURL(/#\/notification\/6$/)
+  await drawer.getByText('CI notification', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/notification\/ci-notification-alpha$/)
   const detail = page.getByRole('tabpanel', { name: 'Notification details', exact: true })
-  await expect(detail.getByText('这是第 6 条消息的内容，支持详情查看。', { exact: true })).toBeVisible()
+  await expect(detail.getByText('Browser fixture notification details.', { exact: true })).toBeVisible()
   await detail.getByRole('button', { name: 'Back to notification center', exact: true }).click()
   await expect(page).toHaveURL(/#\/notifications$/)
   await expect(page.getByRole('heading', { name: 'Notification center', exact: true })).toBeVisible()
@@ -83,7 +83,14 @@ test(
     await expect(page.getByRole('option')).toHaveCount(1)
     await role.press('ArrowDown')
     await role.press('Enter')
+    const creationResponse = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/admin/users'
+    )
     await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+    const creation = await creationResponse
+    expect(creation.status()).toBe(201)
+    const createdUser = (await creation.json()) as { id: string }
+    expect(createdUser.id).toBeTruthy()
     await expect(dialog).toBeHidden()
     const preview = page.getByRole('dialog', { name: 'Preview access change' })
     await expect(preview).toBeVisible()
@@ -101,7 +108,13 @@ test(
     await search.press('Enter')
     await expect(page.getByRole('row').filter({ hasText: address })).toContainText('Disabled')
     await page.getByRole('menuitem', { name: 'Audit log', exact: true }).click()
-    await expect(page.getByRole('row').filter({ hasText: 'users' }).first()).toContainText('Create')
+    await expect(
+      page
+        .getByRole('row')
+        .filter({ hasText: 'users' })
+        .filter({ hasText: createdUser.id })
+        .filter({ hasText: 'Create' })
+    ).toBeVisible()
   }
 )
 test('sales persists customer, follow-up, opportunity stages, and workspace metrics', async ({ page }) => {
@@ -159,7 +172,7 @@ test('sales persists customer, follow-up, opportunity stages, and workspace metr
 test(
   'logout and another tenant login clear cached data and previously opened tabs',
   { tag: '@cross-browser' },
-  async ({ page }) => {
+  async ({ page, request }) => {
     await signIn(page)
     await page.goto('/#/administration/users')
     await expect(page.getByRole('row').filter({ hasText: 'Admin alpha' })).toBeVisible()
@@ -173,12 +186,57 @@ test(
     await page.goto('/#/administration/users')
     await expect(page.getByRole('row').filter({ hasText: 'Admin beta' })).toBeVisible()
     await expect(page.getByRole('row').filter({ hasText: 'Admin alpha' })).toHaveCount(0)
-    const response = await page.request.get('/api/auth/session', {
+    // The browser's request context shares its cookie jar; use the independent
+    // fixture so the new beta cookie cannot replace the revoked alpha cookie.
+    const response = await request.get('/api/auth/session', {
       headers: { Cookie: `enterprise_session=${oldCookie!.value}` },
     })
     expect(response.status()).toBe(401)
   }
 )
+
+test(
+  'failed logout clears local state across tabs and warns that the server session may remain active',
+  { tag: '@cross-browser' },
+  async ({ page, request }) => {
+    await signIn(page)
+    const oldCookie = (await page.context().cookies()).find((cookie) => cookie.name === 'enterprise_session')
+    expect(oldCookie?.value).toBeTruthy()
+    const peer = await page.context().newPage()
+    try {
+      await peer.goto('/#/administration/users')
+      await expect(peer.getByRole('heading', { name: 'Users', exact: true })).toBeVisible()
+      const failLogout = async (route: import('@playwright/test').Route) => {
+        if (route.request().method() === 'DELETE') await route.fulfill({ status: 503, body: 'Unavailable' })
+        else await route.continue()
+      }
+      await page.route('**/api/auth/session**', failLogout)
+      await signOut(page)
+      const warning = /local session was cleared, but the server session may still be active/i
+      await expect(page.getByRole('main').getByRole('alert').filter({ hasText: warning })).toBeVisible()
+      await expect(peer.getByRole('heading', { name: 'Sign in to your workspace' })).toBeVisible()
+      expect(await page.evaluate(() => localStorage.getItem('enterprise_session'))).toBeNull()
+      expect(await page.evaluate(() => localStorage.getItem('enterprise_csrf'))).toBeNull()
+      expect(await peer.evaluate(() => sessionStorage.getItem('enterprise_csrf'))).toBeNull()
+      expect(await page.evaluate(() => localStorage.getItem('enterprise_logout_unconfirmed'))).toBeTruthy()
+
+      // The failure cannot revoke the HttpOnly cookie on the server.
+      const response = await request.get('/api/auth/session', {
+        headers: { Cookie: `enterprise_session=${oldCookie!.value}` },
+      })
+      expect(response.status()).toBe(200)
+      await page.unroute('**/api/auth/session**', failLogout)
+      await page.reload()
+      await expect(page.getByRole('heading', { name: 'Sign in to your workspace' })).toBeVisible()
+      await expect(page.getByRole('main').getByRole('alert').filter({ hasText: warning })).toBeVisible()
+      await signIn(page)
+      expect(await page.evaluate(() => localStorage.getItem('enterprise_logout_unconfirmed'))).toBeNull()
+    } finally {
+      await peer.close()
+    }
+  }
+)
+
 test(
   'invalid credentials preserve the form and never create a browser session',
   { tag: '@cross-browser' },

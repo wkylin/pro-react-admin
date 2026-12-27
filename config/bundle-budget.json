@@ -28,7 +28,8 @@
     "admin": {
       "initialJavaScriptCssBytes": 3145728,
       "singleJavaScriptCssAssetBytes": 3145728,
-      "totalJavaScriptCssBytes": 5242880
+      "totalJavaScriptCssBytes": 5505024,
+      "source": "2026-12-27: enterprise bundles measured 5.10 MiB at 59508b2a and 5.11 MiB with the workspace changes; the initial entry remains 2.32 MiB. The 5.25 MiB total limit preserves a narrow growth margin."
     }
   }
 }

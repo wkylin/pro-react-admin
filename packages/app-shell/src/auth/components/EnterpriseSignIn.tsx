@@ -6,8 +6,10 @@ import {
   completeOidcTotp,
   getOidcStatus,
   loginEnterprise,
+  readUnconfirmedLogout,
   requestPasswordReset,
   startOidcLogin,
+  subscribeSession,
 } from '@pro-react-admin/auth/browser'
 import { authService } from '@pro-react-admin/auth/browser'
 import { useCredentialAutofillGuard } from '@pro-react-admin/auth/browser'
@@ -24,6 +26,7 @@ export default function EnterpriseSignIn() {
   const [searchParams] = useSearchParams()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [unconfirmedLogout, setUnconfirmedLogout] = useState(() => Boolean(readUnconfirmedLogout()))
   const [needsTotp, setNeedsTotp] = useState(false)
   const [oidcTotp, setOidcTotp] = useState(false)
   const [oidcEnabled, setOidcEnabled] = useState(false)
@@ -42,6 +45,7 @@ export default function EnterpriseSignIn() {
   const showDemoAccount = Boolean(
     localDemoCredentials.tenantId && localDemoCredentials.email && localDemoCredentials.password
   )
+  useEffect(() => subscribeSession(() => setUnconfirmedLogout(Boolean(readUnconfirmedLogout()))), [])
   useEffect(() => {
     let active = true
     void getOidcStatus().then((status) => {
@@ -180,6 +184,9 @@ export default function EnterpriseSignIn() {
                 {t('identity.localDemoNote')}
               </Typography.Text>
             </div>
+          )}
+          {unconfirmedLogout && (
+            <Alert type="warning" title={t('identity.logoutUnconfirmed')} showIcon className={styles.error} />
           )}
           {error && <Alert type="error" title={error} showIcon className={styles.error} />}
           {forgot ? (

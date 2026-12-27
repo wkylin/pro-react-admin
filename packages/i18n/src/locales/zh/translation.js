@@ -352,6 +352,8 @@ const zh = {
     title: '登录业务工作区',
     description: '输入租户 ID 和管理员分配的账号。',
     accessNote: '工作区访问权限由组织管理员分配并受服务端校验。',
+    logoutUnconfirmed:
+      '本地会话已清除，但无法确认服务器会话已注销。该会话可能仍有效；请联系管理员撤销，或登录后在活跃会话中手动吊销。',
     showcase: {
       brandCaption: '管理界面的工程底座',
       capabilities: '项目能力',

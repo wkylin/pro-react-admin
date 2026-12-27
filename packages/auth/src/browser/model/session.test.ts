@@ -2,6 +2,9 @@ import {
   clearSession,
   getSessionIdentity,
   handleAuthenticationFailure,
+  markUnconfirmedLogout,
+  readEnterpriseSession,
+  readUnconfirmedLogout,
   readCsrfToken,
   readStoredToken,
   saveCsrfToken,
@@ -31,6 +34,27 @@ test('CSRF tokens are shared across tabs through localStorage and promote a tab-
   expect(localStorage.getItem('enterprise_csrf')).toBe('csrf-legacy')
   saveCsrfToken(undefined)
   expect(readCsrfToken()).toBeNull()
+})
+
+test('an unconfirmed logout is shared and hides the old session and CSRF token from another tab', () => {
+  saveEnterpriseSession({ ...session(), sessionId: 'public-session-id', csrfToken: 'old-csrf' })
+  const listener = jest.fn()
+  const unsubscribe = subscribeSession(listener)
+  listener.mockClear()
+  localStorage.setItem('enterprise_logout_unconfirmed', 'public-session-id')
+  window.dispatchEvent(new StorageEvent('storage', { key: 'enterprise_logout_unconfirmed' }))
+  expect(listener).toHaveBeenCalledTimes(1)
+  expect(readUnconfirmedLogout()).toBe('public-session-id')
+  expect(readEnterpriseSession()).toBeNull()
+  expect(readCsrfToken()).toBeNull()
+  expect(sessionStorage.getItem('enterprise_csrf')).toBeNull()
+  unsubscribe()
+  localStorage.clear()
+})
+
+test('an unknown logged-out session id is retained as a fail-closed marker', () => {
+  markUnconfirmedLogout()
+  expect(readUnconfirmedLogout()).toBe('*')
 })
 test('server credentials supersede demo/GitHub credentials and tenant participates in cache identity', () => {
   localStorage.setItem('token', 'admin@test.com')

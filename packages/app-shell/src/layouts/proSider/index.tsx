@@ -17,6 +17,7 @@ import { useAuth } from '@pro-react-admin/auth/browser'
 import { authService } from '@pro-react-admin/auth/browser'
 import { readEnterpriseSession } from '@pro-react-admin/auth/browser'
 import useSafeNavigate from '@platform/navigation/useSafeNavigate'
+import { showMessage } from '@platform/feedback/message'
 
 import styles from './index.module.less'
 
@@ -68,7 +69,9 @@ const ProSider: FC<ProSiderProps> = ({ children, theme = 'light', slots, onMenuC
     if (key === 'signin') navigateFromAccount('/signin')
     if (key === 'logout') {
       if (isMobile) onMenuClick?.()
-      authService.logout()
+      void authService.logout().then(({ revocationConfirmed }) => {
+        if (!revocationConfirmed) showMessage.warning(t('identity.logoutUnconfirmed'))
+      })
     }
   }
 

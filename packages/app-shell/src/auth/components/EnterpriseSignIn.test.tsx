@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const loginEnterprise = jest.fn()
+const getOidcStatus = jest.fn().mockResolvedValue({ enabled: false, appUrl: null })
 const requestPasswordReset = jest.fn()
 const setEnterpriseAuthenticated = jest.fn().mockResolvedValue(undefined)
 const navigate = jest.fn()
 jest.doMock('@pro-react-admin/auth/browser', () => ({
   ...jest.requireActual('@pro-react-admin/auth/browser'),
   loginEnterprise,
+  getOidcStatus,
   requestPasswordReset,
   authService: { setEnterpriseAuthenticated },
 }))

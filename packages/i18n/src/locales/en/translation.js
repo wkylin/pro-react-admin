@@ -366,6 +366,8 @@ const en = {
     title: 'Sign in to your workspace',
     description: 'Use your tenant ID and administrator-provisioned account.',
     accessNote: 'Workspace access is assigned by your administrator and checked by the server.',
+    logoutUnconfirmed:
+      'Your local session was cleared, but the server session may still be active. Ask an administrator to revoke it, or sign in and revoke it from active sessions.',
     showcase: {
       brandCaption: 'The foundation for admin products',
       capabilities: 'Project capabilities',

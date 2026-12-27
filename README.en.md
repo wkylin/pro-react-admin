@@ -23,6 +23,8 @@ This is a working reference implementation. The public preview uses fictional da
 
 The GitHub Pages Shell, A and B use browser demo data: requirements and test tasks can be created locally without writing to the enterprise database. Pages on the same origin can share that data; different domains and browsers do not automatically share it. Real cross-origin collaboration requires an enterprise API; see [Microfrontend development and deployment](./docs/deployment/MFE_DEPLOYMENT.md). The [Pages deployment manifest](https://wkylin.github.io/pro-react-admin/deployment.json) lists what is actually published.
 
+As of 2026-12-27, the database referenced by the enterprise API's Production configuration is at PostgreSQL schema v5; the current code targets v12. A healthy API endpoint does not mean real sign-in and writes are ready: cookie sessions require schema v6 or later. Use the static enterprise demo until the production database has been backed up, tested in isolation, and prepared for recovery as described in the [Neon deployment guide](./docs/deployment/VERCEL_NEON_ENTERPRISE.md).
+
 Separately deployed Vercel entries are also available: [Shell](https://pro-react-admin-shell.vercel.app/#/portal), [Project A](https://pro-react-admin-projecta.vercel.app/#/projectA/requirements), and [Project B](https://pro-react-admin-projectb.vercel.app/#/projectB/tasks). Browser data and language preferences are separate across these domains; each site's deployed configuration determines its data mode.
 
 ## What is distinctive
