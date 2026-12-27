@@ -38,6 +38,8 @@ jobs:
           if (process.env.RELEASE_TAG !== tag) throw new Error(`Expected application tag ${tag}`)
           if (!fs.existsSync(`docs/releases/${tag}.md`)) throw new Error('Missing release notes')
           JS
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
       - name: Validate architecture, documentation and Storybook types
         run: |
           pnpm run check:docs
