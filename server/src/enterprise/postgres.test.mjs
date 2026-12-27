@@ -617,6 +617,18 @@ test('schema v4 keeps CRM available before the password-reset migration', async 
     const principal = await previous.authenticate(login.token)
     const customers = await previous.listCrm(principal, 'customers', { page: 1, pageSize: 1 })
     assert.equal(customers.total, 0)
+    await previous.writeCrm(principal, 'customers', undefined, {
+      company: 'Legacy Search Co',
+      contact: 'Visible Legacy',
+      email: 'private-legacy@example.test',
+    })
+    const emailHidden = {
+      ...principal,
+      role: { ...principal.role, permissions: ['crm:read', 'deny:crm:email'] },
+    }
+    assert.equal((await previous.listCrm(principal, 'customers', { search: 'private-legacy@' })).total, 1)
+    assert.equal((await previous.listCrm(emailHidden, 'customers', { search: 'private-legacy@' })).total, 0)
+    assert.equal((await previous.listCrm(emailHidden, 'customers', { search: 'Legacy Search Co' })).total, 1)
     await assert.rejects(
       previous.requestPasswordReset({ tenantId: 'crm-v4', email: 'admin@crm-v4.test' }),
       (error) => error.status === 503 && error.code === 'password_reset_migration_required'

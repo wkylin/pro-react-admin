@@ -7,6 +7,7 @@ import {
   verifyPostgresEnterpriseDatabase,
 } from './postgres-schema.mts'
 import { PostgresEnterpriseStore } from './postgres-store.mts'
+import { customerExportQuery } from './customer-access.mts'
 import {
   base32,
   createRecoveryCodes,
@@ -3357,6 +3358,7 @@ export class PostgresEnterpriseService {
   > {
     this.requireOperations()
     const actor = await this.authenticateHash(principal.sessionHash)
+    customerExportQuery(actor)
     if (requestId) {
       const result = await this.store.transaction(async () => {
         const current = await this.authenticateHash(principal.sessionHash)
@@ -3372,14 +3374,18 @@ export class PostgresEnterpriseService {
       if (open?.status === 'pending') return { pending: true, id: String(open.id), kind: 'export', status: 'pending' }
       return this.store.transaction(async () => {
         const current = await this.authenticateHash(principal.sessionHash)
+        customerExportQuery(current)
         const created = await createTransferRequest(this.store, current, 'export', {}, 'Customer export', this.now())
         await this.audit(current, 'crm_transfer_request', 'crm_transfer_requests', created.id)
         return { pending: true, id: created.id, kind: 'export' as const, status: 'pending' as const }
       })
     }
-    const result = await exportCustomers(this.store, actor)
-    await this.audit(actor, 'crm_export', 'crm_customers', actor.tenantId)
-    return result
+    return this.store.transaction(async () => {
+      const current = await this.authenticateHash(principal.sessionHash)
+      const result = await exportCustomers(this.store, current)
+      await this.audit(current, 'crm_export', 'crm_customers', current.tenantId)
+      return result
+    })
   }
   async listTransferRequests(principal: Principal) {
     this.requireOperations()

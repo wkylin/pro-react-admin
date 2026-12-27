@@ -14,7 +14,7 @@ pnpm run test:e2e:enterprise
 
 Enterprise 开发和构建默认使用真实租户登录。分别启动 admin-api 与 admin；没有自定义数据库或远端 API 时，API 启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 
-截至 2026-12-26，当前开发 API 使用 `api/data/enterprise-demo.sqlite`。本地只有一个租户 `demo`，名称 Local Demo，状态启用。该租户有两名启用中的管理员：`admin@demo.local`（Demo Administrator）和 `reviewer@demo.local`（Reset Reviewer）。启动器首次播种只创建前者；后者保存在这份会跨重启保留的本地演示库中。
+默认本地演示库为 `api/data/enterprise-demo.sqlite`。首次播种创建 `demo` 租户和 `admin@demo.local` 管理员；其他成员和部门取决于当前持久化演示库中的操作记录，不保证在全新库中存在。
 
 ## 平台租户与权限管理
 
@@ -62,21 +62,47 @@ pnpm --filter @pro-react-admin/admin-api dev
 
 初始化命令一次性创建租户和 `tenant-admin`，已有同名租户返回冲突，不重置账号或密码。初始化后删除环境文件中的 `ENTERPRISE_BOOTSTRAP_*`；服务启动不读取这些变量。开发启动器只在没有自建数据库、引导变量或外部 API 时播种隔离的演示库；自建数据库和生产环境不会自动播种。新租户由运营人员重复执行初始化命令，账号按租户独立；相同邮箱在不同租户可有不同密码和权限。登录表单填写 tenant ID、邮箱和密码；退出后可登录另一个租户。
 
-自建租户的默认数据库 `api/data/enterprise.sqlite` 已被 Git 忽略；自动演示库为 `api/data/enterprise-demo.sqlite`。默认演示库被占用时，新本地实例会使用 `enterprise-demo-<API 端口>.sqlite` 等独立文件；SQLite 没有端口，不会共享同一文件的写入。各演示库重启/刷新都保留自己的数据。可通过 ENTERPRISE_DB_PATH 指定自建数据库位置；自建库被占用时会报错，不会自动切换。服务端密码使用随机盐 scrypt，32 字节随机会话 token 仅向登录客户端返回，数据库保存 token 的 SHA-256；固定演示密码仅适用于本地开发库。管理页可设置新用户密码或重置现有密码，密码不会出现在列表/审计响应；省略密码创建的用户没有可用本地登录凭据。
+自建租户的默认数据库 `api/data/enterprise.sqlite` 已被 Git 忽略；自动演示库为 `api/data/enterprise-demo.sqlite`。默认演示库被占用时，新本地实例会使用 `enterprise-demo-<API 端口>.sqlite` 等独立文件；SQLite 没有端口，不会共享同一文件的写入。各演示库重启/刷新都保留自己的数据。可通过 ENTERPRISE_DB_PATH 指定自建数据库位置；自建库被占用时会报错，不会自动切换。服务端密码使用随机盐 scrypt；数据库只保存随机会话令牌的哈希。浏览器默认通过 HttpOnly Cookie 接收会话，登录 JSON 不返回令牌；显式请求 Bearer 传输时才在响应中返回令牌。固定演示密码仅适用于本地开发库。管理页可设置新用户密码或重置现有密码，密码不会出现在列表/审计响应；省略密码创建的用户没有可用本地登录凭据。
 
 ## 服务端授权与一致性
 
-一个会话同一时刻只绑定一个活动租户，默认有效 8 小时。所有查询和写入强制使用服务端会话中的 tenant_id；可选 X-Tenant-ID 必须与会话一致，客户端不能用 header、body 或他租户 ID 改变范围。每次请求重新读取用户状态和角色权限，不缓存授权结论。停用/删除成员、改变角色/邮箱或重置该成员的本地密码会撤销该组织内对应会话；角色权限修改对现有会话的下一次服务请求生效。
+一个会话同一时刻只绑定一个活动租户，默认有效期 8 小时并支持滑动续期，默认空闲超时 30 分钟。所有查询和写入强制使用服务端会话中的 tenant_id；可选 X-Tenant-ID 必须与会话一致，客户端不能用 header、body 或他租户 ID 改变范围。每次请求重新读取用户状态和角色权限，不缓存授权结论。停用/删除成员、改变角色/邮箱或重置该成员的本地密码会撤销该组织内对应会话；角色权限修改对现有会话的下一次服务请求生效。
 
 schema v2 将 `principals`（身份）与 `users`/`tenant_memberships`（组织成员资料、组织角色和状态）分开，并保留租户内的本地密码凭据。活动组织由服务端 session 行的 tenant_id/user_id 表示。迁移时每条旧 user 独立创建 principal；不会按邮箱合并，也不会改变旧邮箱、角色、状态、密码、会话或审计记录。组织间的身份关联不能通过客户端提交 principalId/tenant header 建立。OIDC 适配器按 `(issuer, subject)` 查找已绑定身份，未配置 `OIDC_ISSUER`、`OIDC_CLIENT_ID`、`OIDC_REDIRECT_URI`、`OIDC_APP_URL` 时保持关闭；生产还需要 `OIDC_PRODUCTION_ENABLE=true`。未绑定身份不能登录，也不会按邮箱自动合并或从 IdP claims 创建成员/角色。建议的身份键、显式绑定和本地角色默认见[OIDC 决策 ADR](../decisions/ADR-001-oidc-identity-and-tenant-roles.md)；此 ADR 待 owner 批准，生产 SSO 仍关闭。
 
-若身份已经由可信运营流程关联到多个组织，账户菜单会列出当前身份的有效组织，并可切换工作区。`GET /api/auth/session/tenants` 只返回该 principal 的有效成员组织；`POST /api/auth/session/tenant` 将当前 session 切到其中一个成员关系。目标状态、角色和成员资格仍从 SQLite 读取，切换后前端销毁旧工作区页面/缓存并重新获取权限。组织切换接口不合并账号、不允许客户端指定角色，也不返回新 bearer token。管理员邀请走独立的邀请接口。登录仍按“组织 + 邮箱 + 组织内本地密码”；组织间密码可不同，管理员重置密码只影响该组织成员，不会覆盖另一个组织的凭据。
+若身份已经由可信运营流程关联到多个组织，账户菜单会列出当前身份的有效组织，并可切换工作区。`GET /api/auth/session/tenants` 只返回该 principal 的有效成员组织；`POST /api/auth/session/tenant` 将当前 session 切到其中一个成员关系。目标状态、角色和成员资格仍从数据库读取，切换后前端销毁旧工作区页面/缓存并重新获取权限。组织切换接口不合并账号、不允许客户端指定角色，也不返回新 bearer token。管理员邀请走独立的邀请接口。登录仍按“组织 + 邮箱 + 组织内本地密码”；组织间密码可不同，管理员重置密码只影响该组织成员，不会覆盖另一个组织的凭据。
 
 角色权限必须来自路由策略和用户/角色 CRUD 权限目录，支持 `resource:*` 与 `*:*`；操作者只能授予自己已有的权限，也不能修改拥有更高权限的用户/角色。内置 tenant-admin 角色受保护，最后一名有效租户管理员不能停用、删除或降级。服务端校验唯一邮箱/代码、角色引用、排序白名单、分页和输入字段，不接收客户端 tenant_id/id/审计字段。
 
-业务写入、相关会话撤销和审计插入使用 BEGIN IMMEDIATE 事务；审计失败时整个操作回滚。初始化、登录、注销也记录审计。审计 API 只读，数据库触发器拒绝 UPDATE/DELETE；拥有数据库文件管理权限的人仍能绕过触发器，不等于 WORM 或外部合规审计。
+SQLite 业务写入、相关会话撤销和审计插入使用 `BEGIN IMMEDIATE` 事务；PostgreSQL 使用数据库事务。审计失败时整个操作回滚。初始化、登录、注销也记录审计。审计 API 只读，数据库触发器拒绝 UPDATE/DELETE；拥有数据库文件管理权限的人仍能绕过触发器，不等于 WORM 或外部合规审计。
 
-登录有每 IP 每 10 分钟 20 次的限速，SQLite 与 PostgreSQL 都把计数写入 `login_rate_limits`；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP。忘记密码使用 `POST /api/auth/password-resets`，正文只有 `tenantId` 和 `email`，不接收新密码。无论账号是否存在，成功响应都是 `{ "accepted": true }`，避免据此判断账号是否存在。仅当该租户的有效成员存在，且另有一名持有 `access:approve` 的有效成员时，才写入待审批申请；同一成员已有待审批申请时不重复创建。管理员用 `GET /api/admin/password-resets` 查看，用 `POST /api/admin/password-resets/:id/decision` 提交 `decision`、`reason`，批准时还必须提交 12 到 256 位的 `password`。审批人不能是被重置的成员。批准后更新该组织内的密码哈希、撤销该成员会话并写审计；响应不含密码。驳回不改密码。只有一名可审批管理员的组织不会产生可处理的申请。尚无自助注册，以及供管理员使用的跨组织账号关联/解绑流程。管理员可通过 `POST /api/admin/invitations` 签发一次性邀请，受邀人用 `GET /api/auth/invitations/preview` 和 `POST /api/auth/invitations/accept` 设置密码后加入；邀请不发送邮件。登录成员可用 `POST /api/auth/password` 自助改密，并撤销其他会话。部门保存在 `departments`，`parent_id` 表示上级部门。`GET/POST /api/admin/departments` 列出或创建部门，创建时可提交 `parentId`；`PATCH/DELETE /api/admin/departments/:id` 调整名称或上级、删除空部门；`GET /api/admin/departments/:id/members` 列出成员，`:id=none` 表示未分配成员。用户可通过 `PATCH /api/admin/users/:id/department` 归属部门。部门最多 8 级，不能把部门挂到自身或下级。删除前须没有下级和成员。客户与商机的同部门范围仍只匹配当前部门。离职使用 `POST /api/admin/users/:id/offboard`，停用账号、撤销会话并把客户和未完成任务转给接收人。客户导入导出在存在独立审批人时走 `crm_transfer_requests`，申请人不能自批。SCIM 默认关闭，管理员签发租户令牌后，身份源可通过 `/api/scim/v2/Users` 和 `/api/scim/v2/Groups` 同步用户与部门；同步用户不授予角色，也不按邮箱合并。OIDC 适配器默认关闭；已绑定身份可登录，解绑需要重新认证，且不能移除最后一种本地凭据。
+登录有每 IP 每 10 分钟 20 次的限速，SQLite 与 PostgreSQL 都把计数写入 `login_rate_limits`；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP。OIDC 适配器默认关闭；已绑定身份可登录，解绑需要重新认证，且不能移除最后一种本地凭据。尚无自助注册，以及供管理员使用的跨组织账号关联/解绑流程。
+
+### 账号生命周期
+
+- **邀请入职**：有 `user:create` 权限的成员在“成员邀请”中填写姓名、邮箱和现有角色，创建一次性邀请。邀请有效期为 7 天，创建时返回的令牌用于生成邀请链接；系统不发送邮件，需要通过可信渠道交给受邀人。受邀人打开 `/#/invite` 并设置密码。待处理邀请可撤销，同租户已有邮箱不会自动合并。
+- **改密和锁屏**：登录成员可在账号安全页自助改密，当前租户该成员的其他会话会被撤销。页面在当前标签页 15 分钟没有键盘或指针按下事件时显示锁屏，需用当前本地密码及有效会话解锁；服务端默认 30 分钟空闲超时。该锁屏是客户端界面保护，不是服务端锁定或设备管理策略，也不替代系统锁屏。
+- **忘记密码**：`POST /api/auth/password-resets` 只接收 `tenantId` 和 `email`，不接收新密码；无论账号是否存在，成功响应都是 `{ "accepted": true }`。只有该成员存在且有另一名有效的 `access:approve` 成员时才创建申请，同一成员已有待审批申请时不重复创建。审批人在 `GET /api/admin/password-resets` 查看，通过 `POST /api/admin/password-resets/:id/decision` 提交 `decision`、`reason`，批准时还须提交 12 到 256 位的 `password`。审批人不能是被重置成员；批准后撤销该成员会话并写审计，系统不发送邮件。只有一名可审批管理员的组织无法完成此流程。
+- **离职交接**：`POST /api/admin/users/:id/offboard` 停用目标成员、撤销其当前租户会话，将未合并客户和未完成任务转给指定的活跃成员；未指定接收人时转给操作者。操作者不能办理自己的离职。
+- **验证器恢复**：管理员可重置另一名成员的 TOTP 绑定和恢复码，并撤销该成员当前租户会话。验证器绑定在 principal 上，重置也会影响同一身份的其他关联组织；该操作只撤销目标成员在当前租户的会话。完成身份核验后再操作；管理员不能用此接口重置自己的验证器。
+
+### 部门与成员
+
+在“组织管理 → 部门管理”中，TreeList 展示并管理部门树及成员，OrgChart 展示上下级关系；用户管理页也可选择部门。每名成员至多属于一个部门，也可以未分配。`departments.parent_id` 保存上级；最多 8 级，不能把自己或下级设为上级，只有没有下级且没有成员的部门可删除。
+
+`GET/POST /api/admin/departments` 列出或创建部门，创建时可提交 `parentId`；`PATCH/DELETE /api/admin/departments/:id` 修改或删除；`GET /api/admin/departments/:id/members` 列出直接成员，`:id=none` 表示未分配成员；`PATCH /api/admin/users/:id/department` 分配或移出部门。读取需要 `user:read`，修改需要 `user:update`。部门人数和成员列表只统计直接成员，不包含下级部门。
+
+角色的客户和商机同部门范围只匹配当前部门，不自动包含下级部门；成员未分配部门时按本人负责人范围处理。部门层级不是权限继承机制。有关销售关联对象及导出的授权边界见[销售工作区](../development/SALES.md)。
+
+### 目录同步
+
+SCIM 接口默认关闭：有 `user:update` 权限的管理员可在成员管理中签发租户令牌；数据库只保存令牌哈希。再次签发会替换旧令牌，撤销后停止访问；令牌须按服务端密钥保护，不放入浏览器代码或日志。
+
+当前接口是有限的 SCIM 风格子集：`/api/scim/v2/Users` 支持列表、单条读取、创建和更新，`/api/scim/v2/Groups` 支持列表、创建和更新；不支持完整 SCIM 协议、标准 `Operations` PATCH、筛选分页或用户/组删除。更新使用顶层字段，例如用户的 `displayName`、`userName`、`active`，组的 `displayName`、`members`。同步前应验证身份提供方是否支持此请求格式。
+
+新用户优先使用已有空权限角色；没有空权限角色时使用 `scim-provisioned`，该角色不存在时会以空权限创建。若没有空权限角色且同名角色已经拥有权限，创建用户返回 `409 scim_role_conflict`，不复用或修改该角色；管理员需检查角色配置后再重试。此检查不会更改已有成员的角色。新用户没有本地密码，同邮箱已有成员时返回冲突，不自动合并。组映射为部门，创建的组为顶级部门；同步不设置部门上下级。每个成员只属于一个部门：组更新中的 `members` 会替换该部门的成员集合，并可能把成员从原部门移入该部门。停用同步用户会撤销其当前租户会话。
+
+客户导入导出在存在独立审批人时走 `crm_transfer_requests`，申请人不能自批。
 
 ## RBAC 资源范围与独立审批
 
@@ -91,7 +117,7 @@ schema v4 将验证器绑定到 `principal_id`，同一身份在已关联的组�
 1. 使用真实租户账号登录，打开左侧**登录验证器**。输入当前密码，开始绑定；用兼容 TOTP 的应用扫描二维码，或输入页面显示的手动密钥。
 2. 在 10 分钟内输入应用生成的 6 位码并启用。页面只在这次操作中显示 10 个恢复码；应在离开前保存。绑定密钥不会写入浏览器存储或审计。重新开始绑定会让旧的待确认密钥失效。
 3. 下次登录先输入租户 ID、邮箱和密码；服务器确认密码后要求当前 6 位动态码，也可切换为一次性恢复码。启用时使用的动态码不能再用于同一时间窗的登录，等待下一个 30 秒周期即可。
-4. 已登录账号可用当前密码和动态码（或恢复码）重新生成恢复码，旧码立即失效；同样的双重验证可停用验证器。若设备和全部恢复码均丢失，接口没有管理员绕过路径，须按组织的人工身份核验与离线恢复流程处理。
+4. 已登录账号可用当前密码和动态码（或恢复码）重新生成恢复码，旧码立即失效；同样的双重验证可停用验证器。若设备和全部恢复码均丢失，应先按组织流程人工核验身份，再由具有 `user:update` 权限的其他管理员为其重置验证器；重置后的影响范围见[账号生命周期](#账号生命周期)。
 
 服务端按 [RFC 6238](https://www.rfc-editor.org/info/rfc6238/) 使用 HMAC-SHA1、30 秒、6 位 TOTP，接受当前时间窗前后各一个时间窗以容纳时钟误差，并持久记录已使用时间窗防止重放。恢复码由随机数生成，数据库只保存哈希且使用后删除；启用或停用时撤销该 principal 的其它组织会话。审计只记录绑定、启用、停用、恢复码更新和恢复登录事件，不记录密码、验证器密钥、动态码或恢复码。服务器及验证器设备应校准时间；TOTP 不抵抗实时钓鱼。
 
@@ -103,7 +129,7 @@ schema v4 将验证器绑定到 `principal_id`，同一身份在已关联的组�
 
 ## 资源 WebSocket 实时失效
 
-Administration Provider 在真实业务会话下申请一次性事件票据，并订阅 `/api/events`；演示 Provider 与注入的自定义 Provider 不建立连接。登录 session token 只发送给已认证的 HTTP ticket endpoint，不进入 WebSocket URL 或 subprotocol。票据 30 秒有效、仅消费一次，绑定 session/principal/tenant；Origin 复用 API CORS 的精确白名单。
+Administration Provider 在真实业务会话下申请一次性事件票据，并订阅 `/api/events`；演示 Provider 与注入的自定义 Provider 不建立连接。浏览器通过 HttpOnly Cookie 向 HTTP ticket endpoint 认证；会话令牌不进入 WebSocket URL 或 subprotocol。票据 30 秒有效、仅消费一次，绑定 session/principal/tenant；Origin 复用 API CORS 的精确白名单。
 
 服务端 v1 消息契约包括 tenant-scoped `users`、`roles`、`audit`、`access_requests` 资源失效，不发送记录值、用户 ID 或 tenant ID。创建/更新/删除事务成功后发布主资源和审计资源；订阅/重放均按服务端当前 session、活动组织及对应的 `user:read`/`role:read`/`audit:read`/`access:read` 授权和资源范围过滤。连接 15 秒重新验证会话和角色，注销、停用或组织切换会结束连接。session 当前角色权限更新后，之后的消息立即按新权限过滤。
 
@@ -192,7 +218,7 @@ POST/PATCH 用户额外接受 `password?: string`（12..256 字符，仅写入�
 | GET    | /api/auth/session         | Cookie 或 Bearer → {tenantId,user,sessionId,csrfToken,expiresAt}；请求带上仍有效的 `X-CSRF-Token` 时复用该令牌，否则轮换 |
 | GET    | /api/auth/sessions        | 当前身份的活跃会话列表                                                            |
 | DELETE | /api/auth/sessions/:id    | 吊销指定会话；吊销当前会话时同时清除 Cookie                                       |
-| POST   | /api/auth/session/refresh | 滑动续期并轮换 CSRF                                                               |
+| POST   | /api/auth/session/refresh | 续期并轮换会话令牌与 CSRF                                                        |
 | GET    | /api/auth/session/tenants | Cookie 或 Bearer → {id,name}[]；仅有效成员组织                                    |
 | POST   | /api/auth/session/tenant  | {tenantId} → {tenantId,user,expiresAt}；复用当前会话                              |
 | DELETE | /api/auth/session         | 撤销当前会话，204                                                                 |
@@ -210,7 +236,7 @@ POST/PATCH 用户额外接受 `password?: string`（12..256 字符，仅写入�
 | POST   | /api/auth/oidc/bind       | `{password,totpCode?}` → `{authorizationUrl}`；需重新认证                         |
 | POST   | /api/auth/oidc/unbind     | `{password,totpCode?}` → `{unbound:true}`；无本地密码时拒绝                       |
 
-企业 API 响应设置 Cache-Control:no-store。浏览器把会话令牌放在 HttpOnly Cookie `enterprise_session` 中，`localStorage` 只保存 `{ tenantId, expiresAt, user, sessionId }` 等非机密元数据；CSRF Token 放在 `localStorage` 的 `enterprise_csrf`，以便同一 origin 的多个标签页共用，写请求带 `X-CSRF-Token`。恢复会话时带上当前 CSRF；服务端在令牌仍有效时复用，缺失或失效时才轮换。同源本地代理使用 `SameSite=Lax`，生产前后端跨站时使用 `SameSite=None; Secure`。非浏览器测试可继续用 Bearer，并跳过 CSRF。服务端只相信自己的会话表，默认 30 分钟空闲超时并支持滑动续期。跨标签页/同页换号销毁旧页面、Tab、KeepAlive 和业务缓存。过期自动清理；旧身份请求迟到的 401 不会退出新身份。客户端真实权限 TTL 为 60 秒，窗口重新聚焦强制同步，服务端授权始终逐次校验。资源 WS 通知角色或用户变更时客户端重新获取权限；连接中断时仍由到期、聚焦或下一次请求补偿。
+企业 API 响应设置 Cache-Control:no-store。浏览器把会话令牌放在 HttpOnly Cookie `enterprise_session` 中，`localStorage` 保存 `{ tenantId, expiresAt, user, sessionId }` 等会话元数据，CSRF Token 单独放在 `localStorage` 的 `enterprise_csrf`，以便同一 origin 的多个标签页共用，写请求带 `X-CSRF-Token`。恢复会话时带上当前 CSRF；服务端在令牌仍有效时复用，缺失或失效时才轮换。同源本地代理使用 `SameSite=Lax`，生产前后端跨站时使用 `SameSite=None; Secure`。非浏览器测试可继续用 Bearer，并跳过 CSRF。服务端只相信自己的会话表，默认 30 分钟空闲超时并支持滑动续期。跨标签页/同页换号销毁旧页面、Tab、KeepAlive 和业务缓存。过期自动清理；旧身份请求迟到的 401 不会退出新身份。客户端真实权限 TTL 为 60 秒，窗口重新聚焦强制同步，服务端授权始终逐次校验。资源 WS 通知角色或用户变更时客户端重新获取权限；连接中断时仍由到期、聚焦或下一次请求补偿。
 
 ## 扩展业务
 
@@ -228,7 +254,7 @@ SQLite 生产配置模板为根 `.env.enterprise.production.local.example`，API
 
 ## SQLite 迁移、备份与恢复
 
-当前 SQLite schema v14、PostgreSQL schema v11 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表，SQLite v8 与 PostgreSQL v5 新增密码重置申请表，SQLite v9 与 PostgreSQL v6 为会话补齐公开 ID、CSRF 哈希、空闲时间和客户端信息，并为审计补齐 request_id、principal、IP/UA、结果与变更前后快照。SQLite v10 与 PostgreSQL v7 新增 OIDC 身份绑定表和登录状态表；适配器默认关闭，生产 SSO 仍待 ADR 签字。SQLite v11 与 PostgreSQL v8 为访问审批补齐撤回、SLA 过期和站内通知。SQLite v12 与 PostgreSQL v9 为访问审批补齐通用工作流、评论和附件元数据，并允许商机阶段变更走审批。SQLite v13 与 PostgreSQL v10 新增邀请、部门、审计哈希链、归档副本、Webhook 出站、客户电话、联系人、跟进任务、客户关系、导入导出审批和默认关闭的 SCIM 凭据；历史审计行可保持未入链，完整性检查会单独统计。SQLite v14 与 PostgreSQL v11 为部门增加可空的 `parent_id` 和租户内上下级索引。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
+当前 SQLite schema v14、PostgreSQL schema v11 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表，SQLite v8 与 PostgreSQL v5 新增密码重置申请表，SQLite v9 与 PostgreSQL v6 为会话补齐公开 ID、CSRF 哈希、空闲时间和客户端信息，并为审计补齐 request_id、principal、IP/UA、结果与变更前后快照。SQLite v10 与 PostgreSQL v7 新增 OIDC 身份绑定表和登录状态表；适配器默认关闭，生产 SSO 仍待 ADR 签字。SQLite v11 与 PostgreSQL v8 为访问审批补齐撤回、SLA 过期和站内通知。SQLite v12 与 PostgreSQL v9 为访问审批补齐通用工作流、评论和附件元数据，并允许商机阶段变更走审批。SQLite v13 与 PostgreSQL v10 新增邀请、部门、审计哈希链、归档副本、Webhook 出站、客户电话、联系人、跟进任务、客户关系、导入导出审批和默认关闭的 SCIM 凭据；历史审计行可保持未入链，完整性检查会单独统计。SQLite v14 与 PostgreSQL v11 为部门增加可空的 `parent_id` 和租户内上下级索引。SQLite API 启动时只读校验 migration history、表列/约束、外键、关键索引、触发器定义、数据库完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。PostgreSQL 启动验证已有迁移序列和校验和，但可在通过校验的旧版 schema 上启动，部分新功能在迁移前不可用；应按照 PostgreSQL 部署指南显式执行迁移，不应将启动成功当作 schema 已更新的证明。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
 
 运维命令从仓库根执行。`--db` 可覆盖 `ENTERPRISE_DB_PATH`；没有传时使用 `.env.development.local` 中的配置或开发默认路径：
 

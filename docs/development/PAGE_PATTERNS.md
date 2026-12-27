@@ -1,6 +1,6 @@
 # 业务页面模板：从运行示例到接入真实业务
 
-这组页面展示管理后台常见的查询表格、基础表单、分步表单、详情与提交结果。它使用同一组“申请”记录，因此提交后能回到列表找到记录、打开详情并推进状态。模板在默认展示应用和 Enterprise 入口均默认显示，菜单名为“业务页面模板”。
+这组页面展示管理后台常见的查询表格、基础表单、分步表单、详情与提交结果。它使用同一组“申请”记录，因此提交后能回到列表找到记录、打开详情并推进状态。模板由 showcase 展示应用装配，菜单名为“业务页面模板”；现有 admin 企业入口不装配该模块。
 
 同一菜单下还有独立的 [CRM 演示](./CRM_DEMO.md)，把客户、跟进和商机连接成完整业务场景。CRM 与申请模板分别持有自己的内存演示数据，均不接入真实业务 API。
 
@@ -10,14 +10,11 @@
 
 ```bash
 pnpm --filter @pro-react-admin/showcase dev
-# 或使用真实租户登录的 Enterprise 本地入口
-pnpm --filter @pro-react-admin/admin-api dev
-pnpm --filter @pro-react-admin/admin dev
 ```
 
 按终端打印的地址登录后，依次打开“业务页面模板 → 查询表格 → 基础表单”。输入标题、类别、负责人等信息并提交，从结果页打开详情；返回列表后，搜索刚提交的标题。再试一次分步表单，确认两种创建方式进入同一列表。
 
-默认应用使用浏览器演示身份；Enterprise 本地入口默认使用真实身份和 SQLite 演示库。生产 Enterprise 也可使用[独立 Vercel API + Neon PostgreSQL](../deployment/VERCEL_NEON_ENTERPRISE.md)。无论入口连接哪种后端，**业务页面模板都只使用模块实例内的演示记录**，不会调用企业业务 API、写数据库或生成服务端审计。切换身份、组织、刷新页面或重新装配模块会重置这组示例。真实用户、角色、审批与审计页面仍按[企业资源指南](../operations/ENTERPRISE.md)访问服务端。
+showcase 使用浏览器演示身份。**业务页面模板只使用模块实例内的演示记录**，不会调用企业业务 API、写数据库或生成服务端审计。切换身份、刷新页面或重新装配模块会重置这组示例。企业入口的持久化用户、角色、审批与审计页面按[企业资源指南](../operations/ENTERPRISE.md)访问服务端。
 
 | 页面与适用场景                                       | 路由                       | 关键源码                                                                         |
 | ---------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------- |
@@ -32,7 +29,7 @@ pnpm --filter @pro-react-admin/admin dev
 
 1. [模块入口](../../apps/showcase/src/features/pagePatterns/module.ts)声明路由和 Provider；[default 应用清单](../../apps/showcase/src/app/modules/default.ts)装配该模块。Enterprise 组合现归 `apps/admin/src`。Provider 随当前应用根和身份工作区创建、销毁。
 2. [演示 Provider](../../apps/showcase/src/features/pagePatterns/model/requests.ts)实现 `DataProvider` 的列表、单条、创建、更新、删除契约，另加带状态筛选的领域查询方法。记录保存在这个 Provider 的内存中。页面通过[上下文](../../apps/showcase/src/features/pagePatterns/model/ExampleRequestsProvider.tsx)获得同一实例。[查询表格](../../apps/showcase/src/features/pagePatterns/pages/RequestsPage.tsx)复用组件包的 [ResponsiveTable](../components/RESPONSIVE_TABLE.md)，将 Provider 的分页结果交给 `fetchData`，同时使用查询工具栏、列设置、序号和查看操作；切换查询时取消旧请求。
-3. [页面路由](../../apps/showcase/src/features/pagePatterns/routes.tsx)按需加载。菜单标题与权限分别在[展示策略](../../config/route-policy.json)和[企业策略](../../config/route-policy.enterprise.json)中登记；中英文文案在 `packages/i18n/src/locales/`。这些示例页使用已有的 `home:read`，只供已授权用户学习界面模式；它不是申请业务的服务端权限。
+3. [页面路由](../../apps/showcase/src/features/pagePatterns/routes.tsx)按需加载，菜单标题与权限由[展示策略](../../config/route-policy.json)管理；中英文文案在 `packages/i18n/src/locales/`。这些示例页使用已有的 `home:read`，只供已授权用户学习界面模式；它不是申请业务的服务端权限。
 4. 表单调用 `createRequest`，结果页依据返回的编号查询详情，列表订阅 Provider 变更。状态更新仍在该实例内，不代表企业审计。
 
 ## 将模板改成实际业务模块
@@ -54,8 +51,7 @@ pnpm run typecheck
 pnpm run check:docs
 pnpm run test:jest --runInBand
 BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build -- --stats
-pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin build -- --stats
-pnpm run test:e2e:enterprise
+pnpm run test:e2e -- tests/e2e/page-patterns.spec.ts
 ```
 
-默认应用的浏览器用例要求先构建相应产物，命令见[质量门禁](./QUALITY.md)。企业入口的 Mock 浏览器测试要求用 `REACT_APP_USE_MOCK=true` 构建；真实企业登录的浏览器测试使用另一套配置和构建。上面两条构建命令顺序运行，避免覆盖同一输出。文档检查只验证本地链接、标题和命令；页面行为还需由测试与实际预览核对。
+showcase 的浏览器用例要求先构建对应产物，命令见[质量门禁](./QUALITY.md)。文档检查只验证本地链接、标题和命令；页面行为还需由测试与实际预览核对。

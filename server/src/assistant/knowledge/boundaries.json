@@ -31,10 +31,12 @@
       "尚未实现",
       "边界"
     ],
-    "summary": "选型时需要同时看到已经具备的能力和尚未覆盖的部分： - 模块采用编译期静态装配。当前没有运行期下载第三方插件，也没有插件沙箱。 - 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF，令牌不进入 `localStorage`。管理员可签发一次性邀请，受邀人设置密码后加入租户；系统不发送邮件，也不按邮箱自动关联。客户导入导出在有独立审批人时需要另一人批准。部门按上下级管理，成员归属一个部门。SCIM 默认关闭，签发令牌后可同步用户和部门，且不授予角色。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。 - SQLite 面向单实例。进程内 WebSocket 不能作为多实例一致性保证。 - 页面模板和内存 CRM 只存在于 showcase，数据保存在模块内存中，刷新后重置。 - 浏览器 Mock 中的角色编辑不会改变固定测试账号的登录权限。 - 同一浏览器、同一 origin 只有一个活动登录身份。 - Module Federation 不提供权限或样式隔离。不可信子应用需要独立 origin。 - 部分历史展示页仍是遗留 JavaScript，严格类型和中英文覆盖尚未铺满。 更完整的能力表见[技术架构](architecture/ARCHITECTURE.md#当前能力与边界)。OIDC 相关待确认事项见[架构决策](decisions/ADR-001-oidc-identity-and-tenant-roles.md)。",
+    "summary": "选型时需要同时看到已经具备的能力和尚未覆盖的部分： - 模块采用编译期静态装配。当前没有运行期下载第三方插件，也没有插件沙箱。 - 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF：会话令牌不进入 `localStorage`，CSRF 令牌为跨标签页共享而单独存储。管理员可签发一次性邀请，受邀人设置密码后加入租户；系统不发送邮件，也不按邮箱自动关联。客户导入导出在有独立审批人时需要另一人批准；客户关系、导出和敏感字段搜索的权限边界见[企业销售模块](development/SALES.md)。部门按上下级管理，成员归属一个部门。SCIM 默认关闭，当前只支持部分用户和组同步，用户创建时的角色选择限制见[企业资源](operations/ENTERPRISE.md)。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。 - SQLite 面向单实例。进程内 WebSocket 不能作为多实例一致性保证。 - 页面模板和内存 CRM 只存在于 showcase，数据保存在模块内存中，刷新后重置。 - 浏览器 Mock 中的角色编辑不会改变固定测试账号的登录权限。 - 同一浏览器、同一 origin 只有一个活动登录身份。 - Module Federation 不提供权限或样式隔离。不可信子应用需要独立 origin。 - 部分历史展示页仍是遗留 JavaScript，严格类型和中英文覆盖尚未铺满。 更完整的能力表见[技术架构](architecture/ARCHITECTURE.md#当前能力与边界)。OIDC 相关待确认事项见[架构决策](decisions/ADR-001-oidc-identity-and-tenant-roles.md)。",
     "commands": [],
     "paths": [],
     "docs": [
+      "development/SALES.md",
+      "operations/ENTERPRISE.md",
       "architecture/ARCHITECTURE.md",
       "decisions/ADR-001-oidc-identity-and-tenant-roles.md"
     ]

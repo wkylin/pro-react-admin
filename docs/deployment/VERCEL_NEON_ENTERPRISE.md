@@ -7,8 +7,8 @@
 | 部分             | 文件                                         | 作用                                                            |
 | ---------------- | -------------------------------------------- | --------------------------------------------------------------- |
 | 数据库连接、事务 | `server/src/enterprise/postgres-store.mts`   | 参数绑定、同连接事务、序列化冲突重试                            |
-| 版本化建表       | `server/src/enterprise/postgres-schema.mts`  | 17 张表（含迁移表）、外键、唯一约束、审计只追加、事件通知触发器 |
-| 业务接口         | `server/src/enterprise/postgres-service.mts` | 账号、会话、租户、角色、用户、权限、审批、TOTP、审计            |
+| 版本化建表       | `server/src/enterprise/postgres-schema.mts`  | 当前 schema v11，包含外键、唯一约束、审计只追加和事件通知触发器 |
+| 业务接口         | `server/src/enterprise/postgres-service.mts` | 账号、部门、客户关系、会话、权限、审批、TOTP、审计及目录同步    |
 | Vercel Function  | `apps/admin-api-vercel/api/[...path].ts`     | 兼容入口，实现在 `apps/admin-api/src/bootstrap/vercel.ts`       |
 | 跨实例更新       | `/api/resource-stream` + `/api/events/poll`  | WebSocket 实时推送，连接故障时按审计游标轮询                    |
 | 运维入口         | `pnpm run api:pg`                            | 显式迁移、状态、首个租户、平台管理员授权                        |
@@ -72,7 +72,7 @@ pnpm run api:pg migrate
 pnpm run api:pg status
 ```
 
-迁移在事务及数据库 advisory lock 下运行，已存在的相同版本可重复执行；检测到未知表或不同 checksum 时会拒绝继续。v2 迁移新增事件票据表、限速表，以及审计插入后的 `NOTIFY` 触发器。旧 API 严格要求 v1，升级已有数据库时先部署兼容 v1/v2 的新 API，再执行 v2 迁移；此间管理页会继续使用轮询。不要把完整连接 URL 粘贴到命令行参数或终端日志。迁移后，在同一受保护配置文件中填写五个 `ENTERPRISE_BOOTSTRAP_*` 值，再运行：
+迁移在事务及数据库 advisory lock 下运行，已存在的相同版本可重复执行；检测到未知表或不同 checksum 时会拒绝继续。当前目标是 PostgreSQL schema v11。升级已有数据库前，先在隔离副本验证备份、迁移、对应 API 和业务流程，并制定停写及旧版本回滚方案；旧版本兼容只覆盖代码明确支持的路径，不能假定所有新功能在旧 schema 上可用。具体恢复步骤见[恢复 runbook](../runbooks/VERCEL_NEON_RECOVERY.md)。不要把完整连接 URL 粘贴到命令行参数或终端日志。迁移后，在同一受保护配置文件中填写五个 `ENTERPRISE_BOOTSTRAP_*` 值，再运行：
 
 ```bash
 pnpm run api:pg bootstrap

@@ -14,7 +14,7 @@ This is a working reference implementation. The public preview uses fictional da
 
 | | What this foundation does |
 | --- | --- |
-| Control plane | The session owns the tenant. Permission changes need a second approver. A business write and its audit share one transaction. Hiding a menu does not replace server authorization. |
+| Control plane | The session owns the tenant. Protected permission changes require another approver when an independent approver is available. A business write and its audit share one transaction. Hiding a menu does not replace server authorization. |
 | Assembly | `config/project-registry.json` owns entries and outputs. Module contract v2 owns routes, resources, and Providers. Route policy owns titles, menus, and permissions. |
 | Delivery | 21 workspace projects. Apps default to Vite 8; `BUILD_TOOL=webpack` selects Webpack 5. `ci:quality` runs 19 checks, including import boundaries, the route contract, and the assistant knowledge pack. |
 | Data | Single-instance SQLite, or a separate Vercel API plus Neon PostgreSQL. Page patterns and the in-memory CRM stay in the current session and never write the enterprise database. |
@@ -33,6 +33,8 @@ React 19, Ant Design 6, React Router 7, Zustand 5, TypeScript 6. Requires Node.j
 | Reuse the UI | `@w.ui/wui-react` | [Package usage](./NPM_README.md). The admin app stays private. |
 
 The foundation assistant is available in real `admin` mode and in `showcase`. Model keys stay on the API process and never go into `REACT_APP_*`.
+
+The enterprise entry includes invitations, department hierarchies and membership, self-service password changes, approvals, audit, and persistent sales records. SCIM and OIDC are disabled by default; SCIM implements a limited subset. See [Enterprise sales](./docs/development/SALES.md) for access-control limitations affecting related records, exports, and sensitive-field search, and [Enterprise resources](./docs/operations/ENTERPRISE.md) before enabling directory synchronization.
 
 ## Run it
 
@@ -62,7 +64,7 @@ The first API start creates the isolated demo tenant `demo` / `admin@demo.local`
 
 To generate your own enterprise entry, run `pnpm run project:create myApp --preset enterprise`, then start `admin-api` and `@pro-react-admin/myApp`.
 
-## Not in this repository yet
+## Current boundaries
 
 - The OIDC adapter is present and stays off by default. Production SSO remains closed until ADR-001 is signed. There is no self-service registration. An administrator can issue a one-time invitation, and the invitee sets a password on a public page. The service does not send email. A forgotten password is reset only after another administrator approves the request and sets the new password.
 - SQLite is single-instance only. Multiple instances need PostgreSQL, plus the deployer-owned backup, restore, and RPO/RTO drill.

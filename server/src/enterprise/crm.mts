@@ -89,7 +89,7 @@ function customerQueries(operations2027: boolean) {
   }
 }
 
-function applyScopeSql(
+export function applyScopeSql(
   principal: Principal,
   resource: CrmResource,
   where: string[],
@@ -182,7 +182,11 @@ export function crmRowAllowed(principal: Principal, resource: CrmResource, row: 
     if (customer.mode === 'restricted' && !customer.ids.includes(customerId)) return false
     if ((opportunity.owner === 'self' || customer.owner === 'self') && owner && owner !== principal.user.id)
       return false
-    if ((opportunity.owner === 'department' || customer.owner === 'department') && owner && owner !== principal.user.id) {
+    if (
+      (opportunity.owner === 'department' || customer.owner === 'department') &&
+      owner &&
+      owner !== principal.user.id
+    ) {
       const ownerDepartment = String(row.ownerDepartmentId ?? '')
       if (principal.departmentId) {
         if (ownerDepartment && ownerDepartment !== principal.departmentId) return false
@@ -217,6 +221,14 @@ export async function listCrm(
   if (!permits(principal.role.permissions, 'crm:read')) return fail(403, 'forbidden')
   const operations2027 = operationsEnabled(options)
   const { fields, source, search, sort, filters } = customerQueries(operations2027)[resource]
+  const searchFields =
+    resource === 'customers'
+      ? search.filter(
+          (name) =>
+            (name !== 'r.email' || permits(principal.role.permissions, 'crm:email')) &&
+            (name !== 'r.phone' || permits(principal.role.permissions, 'crm:phone'))
+        )
+      : search
   const query = object(value)
   onlyFields(query, ['page', 'pageSize', 'search', ...filters])
   const page = Number(query.page ?? 1)
@@ -231,8 +243,8 @@ export async function listCrm(
     const term = query.search.trim()
     if (term) {
       const pattern = '%' + term.replace(/[!%_]/g, '!$&') + '%'
-      where.push('(' + search.map((name) => `LOWER(${name}) LIKE LOWER(?) ESCAPE '!'`).join(' OR ') + ')')
-      values.push(...search.map(() => pattern))
+      where.push('(' + searchFields.map((name) => `LOWER(${name}) LIKE LOWER(?) ESCAPE '!'`).join(' OR ') + ')')
+      values.push(...searchFields.map(() => pattern))
     }
   }
   for (const field of filters) {
@@ -322,7 +334,10 @@ function customerMutation(
   now: string,
   operations2027: boolean
 ): Mutation {
-  onlyFields(input, operations2027 ? ['company', 'contact', 'email', 'owner', 'phone'] : ['company', 'contact', 'email', 'owner'])
+  onlyFields(
+    input,
+    operations2027 ? ['company', 'contact', 'email', 'owner', 'phone'] : ['company', 'contact', 'email', 'owner']
+  )
   if (!Object.keys(input).length) return fail(400, 'invalid_body')
   const tenant = actor.tenantId
   const checks: Check[] = []

@@ -66,13 +66,13 @@ Enterprise 的应用组合、销售和组织管理已迁至 `apps/admin/src`。�
 
 `KeepAliveProvider` 管理本根的缓存、LRU 和定时器，默认保留最多 5 个非持久页面，首页独立保留。退出 Provider 取消定时器；Remote 的相同 pathname 不会互相驱逐。Tabs 刷新使用 generation 实际重挂载当前页面，保留其它页草稿。缓存限额以内保留草稿，超过限额会丢弃最旧页；这不是永久草稿存储。
 
-`SessionScope` 在凭据或租户变化时销毁页面树、Tabs、KeepAlive 与业务 Provider，避免旧身份的数据与表单进入新工作区。企业权限缓存绑定 tenant/token，资源缓存实例绑定当前会话。当前 origin 仍只有一个活动身份，跨标签页共享并同步切换；不支持多个并行身份。Module Federation 不提供权限或样式沙箱；即使 Remote 脚本来自另一域名，仍在 Host 页面上下文执行。不可信子应用须使用独立 origin 的 iframe 等隔离边界。
+`SessionScope` 在凭据或租户变化时销毁页面树、Tabs、KeepAlive 与业务 Provider，避免旧身份的数据与表单进入新工作区。企业权限缓存绑定 tenant 与 user ID，资源缓存实例绑定当前会话。当前 origin 仍只有一个活动身份，跨标签页共享并同步切换；不支持多个并行身份。Module Federation 不提供权限或样式沙箱；即使 Remote 脚本来自另一域名，仍在 Host 页面上下文执行。不可信子应用须使用独立 origin 的 iframe 等隔离边界。
 
 ## 数据与功能
 
 `platform/modules` 只接受编译期模块契约 v2，旧 v1 和未知版本在装配前被拒绝。模块声明 routes、resources、Provider、dependencies、capability、宿主版本范围、数据迁移边界、卸载策略和 Header 插槽。showcase 选择通知、CRM 演示与业务页面模板；admin 真实 API 模式选择组织管理、持久化销售模块、通知中心和技术底座助手，Mock 模式只装配组织管理。注册表检查能力声明与编译功能一致、版本兼容、依赖环、重复路由和精确权限策略，Provider 随应用根创建与销毁；通知 Store 已消除全局单例。公共 Header 通过模块插槽装配通知，详见[模块指南](./MODULES.md)。
 
-`platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户 CRUD、角色配置、状态编辑、查询/分页和只读审计。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，只供学习页面模式，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
+`platform/data/provider.ts` 定义分页、查询、取消、CRUD 和资源解析契约；REST adapter 复用已有请求层和会话处理，响应经领域 parser 验证。`features/administration` 提供用户、角色、部门、邀请、审批和审计管理；真实模式的审计页还提供完整性校验、归档副本和 Webhook 配置。demo Provider 在应用实例中维护数据并检查角色引用，REST Provider 对接真实接口；详见[企业资源接入](../operations/ENTERPRISE.md)。`features/pagePatterns` 用单个内存 Provider 贯穿查询表格、基础/分步表单、详情及结果，仅由 showcase 装配，接入步骤见[业务页面模板](../development/PAGE_PATTERNS.md)。
 
 `platform/data/cache.ts` 在 Provider 上装饰服务端数据缓存：按会话创建实例，资源/记录/规范查询组成键，15 秒 TTL、最多 100 项、同键请求共享、每消费者独立取消。成功写入通知相关资源重新加载，用户/角色写入失效审计，角色写入同时失效用户和角色选项；失败不缓存。失效或身份变化后，在途旧结果不能重新填充缓存。管理 Provider 另订阅经授权的资源失效 WebSocket；后台刷新、乐观更新和分布式缓存仍未接入，其它 feature 暂未统一迁移。
 
@@ -102,7 +102,8 @@ Sentry 在启用时动态加载；设置抽屉、鼠标效果、轨迹按需加�
 边界按性质分级如下：
 
 - **上线前置（P0）**：真实旧库副本与目标持久卷上的升级、备份、恢复及兼容旧 artifact 的回滚演练尚未完成，RPO/RTO、备份位置、写入冻结/重放方案待部署 owner 确认。SQLite 事件日志仅限单 API 进程，PostgreSQL 通知与轮询回退仍需目标环境验收。浏览器企业会话已改为 HttpOnly Cookie 与 CSRF；生产跨站部署必须使用精确 CORS origin 与 `SameSite=None; Secure`。
-- **身份运营（P1，生产 SSO 待决策）**：本地邀请、离职交接、自助改密、空闲锁屏和 TOTP 人工恢复已接入。部门支持上下级，成员归属一个部门。SCIM 默认关闭，签发租户令牌后只同步用户和部门，不授予角色、不按邮箱合并。OIDC 适配器已实现且默认关闭；生产 SSO 仍以本地账号、租户成员、RBAC 与 TOTP 为准。[OIDC ADR](../decisions/ADR-001-oidc-identity-and-tenant-roles.md) 的 issuer、客户端注册、绑定责任、角色来源与恢复责任待签；签字前生产 SSO 保持关闭，不按邮箱自动合并，也不从 IdP claims 创建关联、成员或角色。SAML 仅在有明确客户需求时再做。
+- **身份运营（P1，生产 SSO 待决策）**：本地邀请、离职交接、自助改密、空闲锁屏和 TOTP 人工恢复已接入。部门支持上下级，成员归属一个部门。SCIM 默认关闭，提供部分用户和部门同步，不按邮箱合并；创建用户的角色选择及其限制见[企业资源](../operations/ENTERPRISE.md)。OIDC 适配器已实现且默认关闭；生产 SSO 仍以本地账号、租户成员、RBAC 与 TOTP 为准。[OIDC ADR](../decisions/ADR-001-oidc-identity-and-tenant-roles.md) 的 issuer、客户端注册、绑定责任、角色来源与恢复责任待签；签字前生产 SSO 保持关闭，不按邮箱自动合并，也不从 IdP claims 创建关联、成员或角色。SAML 仅在有明确客户需求时再做。
+- **客户数据授权（P1）**：客户关系、合并及导出应用客户行范围；合并会检查受影响的关系和商机。客户搜索不会匹配当前成员无权查看的邮箱与电话。部署前仍需结合实际角色配置和业务数据验证，详见[销售模块](../development/SALES.md#客户关系和导入导出)。
 - **按需增强（P2）**：记录级订阅、后台刷新、乐观更新与分布式缓存尚未接入。先取得单实例 SQLite 与 PostgreSQL Function 路径的负载、断线、恢复证据，再决定持久 outbox、跨实例顺序保证及前端刷新策略；不把进程内 WebSocket 当作多实例一致性保证。
 - **当前非目标**：运行期插件/动态模块加载与沙箱、SSR/路由 loader、服务拆分。静态模块契约 v2 只覆盖编译期装配；确有第三方模块或独立部署需求时，再另行设计来源验证、隔离（如独立 origin iframe）、版本协商与发布兼容矩阵。
 - **持续项**：按领域迁移遗留 JS 与展示页面，扩大 strict 与 i18n 覆盖；i18n scanner v2 保留历史展示页基线，AST 扫描不能替代运行时文案检查；本地 Web Vitals 汇总不能推定真实设备阈值。

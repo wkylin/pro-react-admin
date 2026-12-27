@@ -21,6 +21,9 @@ export async function verifyCrmContract(t, service) {
   const seller = await member('seller',['crm:read','crm:create'])
   const editor = await member('editor',['crm:read','crm:update'])
   const viewer = await member('observer',['crm:read'])
+  const noEmail = await member('no-email',['crm:read','deny:crm:email'])
+  const noPhone = await member('no-phone',['crm:read','deny:crm:phone'])
+  const noContactFields = await member('no-contact-fields',['crm:read','deny:crm:email','deny:crm:phone'])
   const noRead = await member('blocked',['crm:create','crm:update'])
   const customers = 'customers'
   const deals = 'opportunities'
@@ -61,6 +64,26 @@ export async function verifyCrmContract(t, service) {
     assert.equal((await service.listCrm(viewer,customers,{search:'_contact%'})).total,1)
     assert.equal((await service.listCrm(viewer,customers,{owner:editor.user.id,status:'lead'})).total,1)
     await assert.rejects(service.listCrm(viewer,customers,{pageSize:201}),{code:'invalid_pagination'})
+  })
+
+  await t.test('customer search excludes fields hidden by the caller’s permissions', async () => {
+    await create(seller,customers,{
+      company:'Scope Search Co',
+      contact:'Visible Person',
+      email:'confidential-search@example.test',
+      phone:'18873000901',
+    })
+    const total = async (user, search) => (await service.listCrm(user,customers,{search})).total
+    assert.equal(await total(viewer,'confidential-search@'),1)
+    assert.equal(await total(viewer,'18873000901'),1)
+    assert.equal(await total(noEmail,'confidential-search@'),0)
+    assert.equal(await total(noEmail,'18873000901'),1)
+    assert.equal(await total(noPhone,'confidential-search@'),1)
+    assert.equal(await total(noPhone,'18873000901'),0)
+    assert.equal(await total(noContactFields,'confidential-search@'),0)
+    assert.equal(await total(noContactFields,'18873000901'),0)
+    assert.equal(await total(noContactFields,'Scope Search Co'),1)
+    assert.equal(await total(noContactFields,'Visible Person'),1)
   })
 
   await t.test('valid dates and related follow-ups update the schedule only when provided', async () => {

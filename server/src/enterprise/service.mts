@@ -14,9 +14,9 @@ import {
 } from './totp.mts'
 import { auditEntryHash } from './audit-chain.mts'
 import { assertPublicHttpsUrl, deliverAuditWebhook } from './webhook.mts'
+import { customerExportQuery } from './customer-access.mts'
 import {
   downloadAttachment,
-  exportCustomers,
   getAuditWebhook,
   listAuditArchives,
   listContacts,
@@ -40,6 +40,7 @@ import {
   createInvitationSync,
   createRelationSync,
   createTaskSync,
+  exportCustomersSync,
   importCustomersSync,
   mergeCustomersSync,
   offboardUserSync,
@@ -3036,19 +3037,21 @@ export class EnterpriseService {
     principal: Principal,
     requestId?: string
   ): Promise<
-    Awaited<ReturnType<typeof exportCustomers>> | { pending: true; id: string; kind: 'export'; status: 'pending' }
+    ReturnType<typeof exportCustomersSync> | { pending: true; id: string; kind: 'export'; status: 'pending' }
   > {
     const actor = this.authenticateHash(principal.sessionHash)
+    customerExportQuery(actor)
     if (requestId) {
-      const open = findOpenExportRequestSync(this.store, actor)
-      if (!open || String(open.id) !== requestId || open.status !== 'approved') return fail(409, 'export_not_approved')
-      const result = await exportCustomers(this.store, actor)
-      this.store.transaction(() => {
+      return this.store.transaction(() => {
         const current = this.authenticateHash(principal.sessionHash)
+        const open = findOpenExportRequestSync(this.store, current)
+        if (!open || String(open.id) !== requestId || open.status !== 'approved')
+          return fail(409, 'export_not_approved')
+        const result = exportCustomersSync(this.store, current)
         markExportConsumedSync(this.store, current, requestId, this.now())
+        this.audit(current, 'crm_export', 'crm_customers', current.tenantId)
+        return result
       })
-      this.audit(actor, 'crm_export', 'crm_customers', actor.tenantId)
-      return result
     }
     if (this.countApprovers(actor.tenantId, [actor.user.id]) > 0) {
       const open = findOpenExportRequestSync(this.store, actor)
@@ -3056,14 +3059,18 @@ export class EnterpriseService {
       if (open?.status === 'pending') return { pending: true, id: String(open.id), kind: 'export', status: 'pending' }
       return this.store.transaction(() => {
         const current = this.authenticateHash(principal.sessionHash)
+        customerExportQuery(current)
         const created = createTransferRequestSync(this.store, current, 'export', {}, 'Customer export', this.now())
         this.audit(current, 'crm_transfer_request', 'crm_transfer_requests', created.id)
         return { pending: true, id: created.id, kind: 'export' as const, status: 'pending' as const }
       })
     }
-    const result = await exportCustomers(this.store, actor)
-    this.audit(actor, 'crm_export', 'crm_customers', actor.tenantId)
-    return result
+    return this.store.transaction(() => {
+      const current = this.authenticateHash(principal.sessionHash)
+      const result = exportCustomersSync(this.store, current)
+      this.audit(current, 'crm_export', 'crm_customers', current.tenantId)
+      return result
+    })
   }
   listTransferRequests(principal: Principal) {
     return listTransferRequests(this.store, this.authenticateHash(principal.sessionHash))

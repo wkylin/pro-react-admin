@@ -157,7 +157,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 pnpm --filter @pro-react-admin/admin dev
 ```
 
-登录页可一键填入 `demo` / `admin@demo.local` / `DemoAdmin123!`。这是带 SQLite 持久化和服务端 RBAC 的本地账号。首次启动 API 会创建被 Git 忽略的演示库；重启后数据保留。截至 2026-12-26，当前开发 API 使用的 `api/data/enterprise-demo.sqlite` 里只有一个租户 `demo`（Local Demo，启用），成员是启用中的管理员 `admin@demo.local`（Demo Administrator）和 `reviewer@demo.local`（Reset Reviewer）。启动器首次播种只创建前者。
+登录页可一键填入 `demo` / `admin@demo.local` / `DemoAdmin123!`。这是带 SQLite 持久化和服务端 RBAC 的本地账号。首次启动 API 会创建被 Git 忽略的演示库；重启后数据保留。启动器首次播种只创建默认管理员，其他成员、部门与账号状态取决于本机演示库的操作记录。
 
 ### 直接生成自己的企业工程
 
@@ -411,7 +411,7 @@ pnpm run test:e2e:enterprise:api
 选型时需要同时看到已经具备的能力和尚未覆盖的部分：
 
 - 模块采用编译期静态装配。当前没有运行期下载第三方插件，也没有插件沙箱。
-- 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF，令牌不进入 `localStorage`。管理员可签发一次性邀请，受邀人设置密码后加入租户；系统不发送邮件，也不按邮箱自动关联。客户导入导出在有独立审批人时需要另一人批准。部门按上下级管理，成员归属一个部门。SCIM 默认关闭，签发令牌后可同步用户和部门，且不授予角色。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。
+- 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF：会话令牌不进入 `localStorage`，CSRF 令牌为跨标签页共享而单独存储。管理员可签发一次性邀请，受邀人设置密码后加入租户；系统不发送邮件，也不按邮箱自动关联。客户导入导出在有独立审批人时需要另一人批准；客户关系、导出和敏感字段搜索的权限边界见[企业销售模块](development/SALES.md)。部门按上下级管理，成员归属一个部门。SCIM 默认关闭，当前只支持部分用户和组同步，用户创建时的角色选择限制见[企业资源](operations/ENTERPRISE.md)。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。
 - SQLite 面向单实例。进程内 WebSocket 不能作为多实例一致性保证。
 - 页面模板和内存 CRM 只存在于 showcase，数据保存在模块内存中，刷新后重置。
 - 浏览器 Mock 中的角色编辑不会改变固定测试账号的登录权限。

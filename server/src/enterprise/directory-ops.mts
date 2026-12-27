@@ -247,16 +247,20 @@ async function provisionedRole(store: DirectoryStore, tenantId: string) {
   const empty = roles.find((role) => role.permissions === '[]')
   if (empty) return empty.code
   const code = 'scim-provisioned'
-  if (!roles.some((role) => role.code === code)) {
-    await store.run(
-      'INSERT INTO roles (id,tenant_id,name,code,permissions) VALUES (?,?,?,?,?)',
-      randomUUID(),
-      tenantId,
-      'SCIM provisioned',
-      code,
-      '[]'
-    )
-  }
+  await store.run(
+    'INSERT INTO roles (id,tenant_id,name,code,permissions) VALUES (?,?,?,?,?) ON CONFLICT (tenant_id,code) DO NOTHING',
+    randomUUID(),
+    tenantId,
+    'SCIM provisioned',
+    code,
+    '[]'
+  )
+  const role = await store.one<{ permissions: string }>(
+    'SELECT permissions FROM roles WHERE tenant_id=? AND code=?',
+    tenantId,
+    code
+  )
+  if (!role || role.permissions !== '[]') return fail(409, 'scim_role_conflict')
   return code
 }
 

@@ -79,18 +79,11 @@ BUILD_TOOL=webpack pnpm --filter @pro-react-admin/showcase build
 pnpm exec playwright test --config tests/e2e/config/app.config.ts tests/e2e/crm.spec.ts
 ```
 
-Enterprise 演示使用 Mock 身份构建；CRM 本身继续使用相同内存演示数据：
-
-```bash
-pnpm exec cross-env BUILD_TOOL=webpack REACT_APP_USE_MOCK=true pnpm --filter @pro-react-admin/admin build
-pnpm exec playwright test --config tests/e2e/config/enterprise-demo.config.ts tests/e2e/crm.spec.ts
-```
-
-两套应用的构建和浏览器验证应分别完成，不使用上一套应用的产物替代。测试关注创建客户、记录跟进、创建关联商机、赢单与汇总同步，以及取消确认、筛选空态、刷新重置和手机深色布局。执行结果以本次实际运行记录为准；文档链接检查不能替代行为验收。
+当前 admin 企业入口不装配这套内存 CRM。真实销售模块的测试与运行方式见[企业销售工作区](./SALES.md)。展示应用测试关注创建客户、记录跟进、创建关联商机、赢单与汇总同步，以及取消确认、筛选空态、刷新重置和手机深色布局。执行结果以本次实际运行记录为准；文档链接检查不能替代行为验收。
 
 ### 本轮本地验收
 
-2026-11-09 的本地工作区验收结果：
+2026-11-09 的本地工作区验收结果，仅反映当时的应用装配，不代表当前 admin 仍含演示 CRM：
 
 - CRM 领域/Provider 56 项、导航 10 项测试通过，包含旧阶段重放和非法邮箱写入失败的原子性检查。
 - 使用独立 Vite 开发进程验证默认应用和 Enterprise Mock 展示入口：默认应用 CRM、通知、页面模板合计 11 项浏览器用例通过；Enterprise 的 4 项 CRM 用例通过。

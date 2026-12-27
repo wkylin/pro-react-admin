@@ -2,9 +2,22 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { fail, object, onlyFields, password, permits, text, tokenHash, type Principal } from './domain.mts'
 import type { EnterpriseStore } from './store.mts'
 import { MAX_DEPARTMENT_DEPTH } from './department-hierarchy.mts'
+import { assertCustomerAccessSync, assertMergeAffectedAccessSync, customerExportQuery } from './customer-access.mts'
 
 type Row = Record<string, unknown>
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
+export function exportCustomersSync(store: EnterpriseStore, principal: Principal) {
+  requirePermission(principal, 'crm:export')
+  const { sql, values } = customerExportQuery(principal)
+  return {
+    items: store.all<Row>(sql, ...values).map((row) => ({
+      ...row,
+      email: permits(principal.role.permissions, 'crm:email') ? row.email : '',
+      phone: permits(principal.role.permissions, 'crm:phone') ? row.phone : '',
+    })),
+  }
+}
 
 function requirePermission(principal: Principal, permission: string) {
   if (!permits(principal.role.permissions, permission)) return fail(403, 'forbidden')
@@ -97,7 +110,12 @@ export function createDepartmentSync(store: EnterpriseStore, principal: Principa
   return { id, name, parentId, createdAt, memberCount: 0 }
 }
 
-export function updateDepartmentSync(store: EnterpriseStore, principal: Principal, departmentId: string, value: unknown) {
+export function updateDepartmentSync(
+  store: EnterpriseStore,
+  principal: Principal,
+  departmentId: string,
+  value: unknown
+) {
   requirePermission(principal, 'user:update')
   const id = text(departmentId, 'id', 128)
   const input = object(value)
@@ -412,12 +430,7 @@ export function createContactSync(
   const input = object(value)
   onlyFields(input, ['name', 'email', 'phone', 'title'])
   const id = text(customerId, 'id', 128)
-  const customer = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  if (!customer) return fail(404, 'record_not_found')
+  assertCustomerAccessSync(store, principal, id)
   const contactId = randomUUID()
   store.run(
     `INSERT INTO crm_contacts (id,tenant_id,customer_id,name,email,phone,title,primary_contact,created_at,updated_at)
@@ -446,12 +459,7 @@ export function createTaskSync(
   const input = object(value)
   onlyFields(input, ['title', 'dueOn', 'ownerId'])
   const id = text(customerId, 'id', 128)
-  const customer = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  if (!customer) return fail(404, 'record_not_found')
+  assertCustomerAccessSync(store, principal, id)
   const ownerId = input.ownerId === undefined ? principal.user.id : text(input.ownerId, 'owner', 128)
   const taskId = randomUUID()
   store.run(
@@ -472,6 +480,13 @@ export function createTaskSync(
 export function completeTaskSync(store: EnterpriseStore, principal: Principal, taskId: string, now: number) {
   requirePermission(principal, 'crm:update')
   const id = text(taskId, 'id', 128)
+  const task = store.one<{ customer_id: string }>(
+    "SELECT customer_id FROM crm_tasks WHERE tenant_id=? AND id=? AND status='open'",
+    principal.tenantId,
+    id
+  )
+  if (!task) return fail(404, 'record_not_found')
+  assertCustomerAccessSync(store, principal, task.customer_id)
   const result = store.run(
     "UPDATE crm_tasks SET status='done',updated_at=? WHERE tenant_id=? AND id=? AND status='open'",
     iso(now),
@@ -497,17 +512,8 @@ export function createRelationSync(
   const kind = text(input.kind, 'kind', 20)
   if (!['partner', 'subsidiary', 'referral', 'other'].includes(kind)) return fail(400, 'invalid_kind')
   if (id === related) return fail(400, 'invalid_relation')
-  const left = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  const right = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    related
-  )
-  if (!left || !right) return fail(404, 'record_not_found')
+  assertCustomerAccessSync(store, principal, id)
+  assertCustomerAccessSync(store, principal, related)
   const relationId = randomUUID()
   store.run(
     'INSERT INTO crm_relations (id,tenant_id,customer_id,related_customer_id,kind,created_at) VALUES (?,?,?,?,?,?)',
@@ -528,17 +534,9 @@ export function mergeCustomersSync(store: EnterpriseStore, principal: Principal,
   const sourceId = text(input.sourceId, 'source', 128)
   const targetId = text(input.targetId, 'target', 128)
   if (sourceId === targetId) return fail(400, 'invalid_merge')
-  const source = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    sourceId
-  )
-  const target = store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    targetId
-  )
-  if (!source || !target) return fail(404, 'record_not_found')
+  assertCustomerAccessSync(store, principal, sourceId)
+  assertCustomerAccessSync(store, principal, targetId)
+  assertMergeAffectedAccessSync(store, principal, sourceId)
   store.run(
     'UPDATE crm_follow_ups SET customer_id=? WHERE tenant_id=? AND customer_id=?',
     targetId,
@@ -596,7 +594,11 @@ export function mergeCustomersSync(store: EnterpriseStore, principal: Principal,
     principal.tenantId,
     sourceId
   )
-  store.run('DELETE FROM crm_relations WHERE tenant_id=? AND customer_id=related_customer_id', principal.tenantId)
+  store.run(
+    'DELETE FROM crm_relations WHERE tenant_id=? AND customer_id=related_customer_id AND customer_id=?',
+    principal.tenantId,
+    targetId
+  )
   store.run(
     'UPDATE crm_customers SET merged_into_id=?,updated_at=? WHERE tenant_id=? AND id=?',
     targetId,

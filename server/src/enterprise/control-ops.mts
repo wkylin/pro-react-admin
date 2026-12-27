@@ -6,6 +6,12 @@ import { hashPassword, verifyPassword } from './domain.mts'
 import type { EnterpriseStore } from './store.mts'
 import type { PostgresEnterpriseStore } from './postgres-store.mts'
 import { MAX_DEPARTMENT_DEPTH } from './department-hierarchy.mts'
+import {
+  assertCustomerAccess,
+  assertMergeAffectedAccess,
+  customerExportQuery,
+  customerScope,
+} from './customer-access.mts'
 
 export type OpsStore = EnterpriseStore | PostgresEnterpriseStore
 type Row = Record<string, unknown>
@@ -138,7 +144,8 @@ export async function updateDepartment(store: OpsStore, principal: Principal, de
   )
   if (!current) return fail(404, 'record_not_found')
   const name = input.name === undefined ? String(current.name) : text(input.name, 'name', 80)
-  const parentId = input.parentId === undefined ? parentIdOf(current.parentId) ?? null : (parentIdOf(input.parentId) ?? null)
+  const parentId =
+    input.parentId === undefined ? (parentIdOf(current.parentId) ?? null) : (parentIdOf(input.parentId) ?? null)
   await assertDepartmentParent(store, principal.tenantId, id, parentId)
   await store.run(
     'UPDATE departments SET name=?, parent_id=? WHERE tenant_id=? AND id=?',
@@ -616,11 +623,15 @@ export async function rememberAuditHead(store: OpsStore, tenantId: string, audit
 export async function listContacts(store: OpsStore, principal: Principal, customerId: string) {
   requirePermission(principal, 'crm:read')
   const id = text(customerId, 'id', 128)
+  await assertCustomerAccess(store, principal, id)
+  const where = ['x.tenant_id=?', 'x.customer_id=?']
+  const values: (string | number | null)[] = [principal.tenantId, id]
+  customerScope(principal, where, values)
   const rows = await store.all<Row>(
-    `SELECT id,customer_id AS "customerId",name,email,phone,title,primary_contact AS "primaryContact",created_at AS "createdAt"
-     FROM crm_contacts WHERE tenant_id=? AND customer_id=? ORDER BY primary_contact DESC,id`,
-    principal.tenantId,
-    id
+    `SELECT x.id,x.customer_id AS "customerId",x.name,x.email,x.phone,x.title,x.primary_contact AS "primaryContact",x.created_at AS "createdAt"
+     FROM crm_contacts x JOIN crm_customers r ON r.tenant_id=x.tenant_id AND r.id=x.customer_id
+     WHERE ${where.join(' AND ')} ORDER BY x.primary_contact DESC,x.id`,
+    ...values
   )
   return rows.map((row) => ({
     ...row,
@@ -641,12 +652,7 @@ export async function createContact(
   const input = object(value)
   onlyFields(input, ['name', 'email', 'phone', 'title'])
   const id = text(customerId, 'id', 128)
-  const customer = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  if (!customer) return fail(404, 'record_not_found')
+  await assertCustomerAccess(store, principal, id)
   const contactId = randomUUID()
   await store.run(
     `INSERT INTO crm_contacts (id,tenant_id,customer_id,name,email,phone,title,primary_contact,created_at,updated_at)
@@ -666,11 +672,16 @@ export async function createContact(
 
 export async function listTasks(store: OpsStore, principal: Principal, customerId: string) {
   requirePermission(principal, 'crm:read')
+  const id = text(customerId, 'id', 128)
+  await assertCustomerAccess(store, principal, id)
+  const where = ['x.tenant_id=?', 'x.customer_id=?']
+  const values: (string | number | null)[] = [principal.tenantId, id]
+  customerScope(principal, where, values)
   return store.all<Row>(
-    `SELECT id,customer_id AS "customerId",title,due_on AS "dueOn",status,owner_id AS "ownerId",created_at AS "createdAt"
-     FROM crm_tasks WHERE tenant_id=? AND customer_id=? ORDER BY status,id`,
-    principal.tenantId,
-    text(customerId, 'id', 128)
+    `SELECT x.id,x.customer_id AS "customerId",x.title,x.due_on AS "dueOn",x.status,x.owner_id AS "ownerId",x.created_at AS "createdAt"
+     FROM crm_tasks x JOIN crm_customers r ON r.tenant_id=x.tenant_id AND r.id=x.customer_id
+     WHERE ${where.join(' AND ')} ORDER BY x.status,x.id`,
+    ...values
   )
 }
 
@@ -685,12 +696,7 @@ export async function createTask(
   const input = object(value)
   onlyFields(input, ['title', 'dueOn', 'ownerId'])
   const id = text(customerId, 'id', 128)
-  const customer = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  if (!customer) return fail(404, 'record_not_found')
+  await assertCustomerAccess(store, principal, id)
   const ownerId = input.ownerId === undefined ? principal.user.id : text(input.ownerId, 'owner', 128)
   const taskId = randomUUID()
   await store.run(
@@ -711,6 +717,13 @@ export async function createTask(
 export async function completeTask(store: OpsStore, principal: Principal, taskId: string, now: number) {
   requirePermission(principal, 'crm:update')
   const id = text(taskId, 'id', 128)
+  const task = await store.one<{ customer_id: string }>(
+    "SELECT customer_id FROM crm_tasks WHERE tenant_id=? AND id=? AND status='open'",
+    principal.tenantId,
+    id
+  )
+  if (!task) return fail(404, 'record_not_found')
+  await assertCustomerAccess(store, principal, task.customer_id)
   const result = await store.run(
     "UPDATE crm_tasks SET status='done',updated_at=? WHERE tenant_id=? AND id=? AND status='open'",
     iso(now),
@@ -723,12 +736,19 @@ export async function completeTask(store: OpsStore, principal: Principal, taskId
 
 export async function listRelations(store: OpsStore, principal: Principal, customerId: string) {
   requirePermission(principal, 'crm:read')
+  const id = text(customerId, 'id', 128)
+  await assertCustomerAccess(store, principal, id)
+  const where = ['x.tenant_id=?', 'x.customer_id=?', 'x.customer_id<>x.related_customer_id']
+  const values: (string | number | null)[] = [principal.tenantId, id]
+  customerScope(principal, where, values)
+  const sourceWhere = ['r.tenant_id=x.tenant_id', 'r.id=x.customer_id']
+  customerScope(principal, sourceWhere, values)
+  where.push(`EXISTS (SELECT 1 FROM crm_customers r WHERE ${sourceWhere.join(' AND ')})`)
   return store.all<Row>(
-    `SELECT r.id,r.related_customer_id AS "relatedCustomerId",c.company AS "relatedCompany",r.kind,r.created_at AS "createdAt"
-     FROM crm_relations r JOIN crm_customers c ON c.tenant_id=r.tenant_id AND c.id=r.related_customer_id
-     WHERE r.tenant_id=? AND r.customer_id=? AND r.customer_id<>r.related_customer_id ORDER BY r.id`,
-    principal.tenantId,
-    text(customerId, 'id', 128)
+    `SELECT x.id,x.related_customer_id AS "relatedCustomerId",r.company AS "relatedCompany",x.kind,x.created_at AS "createdAt"
+     FROM crm_relations x JOIN crm_customers r ON r.tenant_id=x.tenant_id AND r.id=x.related_customer_id
+     WHERE ${where.join(' AND ')} ORDER BY x.id`,
+    ...values
   )
 }
 
@@ -747,17 +767,8 @@ export async function createRelation(
   const kind = text(input.kind, 'kind', 20)
   if (!['partner', 'subsidiary', 'referral', 'other'].includes(kind)) return fail(400, 'invalid_kind')
   if (id === related) return fail(400, 'invalid_relation')
-  const left = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    id
-  )
-  const right = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    related
-  )
-  if (!left || !right) return fail(404, 'record_not_found')
+  await assertCustomerAccess(store, principal, id)
+  await assertCustomerAccess(store, principal, related)
   const relationId = randomUUID()
   await store.run(
     'INSERT INTO crm_relations (id,tenant_id,customer_id,related_customer_id,kind,created_at) VALUES (?,?,?,?,?,?)',
@@ -778,17 +789,9 @@ export async function mergeCustomers(store: OpsStore, principal: Principal, valu
   const sourceId = text(input.sourceId, 'source', 128)
   const targetId = text(input.targetId, 'target', 128)
   if (sourceId === targetId) return fail(400, 'invalid_merge')
-  const source = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    sourceId
-  )
-  const target = await store.one(
-    'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL',
-    principal.tenantId,
-    targetId
-  )
-  if (!source || !target) return fail(404, 'record_not_found')
+  await assertCustomerAccess(store, principal, sourceId)
+  await assertCustomerAccess(store, principal, targetId)
+  await assertMergeAffectedAccess(store, principal, sourceId)
   await store.run(
     'UPDATE crm_follow_ups SET customer_id=? WHERE tenant_id=? AND customer_id=?',
     targetId,
@@ -846,7 +849,11 @@ export async function mergeCustomers(store: OpsStore, principal: Principal, valu
     principal.tenantId,
     sourceId
   )
-  await store.run('DELETE FROM crm_relations WHERE tenant_id=? AND customer_id=related_customer_id', principal.tenantId)
+  await store.run(
+    'DELETE FROM crm_relations WHERE tenant_id=? AND customer_id=related_customer_id AND customer_id=?',
+    principal.tenantId,
+    targetId
+  )
   await store.run(
     'UPDATE crm_customers SET merged_into_id=?,updated_at=? WHERE tenant_id=? AND id=?',
     targetId,
@@ -903,11 +910,8 @@ export async function importCustomers(store: OpsStore, principal: Principal, val
 
 export async function exportCustomers(store: OpsStore, principal: Principal) {
   requirePermission(principal, 'crm:export')
-  const rows = await store.all<Row>(
-    `SELECT id,company,contact,email,phone,status,owner_id AS owner FROM crm_customers
-     WHERE tenant_id=? AND merged_into_id IS NULL ORDER BY company,id LIMIT 5000`,
-    principal.tenantId
-  )
+  const { sql, values } = customerExportQuery(principal)
+  const rows = await store.all<Row>(sql, ...values)
   return {
     items: rows.map((row) => ({
       ...row,
