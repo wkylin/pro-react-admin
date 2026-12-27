@@ -1,0 +1,205 @@
+.shell {
+  min-height: 100vh;
+  background: var(--wui-bg-page);
+  color: var(--wui-text-primary);
+}
+
+.signIn {
+  position: relative;
+}
+
+.signInLanguage {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  right: 16px;
+}
+
+.header {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--wui-border);
+  background: var(--wui-bg-surface);
+}
+
+.header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wui-text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--wui-bg-info-subtle);
+  color: var(--wui-text-info);
+  font-size: 18px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: 16px;
+}
+
+.context {
+  overflow: hidden;
+  color: var(--wui-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signInLink {
+  flex: none;
+  white-space: nowrap;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100vh - 64px);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 28px 12px;
+  border-right: 1px solid var(--wui-border);
+  background: var(--wui-bg-surface);
+}
+
+.groupLabel {
+  padding: 0 12px;
+  color: var(--wui-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.sidebar .link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--wui-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sidebar .link:hover {
+  background: var(--wui-bg-navigation-hover);
+  color: var(--wui-text-primary);
+}
+
+.sidebar .linkActive,
+.sidebar .linkActive:hover {
+  background: var(--wui-bg-info-subtle);
+  color: var(--wui-text-info);
+}
+
+.linkIcon {
+  display: inline-flex;
+  font-size: 16px;
+}
+
+.content {
+  min-width: 0;
+  padding: 24px;
+}
+
+@media (width <= 768px) {
+  .header {
+    min-height: 56px;
+    padding: 0 16px;
+  }
+
+  .header .brand {
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .brandMark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .signInLink {
+    font-size: 12px;
+  }
+
+  .context {
+    display: none;
+  }
+
+  .headerActions {
+    gap: 6px;
+    margin-left: 8px;
+  }
+
+  .body {
+    display: block;
+  }
+
+  .sidebar {
+    gap: 8px;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--wui-border);
+  }
+
+  .group {
+    min-width: 0;
+  }
+
+  .groupLabel {
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .links {
+    flex-direction: row;
+    overflow-x: auto;
+    margin-top: 4px;
+    scrollbar-width: thin;
+  }
+
+  .sidebar .link {
+    min-height: 36px;
+    padding: 6px 9px;
+  }
+
+  .content {
+    padding: 16px;
+  }
+}
+
+@media (width <= 360px) {
+  .header .brand > span:last-child {
+    display: none;
+  }
+}

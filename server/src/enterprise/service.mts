@@ -16,6 +16,17 @@ import { auditEntryHash } from './audit-chain.mts'
 import { assertPublicHttpsUrl, deliverAuditWebhook } from './webhook.mts'
 import { customerExportQuery } from './customer-access.mts'
 import {
+  workflowList,
+  workflowGet,
+  createRequirementPlan,
+  updateRequirementPlan,
+  requirementHasTests,
+  createTestTaskPlan,
+  completeTestTaskPlan,
+  updateRequirementFromTests,
+  type WorkflowResource,
+} from './mfe-workflow.mts'
+import {
   downloadAttachment,
   getAuditWebhook,
   listAuditArchives,
@@ -161,6 +172,12 @@ const permissionCatalog = new Set([
   'crm:amount',
   'crm:export',
   'crm:import',
+  'mfe-requirement:read',
+  'mfe-requirement:create',
+  'mfe-requirement:update',
+  'mfe-test:read',
+  'mfe-test:create',
+  'mfe-test:update',
   'assistant:read',
   'assistant:*',
   'notification:read',
@@ -3109,6 +3126,58 @@ export class EnterpriseService {
   }
   listScimUsers(tenantId: string) {
     return listScimUsers(this.store, tenantId)
+  }
+  listMfeWorkflow(principal: Principal, resource: WorkflowResource) {
+    const actor = this.authenticateHash(principal.sessionHash)
+    return this.store.all<Record<string, unknown>>(...workflowList(actor, resource))
+  }
+  getMfeWorkflow(principal: Principal, resource: WorkflowResource, id: string) {
+    const actor = this.authenticateHash(principal.sessionHash)
+    return this.store.one<Record<string, unknown>>(...workflowGet(actor, resource, id)) ?? fail(404, 'record_not_found')
+  }
+  createMfeRequirement(principal: Principal, value: unknown) {
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      const plan = createRequirementPlan(actor, value, this.now())
+      this.store.run(...plan.query)
+      this.audit(actor, 'mfe_requirement_create', 'mfe_requirements', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'requirements', plan.id))
+    })
+  }
+  updateMfeRequirement(principal: Principal, id: string, value: unknown) {
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      const plan = updateRequirementPlan(actor, id, value, this.now())
+      if (!this.store.one(...workflowGet(actor, 'requirements', plan.id))) return fail(404, 'record_not_found')
+      if (this.store.one(...requirementHasTests(actor, plan.id))) return fail(409, 'requirement_has_tests')
+      if (this.store.run(...plan.query).changes !== 1) return fail(404, 'record_not_found')
+      this.audit(actor, 'mfe_requirement_update', 'mfe_requirements', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'requirements', plan.id))
+    })
+  }
+  createMfeTestTask(principal: Principal, value: unknown) {
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      const plan = createTestTaskPlan(actor, value, this.now())
+      if (!this.store.one(...workflowGet(actor, 'requirements', plan.requirementId)))
+        return fail(404, 'record_not_found')
+      this.store.run(...plan.query)
+      this.store.run(...updateRequirementFromTests(actor, plan.requirementId, plan.time))
+      this.audit(actor, 'mfe_test_create', 'mfe_test_tasks', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'test-tasks', plan.id))
+    })
+  }
+  completeMfeTestTask(principal: Principal, id: string, value: unknown) {
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      const plan = completeTestTaskPlan(actor, id, value, this.now())
+      const previous = this.store.one<{ requirementId: string }>(...workflowGet(actor, 'test-tasks', plan.id))
+      if (!previous) return fail(404, 'record_not_found')
+      if (this.store.run(...plan.query).changes !== 1) return fail(404, 'record_not_found')
+      this.store.run(...updateRequirementFromTests(actor, previous.requirementId, plan.time))
+      this.audit(actor, 'mfe_test_complete', 'mfe_test_tasks', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'test-tasks', plan.id))
+    })
   }
   getScimUser(tenantId: string, id: string) {
     return getScimUser(this.store, tenantId, id)

@@ -9,6 +9,7 @@ import GlobalBreakpointListener from './providers/GlobalBreakpointListener'
 import { AppStoreProvider, createAppStore } from '@app/model'
 import { getEnv, getEnvBool, getEnvNumber } from '@platform/config/env'
 import SessionScope from './SessionScope'
+import { AppRouterScope, createAppRouter } from './AppRouterScope'
 import { disableBrowserAutocomplete } from './disableBrowserAutocomplete'
 import {
   authService,
@@ -179,25 +180,28 @@ export async function renderApp(options: RenderAppOptions) {
     identifierPrefix,
   })
   const store = createAppStore(projectId)
+  const router = createAppRouter()
   const stopBrowserAutocomplete = disableBrowserAutocomplete()
 
   root.render(
     <StrictMode>
-      <AppStoreProvider projectId={projectId} store={store}>
-        <SessionScope>
-          <AntdApp>
-            <I18nextProvider i18n={i18n}>
-              <GlobalBreakpointListener />
-              <ErrorBoundary>
-                <Suspense fallback={<div>Loading...</div>}>
-                  {children}
-                  <VercelInsights />
-                </Suspense>
-              </ErrorBoundary>
-            </I18nextProvider>
-          </AntdApp>
-        </SessionScope>
-      </AppStoreProvider>
+      <AppRouterScope router={router}>
+        <AppStoreProvider projectId={projectId} store={store}>
+          <SessionScope>
+            <AntdApp>
+              <I18nextProvider i18n={i18n}>
+                <GlobalBreakpointListener />
+                <ErrorBoundary>
+                  <Suspense fallback={<div>Loading...</div>}>
+                    {children}
+                    <VercelInsights />
+                  </Suspense>
+                </ErrorBoundary>
+              </I18nextProvider>
+            </AntdApp>
+          </SessionScope>
+        </AppStoreProvider>
+      </AppRouterScope>
     </StrictMode>
   )
   return {
@@ -205,6 +209,7 @@ export async function renderApp(options: RenderAppOptions) {
     store,
     unmount: () => {
       root.unmount()
+      router.dispose()
       stopBrowserAutocomplete()
     },
   }

@@ -26,6 +26,7 @@ jest.doMock('@ant-design/cssinjs', () => ({
 jest.doMock('@theme/hooks', () => ({ useProThemeContext: () => current }))
 jest.doMock('react-i18next', () => ({ useTranslation: () => ({ i18n: { resolvedLanguage: 'en' } }) }))
 jest.doMock('react-router-dom', () => ({ createHashRouter: () => ({}), RouterProvider: () => null }))
+jest.doMock('./bootstrap/AppRouterScope', () => ({ AppRouterView: () => null }))
 jest.doMock('@pro-react-admin/app-shell/routing/RootLayout', () => () => null)
 jest.doMock('@pro-react-admin/app-shell/routing/RouterErrorElement', () => () => null)
 jest.doMock('./runtime', () => ({ getAppShellRouter: () => [] }))

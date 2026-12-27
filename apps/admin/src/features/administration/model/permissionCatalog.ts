@@ -9,6 +9,8 @@ export const permissionMatrixGroups = [
   { key: 'audit', permissions: ['audit:read'] },
   { key: 'tenant', permissions: ['tenant:read', 'tenant:create', 'tenant:update', 'tenant:delete'] },
   { key: 'assistant', permissions: ['assistant:read'] },
+  { key: 'mfe-requirement', permissions: ['mfe-requirement:read', 'mfe-requirement:create', 'mfe-requirement:update'] },
+  { key: 'mfe-test', permissions: ['mfe-test:read', 'mfe-test:create', 'mfe-test:update'] },
   {
     key: 'notification',
     permissions: [

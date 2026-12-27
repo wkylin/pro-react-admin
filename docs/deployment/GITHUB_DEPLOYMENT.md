@@ -22,15 +22,15 @@ Workflow 默认选择 `all`。Fork 无需将路径硬编码为 `/pro-react-admin
 | `all`        | 全部演示入口与 Storybook        | 下列全部路径                                                        |
 | `default`    | 完整后台展示                    | `/#/signin`                                                         |
 | `enterprise` | 精简企业演示                    | `/enterprise/#/signin`                                              |
-| `multi`      | 普通独立项目，不使用 Federation | `/projects/projectA/#/signin`、`/projects/projectB/#/projectB/home` |
-| `mfe`        | Shell 与注册表全部 Remotes      | `/mfe/#/portal`、`/mfe/#/projectA`、`/mfe/#/projectB`               |
+| `multi`      | 独立的需求中心和测试中心        | `/projects/projectA/#/projectA/requirements`、`/projects/projectB/#/projectB/tasks` |
+| `mfe`        | Shell 与注册表全部 Remotes      | `/mfe/#/portal`、`/mfe/#/projectA/requirements`、`/mfe/#/projectB/tasks`             |
 | `storybook`  | 仅组件站与导航入口              | `/storybook/`                                                       |
 
 路径均相对于站点 base。例如本仓库默认企业地址是 `https://wkylin.github.io/pro-react-admin/enterprise/#/signin`。每一种 target 都包含 `/storybook/`；没有默认后台时，根 `/` 显示导航。`portal.html` 列出本次真正打包的入口，`deployment.json` 记录部署内容和挂载路径。
 
 每次发布替换整个 Pages 站点：选择单个 target 后，上一次其它 target 的路径不会自动保留。希望所有预览链接长期可访问，应选择 `all`。
 
-默认/企业/普通 projectA 是 mock 演示，选择 `admin@test.com` 自动填充当前浏览器生成的密码；没有统一固定密码。普通 projectB 与微前端通信示例是公开页面。演示角色编辑不会修改测试账号授权，演示数据不是服务端持久数据。
+Pages 的默认与企业入口是 mock 演示，可在登录页选择演示账号并自动填充当前浏览器生成的密码；没有统一固定密码。Project A/B 和微前端页面默认无需登录；需求和测试任务在当前浏览器按 origin 保存，不写企业数据库。相同 Pages origin 的页面可以共享演示记录，不同域名和浏览器不会自动共享。演示角色编辑不会修改测试账号授权。
 
 ## 在 Actions 发布
 

@@ -4,6 +4,7 @@ import { CRM_SCHEMA_SQL } from './crm-schema.mts'
 import { ASSISTANT_SCHEMA_SQL } from './assistant-schema.mts'
 import { OPERATIONS_2027_SQLITE_SQL } from './operations2027.mts'
 import { DEPARTMENT_HIERARCHY_SQLITE_SQL } from './department-hierarchy.mts'
+import { MFE_WORKFLOW_SCHEMA_SQL } from './mfe-workflow-schema.mts'
 
 interface Migration {
   version: number
@@ -344,6 +345,7 @@ CREATE INDEX access_request_attachments_request ON access_request_attachments(te
   ),
   defineMigration(13, 'operations-2027', OPERATIONS_2027_SQLITE_SQL),
   defineMigration(14, 'department-hierarchy', DEPARTMENT_HIERARCHY_SQLITE_SQL),
+  defineMigration(15, 'mfe-workflow', MFE_WORKFLOW_SCHEMA_SQL.join(';\n') + ';'),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -1156,6 +1158,44 @@ function validateVersion14Structure(db: DatabaseSync) {
     throw new Error('Enterprise schema v14 is missing department hierarchy indexes')
 }
 
+function validateVersion15Structure(db: DatabaseSync) {
+  validateVersion14Structure(db)
+  if (
+    !hasColumns(db, 'mfe_requirements', [
+      'id',
+      'tenant_id',
+      'title',
+      'description',
+      'priority',
+      'status',
+      'created_at',
+      'updated_at',
+    ]) ||
+    !hasColumns(db, 'mfe_test_tasks', [
+      'id',
+      'tenant_id',
+      'requirement_id',
+      'title',
+      'status',
+      'notes',
+      'created_at',
+      'updated_at',
+    ])
+  )
+    throw new Error('Enterprise schema v15 is missing micro-frontend workflow tables')
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all() as { name: string }[]).map(
+      ({ name }) => name
+    )
+  )
+  if (
+    ['mfe_requirements_updated', 'mfe_test_tasks_updated', 'mfe_test_tasks_requirement'].some(
+      (name) => !indexes.has(name)
+    )
+  )
+    throw new Error('Enterprise schema v15 is missing micro-frontend workflow indexes')
+}
+
 function validateLegacyV1(db: DatabaseSync) {
   const requiredTables = ['tenants', 'roles', 'users', 'sessions', 'audit']
   const names = new Set(tableNames(db))
@@ -1271,6 +1311,7 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 12) validateVersion12Structure(db)
   else if (userVersion === 13) validateVersion13Structure(db)
   else if (userVersion === 14) validateVersion14Structure(db)
+  else if (userVersion === 15) validateVersion15Structure(db)
 
   return {
     userVersion,

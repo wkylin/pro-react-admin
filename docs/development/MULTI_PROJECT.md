@@ -50,7 +50,7 @@ pnpm run generate:docs
 
 ## 复用与隔离
 
-`showcase` 是完整展示应用，`admin` 是精简业务入口；project-a 单独启动只提供自己的 Remote 页面，project-b 有自己的公开页面，shell 管理 Remote 导航。各应用用自己的 `dev` / `build` 脚本启动，浏览器没有运行时项目切换器。
+`showcase` 是完整展示应用，`admin` 是企业业务入口；project-a 是研发需求中心，project-b 是测试质量中心，两者可独立启动，也可由 shell 挂载到统一布局中。各应用用自己的 `dev` / `build` 脚本启动；Shell 在运行时管理已注册 Remote 的导航，但不是动态插件市场。演示数据按浏览器 origin 保存，真实模式使用企业 API；在线入口见[在线体验](../../README.md#在线体验)。
 
 `@routers` 总是选择当前项目路由；共用布局过滤未登记页面，因此 enterprise 不显示展示菜单。通用路由算法位于 platform/navigation，公共 React 装配位于 app/bootstrap。Store、主题持久化和 KeepAlive 按根隔离；授权仍使用当前 origin 的登录会话，多个业务租户需另外设计。
 

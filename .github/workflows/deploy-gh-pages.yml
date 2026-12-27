@@ -71,4 +71,20 @@ jobs:
         run: |
           echo "Preview: ${PAGE_URL}" >> "$GITHUB_STEP_SUMMARY"
           echo "Storybook: ${PAGE_URL}storybook/" >> "$GITHUB_STEP_SUMMARY"
+          case "$TARGET" in
+            all|mfe)
+              echo "Shell: ${PAGE_URL}mfe/#/portal" >> "$GITHUB_STEP_SUMMARY"
+              echo "Requirements in Shell: ${PAGE_URL}mfe/#/projectA/requirements" >> "$GITHUB_STEP_SUMMARY"
+              echo "Testing in Shell: ${PAGE_URL}mfe/#/projectB/tasks" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
+          case "$TARGET" in
+            all|multi)
+              echo "Requirements standalone: ${PAGE_URL}projects/projectA/#/projectA/requirements" >> "$GITHUB_STEP_SUMMARY"
+              echo "Testing standalone: ${PAGE_URL}projects/projectB/#/projectB/tasks" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
+          case "$TARGET" in
+            all|enterprise) echo "Enterprise demo: ${PAGE_URL}enterprise/#/signin" >> "$GITHUB_STEP_SUMMARY" ;;
+          esac
           echo "Target: ${TARGET}; see deployment.json and portal.html for available entries." >> "$GITHUB_STEP_SUMMARY"

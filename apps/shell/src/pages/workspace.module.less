@@ -1,0 +1,247 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--wui-border);
+  border-radius: 16px;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--wui-color-primary) 9%, var(--wui-bg-elevated)),
+    var(--wui-bg-elevated) 70%
+  );
+}
+
+.page .hero :global(h2.wui-ant-typography) {
+  margin: 8px 0 10px;
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.3;
+}
+
+.page .hero :global(div.wui-ant-typography) {
+  max-width: 660px;
+  margin-bottom: 16px;
+  line-height: 1.65;
+}
+
+.page span.eyebrow {
+  color: var(--wui-color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.heroMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border: 1px solid color-mix(in srgb, var(--wui-color-primary) 22%, var(--wui-border));
+  border-radius: 22px;
+  background: var(--wui-bg-elevated);
+  color: var(--wui-color-primary);
+  font-size: 38px;
+}
+
+.page .sectionHeading :global(h3.wui-ant-typography),
+.page .pageTitle :global(h2.wui-ant-typography) {
+  margin: 0;
+}
+
+.page .pageTitle :global(h2.wui-ant-typography) {
+  margin-top: 6px;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.page .sectionHeading :global(div.wui-ant-typography),
+.page .pageTitle :global(div.wui-ant-typography) {
+  margin-top: 6px;
+  margin-bottom: 0;
+  line-height: 1.6;
+}
+
+.grid,
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.appCard {
+  min-width: 0;
+}
+
+.appCard :global(.wui-ant-card-body) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.appCard :global(h4.wui-ant-typography) {
+  margin: 16px 0 6px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.appCard :global(.wui-ant-typography) {
+  line-height: 1.6;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--wui-bg-info-subtle);
+  color: var(--wui-text-info);
+  font-size: 20px;
+}
+
+.details {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 20px;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.details dt {
+  color: var(--wui-text-secondary);
+}
+
+.details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page .appCard .entry {
+  font-size: 12px;
+}
+
+.appActions {
+  margin-top: auto;
+}
+
+.diagram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid var(--wui-border);
+  border-radius: 12px;
+  background: var(--wui-bg-elevated);
+}
+
+.diagram > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  padding: 20px;
+  border: 1px solid var(--wui-border);
+  border-radius: 10px;
+  background: var(--wui-bg-subtle);
+}
+
+.diagram span {
+  color: var(--wui-text-secondary);
+  font-size: 12px;
+}
+
+.diagram b {
+  color: var(--wui-color-primary);
+  font-size: 20px;
+}
+
+.eventList {
+  display: grid;
+  gap: 12px;
+}
+
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--wui-border);
+}
+
+.event:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+@media (width <= 720px) {
+  .page {
+    gap: 16px;
+  }
+
+  .hero {
+    padding: 22px;
+  }
+
+  .page .hero :global(h2.wui-ant-typography) {
+    font-size: 21px;
+  }
+
+  .page .pageTitle :global(h2.wui-ant-typography) {
+    font-size: 21px;
+  }
+
+  .grid,
+  .infoGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .appCard :global(.wui-ant-card-body) {
+    padding: 20px;
+  }
+
+  .details > div {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .heroMark {
+    display: none;
+  }
+
+  .diagram {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .diagram b {
+    text-align: center;
+    transform: rotate(90deg);
+  }
+}

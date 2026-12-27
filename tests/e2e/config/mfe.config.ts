@@ -14,11 +14,15 @@ export default defineConfig({
     baseURL: 'http://localhost:5080',
     serviceWorkers: 'block',
   },
-  webServer: {
-    command: 'node node_modules/serve/build/main.js -s dist-vercel -l 5080',
+  webServer: [
+    { directory: 'dist-vercel', port: 5080 },
+    { directory: 'dist-projectA', port: 5081 },
+    { directory: 'dist-projectB', port: 5082 },
+  ].map(({ directory, port }) => ({
+    command: `node node_modules/serve/build/main.js -s ${directory} -l ${port}`,
     cwd: workspaceRoot,
-    url: 'http://localhost:5080',
+    url: `http://localhost:${port}`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,
-  },
+  })),
 })

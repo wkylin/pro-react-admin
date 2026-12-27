@@ -1,0 +1,130 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--wui-text-primary);
+}
+
+.standaloneToolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--wui-border);
+  background: var(--wui-bg-elevated);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  text-wrap: balance;
+}
+
+.intro {
+  margin: 4px 0 0;
+  color: var(--wui-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.navigation a {
+  padding: 4px 0;
+  color: var(--wui-text-secondary);
+  font-weight: 500;
+}
+
+.navigation a:hover,
+.navigation a[aria-current='page'] {
+  color: var(--wui-color-primary);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page .toolbar .search {
+  width: min(100%, 320px);
+}
+
+.page .toolbar .filter {
+  width: 180px;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.formContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formIntro {
+  margin: 0;
+}
+
+.resultActions {
+  margin-top: 16px;
+}
+
+.form {
+  max-width: 680px;
+}
+
+@media (width <= 600px) {
+  .page {
+    padding: 16px;
+  }
+
+  .page .toolbar .search,
+  .page .toolbar .filter {
+    width: 100%;
+  }
+
+  .page .panel .taskRow.taskRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .page .panel .taskRow :global(.wui-ant-list-item-meta) {
+    display: block;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .page .panel .taskRow.taskRow :global(.wui-ant-list-item-meta) :global(.wui-ant-list-item-meta-content) {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .page .panel .taskRow :global(.wui-ant-list-item-action) {
+    margin-inline-start: 0;
+  }
+}

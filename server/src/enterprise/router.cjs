@@ -798,6 +798,29 @@ function createEnterpriseRouter(
     if (events) events.publish(req.principal.tenantId, 'audit')
     res.status(201).json(result)
   })
+  for (const resource of ['requirements', 'test-tasks']) {
+    const path = `/admin/mfe-workflow/${resource}`
+    router.get(path, async (req, res) => res.json(await service.listMfeWorkflow(req.principal, resource)))
+    router.get(`${path}/:id`, async (req, res) =>
+      res.json(await service.getMfeWorkflow(req.principal, resource, req.params.id))
+    )
+    router.post(path, async (req, res) => {
+      const result =
+        resource === 'requirements'
+          ? await service.createMfeRequirement(req.principal, req.body)
+          : await service.createMfeTestTask(req.principal, req.body)
+      if (events) events.publish(req.principal.tenantId, 'audit')
+      res.status(201).json(result)
+    })
+    router.patch(`${path}/:id`, async (req, res) => {
+      const result =
+        resource === 'requirements'
+          ? await service.updateMfeRequirement(req.principal, req.params.id, req.body)
+          : await service.completeMfeTestTask(req.principal, req.params.id, req.body)
+      if (events) events.publish(req.principal.tenantId, 'audit')
+      res.json(result)
+    })
+  }
   for (const resource of ['customers', 'follow-ups', 'opportunities']) {
     const path = `/admin/crm/${resource}`
     router.get(path, async (req, res) => res.json(await service.listCrm(req.principal, resource, req.query)))

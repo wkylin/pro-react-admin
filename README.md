@@ -4,11 +4,26 @@
 
 **可插拔的企业 React 后台底座。** 同一份源码可选 Vite 或 Webpack；业务按模块契约装配；企业数据由独立 API 做租户隔离、服务端授权和事务审计。
 
-**[免登录访问预览 →](https://pro-react-admin.vercel.app/#/preview/access)** · **[完整演示](https://pro-react-admin.vercel.app)** · **[企业入口](https://pro-react-admin-enterprise.vercel.app/#/)** · **[技术底座手册](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
+**[免登录访问预览 →](https://pro-react-admin.vercel.app/#/preview/access)** · **[完整演示](https://pro-react-admin.vercel.app)** · **[微前端工作台](https://wkylin.github.io/pro-react-admin/mfe/#/portal)** · **[企业入口](https://pro-react-admin-enterprise.vercel.app/#/signin)** · **[技术底座手册](./docs/FOUNDATION.md)** · **[Storybook](https://wkylin.github.io/pro-react-admin/storybook/)**
 
 当前是可运行的参考实现，公开预览使用虚构数据。生产身份、数据库和 RPO/RTO 由部署方提供。
 
 ![桌面工作台：业务概览、导航与常用操作](./docs/media/workspace-overview.png)
+
+## 在线体验
+
+| 系统 | 访问地址 | 说明 |
+| --- | --- | --- |
+| 完整展示后台 | [Vercel 演示](https://pro-react-admin.vercel.app/#/signin) · [免登录权限预览](https://pro-react-admin.vercel.app/#/preview/access) | 图表、页面模板和演示功能；可在登录页选择演示账号。 |
+| 微前端 Shell | [应用门户](https://wkylin.github.io/pro-react-admin/mfe/#/portal) · [架构地图](https://wkylin.github.io/pro-react-admin/mfe/#/architecture) · [通信记录](https://wkylin.github.io/pro-react-admin/mfe/#/communications) | Shell 保留公共导航，按需在内容区加载 A、B。 |
+| 研发需求中心 A | [在 Shell 中打开](https://wkylin.github.io/pro-react-admin/mfe/#/projectA/requirements) · [独立打开](https://wkylin.github.io/pro-react-admin/projects/projectA/#/projectA/requirements) | 需求列表、新建、详情及交给测试。 |
+| 测试质量中心 B | [在 Shell 中打开](https://wkylin.github.io/pro-react-admin/mfe/#/projectB/tasks) · [独立打开](https://wkylin.github.io/pro-react-admin/projects/projectB/#/projectB/tasks) | 测试任务及结果，可切换中英文。 |
+| 企业工作区 | [真实企业入口](https://pro-react-admin-enterprise.vercel.app/#/signin) · [静态企业演示](https://wkylin.github.io/pro-react-admin/enterprise/#/signin) | 真实入口需要企业账号和可用的企业 API；静态入口使用模拟数据。 |
+| 组件与入口索引 | [Storybook](https://wkylin.github.io/pro-react-admin/storybook/) · [所有预览入口](https://wkylin.github.io/pro-react-admin/portal.html) | 浏览组件示例，或查看 Pages 本次实际发布的入口。 |
+
+GitHub Pages 的 Shell、A 和 B 使用浏览器演示数据，可在当前浏览器中创建需求和测试任务，不写企业数据库。相同 origin 的页面可以共享这份演示数据；不同域名或浏览器的数据不会自动共享。真实跨域协作需配置企业 API，见[微前端开发与部署](./docs/deployment/MFE_DEPLOYMENT.md)。静态预览的具体内容以 [Pages 部署清单](https://wkylin.github.io/pro-react-admin/deployment.json)为准。
+
+Vercel 也有分别部署的入口：[Shell](https://pro-react-admin-shell.vercel.app/#/portal)、[Project A](https://pro-react-admin-projecta.vercel.app/#/projectA/requirements)、[Project B](https://pro-react-admin-projectb.vercel.app/#/projectB/tasks)。不同域名的浏览器数据和语言偏好各自保存；数据模式以各站点的实际部署配置为准。
 
 ## 特点
 
@@ -68,6 +83,6 @@ pnpm --filter @pro-react-admin/admin dev
 
 - OIDC 适配器默认关闭，生产 SSO 仍待 ADR 签字。没有自助注册。管理员可签发一次性邀请，受邀人自行设置密码；系统不发送邮件。忘记密码需由另一名管理员审批并设置新密码。
 - SQLite 只适合单实例。多实例用 PostgreSQL，并由部署方完成备份、恢复和 RPO/RTO。
-- 公开 Pages / Vercel 演示是只读虚构数据，不是交付环境。
+- 公开 Pages / Vercel 演示使用虚构数据；部分操作只保存在浏览器中，不是交付环境。
 
 命令、账号、构建和部署见[快速上手](./docs/development/GETTING_STARTED.md)、[企业资源](./docs/operations/ENTERPRISE.md)、[部署](./docs/deployment/DEPLOY.md)和[文档索引](./docs/README.md)。贡献与安全见 [CONTRIBUTING.md](./CONTRIBUTING.md)、[SECURITY.md](./SECURITY.md)。许可证 [MIT](./LICENSE)。

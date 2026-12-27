@@ -29,7 +29,7 @@
 `/api/admin/crm/customers`、`/follow-ups` 与 `/opportunities` 列表支持服务端分页和搜索。客户按 `company`、`contact`、`email`、`phone` 搜索；跟进按内容或公司搜索；商机按标题或公司搜索。可选状态、负责人、客户 ID 和阶段过滤器会在服务端校验。商机列表同时返回当前过滤范围的开放/赢单汇总。
 
 | 方法 | 路径 | 作用 |
-|---|---|---|
+| --------- | ---------------------------------------- | --------------------------------------------------------- |
 | GET/POST | `/api/admin/crm/customers` | 列表和创建客户 |
 | GET/PATCH | `/api/admin/crm/customers/:id` | 查看或更新客户资料 |
 | GET/POST | `/api/admin/crm/follow-ups` | 查询或记录跟进 |
@@ -49,7 +49,7 @@
 
 ## 数据库升级
 
-SQLite 新 schema 为 v14，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v11。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
+SQLite 新 schema 为 v15，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v12。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
 
 ## 验证
 

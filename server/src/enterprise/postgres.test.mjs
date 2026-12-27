@@ -15,6 +15,9 @@ import { verifyApprovalContract } from './access-contract.mjs'
 import { verifyCrmContract } from './crm-contract.mjs'
 
 async function rollbackDepartmentHierarchy(testStore) {
+  await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=12')
+  await testStore.query('DROP TABLE IF EXISTS mfe_test_tasks')
+  await testStore.query('DROP TABLE IF EXISTS mfe_requirements')
   await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=11')
   await testStore.query('DROP INDEX IF EXISTS departments_tenant_parent')
   await testStore.query('ALTER TABLE departments DROP COLUMN IF EXISTS parent_id')
@@ -167,7 +170,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 11, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 12, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -511,7 +514,7 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 11, applied: true })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 12, applied: true })
     await rollbackDepartmentHierarchy(testStore)
     await rollbackOperations2027(testStore)
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
@@ -546,8 +549,8 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 11, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 11 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 12, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 12 })
     assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()

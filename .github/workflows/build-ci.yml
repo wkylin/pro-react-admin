@@ -307,6 +307,13 @@ jobs:
       - name: Validate generated Remote contracts
         run: pnpm run check:mfe-artifacts
 
+      - name: Build independently deployable Remote applications
+        run: |
+          pnpm run build:mf:projectA:standalone
+          pnpm run build:mf:projectB:standalone
+        env:
+          NODE_ENV: production
+
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium
 

@@ -3,6 +3,8 @@ export type { AppShellRoute, AppShellSoundBarProps, AppShellAuthRouter } from '.
 export { default as RootLayout } from './routing/RootLayout.tsx'
 export { default as RouterErrorElement } from './routing/RouterErrorElement.tsx'
 export { renderApp } from './bootstrap/renderApp.tsx'
+export { AppRouterScope, createAppRouter } from './bootstrap/AppRouterScope.tsx'
+export type { AppRouter } from './bootstrap/AppRouterScope.tsx'
 export type { RenderAppOptions } from './bootstrap/renderApp.tsx'
 export { default as Application } from './bootstrap/Application.tsx'
 export { default as RemoteScope } from './bootstrap/RemoteScope.tsx'

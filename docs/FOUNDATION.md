@@ -47,7 +47,7 @@
 | starter 路由 | `BrowserRouter`，地址中没有 `#/`                                  |
 | 请求         | Axios 与 Fetch 双适配，统一读取 `APP_BASE_URL`                    |
 | 权限         | 同构 RBAC；演示在浏览器执行，真实模式由服务端执行                 |
-| 企业数据     | 本地或自托管 SQLite schema v14；生产可选 Neon PostgreSQL schema v11 |
+| 企业数据     | 本地或自托管 SQLite schema v15；生产可选 Neon PostgreSQL schema v12 |
 | 组件库       | Storybook 10.6；Webpack 开发端口 6006，Vite 开发端口 6008         |
 | 质量         | Jest、Playwright、ESLint、类型检查、导入边界、路由契约            |
 
@@ -177,8 +177,8 @@ pnpm --filter @pro-react-admin/myApp dev
 | 企业 API          | `pnpm --filter @pro-react-admin/admin-api dev`                       | `127.0.0.1:5200`                        | 本地 SQLite                            |
 | showcase          | `pnpm --filter @pro-react-admin/showcase dev`                        | `http://localhost:8080/#/signin`        | Webpack 为 `dist`，Vite 为 `dist-vite` |
 | admin             | `pnpm --filter @pro-react-admin/admin dev`                           | 从 8080 起                              | `dist-enterprise`                      |
-| project-a         | `pnpm --filter @pro-react-admin/project-a dev`                       | `http://localhost:8081/#/`              | `dist-projectA`                        |
-| project-b         | `pnpm --filter @pro-react-admin/project-b dev`                       | `http://localhost:8082/#/projectB/home` | `dist-projectB`                        |
+| project-a         | `pnpm --filter @pro-react-admin/project-a dev`                       | `http://localhost:8081/#/projectA/requirements` | `dist-projectA`                |
+| project-b         | `pnpm --filter @pro-react-admin/project-b dev`                       | `http://localhost:8082/#/projectB/tasks`        | `dist-projectB`                |
 | shell             | 先启动两个 Remote，再执行 `pnpm --filter @pro-react-admin/shell dev` | `/#/portal`                             | `dist-shell`，聚合目录为 `dist-vercel` |
 | starter           | `pnpm --filter @pro-react-admin/starter dev`                         | `http://localhost:5175`                 | starter 自己的 Vite 产物               |
 | Storybook Webpack | `pnpm --filter @pro-react-admin/storybook storybook`                 | `http://localhost:6006`                 | `storybook-static`                     |
@@ -195,7 +195,7 @@ pnpm exec cross-env MFE_ROLE=remote pnpm --filter @pro-react-admin/project-b dev
 pnpm --filter @pro-react-admin/shell dev
 ```
 
-`project-b` 是公开示例，无需登录。`project-a` 单独启动时只提供自己的 Remote 页面。微前端协议和部署见[Module Federation 开发与部署](deployment/MFE_DEPLOYMENT.md)。
+`project-a` 是研发需求中心，`project-b` 是测试质量中心；二者可独立运行，或由 Shell 加载到公共底座中。默认演示模式无需登录，需求和测试数据保存在当前浏览器的同源空间；真实模式需企业 API 和有效会话。在线入口见[在线体验](../README.md#在线体验)，微前端协议和部署见[Module Federation 开发与部署](deployment/MFE_DEPLOYMENT.md)。
 
 只预览前端、且不需要埋点或 GitHub 演示登录时，可以只启动 showcase。企业真实登录、用户角色和销售数据必须同时启动 `admin-api`。starter 的说明见 [apps/starter/README.md](../apps/starter/README.md)。Storybook 的双构建说明见 [Storybook 本地预览与部署](development/STORYBOOK.md)。
 

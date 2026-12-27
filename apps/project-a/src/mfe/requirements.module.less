@@ -1,0 +1,151 @@
+.navigation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--wui-border);
+  border-radius: 10px;
+  background: var(--wui-bg-surface);
+  font-size: 13px;
+}
+
+.navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  color: var(--wui-text-secondary);
+  font-weight: 500;
+}
+
+.navigation a:hover {
+  background: var(--wui-bg-navigation-hover);
+  color: var(--wui-text-primary);
+}
+
+.navigation a.navActive,
+.navigation a.navActive:hover {
+  background: var(--wui-bg-info-subtle);
+  color: var(--wui-text-info);
+}
+
+.standaloneToolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--wui-border);
+  background: var(--wui-bg-elevated);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filters :global(.wui-ant-input-search) {
+  flex: 1 1 240px;
+  width: auto;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.filters :global(.wui-ant-select) {
+  flex: 0 0 160px;
+  min-width: 0;
+}
+
+.metricCard {
+  height: 100%;
+}
+
+.metricCard :global(.wui-ant-statistic-title) {
+  min-height: 20px;
+  color: var(--wui-text-secondary);
+}
+
+.metrics .metricCard :global(.wui-ant-statistic) :global(.wui-ant-statistic-content) {
+  color: var(--wui-text-primary);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.listCard :global(.wui-ant-table-cell) {
+  overflow-wrap: anywhere;
+}
+
+.formCard {
+  width: 100%;
+  max-width: 840px;
+}
+
+.formFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px);
+  gap: 16px;
+}
+
+.formActions {
+  padding-top: 4px;
+}
+
+.alert {
+  margin-bottom: 16px;
+}
+
+.detail {
+  width: 100%;
+}
+
+.detailCard {
+  width: 100%;
+  max-width: 840px;
+}
+
+.description {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.access {
+  max-width: 760px;
+  margin: 24px auto;
+}
+
+@media (width <= 600px) {
+  .navigation {
+    max-width: 100%;
+  }
+
+  .metricCard :global(.wui-ant-card-body) {
+    padding: 12px 10px;
+  }
+
+  .metricCard :global(.wui-ant-statistic-title) {
+    font-size: 12px;
+  }
+
+  .metrics .metricCard :global(.wui-ant-statistic) :global(.wui-ant-statistic-content) {
+    font-size: 20px;
+  }
+
+  .filters :global(.wui-ant-input-search) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .filters :global(.wui-ant-select) {
+    flex-basis: 160px;
+  }
+
+  .formFields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

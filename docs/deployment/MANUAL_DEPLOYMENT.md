@@ -21,9 +21,9 @@ Pages 当前的 `all` 部署包含以下路径，均相对于 `https://wkylin.gi
 | ------------------------ | ------------------------------------------------------------------- |
 | 默认后台                 | `/#/signin`                                                         |
 | 企业演示                 | `/enterprise/#/signin`                                              |
-| 普通 projectA / projectB | `/projects/projectA/#/signin`、`/projects/projectB/#/projectB/home` |
+| 独立 projectA / projectB | `/projects/projectA/#/projectA/requirements`、`/projects/projectB/#/projectB/tasks` |
 | 微前端 Shell             | `/mfe/#/portal`                                                     |
-| 微前端页面               | `/mfe/#/projectA`、`/mfe/#/projectB`                                |
+| 微前端页面               | `/mfe/#/projectA/requirements`、`/mfe/#/projectB/tasks`             |
 | Storybook                | `/storybook/`                                                       |
 | 本次部署导航 / 清单      | `/portal.html`、`/deployment.json`                                  |
 

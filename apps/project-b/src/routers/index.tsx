@@ -1,42 +1,53 @@
 import { Navigate } from 'react-router-dom'
-
+import type { ReactNode } from 'react'
 import { annotateRoutesWithPermissions, normalizeRouteTree, type RouteNode } from '@platform/navigation/routes'
-
-import ProjectBHome from '../pages/Home'
-import ProjectBAbout from '../pages/About'
-import ProjectBReuse from '../pages/Reuse'
+import EnterpriseSignIn from '@platform/auth/components/EnterpriseSignIn'
+import { LanguageSwitcher } from '@pro-react-admin/i18n'
+import QualityApp from '../workflow/QualityApp'
 import ProjectBNotFound from '../pages/NotFound'
+import styles from '../workflow/quality.module.less'
+
+function StandaloneFrame({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <header className={styles.standaloneToolbar}>
+        <LanguageSwitcher />
+      </header>
+      {children}
+    </>
+  )
+}
 
 const rawRootRouter: RouteNode[] = [
+  { path: '/', name: 'Project B', auth: false, element: <Navigate to="/projectB/tasks" replace /> },
   {
-    path: '/',
+    path: '/signin',
+    name: 'Sign in',
     auth: false,
-    element: <Navigate to="/projectB/home" replace />,
+    element: (
+      <StandaloneFrame>
+        <EnterpriseSignIn />
+      </StandaloneFrame>
+    ),
   },
   {
-    path: '/projectB',
+    path: '/projectB/*',
+    name: 'Project B',
     auth: false,
-    element: <Navigate to="/projectB/home" replace />,
-  },
-  {
-    path: '/projectB/home',
-    auth: false,
-    element: <ProjectBHome />,
-  },
-  {
-    path: '/projectB/about',
-    auth: false,
-    element: <ProjectBAbout />,
-  },
-  {
-    path: '/projectB/reuse',
-    auth: false,
-    element: <ProjectBReuse />,
+    element: (
+      <StandaloneFrame>
+        <QualityApp />
+      </StandaloneFrame>
+    ),
   },
   {
     path: '*',
     auth: false,
-    element: <ProjectBNotFound />,
+    element: (
+      <StandaloneFrame>
+        <ProjectBNotFound />
+      </StandaloneFrame>
+    ),
   },
 ]
 
@@ -44,6 +55,5 @@ const rootRouter = normalizeRouteTree(rawRootRouter)
 const annotatedRootRouter = annotateRoutesWithPermissions(rootRouter)
 
 export { flattenRouteNodes as flattenRoutes } from '@platform/navigation/routes'
-
 export { rootRouter, annotatedRootRouter }
 export default annotatedRootRouter

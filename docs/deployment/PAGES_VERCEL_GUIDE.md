@@ -105,6 +105,8 @@ gh run watch RUN_ID --exit-status
 | 默认后台     | `#/signin`                    |
 | 企业演示     | `enterprise/#/signin`         |
 | 微前端 Shell | `mfe/#/portal`                |
+| 研发需求中心 | `mfe/#/projectA/requirements`（Shell 内）或 `projects/projectA/#/projectA/requirements`（独立） |
+| 测试质量中心 | `mfe/#/projectB/tasks`（Shell 内）或 `projects/projectB/#/projectB/tasks`（独立） |
 | Storybook    | `storybook/`                  |
 | 部署清单     | `deployment.json`             |
 

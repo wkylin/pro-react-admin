@@ -6,14 +6,14 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| 应用与公共包源码文件          |  792 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  649 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| 应用与公共包源码文件          |  813 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  665 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
 | `packages/wui-react/src` 文件 |  567 | 组件库源码、stories 与组件文档                                      |
 | 组件库 TS/JS 源文件           |  398 | 组件库自身源码，不含 MDX                                            |
-| 样式文件                      |   69 | Less、CSS、SCSS                                                     |
-| CSS Modules                   |   63 | 文件名含 `.module.`                                                 |
+| 样式文件                      |   74 | Less、CSS、SCSS                                                     |
+| CSS Modules                   |   68 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  162 | `*.stories.*`                                                       |
-| TS/JS 测试文件                |  135 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
+| TS/JS 测试文件                |  143 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
 | 根 package scripts            |  109 | `package.json#scripts` 命令数                                       |
 | pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 

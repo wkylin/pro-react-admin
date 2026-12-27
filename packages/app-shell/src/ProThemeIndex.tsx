@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo } from 'react'
-import { RouterProvider, createHashRouter, type RouteObject } from 'react-router-dom'
 import { ConfigProvider, App as AntdApp } from 'antd'
 import { StyleProvider } from '@ant-design/cssinjs'
 import dayjs from 'dayjs'
@@ -13,9 +12,7 @@ import '@theme/theme-tokens.generated.css'
 import '@theme/reset.css'
 import './styles/action-links.css'
 
-import RootLayout from '@pro-react-admin/app-shell/routing/RootLayout'
-import RouterErrorElement from '@pro-react-admin/app-shell/routing/RouterErrorElement'
-import { getAppShellRouter } from './runtime'
+import { AppRouterView } from './bootstrap/AppRouterScope'
 import { useProThemeContext } from '@theme/hooks'
 import { createAdminTheme } from '@theme/createTheme'
 import ThemeFeedback from './theme/ThemeFeedback'
@@ -41,18 +38,6 @@ const ProThemeIndex: React.FC = () => {
     dayjs.locale(isChinese ? 'zh-cn' : 'en')
   }, [isChinese])
 
-  const router = useMemo(
-    () =>
-      createHashRouter([
-        {
-          element: <RootLayout />,
-          errorElement: <RouterErrorElement />,
-          children: getAppShellRouter() as RouteObject[],
-        },
-      ]),
-    []
-  )
-
   return (
     <StyleProvider hashPriority="high">
       <ConfigProvider
@@ -66,7 +51,7 @@ const ProThemeIndex: React.FC = () => {
         <AntdApp>
           <ThemeFeedback />
           <ServiceWorkerUpdatePrompt />
-          <RouterProvider router={router} />
+          <AppRouterView />
         </AntdApp>
       </ConfigProvider>
     </StyleProvider>

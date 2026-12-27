@@ -9,6 +9,17 @@ import {
 import { PostgresEnterpriseStore } from './postgres-store.mts'
 import { customerExportQuery } from './customer-access.mts'
 import {
+  workflowList,
+  workflowGet,
+  createRequirementPlan,
+  updateRequirementPlan,
+  requirementHasTests,
+  createTestTaskPlan,
+  completeTestTaskPlan,
+  updateRequirementFromTests,
+  type WorkflowResource,
+} from './mfe-workflow.mts'
+import {
   base32,
   createRecoveryCodes,
   createTotpSecret,
@@ -163,6 +174,12 @@ const permissionCatalog = new Set([
   'crm:amount',
   'crm:export',
   'crm:import',
+  'mfe-requirement:read',
+  'mfe-requirement:create',
+  'mfe-requirement:update',
+  'mfe-test:read',
+  'mfe-test:create',
+  'mfe-test:update',
   'assistant:read',
   'assistant:*',
   'notification:read',
@@ -3435,6 +3452,73 @@ export class PostgresEnterpriseService {
   async getScimUser(tenantId: string, id: string) {
     this.requireOperations()
     return getScimUser(this.store, tenantId, id)
+  }
+  private async ensureMfeWorkflowReady() {
+    if (this.schemaVersion >= 12) return
+    const { version } = await verifyPostgresEnterpriseDatabase(this.store, { allowPrevious: true })
+    if (version < 12) return fail(409, 'schema_upgrade_required')
+    this.schemaVersion = version
+  }
+  async listMfeWorkflow(principal: Principal, resource: WorkflowResource) {
+    await this.ensureMfeWorkflowReady()
+    const actor = await this.authenticateHash(principal.sessionHash)
+    return this.store.all<Record<string, unknown>>(...workflowList(actor, resource))
+  }
+  async getMfeWorkflow(principal: Principal, resource: WorkflowResource, id: string) {
+    await this.ensureMfeWorkflowReady()
+    const actor = await this.authenticateHash(principal.sessionHash)
+    return (
+      (await this.store.one<Record<string, unknown>>(...workflowGet(actor, resource, id))) ??
+      fail(404, 'record_not_found')
+    )
+  }
+  async createMfeRequirement(principal: Principal, value: unknown) {
+    await this.ensureMfeWorkflowReady()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const plan = createRequirementPlan(actor, value, this.now())
+      await this.store.run(...plan.query)
+      await this.audit(actor, 'mfe_requirement_create', 'mfe_requirements', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'requirements', plan.id))
+    })
+  }
+  async updateMfeRequirement(principal: Principal, id: string, value: unknown) {
+    await this.ensureMfeWorkflowReady()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const plan = updateRequirementPlan(actor, id, value, this.now())
+      if (!(await this.store.one(...workflowGet(actor, 'requirements', plan.id)))) return fail(404, 'record_not_found')
+      if (await this.store.one(...requirementHasTests(actor, plan.id))) return fail(409, 'requirement_has_tests')
+      if ((await this.store.run(...plan.query)).changes !== 1) return fail(404, 'record_not_found')
+      await this.audit(actor, 'mfe_requirement_update', 'mfe_requirements', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'requirements', plan.id))
+    })
+  }
+  async createMfeTestTask(principal: Principal, value: unknown) {
+    await this.ensureMfeWorkflowReady()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const plan = createTestTaskPlan(actor, value, this.now())
+      if (!(await this.store.one(...workflowGet(actor, 'requirements', plan.requirementId))))
+        return fail(404, 'record_not_found')
+      await this.store.run(...plan.query)
+      await this.store.run(...updateRequirementFromTests(actor, plan.requirementId, plan.time))
+      await this.audit(actor, 'mfe_test_create', 'mfe_test_tasks', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'test-tasks', plan.id))
+    })
+  }
+  async completeMfeTestTask(principal: Principal, id: string, value: unknown) {
+    await this.ensureMfeWorkflowReady()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const plan = completeTestTaskPlan(actor, id, value, this.now())
+      const previous = await this.store.one<{ requirementId: string }>(...workflowGet(actor, 'test-tasks', plan.id))
+      if (!previous) return fail(404, 'record_not_found')
+      if ((await this.store.run(...plan.query)).changes !== 1) return fail(404, 'record_not_found')
+      await this.store.run(...updateRequirementFromTests(actor, previous.requirementId, plan.time))
+      await this.audit(actor, 'mfe_test_complete', 'mfe_test_tasks', plan.id)
+      return this.store.one<Record<string, unknown>>(...workflowGet(actor, 'test-tasks', plan.id))
+    })
   }
   async createScimUser(tenantId: string, value: unknown) {
     this.requireOperations()

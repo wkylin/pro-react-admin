@@ -3,6 +3,8 @@ export const clientEnvKeys = Object.freeze([
   'BUILD_TOOL',
   'PUBLIC_URL',
   'APP_BASE_URL',
+  'MFE_PROJECTA_URL',
+  'MFE_PROJECTB_URL',
   'IFRAME_ORIGIN',
   'REACT_APP_USE_MOCK',
   'REACT_APP_ENTERPRISE_LOCAL_DEMO',

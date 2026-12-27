@@ -240,6 +240,10 @@ export function enterpriseLogicalFingerprint(db: DatabaseSync) {
       'access_request_attachments',
       'SELECT id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at FROM access_request_attachments ORDER BY tenant_id,created_at,id'
     )
+  if (version >= 15 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM mfe_requirements)'))
+    hashRows(db, hash, 'mfe_requirements', 'SELECT * FROM mfe_requirements ORDER BY tenant_id,id')
+  if (version >= 15 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM mfe_test_tasks)'))
+    hashRows(db, hash, 'mfe_test_tasks', 'SELECT * FROM mfe_test_tasks ORDER BY tenant_id,id')
   return hash.digest('hex')
 }
 

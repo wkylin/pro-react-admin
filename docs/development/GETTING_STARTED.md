@@ -195,7 +195,7 @@ pnpm --filter @pro-react-admin/project-a dev
 pnpm --filter @pro-react-admin/project-b dev
 ```
 
-`project-a` 单独启动只提供自己的 Remote 页面，访问 `http://localhost:8081/#/`；`project-b` 为公开示例，访问 `http://localhost:8082/#/projectB/home`，无需登录。`showcase`、`admin`、`shell` 也登记在注册表中；Shell 加载 Remote 时使用下一节的微前端命令。
+`project-a` 是研发需求中心，`project-b` 是测试质量中心。两者分别拥有独立路由、状态和中英文切换，默认演示模式无需登录；真实模式需要企业 API 和有效会话。地址以终端输出为准，默认分别访问 `http://localhost:8081/#/projectA/requirements` 和 `http://localhost:8082/#/projectB/tasks`。`showcase`、`admin`、`shell` 也登记在注册表中；Shell 加载 Remote 时使用下一节的微前端命令。
 
 同时运行 project-a/project-b 时，分别在两个终端指定端口：
 
@@ -209,7 +209,7 @@ pnpm exec cross-env PORT=8091 pnpm --filter @pro-react-admin/project-a dev
 pnpm exec cross-env PORT=8092 pnpm --filter @pro-react-admin/project-b dev
 ```
 
-此时分别访问 `http://localhost:8091/#/` 和 `http://localhost:8092/#/projectB/home`。这些命令仅启动前端，互不加载对方的 Remote。
+此时分别访问 `http://localhost:8091/#/projectA/requirements` 和 `http://localhost:8092/#/projectB/tasks`。这些命令仅启动前端，互不加载对方的 Remote。
 
 构建和预览 project-a：
 
@@ -261,12 +261,12 @@ pnpm --filter @pro-react-admin/shell dev
 | 入口                | 地址                                                |
 | ------------------- | --------------------------------------------------- |
 | Shell Portal        | 终端打印的地址，默认 http://localhost:8080/#/portal |
-| Shell 加载 Remote A | 同一 Shell 地址下的 `/#/projectA`                   |
-| Shell 加载 Remote B | 同一 Shell 地址下的 `/#/projectB`                   |
+| Shell 加载 Remote A | 同一 Shell 地址下的 `/#/projectA/requirements`      |
+| Shell 加载 Remote B | 同一 Shell 地址下的 `/#/projectB/tasks`             |
 | Remote A 容器文件   | http://localhost:8081/remoteEntry.js                |
 | Remote B 容器文件   | http://localhost:8082/remoteEntry.js                |
 
-在 Portal 选择 Remote，或直接打开 Shell 对应路由，可验证跨应用导航、toast 和共享状态。当前暴露的 Remote 是公开通信示例，无需登录；projectA 独立应用的完整后台路由是另一入口。三个命令只启动前端，不启动 API。
+在 Portal 选择应用，或直接打开 Shell 对应路由；Shell 的公共导航始终保留，A 和 B 在内容区渲染。创建需求后交给测试，再提交测试结果，可以查看跨应用导航与通信记录。默认演示模式不需要登录，数据保存在当前浏览器的同源空间；三个命令只启动前端，不启动 API。需要持久数据时，在各前端设置 `REACT_APP_USE_MOCK=false` 并启动企业 API；身份、数据库迁移和独立部署边界见[微前端开发与部署](../deployment/MFE_DEPLOYMENT.md#数据模式与身份)。
 
 本地构建完整微前端并预览：
 
@@ -281,7 +281,7 @@ pnpm exec serve -s dist-vercel -l 5080
 单独构建 Remote 后若需在根路径预览，使用 standalone 目标，例如：
 
 ```bash
-pnpm exec cross-env MFE_ROLE=remote PUBLIC_URL=/ pnpm --filter @pro-react-admin/project-a build -- --stats
+pnpm run build:mf:projectA:standalone
 PROJECT=project-a pnpm run serve:dist
 ```
 

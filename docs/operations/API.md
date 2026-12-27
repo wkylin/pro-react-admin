@@ -84,8 +84,13 @@ HTTP adapter 管理鉴权入口、no-store 和每 IP 登录限速；SQLite `serv
 | 客户联系人、任务与关系   | `GET/POST /admin/crm/customers/:id/contacts`、`GET/POST /admin/crm/customers/:id/tasks`、`POST /admin/crm/tasks/:id/complete`、`GET/POST /admin/crm/customers/:id/relations`     |
 | 客户合并、导入导出       | `POST /admin/crm/customers/merge`、`POST /admin/crm/customers/import`、`GET /admin/crm/customers/export`、`GET /admin/crm/transfers`、`POST /admin/crm/transfers/:id/decision`   |
 | SCIM 凭据及目录          | `GET/POST/DELETE /admin/scim`；使用单独租户 Bearer 令牌访问 `GET/POST /scim/v2/Users`、`GET/PATCH /scim/v2/Users/:id`、`GET/POST /scim/v2/Groups` 和 `PATCH /scim/v2/Groups/:id` |
+| 微前端需求与测试         | `GET/POST /admin/mfe-workflow/requirements`、`GET/PATCH /admin/mfe-workflow/requirements/:id`；`GET/POST /admin/mfe-workflow/test-tasks`、`GET/PATCH /admin/mfe-workflow/test-tasks/:id` |
 
 `POST /auth/session/unlock` 校验当前密码并返回解锁结果；锁屏由前端实现，并非服务端锁定会话。部门最多八级，一人最多归属一个部门；同部门范围只匹配直接部门，不包含下级。
+
+微前端业务接口使用企业会话与租户，需求和测试任务分别要求 `mfe-requirement:read/create/update`、`mfe-test:read/create/update`。创建或完成测试任务还要求 `mfe-requirement:read`；测试操作会在同一事务中更新关联需求状态并写审计。列表最多返回 500 条，当前没有分页和实时跨设备推送；跨设备打开页面需要重新查询。部署前必须先完成 SQLite v15 或 PostgreSQL v12 迁移。
+
+需求已有测试任务时，状态按全部测试结果汇总：有失败则为失败，否则有待测任务则为测试中，全部通过才为通过。此时手工修改需求状态返回 `409 requirement_has_tests`；测试结果只能通过测试任务接口更新。
 
 审计归档每次最多复制 1000 条到同一数据库，保留原始审计行；它不是外部归档。Webhook 只接受可公开访问的 HTTPS 地址，投递通过 outbox 尝试并在失败后等待后续触发，不能当作已具备独立持续投递服务。
 

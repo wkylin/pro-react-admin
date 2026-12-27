@@ -4,6 +4,8 @@ export const MFE_SHARED_DEPENDENCIES = Object.freeze([
   'react',
   'react-dom',
   'react-router-dom',
+  'i18next',
+  'react-i18next',
   'antd',
   'dayjs',
   'zustand',
