@@ -1,4 +1,4 @@
-import { clearSession, markUnconfirmedLogout, readUnconfirmedLogout } from '../model/session'
+import { clearSession, markUnconfirmedLogout, readUnconfirmedLogout, saveEnterpriseSession } from '../model/session'
 
 const get = jest.fn()
 const post = jest.fn()
@@ -49,6 +49,35 @@ test('an unconfirmed logout appearing during restore blocks the old response', a
   finish(session('old-id'))
   expect(await restoring).toBeNull()
   expect(localStorage.getItem('enterprise_session')).toBeNull()
+})
+
+test('a successful logout while restore is in flight cannot revive the old session', async () => {
+  saveEnterpriseSession(session('old-id'))
+  let finish!: (value: unknown) => void
+  get.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  const restoring = restoreEnterpriseSession()
+  clearSession()
+  finish(session('old-id'))
+  expect(await restoring).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+  expect(localStorage.getItem('enterprise_csrf')).toBeNull()
+})
+
+test('an in-flight restore cannot overwrite a replacement session', async () => {
+  saveEnterpriseSession(session('old-id'))
+  let finish!: (value: unknown) => void
+  get.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  const restoring = restoreEnterpriseSession()
+  saveEnterpriseSession(session('new-id'))
+  finish(session('old-id'))
+  expect(await restoring).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toContain('new-id')
+})
+
+test('a fresh tab without local metadata can restore its valid cookie', async () => {
+  get.mockResolvedValue(session('new-id'))
+  expect((await restoreEnterpriseSession())?.sessionId).toBe('new-id')
+  expect(localStorage.getItem('enterprise_session')).toContain('new-id')
 })
 
 test('an unknown old session requires explicit login rather than automatic restoration', async () => {

@@ -126,6 +126,18 @@ export async function restoreEnterpriseSession() {
     // this response was in flight. A different ID represents a new session.
     const blocked = readUnconfirmedLogout()
     if (blocked && (!session.sessionId || blocked === '*' || blocked === session.sessionId)) return null
+    // A successful logout also clears the shared metadata. Never let a GET
+    // started before that logout (or a replacement login) restore stale state.
+    const latest = readEnterpriseSession()
+    if (
+      current
+        ? !latest ||
+          latest.tenantId !== current.tenantId ||
+          latest.user.id !== current.user.id ||
+          latest.sessionId !== current.sessionId
+        : Boolean(latest)
+    )
+      return null
     if (blocked) clearUnconfirmedLogout()
     if (session.csrfToken) saveCsrfToken(session.csrfToken)
     saveEnterpriseSession(session)
