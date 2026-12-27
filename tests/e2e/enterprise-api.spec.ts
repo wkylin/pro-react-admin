@@ -97,13 +97,15 @@ test(
     await preview.getByRole('textbox', { name: 'Reason for request' }).fill('Grant workspace access')
     await preview.getByRole('button', { name: 'Submit for review' }).click()
     await expect(preview).toBeHidden()
-    await expect(page.getByRole('row').filter({ hasText: address })).toContainText('Disabled')
-    await page.reload()
-    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible()
-    // Later repetitions may have more than one page of data; search verifies persistent access.
+    // Repetitions share a database; find the new user even when it is on a later page.
     const search = page
       .getByRole('searchbox', { name: 'Search records' })
       .or(page.getByRole('textbox', { name: 'Search records' }))
+    await search.fill(address)
+    await search.press('Enter')
+    await expect(page.getByRole('row').filter({ hasText: address })).toContainText('Disabled')
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible()
     await search.fill(address)
     await search.press('Enter')
     await expect(page.getByRole('row').filter({ hasText: address })).toContainText('Disabled')
