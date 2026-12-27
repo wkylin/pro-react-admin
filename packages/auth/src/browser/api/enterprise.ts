@@ -1,6 +1,7 @@
 import { apiClient, isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
 import {
   parseEnterpriseSession,
+  clearSession,
   clearUnconfirmedLogout,
   readCsrfToken,
   readEnterpriseSession,
@@ -100,13 +101,20 @@ export async function loginEnterprise(input: {
   return session
 }
 
-export async function restoreEnterpriseSession() {
+export async function restoreEnterpriseSession({ clearOnFailure = true }: { clearOnFailure?: boolean } = {}) {
   const current = readEnterpriseSession()
   const unconfirmed = readUnconfirmedLogout()
   // Without a public ID we cannot distinguish the old cookie from a new SSO
   // session, so require an explicit password or TOTP sign-in.
   if (unconfirmed === '*') return null
   const csrfToken = readCsrfToken()
+  const sessionChanged = (latest: typeof current) =>
+    current
+      ? !latest ||
+        latest.tenantId !== current.tenantId ||
+        latest.user.id !== current.user.id ||
+        latest.sessionId !== current.sessionId
+      : Boolean(latest)
   try {
     const payload = unwrapPayload(
       await apiClient.get(
@@ -129,20 +137,17 @@ export async function restoreEnterpriseSession() {
     // A successful logout also clears the shared metadata. Never let a GET
     // started before that logout (or a replacement login) restore stale state.
     const latest = readEnterpriseSession()
-    if (
-      current
-        ? !latest ||
-          latest.tenantId !== current.tenantId ||
-          latest.user.id !== current.user.id ||
-          latest.sessionId !== current.sessionId
-        : Boolean(latest)
-    )
-      return null
+    if (sessionChanged(latest)) return latest
     if (blocked) clearUnconfirmedLogout()
     if (session.csrfToken) saveCsrfToken(session.csrfToken)
     saveEnterpriseSession(session)
     return session
   } catch {
+    const latest = readEnterpriseSession()
+    if (sessionChanged(latest)) return latest
+    // Keep the identity check and cleanup in the same synchronous turn so an
+    // older restore cannot clear a replacement session after returning.
+    if (clearOnFailure && latest) clearSession()
     return null
   }
 }

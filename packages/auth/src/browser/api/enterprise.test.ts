@@ -70,8 +70,50 @@ test('an in-flight restore cannot overwrite a replacement session', async () => 
   const restoring = restoreEnterpriseSession()
   saveEnterpriseSession(session('new-id'))
   finish(session('old-id'))
-  expect(await restoring).toBeNull()
+  expect((await restoring)?.sessionId).toBe('new-id')
   expect(localStorage.getItem('enterprise_session')).toContain('new-id')
+})
+
+test('a fresh tab preserves a session created while its restore is in flight', async () => {
+  let finish!: (value: unknown) => void
+  get.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  const restoring = restoreEnterpriseSession()
+  saveEnterpriseSession(session('new-id'))
+  finish(session('old-id'))
+  expect((await restoring)?.sessionId).toBe('new-id')
+  expect(localStorage.getItem('enterprise_session')).toContain('new-id')
+})
+
+test('a failed restore does not clear a replacement session', async () => {
+  saveEnterpriseSession(session('old-id'))
+  let fail!: (error: Error) => void
+  get.mockReturnValue(new Promise((_, reject) => (fail = reject)))
+  const restoring = restoreEnterpriseSession()
+  saveEnterpriseSession(session('new-id'))
+  fail(new Error('request failed'))
+  expect((await restoring)?.sessionId).toBe('new-id')
+  expect(localStorage.getItem('enterprise_session')).toContain('new-id')
+})
+
+test('a failed restore still reports failure when the session has not changed', async () => {
+  saveEnterpriseSession(session('old-id'))
+  get.mockRejectedValue(new Error('request failed'))
+  expect(await restoreEnterpriseSession()).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toBeNull()
+})
+
+test('mock mode preserves its prior session when restoration fails', async () => {
+  saveEnterpriseSession(session('old-id'))
+  get.mockRejectedValue(new Error('request failed'))
+  expect(await restoreEnterpriseSession({ clearOnFailure: false })).toBeNull()
+  expect(localStorage.getItem('enterprise_session')).toContain('old-id')
+})
+
+test('a failed fresh-tab restore does not clear unrelated local state', async () => {
+  localStorage.setItem('token', 'unrelated-demo-token')
+  get.mockRejectedValue(new Error('request failed'))
+  expect(await restoreEnterpriseSession()).toBeNull()
+  expect(localStorage.getItem('token')).toBe('unrelated-demo-token')
 })
 
 test('a fresh tab without local metadata can restore its valid cookie', async () => {

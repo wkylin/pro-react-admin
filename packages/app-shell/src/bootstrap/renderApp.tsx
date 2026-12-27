@@ -20,7 +20,6 @@ import {
   readStoredToken,
   readCsrfToken,
   restoreEnterpriseSession,
-  clearSession,
 } from '@pro-react-admin/auth/browser'
 import { showMessage } from '@platform/feedback/message'
 import logger from '@platform/telemetry/logger'
@@ -129,14 +128,9 @@ export async function renderApp(options: RenderAppOptions) {
 
   await authService.restoreDemoSession()
   if (!getEnvBool('REACT_APP_USE_MOCK', false)) {
-    const restored = await restoreEnterpriseSession()
-    if (!restored && readEnterpriseSession()) clearSession()
+    await restoreEnterpriseSession()
   } else if (readEnterpriseSession()) {
-    try {
-      await restoreEnterpriseSession()
-    } catch {
-      clearSession()
-    }
+    await restoreEnterpriseSession({ clearOnFailure: false })
   }
 
   let sentry: typeof import('@sentry/react') | undefined
