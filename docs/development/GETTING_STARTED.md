@@ -50,7 +50,7 @@ node --input-type=module -e "import fs from 'node:fs'; if (!fs.existsSync('.env.
 | `TRACKING_API_PORT`              | `5200`：本地 API 的起始端口，占用时递增                                            |
 | `ENTERPRISE_BOOTSTRAP_*`         | 默认注释；仅首次创建真实租户时填写，完成后删除                                     |
 
-`.env.development.local` 已被 Git 忽略，模板可以提交，实际凭据只保留在本机。不要直接覆盖已有配置。前端开发入口、`api:bootstrap` 与 `pnpm --filter @pro-react-admin/admin-api dev` 都会读取它。外部命令环境变量优先于文件；配置修改后重启服务。
+`.env.development.local` 已被 Git 忽略，模板可以提交，实际凭据只保留在本机。不要直接覆盖已有配置。前端开发入口、`api:bootstrap` 与 `pnpm --filter @pro-react-admin/admin-api dev` 都会读取它。外部命令环境变量优先于文件；配置修改后重启服务。换电脑时按[本机配置备份与换机](LOCAL_ENV_BACKUP.md)打包这些本地文件。
 
 生产构建读取 `.env.production.local`，不会读取这个开发文件。Vercel 部署与 SQLite 持久化使用独立的生产配置，见[Vercel 演示登录与 SQLite 部署](../deployment/VERCEL_SQLITE.md)。
 

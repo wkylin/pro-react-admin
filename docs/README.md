@@ -16,7 +16,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 pnpm --filter @pro-react-admin/showcase dev
 ```
 
-分别启动本地 API 与展示前端；浏览器地址以终端输出为准。只启动前端、接入真实租户、使用 GitHub 演示登录等场景，请按[快速上手](development/GETTING_STARTED.md#默认应用)配置。
+分别启动本地 API 与展示前端；浏览器地址以终端输出为准。只启动前端、接入真实租户、使用 GitHub 演示登录等场景，请按[快速上手](development/GETTING_STARTED.md#默认应用)配置。本机 `*.local` 密钥和换机打包见[本机配置备份与换机](development/LOCAL_ENV_BACKUP.md)。
 
 ## 3. 开发：找到业务扩展点
 

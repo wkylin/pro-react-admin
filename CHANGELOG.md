@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.1.0](docs/releases/v7.1.0.md) (2026-12-28)
+
+### Features
+
+- Add an inline reading angle control to InteractiveBook and expose `openTilt`, `onOpenTiltChange` and `showOpenTiltControl`.
+- Expand enterprise approvals, customer management and microfrontend previews.
+
+### Bug Fixes
+
+- Refine page curvature, shadows and ribbon placement during page turns.
+- Preserve newer sessions when sign-out or session restoration finishes late.
+
 ## [7.0.3](https://github.com/wkylin/pro-react-admin/compare/v7.0.0...v7.0.3) (2026-12-26)
 
 ### Features
