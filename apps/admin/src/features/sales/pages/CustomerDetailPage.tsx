@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Empty, Input, Pagination, Skeleton, Tag, Timeline } from 'antd'
-import { LeftOutlined, PlusOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, PlusOutlined } from '@ant-design/icons'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ResourceDetailPage } from '@pro-react-admin/business-ui'
@@ -9,6 +9,7 @@ import { sales } from '../api/sales'
 import { useListFilters, useSales, useSalesAccess } from '../model/useSales'
 import { LoadError } from '../components/Common'
 import { CustomerEditor, FollowUpEditor } from '../components/Editors'
+import { RelationshipPanels } from '../components/RelationshipPanels'
 import Opportunities from '../components/Opportunities'
 import styles from './sales.module.less'
 
@@ -89,8 +90,9 @@ function Detail({ id }: { id: string }) {
     <ResourceDetailPage
       title={customer?.company || t('crm.customerDetailTitle')}
       eyebrow={
-        <Link to="/sales/customers">
-          <LeftOutlined /> {t('crm.backCustomers')}
+        <Link className={styles.backLink} to="/sales/customers">
+          <ArrowLeftOutlined aria-hidden="true" />
+          <span>{t('crm.backCustomers')}</span>
         </Link>
       }
       actions={
@@ -125,7 +127,16 @@ function Detail({ id }: { id: string }) {
                 label: t('crm.email'),
                 children: (
                   <FieldGuard permission="crm:email" fallback={<span>{t('crm.emailHidden')}</span>}>
-                    <span className={styles.wrap}>{customer.email || t('crm.emailHidden')}</span>
+                    <span className={styles.wrap}>{customer.email || t('crm.notProvided')}</span>
+                  </FieldGuard>
+                ),
+              },
+              {
+                key: 'phone',
+                label: t('crm.phone'),
+                children: (
+                  <FieldGuard permission="crm:phone" fallback={<span>{t('crm.phoneHidden')}</span>}>
+                    <span className={styles.wrap}>{customer.phone || t('crm.notProvided')}</span>
                   </FieldGuard>
                 ),
               },
@@ -142,6 +153,7 @@ function Detail({ id }: { id: string }) {
         customer && (
           <>
             <History customerId={id} />
+            <RelationshipPanels customer={customer} />
             <Opportunities customer={customer} />
             {editor === 'edit' && update && <CustomerEditor customer={customer} onClose={() => setEditor(undefined)} />}
             {editor === 'followUp' && create && (

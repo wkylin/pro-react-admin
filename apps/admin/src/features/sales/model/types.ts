@@ -6,6 +6,7 @@ export interface CustomerDraft {
   company: string
   contact: string
   email: string
+  phone?: string
 }
 
 export interface Customer extends CustomerDraft {
@@ -14,6 +15,65 @@ export interface Customer extends CustomerDraft {
   owner: string
   ownerName: string
   nextFollowUpOn?: string
+}
+
+export const relationKinds = ['partner', 'subsidiary', 'referral', 'other'] as const
+export type RelationKind = (typeof relationKinds)[number]
+
+export interface Contact {
+  id: string
+  customerId: string
+  name: string
+  email: string
+  phone: string
+  title: string
+  primaryContact: boolean
+  createdAt: string
+}
+
+export interface ContactDraft {
+  name: string
+  email: string
+  phone?: string
+  title?: string
+}
+
+export interface FollowUpTask {
+  id: string
+  customerId: string
+  title: string
+  dueOn: string | null
+  status: 'open' | 'done'
+  ownerId: string
+  createdAt: string
+}
+
+export interface TaskDraft {
+  title: string
+  dueOn?: string
+}
+
+export interface CustomerRelation {
+  id: string
+  relatedCustomerId: string
+  relatedCompany: string
+  kind: RelationKind
+  createdAt: string
+}
+
+export interface RelationDraft {
+  relatedCustomerId: string
+  kind: RelationKind
+}
+
+export interface CustomerExportRow {
+  id: string
+  company: string
+  contact: string
+  email: string
+  phone: string
+  status: string
+  owner: string
 }
 
 export interface FollowUpDraft {

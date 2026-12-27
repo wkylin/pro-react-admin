@@ -1,19 +1,43 @@
 import { useState } from 'react'
-import { Button, Empty, Grid, Select, Tag } from 'antd'
+import { App, Button, Empty, Form, Grid, Input, Select, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ResourceListPage } from '@pro-react-admin/business-ui'
 import { FieldGuard } from '@pro-react-admin/app-shell'
-import { sales } from '../api/sales'
+import { sales, errorKey } from '../api/sales'
 import { CustomerEditor } from '../components/Editors'
-import type { Customer } from '../model/types'
+import { Editor } from '../components/Common'
+import type { Customer, CustomerDraft } from '../model/types'
 import { refreshSales, useSales, useSalesAccess, useSalesListQuery } from '../model/useSales'
 import styles from './sales.module.less'
 
+function parseImportRows(text: string): CustomerDraft[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [company, contact, email, phone] = line.split(',').map((part) => part.trim())
+      if (!company || !contact || !email) throw new Error('invalid_import')
+      return { company, contact, email, ...(phone ? { phone } : {}) }
+    })
+}
+
+function downloadExport(filename: string, rows: unknown[]) {
+  const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export default function CustomersPage() {
   const { t } = useTranslation()
-  const { create, update } = useSalesAccess()
+  const { message } = App.useApp()
+  const { create, update, import: canImport, export: canExport } = useSalesAccess()
   const list = useSalesListQuery()
   const status =
     typeof list.query.filters?.status === 'string' ? (list.query.filters.status as Customer['status']) : undefined
@@ -24,6 +48,7 @@ export default function CustomersPage() {
     status,
   })
   const [editor, setEditor] = useState<Customer | 'new'>()
+  const [importing, setImporting] = useState(false)
   const compact = !Grid.useBreakpoint().lg
   const statusTag = (item: Customer) => (
     <Tag color={item.status === 'customer' ? 'success' : 'blue'}>{t(`crm.statuses.${item.status}`)}</Tag>
@@ -48,10 +73,6 @@ export default function CustomersPage() {
         firstText: t('patterns.table.firstColumns'),
         densityText: t('patterns.table.columnSettings'),
       }}
-      exportFilename="customers"
-      exportColumns={['id', 'company', 'contact', 'email', 'ownerName', 'status']}
-      exportCsvText={t('admin.exportCsv')}
-      exportJsonText={t('admin.exportJson')}
       selectedText={(count) => t('admin.selectedCount', { count })}
       tableClassName={styles.table}
       filters={
@@ -92,7 +113,10 @@ export default function CustomersPage() {
                   {statusTag(item)}
                   <span>{item.contact}</span>
                   <FieldGuard permission="crm:email" fallback={<span>{t('crm.emailHidden')}</span>}>
-                    <span>{item.email || t('crm.emailHidden')}</span>
+                    <span>{item.email || t('crm.notProvided')}</span>
+                  </FieldGuard>
+                  <FieldGuard permission="crm:phone" fallback={<span>{t('crm.phoneHidden')}</span>}>
+                    <span>{item.phone || t('crm.notProvided')}</span>
                   </FieldGuard>
                   <span className={styles.muted}>
                     {t('crm.owner')} · {item.ownerName || t('sales.unassigned')}
@@ -116,7 +140,13 @@ export default function CustomersPage() {
                 permission="crm:email"
                 fallback={<span className={styles.muted}>{t('crm.emailHidden')}</span>}
               >
-                <span className={styles.muted}>{item.email || t('crm.emailHidden')}</span>
+                <span className={styles.muted}>{item.email || t('crm.notProvided')}</span>
+              </FieldGuard>
+              <FieldGuard
+                permission="crm:phone"
+                fallback={<span className={styles.muted}>{t('crm.phoneHidden')}</span>}
+              >
+                <span className={styles.muted}>{item.phone || t('crm.notProvided')}</span>
               </FieldGuard>
             </div>
           ),
@@ -172,15 +202,70 @@ export default function CustomersPage() {
         }))
       }}
       actions={
-        create && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor('new')}>
-            {t('crm.newCustomer')}
-          </Button>
-        )
+        <Space wrap>
+          {canExport && (
+            <Button
+              onClick={() =>
+                void sales.exportCustomers().then(
+                  (result) => {
+                    if (result.pending) {
+                      void message.info(t('crm.exportPending'))
+                      return
+                    }
+                    downloadExport('customers.json', result.items)
+                    void message.success(t('crm.exported'))
+                  },
+                  (cause) => message.error(t(errorKey(cause, 'sales.loadFailed')))
+                )
+              }
+            >
+              {t('crm.exportCustomers')}
+            </Button>
+          )}
+          {canImport && <Button onClick={() => setImporting(true)}>{t('crm.importCustomers')}</Button>}
+          {create && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor('new')}>
+              {t('crm.newCustomer')}
+            </Button>
+          )}
+        </Space>
       }
     >
       {editor && (editor === 'new' ? create : update) && (
         <CustomerEditor customer={editor === 'new' ? undefined : editor} onClose={() => setEditor(undefined)} />
+      )}
+      {importing && canImport && (
+        <Editor<{ rows: string }>
+          title={t('crm.importCustomers')}
+          onClose={() => setImporting(false)}
+          success={(result) =>
+            result && typeof result === 'object' && 'pending' in result && result.pending
+              ? null
+              : t('crm.imported', {
+                  count:
+                    result && typeof result === 'object' && 'created' in result && typeof result.created === 'number'
+                      ? result.created
+                      : 0,
+                })
+          }
+          save={async ({ rows }) => {
+            let parsed: CustomerDraft[]
+            try {
+              parsed = parseImportRows(rows)
+            } catch {
+              throw Object.assign(new Error('invalid_import'), { status: 400 })
+            }
+            if (!parsed.length) throw Object.assign(new Error('invalid_import'), { status: 400 })
+            const result = await sales.importCustomers(parsed)
+            if (result.pending) void message.info(t('crm.importPending'))
+            return result
+          }}
+        >
+          <p>{t('crm.importHint')}</p>
+          <Form.Item name="rows" rules={[{ required: true, message: t('crm.importInvalid') }]}>
+            <Input.TextArea aria-label={t('crm.importCustomers')} rows={8} />
+          </Form.Item>
+        </Editor>
       )}
     </ResourceListPage>
   )

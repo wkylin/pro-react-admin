@@ -390,6 +390,10 @@
     "permission": "system:read",
     "title": "登录"
   },
+  "/invite": {
+    "permission": "system:read",
+    "title": "接受邀请"
+  },
   "/signup": {
     "permission": "system:read",
     "title": "注册"
@@ -670,6 +674,26 @@
       "parent": "/administration",
       "order": 4,
       "icon": "SafetyCertificateOutlined"
+    }
+  },
+  "/administration/invitations": {
+    "title": "成员邀请",
+    "i18nKey": "admin.invitations",
+    "permission": "user:read",
+    "menu": {
+      "parent": "/administration",
+      "order": 6,
+      "icon": "SendOutlined"
+    }
+  },
+  "/administration/departments": {
+    "title": "部门管理",
+    "i18nKey": "admin.departments",
+    "permission": "user:read",
+    "menu": {
+      "parent": "/administration",
+      "order": 7,
+      "icon": "ApartmentOutlined"
     }
   },
   "/patterns": {

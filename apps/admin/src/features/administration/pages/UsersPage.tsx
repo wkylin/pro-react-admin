@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Alert,
   App,
@@ -10,22 +10,26 @@ import {
   Select,
   Space,
   Tag,
+  TreeSelect,
   Typography,
   type TableProps,
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { useActiveSearchParams } from '@platform/keep-alive'
-import { useCheckPermission } from '@pro-react-admin/auth/browser'
+import { useActivate, useActiveSearchParams } from '@platform/keep-alive'
+import { readEnterpriseSession, useCheckPermission } from '@pro-react-admin/auth/browser'
 import { ResourceFormModal, ResourceListPage, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import { useResourceList } from '../model/useResourceList'
 import { useAdministration } from '../model/AdministrationProvider'
 import type { ManagedRole, ManagedUser } from '../model/resources'
+import { operations, type Department } from '../api/operations'
+import { departmentSelectTree } from '../model/departments'
 import styles from './workspace.module.less'
 import AccessProposalModal, { type PendingProposal } from './AccessProposalModal'
 import DirectorySelect from './DirectorySelect'
+import ScimPanel from './ScimPanel'
 
-type UserInput = Omit<ManagedUser, 'id'> & { password?: string }
+type UserInput = Omit<ManagedUser, 'id'> & { password?: string; departmentId?: string | null }
 export default function UsersPage() {
   const { t } = useTranslation()
   const screens = Grid.useBreakpoint()
@@ -44,7 +48,19 @@ export default function UsersPage() {
   const [pending, setPending] = useState<PendingProposal | null>(null)
   const [dirty, setDirty] = useState(false)
   const [selected, setSelected] = useState<ManagedUser[]>([])
+  const [departments, setDepartments] = useState<Department[]>([])
+  const [offboarding, setOffboarding] = useState<ManagedUser>()
+  const [reassignTo, setReassignTo] = useState<string>()
+  const currentUserId = readEnterpriseSession()?.user.id
   useDirtyFormGuard(editing !== null && dirty, t('admin.unsavedChanges'))
+  const loadDepartments = useCallback(() => {
+    if (demo) return
+    void operations.listDepartments().then(setDepartments, () => setDepartments([]))
+  }, [demo])
+  useEffect(() => {
+    loadDepartments()
+  }, [loadDepartments])
+  useActivate(loadDepartments)
   const open = (user: ManagedUser | 'new') => {
     setError(undefined)
     setSelectedRole(undefined)
@@ -63,6 +79,8 @@ export default function UsersPage() {
     const input = await form.validateFields().catch(() => null)
     if (!input) return
     if (input.password === '') delete input.password
+    const departmentId = input.departmentId ?? null
+    delete input.departmentId
     setBusy(true)
     try {
       const accessChanged =
@@ -70,6 +88,7 @@ export default function UsersPage() {
           ? input.status === 'active' && !!selectedRole?.permissions.length
           : input.role !== editing.role || input.status !== editing.status
       const governed = accessChanged && (await access.governance()).requiresApproval
+      let savedId = editing === 'new' ? undefined : editing.id
       if (governed) {
         const target =
           editing === 'new'
@@ -79,14 +98,17 @@ export default function UsersPage() {
                 email: input.email,
                 ...(input.password ? { password: input.password } : {}),
               })
+        savedId = target.id
         const change = {
           kind: 'user' as const,
           targetId: target.id,
           change: { role: input.role, status: input.status },
         }
         setPending({ change, target: target.email, created: editing === 'new' })
-      } else if (editing === 'new') await provider.create('users', input)
+      } else if (editing === 'new') savedId = (await provider.create('users', input)).id
       else await provider.update('users', editing.id, input)
+      if (!demo && savedId && (editing === 'new' || departmentId !== (editing.departmentId ?? null)))
+        await operations.assignDepartment(savedId, departmentId)
       setEditing(null)
       setDirty(false)
       list.reload()
@@ -145,14 +167,45 @@ export default function UsersPage() {
       ),
     },
     {
+      title: t('admin.department'),
+      dataIndex: 'departmentId',
+      responsive: ['lg'],
+      render: (departmentId: string | null | undefined) =>
+        departments.find((item) => item.id === departmentId)?.name || t('admin.departmentNone'),
+    },
+    {
       title: t('admin.actions'),
       key: 'actions',
       render: (_, user) => (
-        <Space>
+        <Space wrap>
           {updateAllowed && (
             <Button type="link" onClick={() => open(user)}>
               {t('admin.edit')}
             </Button>
+          )}
+          {updateAllowed && !demo && user.id !== currentUserId && user.status === 'active' && (
+            <Button
+              type="link"
+              onClick={() => {
+                setReassignTo(undefined)
+                setOffboarding(user)
+              }}
+            >
+              {t('admin.offboard')}
+            </Button>
+          )}
+          {updateAllowed && !demo && user.id !== currentUserId && (
+            <Popconfirm
+              title={t('admin.totpResetConfirm')}
+              onConfirm={() =>
+                void operations.resetMemberTotp(user.id).then(
+                  () => message.success(t('admin.totpResetDone')),
+                  (reason) => message.error(reason instanceof Error ? reason.message : t('admin.saveFailed'))
+                )
+              }
+            >
+              <Button type="link">{t('admin.totpReset')}</Button>
+            </Popconfirm>
           )}
           {deleteAllowed && (
             <Popconfirm
@@ -174,7 +227,13 @@ export default function UsersPage() {
     <ResourceListPage
       title={t('admin.users')}
       description={t('admin.usersDescription')}
-      notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
+      notice={
+        demo ? (
+          <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />
+        ) : updateAllowed ? (
+          <ScimPanel />
+        ) : undefined
+      }
       onSearch={list.search}
       searchValue={list.query.search}
       searchPlaceholder={t('admin.searchPlaceholder')}
@@ -260,7 +319,13 @@ export default function UsersPage() {
             editing === 'new'
               ? { status: 'active' }
               : editing
-                ? { name: editing.name, email: editing.email, role: editing.role, status: editing.status }
+                ? {
+                    name: editing.name,
+                    email: editing.email,
+                    role: editing.role,
+                    status: editing.status,
+                    departmentId: editing.departmentId ?? undefined,
+                  }
                 : undefined
           }
         >
@@ -289,7 +354,47 @@ export default function UsersPage() {
           <Form.Item name="status" label={t('admin.status')} rules={[{ required: true }]}>
             <Select options={['active', 'disabled'].map((value) => ({ value, label: t(`admin.${value}`) }))} />
           </Form.Item>
+          {!demo && (
+            <Form.Item name="departmentId" label={t('admin.department')}>
+              <TreeSelect
+                allowClear
+                treeDefaultExpandAll
+                placeholder={t('admin.departmentNone')}
+                treeData={departmentSelectTree(departments)}
+              />
+            </Form.Item>
+          )}
         </Form>
+      </ResourceFormModal>
+      <ResourceFormModal
+        title={t('admin.offboard')}
+        open={Boolean(offboarding)}
+        busy={busy}
+        error={error}
+        okText={t('admin.offboard')}
+        cancelText={t('admin.cancel')}
+        onCancel={() => setOffboarding(undefined)}
+        onOk={() => {
+          if (!offboarding) return
+          setBusy(true)
+          void operations
+            .offboardUser(offboarding.id, reassignTo)
+            .then(() => {
+              setOffboarding(undefined)
+              list.reload()
+              void message.success(t('admin.offboarded'))
+            })
+            .catch((reason) => setError(reason instanceof Error ? reason.message : t('admin.saveFailed')))
+            .finally(() => setBusy(false))
+        }}
+      >
+        <Typography.Paragraph>{t('admin.offboardConfirm')}</Typography.Paragraph>
+        <DirectorySelect
+          directory="users"
+          value={reassignTo}
+          onChange={(value) => setReassignTo(typeof value === 'string' ? value : undefined)}
+          placeholder={t('admin.offboardReassign')}
+        />
       </ResourceFormModal>
       {pending && <AccessProposalModal pending={pending} onClose={() => setPending(null)} />}
     </ResourceListPage>

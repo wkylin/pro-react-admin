@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import type { PostgresEnterpriseStore } from './postgres-store.mts'
 import { CRM_SCHEMA_SQL } from './crm-schema.mts'
 import { ASSISTANT_SCHEMA_SQL } from './assistant-schema.mts'
+import { OPERATIONS_2027_POSTGRES_SQL } from './operations2027.mts'
+import { DEPARTMENT_HIERARCHY_POSTGRES_SQL } from './department-hierarchy.mts'
 
 // PostgreSQL starts at version 1 with the complete SQLite v5 business model.
 // Later changes belong in a new entry; never edit a migration already deployed.
@@ -298,7 +300,7 @@ const WORKFLOW_SQL = [
   `CREATE INDEX IF NOT EXISTS access_request_attachments_request ON access_request_attachments(tenant_id, request_id, created_at, id)`,
 ] as const
 
-export const POSTGRES_SCHEMA_VERSION = 9
+export const POSTGRES_SCHEMA_VERSION = 11
 // CRM tables are created by migration 3. Later schema versions must not hide them.
 export const POSTGRES_CRM_SCHEMA_VERSION = 3
 const migrations = [
@@ -311,6 +313,8 @@ const migrations = [
   OIDC_SCHEMA_SQL,
   ACCESS_LIFECYCLE_SQL,
   WORKFLOW_SQL,
+  OPERATIONS_2027_POSTGRES_SQL,
+  DEPARTMENT_HIERARCHY_POSTGRES_SQL,
 ] as const
 const checksums = migrations.map((statements) => createHash('sha256').update(statements.join('\n')).digest('hex'))
 

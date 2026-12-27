@@ -38,6 +38,8 @@ export function useSalesAccess() {
     read,
     create: read && hasEffectivePermission(current, 'crm:create'),
     update: read && hasEffectivePermission(current, 'crm:update'),
+    import: read && hasEffectivePermission(current, 'crm:import'),
+    export: read && hasEffectivePermission(current, 'crm:export'),
     scope: JSON.stringify(current?.roles ?? []),
   }
 }

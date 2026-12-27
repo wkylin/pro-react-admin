@@ -6,15 +6,15 @@
 
 | 指标                          | 数量 | 统计口径                                                            |
 | ----------------------------- | ---: | ------------------------------------------------------------------- |
-| 应用与公共包源码文件          |  762 | 包含源码、样式、资源与配置文件                                      |
-| TS/JS 源文件                  |  620 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
-| `packages/wui-react/src` 文件 |  564 | 组件库源码、stories 与组件文档                                      |
-| 组件库 TS/JS 源文件           |  395 | 组件库自身源码，不含 MDX                                            |
-| 样式文件                      |   68 | Less、CSS、SCSS                                                     |
-| CSS Modules                   |   62 | 文件名含 `.module.`                                                 |
+| 应用与公共包源码文件          |  792 | 包含源码、样式、资源与配置文件                                      |
+| TS/JS 源文件                  |  649 | `.ts/.tsx/.js/.jsx` 等源码扩展名                                    |
+| `packages/wui-react/src` 文件 |  567 | 组件库源码、stories 与组件文档                                      |
+| 组件库 TS/JS 源文件           |  398 | 组件库自身源码，不含 MDX                                            |
+| 样式文件                      |   69 | Less、CSS、SCSS                                                     |
+| CSS Modules                   |   63 | 文件名含 `.module.`                                                 |
 | Storybook stories             |  162 | `*.stories.*`                                                       |
-| TS/JS 测试文件                |  128 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
-| 根 package scripts            |  108 | `package.json#scripts` 命令数                                       |
+| TS/JS 测试文件                |  135 | 应用源码与组件库 package 下的 `*.test.*`/`*.spec.*`；不含仓库级 E2E |
+| 根 package scripts            |  109 | `package.json#scripts` 命令数                                       |
 | pnpm workspace 项目           |   21 | `pnpm-workspace.yaml` 中的工作区条目                                |
 
 ## 可复用模块分类
@@ -24,7 +24,7 @@
 | `apps/showcase/src/components` 与 `packages/app-shell/src/components` |   13 | 含 `index.*` 的模块目录                                   |
 | `apps/showcase/src/components/stateful`                               |    0 | 含 `index.*` 的直接子目录                                 |
 | `apps/showcase/src/components` 独立目录                               |    8 | 未归入现有分类目录的直接子目录                            |
-| `packages/app-shell/src/auth/components` TSX 文件                     |    6 | 认证、鉴权和权限守卫相关模块                              |
+| `packages/app-shell/src/auth/components` TSX 文件                     |    7 | 认证、鉴权和权限守卫相关模块                              |
 | `apps/showcase/src/hooks` 与 `packages/app-shell/src/hooks`           |   23 | 含入口文件的直接 Hook 模块目录，不含聚合入口              |
 | 已删除的 `src/shared/ui`                                              |    0 | 跨应用控件见 `packages/business-ui`                       |
 | `packages/business-ui/src`                                            |    3 | 跨应用后台页面控件                                        |
@@ -184,7 +184,7 @@
 
 ## 鉴权与权限组件文件
 
-| 模块              | 模块             | 模块           | 模块               |
-| ----------------- | ---------------- | -------------- | ------------------ |
-| `AccessGate`      | `AuthButton`     | `AuthShowcase` | `EnterpriseSignIn` |
-| `PermissionGuard` | `ProtectedRoute` |                |                    |
+| 模块         | 模块              | 模块             | 模块               |
+| ------------ | ----------------- | ---------------- | ------------------ |
+| `AccessGate` | `AuthButton`      | `AuthShowcase`   | `EnterpriseSignIn` |
+| `FieldGuard` | `PermissionGuard` | `ProtectedRoute` |                    |

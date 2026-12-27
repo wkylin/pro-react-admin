@@ -20,6 +20,11 @@ test('discovers administration routes from the admin app source root', () => {
   assert.ok(administrationRoutes.every((route) => route.file.startsWith('apps/admin/src/features/administration/')))
 })
 
+test('discovers the admin invitation accept route', () => {
+  const invite = collectRouteDeclarations().find((route) => route.path === '/invite')
+  assert.equal(invite?.file, 'apps/admin/src/routers/index.tsx')
+})
+
 test('discovers notifications routes from the admin app source root', () => {
   const adminRoutes = collectRouteDeclarations()
     .filter((route) => route.file.startsWith('apps/admin/src/features/notifications/'))

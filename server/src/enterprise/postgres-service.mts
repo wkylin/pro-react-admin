@@ -11,7 +11,7 @@ import {
   base32,
   createRecoveryCodes,
   createTotpSecret,
-  decryptTotpSecret,
+  decryptTotpSecretWithKeys,
   encryptTotpSecret,
   matchTotp,
   otpauthUri,
@@ -86,6 +86,61 @@ import {
   resolveOidcConfig,
   verifyIdToken,
 } from './oidc.mts'
+import { auditEntryHash } from './audit-chain.mts'
+import { assertPublicHttpsUrl } from './webhook.mts'
+import {
+  acceptInvitation,
+  archiveAudit,
+  assignDepartment,
+  changeOwnPassword,
+  completeTask,
+  createContact,
+  createDepartment,
+  deleteDepartment,
+  createInvitation,
+  createRelation,
+  createTask,
+  downloadAttachment,
+  exportCustomers,
+  flushAuditWebhooks,
+  getAuditWebhook,
+  importCustomers,
+  listAuditArchives,
+  listContacts,
+  listDepartmentMembers,
+  listDepartments,
+  listInvitations,
+  listRelations,
+  listTasks,
+  mergeCustomers,
+  offboardUser,
+  parseAttachmentContent,
+  previewInvitation,
+  resetMemberTotp,
+  revokeInvitation,
+  saveAuditWebhook,
+  updateDepartment,
+  verifyTenantAuditChain,
+} from './control-ops.mts'
+import {
+  assertImportPayload,
+  authenticateScim,
+  consumeApprovedExport,
+  createScimGroup,
+  createScimUser,
+  createTransferRequest,
+  decideTransferRequest,
+  findOpenExportRequest,
+  getScimStatus,
+  getScimUser,
+  issueScimToken,
+  listScimGroups,
+  listScimUsers,
+  listTransferRequests,
+  patchScimGroup,
+  patchScimUser,
+  revokeScimToken,
+} from './directory-ops.mts'
 
 const require = createRequire(import.meta.url)
 const { currentRequestContext } = require('./request-context.cjs') as {
@@ -103,6 +158,10 @@ const permissionCatalog = new Set([
   'crm:create',
   'crm:update',
   'crm:email',
+  'crm:phone',
+  'crm:amount',
+  'crm:export',
+  'crm:import',
   'assistant:read',
   'assistant:*',
   'notification:read',
@@ -232,6 +291,7 @@ export class PostgresEnterpriseService {
   idleTimeoutMs: number
   now: () => number
   totpKey?: Buffer
+  totpPreviousKey?: Buffer
   oidc: OidcIdentityProvider
   private schemaVersion: number
   constructor(
@@ -241,6 +301,7 @@ export class PostgresEnterpriseService {
       idleTimeoutMs = 30 * 60 * 1000,
       now = Date.now,
       totpKey,
+      totpPreviousKey,
       schemaVersion = POSTGRES_SCHEMA_VERSION,
       oidcEnv = process.env,
       oidcFetch = fetch,
@@ -249,6 +310,7 @@ export class PostgresEnterpriseService {
       idleTimeoutMs?: number
       now?: () => number
       totpKey?: Buffer
+      totpPreviousKey?: Buffer
       schemaVersion?: number
       oidcEnv?: NodeJS.ProcessEnv
       oidcFetch?: typeof fetch
@@ -264,8 +326,22 @@ export class PostgresEnterpriseService {
     this.idleTimeoutMs = idleTimeoutMs
     this.now = now
     if (totpKey && totpKey.length !== 32) throw new Error('TOTP encryption key must be 32 bytes')
+    if (totpPreviousKey && totpPreviousKey.length !== 32)
+      throw new Error('Previous TOTP encryption key must be 32 bytes')
     this.totpKey = totpKey
+    this.totpPreviousKey = totpPreviousKey
     this.oidc = new OidcIdentityProvider(resolveOidcConfig(oidcEnv), oidcFetch)
+  }
+  private operationsReady() {
+    return this.schemaVersion >= 11
+  }
+  private requireOperations() {
+    if (!this.operationsReady()) return fail(409, 'schema_upgrade_required')
+  }
+  private selectColumns(resource: Resource) {
+    if (resource === 'users' && this.operationsReady())
+      return 'id,name,email,role,status,department_id AS "departmentId"'
+    return selects[resource]
   }
   private oidcReady() {
     return this.schemaVersion >= 7
@@ -275,7 +351,7 @@ export class PostgresEnterpriseService {
     if (stored && !this.totpKey) throw new Error('ENTERPRISE_TOTP_KEY is required for stored authenticators')
     if (stored && this.totpKey) {
       try {
-        decryptTotpSecret(stored.secret_ciphertext, this.totpKey, stored.principal_id)
+        decryptTotpSecretWithKeys(stored.secret_ciphertext, this.totpKey, stored.principal_id, this.totpPreviousKey)
       } catch {
         throw new Error('ENTERPRISE_TOTP_KEY cannot decrypt stored authenticators')
       }
@@ -307,25 +383,97 @@ export class PostgresEnterpriseService {
       )
       return
     }
+    const auditId = randomUUID()
+    const at = new Date(this.now()).toISOString()
+    const beforeJson = redactAuditJson(extra.before)
+    const afterJson = redactAuditJson(extra.after)
+    if (!this.operationsReady()) {
+      await this.store.run(
+        `INSERT INTO audit
+          (id,tenant_id,actor,action,resource,"recordId",at,request_id,principal_id,ip_address,user_agent,outcome,before_json,after_json)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        auditId,
+        principal.tenantId,
+        principal.user.email,
+        action,
+        resource,
+        id,
+        at,
+        context.requestId ?? null,
+        principal.principalId ?? null,
+        context.ipAddress ?? null,
+        context.userAgent ?? null,
+        extra.outcome ?? 'success',
+        beforeJson,
+        afterJson
+      )
+      return
+    }
+    const payload = {
+      id: auditId,
+      tenantId: principal.tenantId,
+      actor: principal.user.email,
+      action,
+      resource,
+      recordId: id,
+      at,
+      requestId: context.requestId ?? null,
+      principalId: principal.principalId ?? null,
+      ipAddress: context.ipAddress ?? null,
+      userAgent: context.userAgent ?? null,
+      outcome: extra.outcome ?? 'success',
+      beforeJson,
+      afterJson,
+    }
+    const head = await this.store.one<{ entry_hash: string }>(
+      'SELECT entry_hash FROM audit_chain_heads WHERE tenant_id=?',
+      principal.tenantId
+    )
+    const previous = head?.entry_hash ?? ''
+    const entry = auditEntryHash(previous, payload)
     await this.store.run(
       `INSERT INTO audit
-        (id,tenant_id,actor,action,resource,"recordId",at,request_id,principal_id,ip_address,user_agent,outcome,before_json,after_json)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      randomUUID(),
+        (id,tenant_id,actor,action,resource,"recordId",at,request_id,principal_id,ip_address,user_agent,outcome,before_json,after_json,prev_hash,entry_hash)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      auditId,
       principal.tenantId,
       principal.user.email,
       action,
       resource,
       id,
-      new Date(this.now()).toISOString(),
-      context.requestId ?? null,
-      principal.principalId ?? null,
-      context.ipAddress ?? null,
-      context.userAgent ?? null,
-      extra.outcome ?? 'success',
-      redactAuditJson(extra.before),
-      redactAuditJson(extra.after)
+      at,
+      payload.requestId,
+      payload.principalId,
+      payload.ipAddress,
+      payload.userAgent,
+      payload.outcome,
+      beforeJson,
+      afterJson,
+      previous,
+      entry
     )
+    await this.store.run(
+      `INSERT INTO audit_chain_heads (tenant_id,entry_hash,audit_id) VALUES (?,?,?)
+       ON CONFLICT (tenant_id) DO UPDATE SET entry_hash=excluded.entry_hash,audit_id=excluded.audit_id`,
+      principal.tenantId,
+      entry,
+      auditId
+    )
+    const hook = await this.store.one<{ enabled: number }>(
+      'SELECT enabled FROM audit_webhooks WHERE tenant_id=?',
+      principal.tenantId
+    )
+    if (hook?.enabled) {
+      await this.store.run(
+        `INSERT INTO audit_webhook_outbox (id,tenant_id,audit_id,payload_json,status,attempts,created_at)
+         VALUES (?,?,?,?,'pending',0,?)`,
+        randomUUID(),
+        principal.tenantId,
+        auditId,
+        JSON.stringify(payload),
+        at
+      )
+    }
   }
   async auditDenied(principal: Principal, action: string, resource: string, id: string) {
     await this.audit(principal, action, resource, id, { outcome: 'denied' })
@@ -623,6 +771,18 @@ export class PostgresEnterpriseService {
   private requireTotpKey(): Buffer {
     return this.totpKey ?? fail(503, 'totp_unavailable')
   }
+  private async decryptStoredTotp(row: TotpRow): Promise<Buffer> {
+    const key = this.requireTotpKey()
+    const opened = decryptTotpSecretWithKeys(row.secret_ciphertext, key, row.principal_id, this.totpPreviousKey)
+    if (opened.rotated) {
+      await this.store.run(
+        'UPDATE totp_credentials SET secret_ciphertext=? WHERE principal_id=?',
+        encryptTotpSecret(opened.secret, key, row.principal_id),
+        row.principal_id
+      )
+    }
+    return opened.secret
+  }
   private async consumeSecondFactor(
     row: TotpRow,
     totpCode: unknown,
@@ -630,7 +790,7 @@ export class PostgresEnterpriseService {
   ): Promise<'totp' | 'recovery'> {
     if (totpCode !== undefined && recoveryCode !== undefined) return fail(400, 'multiple_second_factors')
     if (totpCode !== undefined) {
-      const secret = decryptTotpSecret(row.secret_ciphertext, this.requireTotpKey(), row.principal_id)
+      const secret = await this.decryptStoredTotp(row)
       const step = matchTotp(secret, totpCode, this.now())
       if (step === null || (row.last_used_step !== null && step <= row.last_used_step))
         return fail(401, 'invalid_second_factor')
@@ -752,7 +912,7 @@ export class PostgresEnterpriseService {
       if (!row || row.enabled) return fail(409, 'totp_setup_required')
       if (row.pending_expires_at === null || row.pending_expires_at <= this.now())
         return fail(409, 'totp_setup_expired')
-      const secret = decryptTotpSecret(row.secret_ciphertext, this.requireTotpKey(), actor.principalId)
+      const secret = await this.decryptStoredTotp(row)
       const step = matchTotp(secret, input.code, this.now())
       if (step === null) return fail(401, 'invalid_second_factor')
       await this.store.run(
@@ -858,11 +1018,22 @@ export class PostgresEnterpriseService {
       sessionHash: hash,
       sessionId: session.id ?? undefined,
       csrfHash: session.csrf_hash,
+      departmentId: this.operationsReady()
+        ? ((user as UserRow & { department_id?: string | null }).department_id ?? null)
+        : null,
     }
   }
   assertCsrf(principal: Principal, csrfToken: unknown) {
     if (typeof csrfToken !== 'string' || !csrfToken || !principal.csrfHash) return fail(403, 'csrf_required')
     if (!hashesEqual(tokenHash(csrfToken), principal.csrfHash)) return fail(403, 'csrf_invalid')
+  }
+  csrfMatches(principal: Principal, csrfToken: unknown) {
+    return (
+      typeof csrfToken === 'string' &&
+      !!csrfToken &&
+      !!principal.csrfHash &&
+      hashesEqual(tokenHash(csrfToken), principal.csrfHash)
+    )
   }
   async rotateCsrf(principal: Principal) {
     const csrfToken = randomBytes(32).toString('base64url')
@@ -1318,20 +1489,26 @@ export class PostgresEnterpriseService {
   }
   async listCrm(principal: Principal, resource: CrmResource, value: unknown) {
     await this.ensureCrmReady()
-    return listCrm(this.store, principal, resource, value)
+    return listCrm(this.store, principal, resource, value, { operations2027: this.operationsReady() })
   }
   async getCrm(principal: Principal, resource: CrmResource, id: string) {
     await this.ensureCrmReady()
     return redactCrmRecord(
       principal,
-      crmRecord(await this.store.one<Record<string, unknown>>(...crmDetail(principal, resource, id)))
+      crmRecord(
+        await this.store.one<Record<string, unknown>>(
+          ...crmDetail(principal, resource, id, { operations2027: this.operationsReady() })
+        )
+      )
     )
   }
   async writeCrm(principal: Principal, resource: CrmResource, id: string | undefined, value: unknown) {
     await this.ensureCrmReady()
     return this.store.transaction(async () => {
       const actor = await this.authenticateHash(principal.sessionHash)
-      const change = crmMutation(actor, resource, id, value, new Date(this.now()).toISOString())
+      const change = crmMutation(actor, resource, id, value, new Date(this.now()).toISOString(), {
+        operations2027: this.operationsReady(),
+      })
       for (const { query, code } of change.checks) {
         if (!(await this.store.one(...query))) return fail(code === 'invalid_owner' ? 400 : 404, code)
       }
@@ -1383,7 +1560,7 @@ export class PostgresEnterpriseService {
     const total =
       (await this.store.one<{ total: number }>(`SELECT COUNT(*) AS total FROM ${resource} WHERE ${where}`, ...bindings))
         ?.total ?? 0
-    const columns = resource === 'roles' ? `${selects.roles},role_scopes.scopes` : selects[resource]
+    const columns = resource === 'roles' ? `${selects.roles},role_scopes.scopes` : this.selectColumns(resource)
     const source =
       resource === 'roles'
         ? 'roles LEFT JOIN role_scopes ON role_scopes.tenant_id=roles.tenant_id AND role_scopes.role_code=roles.code'
@@ -1420,7 +1597,7 @@ export class PostgresEnterpriseService {
   async getOne(principal: Principal, resource: Resource, id: string) {
     this.require(principal, `${resourcePermission[resource]}:read`, id)
     const row = await this.store.one<Record<string, unknown>>(
-      `SELECT ${selects[resource]} FROM ${resource} WHERE tenant_id=? AND id=?`,
+      `SELECT ${this.selectColumns(resource)} FROM ${resource} WHERE tenant_id=? AND id=?`,
       principal.tenantId,
       id
     )
@@ -1846,7 +2023,8 @@ export class PostgresEnterpriseService {
             stage: next.stage,
             ...(next.lostReason ? { lostReason: next.lostReason } : {}),
           },
-          decidedAt
+          decidedAt,
+          { operations2027: this.operationsReady() }
         )
         for (const { query, code } of mutation.checks) {
           if (!(await this.store.one(...query))) return fail(code === 'invalid_owner' ? 400 : 404, code)
@@ -1952,10 +2130,14 @@ export class PostgresEnterpriseService {
   }
   async attachAccess(principal: Principal, id: string, value: unknown) {
     const input = object(value)
-    onlyFields(input, ['name', 'contentType', 'sizeBytes'])
+    onlyFields(
+      input,
+      this.operationsReady() ? ['name', 'contentType', 'sizeBytes', 'content'] : ['name', 'contentType', 'sizeBytes']
+    )
     const name = text(input.name, 'name', 200)
     const contentType = text(input.contentType, 'content_type', 120)
-    const sizeBytes = Number(input.sizeBytes)
+    const content = this.operationsReady() ? parseAttachmentContent(input.content) : null
+    const sizeBytes = content ? Buffer.byteLength(content) : Number(input.sizeBytes)
     if (!Number.isInteger(sizeBytes) || sizeBytes < 0 || sizeBytes > 20_000_000) return fail(400, 'invalid_size')
     const requestId = text(id, 'id', 128)
     return await this.store.transaction(async () => {
@@ -1968,22 +2150,48 @@ export class PostgresEnterpriseService {
         requestId
       )
       if (!row) return fail(404, 'record_not_found')
-      await this.store.run(
-        `INSERT INTO access_request_attachments
-         (id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at)
-         VALUES (?,?,?,?,?,?,?,?)`,
-        randomUUID(),
-        actor.tenantId,
-        requestId,
-        actor.user.id,
-        name,
-        contentType,
-        sizeBytes,
-        new Date(this.now()).toISOString()
-      )
+      if (this.operationsReady()) {
+        await this.store.run(
+          `INSERT INTO access_request_attachments
+           (id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at,content)
+           VALUES (?,?,?,?,?,?,?,?,?)`,
+          randomUUID(),
+          actor.tenantId,
+          requestId,
+          actor.user.id,
+          name,
+          contentType,
+          sizeBytes,
+          new Date(this.now()).toISOString(),
+          content
+        )
+      } else {
+        await this.store.run(
+          `INSERT INTO access_request_attachments
+           (id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at)
+           VALUES (?,?,?,?,?,?,?,?)`,
+          randomUUID(),
+          actor.tenantId,
+          requestId,
+          actor.user.id,
+          name,
+          contentType,
+          sizeBytes,
+          new Date(this.now()).toISOString()
+        )
+      }
       await this.audit(actor, 'access_attach', 'access_requests', requestId)
       return await this.getAccessRequest(actor, requestId)
     })
+  }
+  async downloadAccessAttachment(principal: Principal, requestId: string, attachmentId: string) {
+    this.requireOperations()
+    const actor = await this.authenticateHash(principal.sessionHash)
+    const file = await downloadAttachment(this.store, actor, requestId, attachmentId)
+    await this.store.transaction(async () => {
+      await this.audit(actor, 'access_attachment_download', 'access_requests', requestId)
+    })
+    return file
   }
   async transferAccess(principal: Principal, id: string, value: unknown) {
     const input = object(value)
@@ -2316,7 +2524,7 @@ export class PostgresEnterpriseService {
           action === 'create'
             ? undefined
             : await this.store.one<Record<string, unknown>>(
-                `SELECT ${selects[resource]} FROM ${resource} WHERE tenant_id=? AND id=?`,
+                `SELECT ${this.selectColumns(resource)} FROM ${resource} WHERE tenant_id=? AND id=?`,
                 actor.tenantId,
                 recordId
               )
@@ -2451,7 +2659,7 @@ export class PostgresEnterpriseService {
         await this.audit(actor, action, resource, recordId)
         if (action === 'delete') return undefined
         const row = (await this.store.one<Record<string, unknown>>(
-          `SELECT ${selects[resource]} FROM ${resource} WHERE tenant_id=? AND id=?`,
+          `SELECT ${this.selectColumns(resource)} FROM ${resource} WHERE tenant_id=? AND id=?`,
           actor.tenantId,
           recordId
         ))!
@@ -2853,6 +3061,429 @@ export class PostgresEnterpriseService {
           user.principal_id
         )
       return { ...session, appUrl: config.appUrl }
+    })
+  }
+  async listDepartments(principal: Principal) {
+    this.requireOperations()
+    return listDepartments(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async createDepartment(principal: Principal, value: unknown) {
+    this.requireOperations()
+    try {
+      return await this.store.transaction(async () => {
+        const actor = await this.authenticateHash(principal.sessionHash)
+        const created = await createDepartment(this.store, actor, value, this.now())
+        await this.audit(actor, 'department_create', 'departments', created.id)
+        return created
+      })
+    } catch (error) {
+      if (error instanceof BusinessError) throw error
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') fail(409, 'duplicate_record')
+      throw error
+    }
+  }
+  async updateDepartment(principal: Principal, departmentId: string, value: unknown) {
+    this.requireOperations()
+    try {
+      return await this.store.transaction(async () => {
+        const actor = await this.authenticateHash(principal.sessionHash)
+        const updated = await updateDepartment(this.store, actor, departmentId, value)
+        await this.audit(actor, 'department_update', 'departments', departmentId)
+        return updated
+      })
+    } catch (error) {
+      if (error instanceof BusinessError) throw error
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') fail(409, 'duplicate_record')
+      throw error
+    }
+  }
+  async deleteDepartment(principal: Principal, departmentId: string) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const deleted = await deleteDepartment(this.store, actor, departmentId)
+      await this.audit(actor, 'department_delete', 'departments', departmentId)
+      return deleted
+    })
+  }
+  async listDepartmentMembers(principal: Principal, departmentId: string) {
+    this.requireOperations()
+    return listDepartmentMembers(this.store, await this.authenticateHash(principal.sessionHash), departmentId)
+  }
+  async assignDepartment(principal: Principal, userId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const assigned = await assignDepartment(this.store, actor, userId, value)
+      await this.audit(actor, 'department_assign', 'users', userId)
+      return assigned
+    })
+  }
+  async listInvitations(principal: Principal) {
+    this.requireOperations()
+    return listInvitations(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async createInvitation(principal: Principal, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const created = await createInvitation(this.store, actor, value, this.now())
+      await this.audit(actor, 'invitation_create', 'invitations', created.id)
+      return created
+    })
+  }
+  async revokeInvitation(principal: Principal, id: string) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const revoked = await revokeInvitation(this.store, actor, id)
+      await this.audit(actor, 'invitation_revoke', 'invitations', id)
+      return revoked
+    })
+  }
+  async previewInvitation(tenantId: string, token: string) {
+    this.requireOperations()
+    return previewInvitation(this.store, tenantId, token, this.now())
+  }
+  async acceptInvitation(value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const accepted = await acceptInvitation(this.store, value, this.now(), async (created) => {
+        const existing = await this.store.one(
+          'SELECT id FROM users WHERE tenant_id=? AND email=?',
+          created.tenantId,
+          created.email
+        )
+        if (existing) return fail(409, 'email_taken')
+        const role = await this.store.one(
+          'SELECT code FROM roles WHERE tenant_id=? AND code=?',
+          created.tenantId,
+          created.role
+        )
+        if (!role) return fail(400, 'invalid_role')
+        const id = randomUUID()
+        const principalId = randomUUID()
+        await this.store.run(
+          'INSERT INTO principals (id,created_at) VALUES (?,?)',
+          principalId,
+          new Date(this.now()).toISOString()
+        )
+        await this.store.run(
+          `INSERT INTO users (id,tenant_id,name,email,role,status,password_hash,principal_id)
+           VALUES (?,?,?,?,?,'active',?,?)`,
+          id,
+          created.tenantId,
+          created.name,
+          created.email,
+          created.role,
+          created.passwordHash,
+          principalId
+        )
+        return { id }
+      })
+      await this.audit(
+        {
+          tenantId: accepted.tenantId,
+          user: { id: accepted.id, name: '', email: accepted.email, role: '', status: 'active' },
+        },
+        'invitation_accept',
+        'invitations',
+        accepted.id
+      )
+      return accepted
+    })
+  }
+  async changeOwnPassword(principal: Principal, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await changeOwnPassword(this.store, actor, value, async () => {
+        const row = await this.store.one<{ password_hash: string | null }>(
+          'SELECT password_hash FROM users WHERE tenant_id=? AND id=?',
+          actor.tenantId,
+          actor.user.id
+        )
+        return row?.password_hash ?? null
+      })
+      await this.audit(actor, 'password_change', 'users', actor.user.id)
+      return result
+    })
+  }
+  async unlockSession(principal: Principal, value: unknown) {
+    const actor = await this.authenticateHash(principal.sessionHash)
+    const input = object(value)
+    onlyFields(input, ['password'])
+    const row = await this.store.one<{ password_hash: string | null }>(
+      'SELECT password_hash FROM users WHERE tenant_id=? AND id=?',
+      actor.tenantId,
+      actor.user.id
+    )
+    if (!row?.password_hash || !(await verifyPassword(password(input.password), row.password_hash)))
+      return fail(401, 'invalid_credentials')
+    return { unlocked: true }
+  }
+  async resetMemberTotp(principal: Principal, userId: string) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await resetMemberTotp(this.store, actor, userId)
+      await this.audit(actor, 'totp_admin_reset', 'authenticators', userId)
+      return result
+    })
+  }
+  async offboardUser(principal: Principal, userId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await offboardUser(this.store, actor, userId, value, this.now())
+      await this.audit(actor, 'user_offboard', 'users', userId)
+      return result
+    })
+  }
+  async verifyAuditChain(principal: Principal) {
+    this.requireOperations()
+    return verifyTenantAuditChain(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async archiveAudit(principal: Principal, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await archiveAudit(this.store, actor, value, this.now())
+      await this.audit(actor, 'audit_archive', 'audit', actor.tenantId)
+      return result
+    })
+  }
+  async listAuditArchives(principal: Principal) {
+    this.requireOperations()
+    return listAuditArchives(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async saveAuditWebhook(principal: Principal, value: unknown) {
+    this.requireOperations()
+    const input = object(value)
+    onlyFields(input, ['url', 'secret', 'enabled'])
+    await assertPublicHttpsUrl(text(input.url, 'url', 500))
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const saved = await saveAuditWebhook(this.store, actor, value, this.now())
+      await this.audit(actor, 'audit_webhook_save', 'audit', actor.tenantId)
+      return saved
+    })
+  }
+  async getAuditWebhook(principal: Principal) {
+    this.requireOperations()
+    return getAuditWebhook(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async flushAuditWebhooks() {
+    if (!this.operationsReady()) return
+    await flushAuditWebhooks(this.store)
+  }
+  async listContacts(principal: Principal, customerId: string) {
+    this.requireOperations()
+    return listContacts(this.store, await this.authenticateHash(principal.sessionHash), customerId)
+  }
+  async createContact(principal: Principal, customerId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const created = await createContact(this.store, actor, customerId, value, this.now())
+      await this.audit(actor, 'crm_contact_create', 'crm_contacts', created.id)
+      return created
+    })
+  }
+  async listTasks(principal: Principal, customerId: string) {
+    this.requireOperations()
+    return listTasks(this.store, await this.authenticateHash(principal.sessionHash), customerId)
+  }
+  async createTask(principal: Principal, customerId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const created = await createTask(this.store, actor, customerId, value, this.now())
+      await this.audit(actor, 'crm_task_create', 'crm_tasks', created.id)
+      return created
+    })
+  }
+  async completeTask(principal: Principal, taskId: string) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await completeTask(this.store, actor, taskId, this.now())
+      await this.audit(actor, 'crm_task_complete', 'crm_tasks', taskId)
+      return result
+    })
+  }
+  async listRelations(principal: Principal, customerId: string) {
+    this.requireOperations()
+    return listRelations(this.store, await this.authenticateHash(principal.sessionHash), customerId)
+  }
+  async createRelation(principal: Principal, customerId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const created = await createRelation(this.store, actor, customerId, value, this.now())
+      await this.audit(actor, 'crm_relation_create', 'crm_relations', created.id)
+      return created
+    })
+  }
+  async mergeCustomers(principal: Principal, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await mergeCustomers(this.store, actor, value, this.now())
+      await this.audit(actor, 'crm_merge', 'crm_customers', result.sourceId)
+      return result
+    })
+  }
+  async importCustomers(principal: Principal, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      if ((await this.countApprovers(actor.tenantId, [actor.user.id])) > 0) {
+        assertImportPayload(value)
+        const created = await createTransferRequest(this.store, actor, 'import', value, 'Customer import', this.now())
+        await this.audit(actor, 'crm_transfer_request', 'crm_transfer_requests', created.id)
+        return { ...created, pending: true }
+      }
+      const result = await importCustomers(this.store, actor, value, this.now())
+      await this.audit(actor, 'crm_import', 'crm_customers', actor.tenantId)
+      return result
+    })
+  }
+  async exportCustomers(
+    principal: Principal,
+    requestId?: string
+  ): Promise<
+    Awaited<ReturnType<typeof exportCustomers>> | { pending: true; id: string; kind: 'export'; status: 'pending' }
+  > {
+    this.requireOperations()
+    const actor = await this.authenticateHash(principal.sessionHash)
+    if (requestId) {
+      const result = await this.store.transaction(async () => {
+        const current = await this.authenticateHash(principal.sessionHash)
+        const exported = await consumeApprovedExport(this.store, current, requestId, this.now())
+        await this.audit(current, 'crm_export', 'crm_customers', current.tenantId)
+        return exported
+      })
+      return result
+    }
+    if ((await this.countApprovers(actor.tenantId, [actor.user.id])) > 0) {
+      const open = await findOpenExportRequest(this.store, actor)
+      if (open?.status === 'approved') return this.exportCustomers(principal, String(open.id))
+      if (open?.status === 'pending') return { pending: true, id: String(open.id), kind: 'export', status: 'pending' }
+      return this.store.transaction(async () => {
+        const current = await this.authenticateHash(principal.sessionHash)
+        const created = await createTransferRequest(this.store, current, 'export', {}, 'Customer export', this.now())
+        await this.audit(current, 'crm_transfer_request', 'crm_transfer_requests', created.id)
+        return { pending: true, id: created.id, kind: 'export' as const, status: 'pending' as const }
+      })
+    }
+    const result = await exportCustomers(this.store, actor)
+    await this.audit(actor, 'crm_export', 'crm_customers', actor.tenantId)
+    return result
+  }
+  async listTransferRequests(principal: Principal) {
+    this.requireOperations()
+    return listTransferRequests(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async decideTransferRequest(principal: Principal, id: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const result = await decideTransferRequest(this.store, actor, id, value, this.now())
+      await this.audit(actor, 'crm_transfer_decide', 'crm_transfer_requests', id)
+      if (result.status === 'approved' && result.kind === 'import')
+        await this.audit(actor, 'crm_import', 'crm_customers', actor.tenantId)
+      return result
+    })
+  }
+  async getScimStatus(principal: Principal) {
+    this.requireOperations()
+    return getScimStatus(this.store, await this.authenticateHash(principal.sessionHash))
+  }
+  async issueScimToken(principal: Principal) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const issued = await issueScimToken(this.store, actor, this.now())
+      await this.audit(actor, 'scim_token_issue', 'scim_credentials', actor.tenantId)
+      return issued
+    })
+  }
+  async revokeScimToken(principal: Principal) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const actor = await this.authenticateHash(principal.sessionHash)
+      const revoked = await revokeScimToken(this.store, actor)
+      await this.audit(actor, 'scim_token_revoke', 'scim_credentials', actor.tenantId)
+      return revoked
+    })
+  }
+  async authenticateScim(authorization: string | undefined) {
+    this.requireOperations()
+    return authenticateScim(this.store, authorization)
+  }
+  async listScimUsers(tenantId: string) {
+    this.requireOperations()
+    return listScimUsers(this.store, tenantId)
+  }
+  async getScimUser(tenantId: string, id: string) {
+    this.requireOperations()
+    return getScimUser(this.store, tenantId, id)
+  }
+  async createScimUser(tenantId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const created = await createScimUser(this.store, tenantId, value, this.now())
+      await this.audit(
+        { tenantId, user: { id: 'scim', name: 'SCIM', email: 'scim', role: '', status: 'active' } },
+        'scim_user_create',
+        'users',
+        String(created.id)
+      )
+      return created
+    })
+  }
+  async patchScimUser(tenantId: string, id: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const updated = await patchScimUser(this.store, tenantId, id, value)
+      await this.audit(
+        { tenantId, user: { id: 'scim', name: 'SCIM', email: 'scim', role: '', status: 'active' } },
+        'scim_user_update',
+        'users',
+        id
+      )
+      return updated
+    })
+  }
+  async listScimGroups(tenantId: string) {
+    this.requireOperations()
+    return listScimGroups(this.store, tenantId)
+  }
+  async createScimGroup(tenantId: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const created = await createScimGroup(this.store, tenantId, value, this.now())
+      await this.audit(
+        { tenantId, user: { id: 'scim', name: 'SCIM', email: 'scim', role: '', status: 'active' } },
+        'scim_group_create',
+        'departments',
+        String(created.id)
+      )
+      return created
+    })
+  }
+  async patchScimGroup(tenantId: string, id: string, value: unknown) {
+    this.requireOperations()
+    return this.store.transaction(async () => {
+      const updated = await patchScimGroup(this.store, tenantId, id, value)
+      await this.audit(
+        { tenantId, user: { id: 'scim', name: 'SCIM', email: 'scim', role: '', status: 'active' } },
+        'scim_group_update',
+        'departments',
+        id
+      )
+      return updated
     })
   }
 }

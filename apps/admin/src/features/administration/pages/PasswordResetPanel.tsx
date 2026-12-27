@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { usePermission } from '@pro-react-admin/auth/browser'
 import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
 import { decidePasswordReset, listPasswordResets, type PasswordResetRequest } from '../api/passwordResets'
+import { useActivate } from '@platform/keep-alive'
 import { useAdministration } from '../model/AdministrationProvider'
 
 export default function PasswordResetPanel() {
@@ -22,6 +23,7 @@ export default function PasswordResetPanel() {
   const [busy, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision((value) => value + 1), [])
+  useActivate(reload)
 
   useEffect(() => {
     if (demo) return

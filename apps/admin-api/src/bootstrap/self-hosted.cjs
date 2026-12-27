@@ -72,6 +72,10 @@ if (enterpriseService) {
     '/api',
     require('../../../../server/src/enterprise/router.cjs').createEnterpriseRouter(enterpriseService, {
       events: enterpriseEvents,
+      loginLimiter:
+        typeof enterpriseService.chargeLoginLimit === 'function'
+          ? (clientKey, limit) => enterpriseService.chargeLoginLimit(clientKey, limit)
+          : undefined,
     })
   )
 } else {

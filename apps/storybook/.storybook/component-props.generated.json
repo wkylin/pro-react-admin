@@ -3507,6 +3507,36 @@
       "required": false,
       "sourceDescription": "Change to reload when query context outside params changes.",
       "description": "区分缓存或请求状态的查询 key。"
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "required": false,
+      "description": "追加到组件根元素的 CSS 类名。"
+    },
+    {
+      "name": "blockNode",
+      "type": "boolean",
+      "required": false,
+      "description": "是否启用block节点。"
+    },
+    {
+      "name": "showLine",
+      "type": "boolean",
+      "required": false,
+      "description": "是否显示线条。"
+    },
+    {
+      "name": "expandAll",
+      "type": "boolean",
+      "required": false,
+      "description": "是否启用expandall。"
+    },
+    {
+      "name": "titleRender",
+      "type": "(node: TreeListNode) => ReactNode",
+      "required": false,
+      "description": "用于计算标题render的函数；参数见类型列。"
     }
   ],
   "UserIP": [
@@ -3680,7 +3710,7 @@
     },
     {
       "name": "onThemeChange",
-      "type": "(theme: 'light' | 'dark') => void",
+      "type": "(theme: 'light' | 'dark', origin?: { x: number; y: number }) => void",
       "required": false,
       "description": "主题变化时调用的回调。"
     },

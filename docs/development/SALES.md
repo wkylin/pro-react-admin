@@ -4,10 +4,10 @@
 
 ## 业务流程
 
-- 在**销售管理 → 客户管理**按公司、联系人或邮箱搜索，分页浏览并创建或更新客户。
-- 从客户详情记录沟通方式、纪要和下次跟进日期，查看跟进时间线与关联商机。
+- 在**销售管理 → 客户管理**按公司、联系人、邮箱或电话搜索，分页浏览并创建或更新客户。持有 `crm:import` / `crm:export` 的成员可导入或导出客户。组织里另有独立审批人时，导入和导出会先进入访问审批页；申请人不能审批自己的申请。批准后的导出由申请人再下载一次。客户列表不再把当前页的邮箱和电话直接导出到浏览器。
+- 从客户详情记录沟通方式、纪要和下次跟进日期，查看跟进时间线、联系人、跟进任务、客户关系和关联商机，并可合并重复客户。
 - 在商机工作区搜索、筛选和分页；创建商机时关联客户和金额/预期成交日期。
-- 商机按“发现 → 方案 → 谈判 → 赢单”前进，也可记录丢单原因。赢单与客户状态更新在同一事务中。阶段仍可直接推进；也可提交独立审批，批准后再生效。客户邮箱默认随 `crm:read` 可见，可用 `deny:crm:email` 隐藏。
+- 商机按“发现 → 方案 → 谈判 → 赢单”前进，也可记录丢单原因。赢单与客户状态更新在同一事务中。阶段仍可直接推进；也可提交独立审批，批准后再生效。客户邮箱、电话和商机金额默认随 `crm:read` 可见，可用 `deny:crm:email`、`deny:crm:phone`、`deny:crm:amount` 隐藏。
 - 工作台汇总客户数、在跟商机数、在跟金额和赢单金额。成员新增/更新业务权限需要在角色中同时授予 `crm:read` 与 `crm:create` 或 `crm:update`。
 
 客户、跟进、商机和审计均保存在当前租户数据库，不写入浏览器存储。成员创建的客户可由同租户内其他获授权成员读取。商机推进包含预期阶段，陈旧操作返回冲突，不会跳过阶段。记录和审计在同一服务端事务中提交。
@@ -23,12 +23,21 @@
 | GET/POST | `/api/admin/crm/follow-ups` | 查询或记录跟进 |
 | GET/POST | `/api/admin/crm/opportunities` | 查询或创建商机 |
 | GET/PATCH | `/api/admin/crm/opportunities/:id` | 查看或推进商机 |
+| GET | `/api/admin/crm/customers/export` | 导出客户，需 `crm:export`；有独立审批人时先返回待审批申请 |
+| POST | `/api/admin/crm/customers/import` | 导入客户，需 `crm:import`；有独立审批人时返回 202 待审批 |
+| GET | `/api/admin/crm/transfers` | 查看导入导出申请 |
+| POST | `/api/admin/crm/transfers/:id/decision` | 审批导入导出，需 `access:approve` |
+| POST | `/api/admin/crm/customers/merge` | 合并重复客户 |
+| GET/POST | `/api/admin/crm/customers/:id/contacts` | 查看或添加联系人 |
+| GET/POST | `/api/admin/crm/customers/:id/tasks` | 查看或添加跟进任务 |
+| POST | `/api/admin/crm/tasks/:id/complete` | 完成跟进任务 |
+| GET/POST | `/api/admin/crm/customers/:id/relations` | 查看或添加客户关系 |
 
 企业 API 仍由服务端重新读取会话、租户和角色。客户端权限只控制导航与控件呈现，不替代服务端授权。跟进记录和商机不能跨租户关联客户。
 
 ## 数据库升级
 
-SQLite 新 schema 为 v12，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v9。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
+SQLite 新 schema 为 v14，既有数据库不会随 API 启动自动升级。上线前必须按[SQLite 备份与恢复说明](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)先做并验证独立备份，再在离线维护窗口运行 `pnpm run api:db migrate`，校验后启动对应新版本。保留升级前产物、备份与回退窗口。Vercel + Neon API 使用版本化 PostgreSQL schema v11。先在隔离数据库通过迁移与业务回归，再按 [Neon 发布指南](../deployment/VERCEL_NEON_ENTERPRISE.md)发布。生产库状态需要运维检查，不会由此次代码任务迁移。
 
 ## 验证
 

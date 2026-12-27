@@ -40,7 +40,9 @@ const normalizeScopes = (scopes: ResourceScopes | undefined): ResourceScopes =>
         {
           mode,
           ids: mode === 'restricted' ? (scopes?.[resource]?.ids ?? []) : [],
-          ...(scopes?.[resource]?.owner === 'self' ? { owner: 'self' as const } : {}),
+          ...(scopes?.[resource]?.owner === 'self' || scopes?.[resource]?.owner === 'department'
+            ? { owner: scopes[resource].owner }
+            : {}),
         },
       ]
     })
@@ -189,9 +191,12 @@ export default function RolesPage() {
               <Tag key={resource}>
                 {t(`admin.scopeResource.${resource}`)}: {t(`admin.scopeMode.${role.scopes[resource].mode}`)}
               </Tag>
-            ) : role.scopes?.[resource]?.owner === 'self' ? (
+            ) : role.scopes?.[resource]?.owner === 'self' || role.scopes?.[resource]?.owner === 'department' ? (
               <Tag key={resource}>
-                {t(`admin.scopeResource.${resource}`)}: {t('admin.scopeOwnerSelf')}
+                {t(`admin.scopeResource.${resource}`)}:{' '}
+                {t(
+                  role.scopes[resource].owner === 'department' ? 'admin.scopeOwnerDepartment' : 'admin.scopeOwnerSelf'
+                )}
               </Tag>
             ) : null
           )}
@@ -373,7 +378,10 @@ export default function RolesPage() {
                 <Form.Item name={['scopes', resource, 'owner']} label={t('admin.scopeOwner')}>
                   <Select
                     allowClear
-                    options={[{ value: 'self', label: t('admin.scopeOwnerSelf') }]}
+                    options={[
+                      { value: 'self', label: t('admin.scopeOwnerSelf') },
+                      { value: 'department', label: t('admin.scopeOwnerDepartment') },
+                    ]}
                     placeholder={t('admin.scopeOwnerAny')}
                   />
                 </Form.Item>

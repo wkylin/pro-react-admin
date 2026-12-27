@@ -8,7 +8,7 @@ import type { ResourceScopes } from './accessDecision'
  * 权限操作类型
  */
 export type PermissionAction =
-  'create' | 'read' | 'update' | 'delete' | 'export' | 'import' | 'approve' | 'reject' | 'email'
+  'create' | 'read' | 'update' | 'delete' | 'export' | 'import' | 'approve' | 'reject' | 'email' | 'phone' | 'amount'
 
 /**
  * 资源类型

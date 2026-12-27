@@ -142,7 +142,10 @@ test('legacy v1 migration preserves credentials, per-tenant authorization, sessi
   }
 
   const migrated = await migrateEnterpriseDatabase(database)
-  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  assert.deepEqual(
+    migrated.applied,
+    Array.from({ length: ENTERPRISE_SCHEMA_VERSION - 1 }, (_, index) => index + 2)
+  )
   assert.ok(migrated.preMigrationBackup)
   const oldBackup = await verifyEnterpriseDatabase(migrated.preMigrationBackup, { requireManifest: true })
   assert.equal(oldBackup.schemaVersion, 1)
@@ -279,8 +282,9 @@ test('v6 CRM records contribute to the backup fingerprint and survive restore', 
     db.exec("INSERT INTO tenants VALUES ('alpha','Alpha','active'),('beta','Beta','active')")
     fingerprint = enterpriseLogicalFingerprint(db)
     for (const statement of [
-      `INSERT INTO crm_customers VALUES
-       ('c1','alpha','Acme','Jane','jane@example.org','owner','lead',NULL,'2026-01-01','2026-01-02')`,
+      `INSERT INTO crm_customers
+       (id, tenant_id, company, contact, email, owner_id, status, next_follow_up_on, created_at, updated_at, phone, merged_into_id)
+       VALUES ('c1','alpha','Acme','Jane','jane@example.org','owner','lead',NULL,'2026-01-01','2026-01-02','',NULL)`,
       `INSERT INTO crm_follow_ups VALUES
        ('f1','alpha','c1','call','Send quote','2026-01-03','2026-01-02')`,
       `INSERT INTO crm_opportunities VALUES

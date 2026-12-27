@@ -48,7 +48,7 @@ for (const [routePath, policy] of Object.entries(policies)) {
   if (!routePath.startsWith('/')) issues.push(`Policy must use an absolute path: ${routePath}`)
   if (
     policy.permission &&
-    !/^(?:[a-z][a-z0-9-]*(?::(?:create|read|update|delete|export|import|approve|reject|\*))?|\*:\*)$/.test(
+    !/^(?:[a-z][a-z0-9-]*(?::(?:create|read|update|delete|export|import|approve|reject|email|phone|amount|\*))?|\*:\*)$/.test(
       policy.permission
     )
   )

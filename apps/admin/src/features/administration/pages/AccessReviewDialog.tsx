@@ -7,6 +7,7 @@ import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
 import { permissionService } from '@pro-react-admin/auth/browser'
 import type { AccessRequest, OpportunitySnapshot } from '../api/accessRequests'
 import { accessTargetLabel } from '../api/accessRequests'
+import { operations } from '../api/operations'
 import { useAdministration } from '../model/AdministrationProvider'
 import type { ManagedRole, ManagedUser } from '../model/resources'
 import DirectorySelect from './DirectorySelect'
@@ -35,6 +36,7 @@ export default function AccessReviewDialog({
   const [reason, setReason] = useState('')
   const [comment, setComment] = useState('')
   const [attachmentName, setAttachmentName] = useState('')
+  const [attachmentContent, setAttachmentContent] = useState('')
   const [delegatedTo, setDelegatedTo] = useState<string>()
   const [delegatedName, setDelegatedName] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -215,7 +217,9 @@ export default function AccessReviewDialog({
                     : ''}
                   {(detail.before as ManagedRole).scopes?.[resource]?.owner === 'self'
                     ? ` · ${t('admin.scopeOwnerSelf')}`
-                    : ''}
+                    : (detail.before as ManagedRole).scopes?.[resource]?.owner === 'department'
+                      ? ` · ${t('admin.scopeOwnerDepartment')}`
+                      : ''}
                   {' → '}
                   {t(`admin.scopeMode.${(detail.after as ManagedRole).scopes?.[resource]?.mode ?? 'global'}`)}
                   {(detail.after as ManagedRole).scopes?.[resource]?.ids.length
@@ -223,7 +227,9 @@ export default function AccessReviewDialog({
                     : ''}
                   {(detail.after as ManagedRole).scopes?.[resource]?.owner === 'self'
                     ? ` · ${t('admin.scopeOwnerSelf')}`
-                    : ''}
+                    : (detail.after as ManagedRole).scopes?.[resource]?.owner === 'department'
+                      ? ` · ${t('admin.scopeOwnerDepartment')}`
+                      : ''}
                 </div>
               ))}
             </Descriptions.Item>
@@ -248,9 +254,33 @@ export default function AccessReviewDialog({
           <Space orientation="vertical" style={{ width: '100%' }}>
             <Typography.Text strong>{t('admin.accessAttachments')}</Typography.Text>
             {detail.attachments.map((item) => (
-              <Typography.Text key={item.id}>
-                {item.name} · {item.contentType} · {item.sizeBytes}
-              </Typography.Text>
+              <Space key={item.id}>
+                <Typography.Text>
+                  {item.name} · {item.contentType} · {item.sizeBytes}
+                </Typography.Text>
+                {!demo && (
+                  <Button
+                    type="link"
+                    onClick={() =>
+                      void operations.downloadAttachment(detail.id, item.id).then(
+                        (file) => {
+                          const blob = new Blob([file.content], { type: file.contentType || 'text/plain' })
+                          const url = URL.createObjectURL(blob)
+                          const link = document.createElement('a')
+                          link.href = url
+                          link.download = file.name
+                          link.click()
+                          URL.revokeObjectURL(url)
+                          void message.success(t('admin.accessAttachmentDownloaded'))
+                        },
+                        (reason) => void message.error(reason instanceof Error ? reason.message : t('admin.loadFailed'))
+                      )
+                    }
+                  >
+                    {t('admin.accessDownloadAttachment')}
+                  </Button>
+                )}
+              </Space>
             ))}
           </Space>
         )}
@@ -294,32 +324,47 @@ export default function AccessReviewDialog({
           </Space.Compact>
         )}
         {access.attach && (
-          <Space.Compact style={{ width: '100%' }}>
-            <Input
-              aria-label={t('admin.accessAttachmentName')}
-              placeholder={t('admin.accessAttachmentName')}
-              value={attachmentName}
-              onChange={(event) => setAttachmentName(event.target.value)}
-              maxLength={200}
+          <Space orientation="vertical" style={{ width: '100%' }}>
+            <Space.Compact style={{ width: '100%' }}>
+              <Input
+                aria-label={t('admin.accessAttachmentName')}
+                placeholder={t('admin.accessAttachmentName')}
+                value={attachmentName}
+                onChange={(event) => setAttachmentName(event.target.value)}
+                maxLength={200}
+              />
+              <Button
+                disabled={busy || !attachmentName.trim()}
+                onClick={() => {
+                  if (attachmentContent.length > 256 * 1024) {
+                    void message.error(t('admin.accessAttachmentTooLarge'))
+                    return
+                  }
+                  void access
+                    .attach?.(detail.id, {
+                      name: attachmentName.trim(),
+                      contentType: 'text/plain',
+                      sizeBytes: attachmentContent.length,
+                      ...(attachmentContent ? { content: attachmentContent } : {}),
+                    })
+                    .then(async () => {
+                      setAttachmentName('')
+                      setAttachmentContent('')
+                      await refreshDetail()
+                    })
+                }}
+              >
+                {t('admin.accessAddAttachment')}
+              </Button>
+            </Space.Compact>
+            <Input.TextArea
+              aria-label={t('admin.accessAttachmentContent')}
+              placeholder={t('admin.accessAttachmentContent')}
+              value={attachmentContent}
+              onChange={(event) => setAttachmentContent(event.target.value)}
+              rows={3}
             />
-            <Button
-              disabled={busy || !attachmentName.trim()}
-              onClick={() => {
-                void access
-                  .attach?.(detail.id, {
-                    name: attachmentName.trim(),
-                    contentType: 'application/octet-stream',
-                    sizeBytes: 0,
-                  })
-                  .then(async () => {
-                    setAttachmentName('')
-                    await refreshDetail()
-                  })
-              }}
-            >
-              {t('admin.accessAddAttachment')}
-            </Button>
-          </Space.Compact>
+          </Space>
         )}
         {detail.status === 'pending' && canApprove && independent && access.transfer && (
           <Space.Compact style={{ width: '100%' }}>

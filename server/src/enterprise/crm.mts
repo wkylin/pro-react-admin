@@ -5,6 +5,7 @@ import type { EnterpriseStore } from './store.mts'
 import type { PostgresEnterpriseStore } from './postgres-store.mts'
 
 export type CrmResource = 'customers' | 'follow-ups' | 'opportunities'
+export type CrmQueryOptions = { operations2027?: boolean }
 type Store = EnterpriseStore | PostgresEnterpriseStore
 type Statement = [string, ...(string | number | null)[]]
 type Row = Record<string, unknown>
@@ -15,6 +16,10 @@ type Mutation = {
   resource: string
   checks: Check[]
   writes: Statement[]
+}
+
+function operationsEnabled(options?: CrmQueryOptions) {
+  return options?.operations2027 !== false
 }
 
 const stages = ['discovery', 'proposal', 'negotiation', 'won', 'lost']
@@ -28,9 +33,9 @@ const customerJoin = 'JOIN crm_customers c ON c.tenant_id=r.tenant_id AND c.id=r
 const queries = {
   customers: {
     source: 'crm_customers r LEFT JOIN users u ON u.tenant_id=r.tenant_id AND u.id=r.owner_id',
-    fields: `r.id,r.company,r.contact,r.email,r.owner_id AS owner,COALESCE(u.name,'') AS "ownerName",r.status,
+    fields: `r.id,r.company,r.contact,r.email,r.phone,r.owner_id AS owner,COALESCE(u.name,'') AS "ownerName",r.status,
       r.next_follow_up_on AS "nextFollowUpOn",r.created_at AS "createdAt",r.updated_at AS "updatedAt"`,
-    search: ['r.company', 'r.contact', 'r.email'],
+    search: ['r.company', 'r.contact', 'r.email', 'r.phone'],
     sort: 'r.updated_at',
     filters: ['status', 'owner'],
   },
@@ -71,11 +76,25 @@ function crmScope(principal: Principal, resource: 'customer' | 'opportunity') {
   return scopeFor(principal.role.scopes, resource)
 }
 
+function customerQueries(operations2027: boolean) {
+  if (operations2027) return queries
+  return {
+    ...queries,
+    customers: {
+      ...queries.customers,
+      fields: `r.id,r.company,r.contact,r.email,r.owner_id AS owner,COALESCE(u.name,'') AS "ownerName",r.status,
+      r.next_follow_up_on AS "nextFollowUpOn",r.created_at AS "createdAt",r.updated_at AS "updatedAt"`,
+      search: ['r.company', 'r.contact', 'r.email'],
+    },
+  }
+}
+
 function applyScopeSql(
   principal: Principal,
   resource: CrmResource,
   where: string[],
-  values: (string | number | null)[]
+  values: (string | number | null)[],
+  operations2027: boolean
 ) {
   const customer = crmScope(principal, 'customer')
   const opportunity = crmScope(principal, 'opportunity')
@@ -92,7 +111,20 @@ function applyScopeSql(
       where.push(`${ownerColumn}=?`)
       values.push(principal.user.id)
     }
+    if (customer.owner === 'department') {
+      if (operations2027 && principal.departmentId) {
+        where.push(
+          `EXISTS (SELECT 1 FROM users owner_user WHERE owner_user.tenant_id=${resource === 'customers' ? 'r' : 'c'}.tenant_id AND owner_user.id=${ownerColumn} AND owner_user.department_id=?)`
+        )
+        values.push(principal.departmentId)
+      } else {
+        where.push(`${ownerColumn}=?`)
+        values.push(principal.user.id)
+      }
+    }
   }
+  if (operations2027 && resource === 'customers') where.push('r.merged_into_id IS NULL')
+  if (operations2027 && resource === 'follow-ups') where.push('c.merged_into_id IS NULL')
   if (resource === 'opportunities') {
     if (opportunity.mode === 'restricted') {
       where.push(`r.id IN (${opportunity.ids.map(() => '?').join(',')})`)
@@ -106,11 +138,25 @@ function applyScopeSql(
       where.push('c.owner_id=?')
       values.push(principal.user.id)
     }
+    if (opportunity.owner === 'department' || customer.owner === 'department') {
+      if (operations2027 && principal.departmentId) {
+        where.push(
+          'EXISTS (SELECT 1 FROM users owner_user WHERE owner_user.tenant_id=c.tenant_id AND owner_user.id=c.owner_id AND owner_user.department_id=?)'
+        )
+        values.push(principal.departmentId)
+      } else {
+        where.push('c.owner_id=?')
+        values.push(principal.user.id)
+      }
+    }
+    if (operations2027) where.push('c.merged_into_id IS NULL')
   }
 }
 
 export function redactCrmRecord(principal: Principal, row: Row) {
   if ('email' in row && !permits(principal.role.permissions, 'crm:email')) row.email = ''
+  if ('phone' in row && !permits(principal.role.permissions, 'crm:phone')) row.phone = ''
+  if ('amountCents' in row && !permits(principal.role.permissions, 'crm:amount')) row.amountCents = 0
   return row
 }
 
@@ -125,27 +171,52 @@ export function crmRowAllowed(principal: Principal, resource: CrmResource, row: 
     if (customer.mode === 'restricted' && !customer.ids.includes(resource === 'customers' ? recordId : customerId))
       return false
     if (customer.owner === 'self' && owner && owner !== principal.user.id) return false
+    if (customer.owner === 'department' && owner && owner !== principal.user.id) {
+      const ownerDepartment = String(row.ownerDepartmentId ?? '')
+      if (principal.departmentId) {
+        if (ownerDepartment && ownerDepartment !== principal.departmentId) return false
+      } else if (owner !== principal.user.id) return false
+    }
   } else {
     if (opportunity.mode === 'restricted' && !opportunity.ids.includes(recordId)) return false
     if (customer.mode === 'restricted' && !customer.ids.includes(customerId)) return false
     if ((opportunity.owner === 'self' || customer.owner === 'self') && owner && owner !== principal.user.id)
       return false
+    if ((opportunity.owner === 'department' || customer.owner === 'department') && owner && owner !== principal.user.id) {
+      const ownerDepartment = String(row.ownerDepartmentId ?? '')
+      if (principal.departmentId) {
+        if (ownerDepartment && ownerDepartment !== principal.departmentId) return false
+      } else return false
+    }
   }
   return true
 }
 
-export function crmDetail(principal: Principal, resource: CrmResource, id: string): Statement {
+export function crmDetail(
+  principal: Principal,
+  resource: CrmResource,
+  id: string,
+  options?: CrmQueryOptions
+): Statement {
   if (!permits(principal.role.permissions, 'crm:read')) return fail(403, 'forbidden')
-  const { source, fields } = queries[resource]
+  const operations2027 = operationsEnabled(options)
+  const { source, fields } = customerQueries(operations2027)[resource]
   const where = ['r.tenant_id=?', 'r.id=?']
   const values: (string | number | null)[] = [principal.tenantId, text(id, 'id', 128)]
-  applyScopeSql(principal, resource, where, values)
+  applyScopeSql(principal, resource, where, values, operations2027)
   return [`SELECT ${fields} FROM ${source} WHERE ${where.join(' AND ')}`, ...values]
 }
 
-export async function listCrm(store: Store, principal: Principal, resource: CrmResource, value: unknown) {
+export async function listCrm(
+  store: Store,
+  principal: Principal,
+  resource: CrmResource,
+  value: unknown,
+  options?: CrmQueryOptions
+) {
   if (!permits(principal.role.permissions, 'crm:read')) return fail(403, 'forbidden')
-  const { fields, source, search, sort, filters } = queries[resource]
+  const operations2027 = operationsEnabled(options)
+  const { fields, source, search, sort, filters } = customerQueries(operations2027)[resource]
   const query = object(value)
   onlyFields(query, ['page', 'pageSize', 'search', ...filters])
   const page = Number(query.page ?? 1)
@@ -154,7 +225,7 @@ export async function listCrm(store: Store, principal: Principal, resource: CrmR
     return fail(400, 'invalid_pagination')
   const where = ['r.tenant_id=?']
   const values: (string | number | null)[] = [principal.tenantId]
-  applyScopeSql(principal, resource, where, values)
+  applyScopeSql(principal, resource, where, values, operations2027)
   if (query.search !== undefined) {
     if (typeof query.search !== 'string' || query.search.length > 200) return fail(400, 'invalid_search')
     const term = query.search.trim()
@@ -195,8 +266,8 @@ export async function listCrm(store: Store, principal: Principal, resource: CrmR
       ? {
           summary: {
             openCount: numeric(counts?.open_count),
-            openAmountCents: numeric(counts?.open_cents),
-            wonAmountCents: numeric(counts?.won_cents),
+            openAmountCents: permits(principal.role.permissions, 'crm:amount') ? numeric(counts?.open_cents) : 0,
+            wonAmountCents: permits(principal.role.permissions, 'crm:amount') ? numeric(counts?.won_cents) : 0,
           },
         }
       : {}),
@@ -243,8 +314,15 @@ function email(value: unknown) {
   return result
 }
 
-function customerMutation(actor: Principal, input: Row, id: string, create: boolean, now: string): Mutation {
-  onlyFields(input, ['company', 'contact', 'email', 'owner'])
+function customerMutation(
+  actor: Principal,
+  input: Row,
+  id: string,
+  create: boolean,
+  now: string,
+  operations2027: boolean
+): Mutation {
+  onlyFields(input, operations2027 ? ['company', 'contact', 'email', 'owner', 'phone'] : ['company', 'contact', 'email', 'owner'])
   if (!Object.keys(input).length) return fail(400, 'invalid_body')
   const tenant = actor.tenantId
   const checks: Check[] = []
@@ -252,6 +330,8 @@ function customerMutation(actor: Principal, input: Row, id: string, create: bool
   if (create || 'company' in input) columns.company = field(input.company, 'company', 2, 100)
   if (create || 'contact' in input) columns.contact = field(input.contact, 'contact', 1, 80)
   if (create || 'email' in input) columns.email = email(input.email)
+  if (operations2027 && (create || 'phone' in input))
+    columns.phone = input.phone === undefined || input.phone === '' ? '' : field(input.phone, 'phone', 1, 40)
   if (create || 'owner' in input) {
     // Keep the owner identifier after a user is deleted, without blocking account removal.
     const owner = input.owner === undefined ? actor.user.id : text(input.owner, 'owner', 128)
@@ -262,26 +342,65 @@ function customerMutation(actor: Principal, input: Row, id: string, create: bool
     columns.owner_id = owner
   }
   const write: Statement = create
-    ? [
-        `INSERT INTO crm_customers (id,tenant_id,company,contact,email,owner_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,'lead',?,?)`,
-        id,
-        tenant,
-        columns.company,
-        columns.contact,
-        columns.email,
-        columns.owner_id,
-        now,
-        now,
-      ]
+    ? operations2027
+      ? [
+          `INSERT INTO crm_customers (id,tenant_id,company,contact,email,phone,owner_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'lead',?,?)`,
+          id,
+          tenant,
+          columns.company,
+          columns.contact,
+          columns.email,
+          columns.phone ?? '',
+          columns.owner_id,
+          now,
+          now,
+        ]
+      : [
+          `INSERT INTO crm_customers (id,tenant_id,company,contact,email,owner_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,'lead',?,?)`,
+          id,
+          tenant,
+          columns.company,
+          columns.contact,
+          columns.email,
+          columns.owner_id,
+          now,
+          now,
+        ]
     : [
         `UPDATE crm_customers SET ${Object.keys(columns)
           .map((key) => key + '=?')
-          .join(',')} WHERE tenant_id=? AND id=?`,
+          .join(',')} WHERE tenant_id=? AND id=?${operations2027 ? ' AND merged_into_id IS NULL' : ''}`,
         ...Object.values(columns),
         tenant,
         id,
       ]
-  return { id, resource: 'crm_customers', action: create ? 'create' : 'update', checks, writes: [write] }
+  const writes: Statement[] = [write]
+  if (operations2027 && create) {
+    writes.push([
+      `INSERT INTO crm_contacts (id,tenant_id,customer_id,name,email,phone,title,primary_contact,created_at,updated_at)
+       VALUES (?,?,?,?,?,?, '', 1, ?, ?)`,
+      `${id}:primary`,
+      tenant,
+      id,
+      columns.contact,
+      columns.email,
+      columns.phone ?? '',
+      now,
+      now,
+    ])
+  } else if (operations2027 && ('contact' in input || 'email' in input || 'phone' in input)) {
+    writes.push([
+      `UPDATE crm_contacts SET name=COALESCE(?,name),email=COALESCE(?,email),phone=COALESCE(?,phone),updated_at=?
+       WHERE tenant_id=? AND customer_id=? AND primary_contact=1`,
+      'contact' in input ? columns.contact : null,
+      'email' in input ? columns.email : null,
+      'phone' in input ? (columns.phone ?? '') : null,
+      now,
+      tenant,
+      id,
+    ])
+  }
+  return { id, resource: 'crm_customers', action: create ? 'create' : 'update', checks, writes }
 }
 
 function opportunityTransition(tenant: string, id: string, input: Row, now: string): Mutation {
@@ -330,8 +449,10 @@ export function crmMutation(
   resource: CrmResource,
   existingId: string | undefined,
   value: unknown,
-  now: string
+  now: string,
+  options?: CrmQueryOptions
 ): Mutation {
+  const operations2027 = operationsEnabled(options)
   const create = existingId === undefined
   if (
     !permits(actor.role.permissions, 'crm:read') ||
@@ -362,7 +483,7 @@ export function crmMutation(
   const input = object(value)
   const id = create ? randomUUID() : text(existingId, 'id', 128)
   const tenant = actor.tenantId
-  if (resource === 'customers') return customerMutation(actor, input, id, create, now)
+  if (resource === 'customers') return customerMutation(actor, input, id, create, now, operations2027)
   if (!create) {
     if (resource !== 'opportunities') return fail(400, 'invalid_body')
     return opportunityTransition(tenant, id, input, now)
@@ -370,7 +491,13 @@ export function crmMutation(
   const customerId = text(input.customerId, 'customer_id', 128)
   const checks: Check[] = [
     {
-      query: ['SELECT id FROM crm_customers WHERE tenant_id=? AND id=?', tenant, customerId],
+      query: [
+        operations2027
+          ? 'SELECT id FROM crm_customers WHERE tenant_id=? AND id=? AND merged_into_id IS NULL'
+          : 'SELECT id FROM crm_customers WHERE tenant_id=? AND id=?',
+        tenant,
+        customerId,
+      ],
       code: 'record_not_found',
     },
   ]

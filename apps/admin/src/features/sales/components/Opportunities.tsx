@@ -4,6 +4,7 @@ import { PlusOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ResourceListPage } from '@pro-react-admin/business-ui'
+import { FieldGuard } from '@pro-react-admin/app-shell'
 import { sales, errorKey } from '../api/sales'
 import { nextStage, stages, type Customer, type Stage, type Opportunity } from '../model/types'
 import { useListFilters, useSales, useSalesAccess, useSalesListQuery, refreshSales } from '../model/useSales'
@@ -59,7 +60,11 @@ function OpportunityRecords({ customer, nested }: { customer?: Customer; nested:
       target: item.title,
       created: false,
     })
-  const money = (value: number) => amount(value, i18n.language)
+  const money = (value: number) => (
+    <FieldGuard permission="crm:amount" fallback={<span>{t('crm.amountHidden')}</span>}>
+      <span>{amount(value, i18n.language)}</span>
+    </FieldGuard>
+  )
   async function advance(item: Opportunity, next: Stage) {
     if (pending) return
     setPending(item.id)
@@ -240,10 +245,6 @@ function OpportunityRecords({ customer, nested }: { customer?: Customer; nested:
           firstText: t('patterns.table.firstColumns'),
           densityText: t('patterns.table.columnSettings'),
         }}
-        exportFilename="opportunities"
-        exportColumns={['id', 'title', 'customerName', 'stage', 'amountCents', 'expectedCloseOn']}
-        exportCsvText={t('admin.exportCsv')}
-        exportJsonText={t('admin.exportJson')}
         selectedText={(count) => t('admin.selectedCount', { count })}
         tableClassName={styles.table}
         filters={

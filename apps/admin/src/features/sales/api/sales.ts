@@ -1,16 +1,23 @@
 import { apiClient } from '@pro-react-admin/data/browser'
 import { isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
-import { methods, stages } from '../model/types'
+import { methods, relationKinds, stages } from '../model/types'
 import type {
+  Contact,
+  ContactDraft,
   Customer,
   CustomerDraft,
+  CustomerExportRow,
+  CustomerRelation,
   FollowUp,
   FollowUpDraft,
+  FollowUpTask,
   Opportunity,
   OpportunityDraft,
   Page,
   Pipeline,
+  RelationDraft,
   Stage,
+  TaskDraft,
 } from '../model/types'
 
 const base = '/api/admin/crm'
@@ -23,8 +30,24 @@ const count = (value: unknown): value is number => Number.isSafeInteger(value) &
 const customer = (row: unknown): row is Customer =>
   isRecord(row) &&
   strings(row, ['id', 'company', 'contact', 'email', 'owner', 'ownerName']) &&
+  (row.phone == null || typeof row.phone === 'string') &&
   (row.status === 'customer' || row.status === 'lead') &&
   (row.nextFollowUpOn == null || typeof row.nextFollowUpOn === 'string')
+const contact = (row: unknown): row is Contact =>
+  isRecord(row) &&
+  strings(row, ['id', 'customerId', 'name', 'email', 'phone', 'title', 'createdAt']) &&
+  typeof row.primaryContact === 'boolean'
+const task = (row: unknown): row is FollowUpTask =>
+  isRecord(row) &&
+  strings(row, ['id', 'customerId', 'title', 'ownerId', 'createdAt']) &&
+  (row.status === 'open' || row.status === 'done') &&
+  (row.dueOn == null || typeof row.dueOn === 'string')
+const relation = (row: unknown): row is CustomerRelation =>
+  isRecord(row) &&
+  strings(row, ['id', 'relatedCustomerId', 'relatedCompany', 'createdAt']) &&
+  relationKinds.some((kind) => kind === row.kind)
+const exportRow = (row: unknown): row is CustomerExportRow =>
+  isRecord(row) && strings(row, ['id', 'company', 'contact', 'email', 'phone', 'status', 'owner'])
 const followUp = (row: unknown): row is FollowUp =>
   isRecord(row) &&
   strings(row, ['id', 'customerId', 'content', 'createdAt']) &&
@@ -94,6 +117,63 @@ export const sales = {
       },
       options
     )
+  },
+  async contacts(customerId: string, signal: AbortSignal) {
+    const data = unwrapPayload(
+      await apiClient.get(
+        base + '/customers/' + encodeURIComponent(customerId) + '/contacts',
+        {},
+        { ...options, signal }
+      )
+    )
+    return Array.isArray(data) && data.every(contact) ? data : invalid()
+  },
+  addContact(customerId: string, draft: ContactDraft) {
+    return apiClient.post(base + '/customers/' + encodeURIComponent(customerId) + '/contacts', draft, options)
+  },
+  async tasks(customerId: string, signal: AbortSignal) {
+    const data = unwrapPayload(
+      await apiClient.get(base + '/customers/' + encodeURIComponent(customerId) + '/tasks', {}, { ...options, signal })
+    )
+    return Array.isArray(data) && data.every(task) ? data : invalid()
+  },
+  addTask(customerId: string, draft: TaskDraft) {
+    return apiClient.post(base + '/customers/' + encodeURIComponent(customerId) + '/tasks', draft, options)
+  },
+  completeTask(taskId: string) {
+    return apiClient.post(base + '/tasks/' + encodeURIComponent(taskId) + '/complete', {}, options)
+  },
+  async relations(customerId: string, signal: AbortSignal) {
+    const data = unwrapPayload(
+      await apiClient.get(
+        base + '/customers/' + encodeURIComponent(customerId) + '/relations',
+        {},
+        { ...options, signal }
+      )
+    )
+    return Array.isArray(data) && data.every(relation) ? data : invalid()
+  },
+  addRelation(customerId: string, draft: RelationDraft) {
+    return apiClient.post(base + '/customers/' + encodeURIComponent(customerId) + '/relations', draft, options)
+  },
+  mergeCustomers(sourceId: string, targetId: string) {
+    return apiClient.post(base + '/customers/merge', { sourceId, targetId }, options)
+  },
+  async importCustomers(rows: CustomerDraft[]) {
+    const data = unwrapPayload(await apiClient.post(base + '/customers/import', { rows }, options))
+    if (isRecord(data) && data.pending === true && typeof data.id === 'string')
+      return { pending: true as const, id: data.id }
+    return isRecord(data) && typeof data.created === 'number'
+      ? { pending: false as const, created: data.created }
+      : invalid()
+  },
+  async exportCustomers() {
+    const data = unwrapPayload(await apiClient.get(base + '/customers/export', {}, options))
+    if (isRecord(data) && data.pending === true && typeof data.id === 'string')
+      return { pending: true as const, id: data.id }
+    return isRecord(data) && Array.isArray(data.items) && data.items.every(exportRow)
+      ? { pending: false as const, items: data.items }
+      : invalid()
   },
 }
 

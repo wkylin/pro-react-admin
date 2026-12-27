@@ -9,8 +9,10 @@ import { legalRoutes } from './legal.routes'
 
 const Layout = lazy(() => import('@pro-react-admin/app-shell').then((module) => ({ default: module.AdminLayout })))
 const Home = lazy(() => import('../pages/EnterpriseWorkspace'))
+const InviteAcceptPage = lazy(() => import('../features/administration/pages/InviteAcceptPage'))
 const enterpriseAuthRoutes: RouteNode[] = [
   { path: 'signin', name: 'Sign in', auth: false, element: <SignIn /> },
+  { path: 'invite', name: 'Accept invitation', auth: false, element: <InviteAcceptPage /> },
   ...legalRoutes,
 ]
 const raw: RouteNode[] = [

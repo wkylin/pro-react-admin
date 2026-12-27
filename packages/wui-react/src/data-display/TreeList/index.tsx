@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, forwardRef, type ReactNode } from 'react'
 import { Input, Tree } from 'antd'
 import type { TreeProps } from 'antd/es/tree'
 import Loading from '../Loading'
@@ -64,6 +64,11 @@ export interface TreeListProps {
   params?: Record<string, unknown>
   /** Change to reload when query context outside params changes. */
   queryKey?: string | number
+  className?: string
+  blockNode?: boolean
+  showLine?: boolean
+  expandAll?: boolean
+  titleRender?: (node: TreeListNode) => ReactNode
 }
 
 export interface TreeListRef {
@@ -88,6 +93,11 @@ const Index = forwardRef<TreeListRef, TreeListProps>(
       queryKey,
       onError,
       searchLabel = 'Search',
+      className,
+      blockNode = false,
+      showLine = false,
+      expandAll = false,
+      titleRender,
     },
     ref
   ) => {
@@ -191,7 +201,19 @@ const Index = forwardRef<TreeListRef, TreeListProps>(
             if (selected) defaults = { selected: [selected.key], expanded: [selected.key] }
             setFixSelectedKeys(defaults.selected)
             selectTreeKeys(defaults.selected)
-            setExpandedKeys(defaults.expanded)
+            if (expandAll) {
+              const keys: TreeKey[] = []
+              const walk = (nodes: TreeListNode[]) => {
+                for (const node of nodes) {
+                  keys.push(node.key)
+                  if (node.children?.length) walk(node.children)
+                }
+              }
+              walk(tree)
+              setExpandedKeys(keys)
+            } else {
+              setExpandedKeys(defaults.expanded)
+            }
           }
         })
         .catch((error) => {
@@ -223,7 +245,7 @@ const Index = forwardRef<TreeListRef, TreeListProps>(
     }))
 
     return (
-      <div className={`${styles.treeList} treeList`}>
+      <div className={[styles.treeList, 'treeList', className].filter(Boolean).join(' ')}>
         <div>
           {search && (
             <Search
@@ -238,9 +260,11 @@ const Index = forwardRef<TreeListRef, TreeListProps>(
             selectedKeys={selectedKeys ?? fixSelectedKeys}
             expandedKeys={expandedKeys}
             autoExpandParent
+            blockNode={blockNode}
+            showLine={showLine}
             onExpand={handleExpand}
             onSelect={onSelect}
-            treeData={loopTreeDataWithSearch(treeData, searchValue)}
+            treeData={loopTreeDataWithSearch(treeData, searchValue, titleRender)}
           />
         </div>
         {loading ? <Loading /> : null}

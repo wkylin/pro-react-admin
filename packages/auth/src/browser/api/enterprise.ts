@@ -1,5 +1,11 @@
 import { apiClient, isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
-import { parseEnterpriseSession, readEnterpriseSession, saveCsrfToken, saveEnterpriseSession } from '../model/session'
+import {
+  parseEnterpriseSession,
+  readCsrfToken,
+  readEnterpriseSession,
+  saveCsrfToken,
+  saveEnterpriseSession,
+} from '../model/session'
 
 export interface EnterpriseTenant {
   id: string
@@ -93,12 +99,19 @@ export async function loginEnterprise(input: {
 
 export async function restoreEnterpriseSession() {
   const current = readEnterpriseSession()
+  const csrfToken = readCsrfToken()
   try {
     const payload = unwrapPayload(
       await apiClient.get(
         '/api/auth/session',
         {},
-        { needToken: false, encrypt: false, showError: false, cancelDuplicate: false }
+        {
+          needToken: false,
+          encrypt: false,
+          showError: false,
+          cancelDuplicate: false,
+          ...(csrfToken ? { headers: { 'X-CSRF-Token': csrfToken } } : {}),
+        }
       )
     )
     const session = parseEnterpriseSession({ ...(current ?? {}), ...(isRecord(payload) ? payload : {}) })
@@ -202,6 +215,50 @@ export async function requestPasswordReset(input: { tenantId: string; email: str
   )
   if (!isRecord(payload) || payload.accepted !== true) throw new Error('无效的重置申请响应')
   return { accepted: true as const }
+}
+
+export async function previewInvitation(tenantId: string, token: string) {
+  const payload = unwrapPayload(
+    await apiClient.get(
+      '/api/auth/invitations/preview',
+      { tenantId, token },
+      { needToken: false, encrypt: false, showError: false, cancelDuplicate: false }
+    )
+  )
+  if (
+    !isRecord(payload) ||
+    typeof payload.email !== 'string' ||
+    typeof payload.name !== 'string' ||
+    typeof payload.role !== 'string' ||
+    typeof payload.expiresAt !== 'string'
+  )
+    throw new Error('无效的邀请预览')
+  return payload as { email: string; name: string; role: string; expiresAt: string }
+}
+
+export async function acceptInvitation(input: { tenantId: string; token: string; password: string }) {
+  const payload = unwrapPayload(
+    await apiClient.post('/api/auth/invitations/accept', input, {
+      needToken: false,
+      encrypt: false,
+      showError: false,
+      cancelDuplicate: false,
+    })
+  )
+  if (!isRecord(payload) || typeof payload.id !== 'string') throw new Error('无效的邀请接受响应')
+  return payload as { id: string; tenantId: string; email: string }
+}
+
+export async function changeOwnPassword(input: { currentPassword: string; nextPassword: string }) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/password', input, sessionHeaders()))
+  if (!isRecord(payload) || payload.changed !== true) throw new Error('无效的改密响应')
+  return { changed: true as const }
+}
+
+export async function unlockEnterpriseSession(password: string) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/session/unlock', { password }, sessionHeaders()))
+  if (!isRecord(payload) || payload.unlocked !== true) throw new Error('无效的解锁响应')
+  return { unlocked: true as const }
 }
 
 export interface TotpStatus {

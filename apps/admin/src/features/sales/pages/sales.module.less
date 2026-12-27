@@ -8,6 +8,37 @@
   min-width: 0;
 }
 
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--wui-border);
+  border-radius: 8px;
+  background: var(--wui-bg-elevated);
+  color: var(--wui-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
+
+  &:hover {
+    border-color: var(--wui-color-primary);
+    background: var(--wui-bg-subtle);
+    color: var(--wui-color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--wui-color-primary);
+    outline-offset: 2px;
+  }
+}
+
 .detail {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(0, 1.75fr);

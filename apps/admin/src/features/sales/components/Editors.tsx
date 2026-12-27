@@ -42,6 +42,9 @@ export function CustomerEditor({ customer, onClose }: DialogProps) {
       >
         <Input aria-label={t('crm.email')} maxLength={120} autoComplete="email" />
       </Form.Item>
+      <Form.Item name="phone" label={t('crm.phone')} rules={[{ max: 40, message: t('crm.errors.phone') }]}>
+        <Input aria-label={t('crm.phone')} maxLength={40} autoComplete="tel" />
+      </Form.Item>
       {!customer && <p>{t('sales.defaultOwner')}</p>}
     </Editor>
   )
@@ -75,14 +78,14 @@ export function FollowUpEditor({ customer, onClose }: Required<DialogProps>) {
   )
 }
 
-function CustomerPicker(props: Pick<SelectProps<string>, 'value' | 'onChange' | 'id'>) {
+export function CustomerPicker(props: Pick<SelectProps<string>, 'value' | 'onChange' | 'id' | 'aria-label'>) {
   const { t } = useTranslation()
   const filters = useListFilters(20)
   const { data, error, loading } = useSales(sales.customers, filters.query, filters.search ? 250 : 0)
   return (
     <Select<string>
       {...props}
-      aria-label={t('crm.relatedCustomer')}
+      aria-label={props['aria-label'] ?? t('crm.relatedCustomer')}
       loading={loading}
       placeholder={t('crm.searchCustomers')}
       showSearch={{ filterOption: false, onSearch: filters.onSearch }}

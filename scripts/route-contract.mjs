@@ -25,12 +25,14 @@ export function collectRouteDeclarations() {
     )
   }
   const adminLegalRoutes = path.join(root, 'apps/admin/src/routers/legal.routes.tsx')
+  const adminPublicRoutes = path.join(root, 'apps/admin/src/routers/index.tsx')
   const files = [
     ...fs
       .readdirSync(directory)
       .filter((name) => name.endsWith('.routes.tsx'))
       .map((name) => path.join(directory, name)),
     ...(fs.existsSync(adminLegalRoutes) ? [adminLegalRoutes] : []),
+    ...(fs.existsSync(adminPublicRoutes) ? [adminPublicRoutes] : []),
     ...featureDirectories.flatMap((featureDirectory) =>
       fs
         .readdirSync(featureDirectory, { withFileTypes: true })

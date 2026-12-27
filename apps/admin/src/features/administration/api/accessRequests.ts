@@ -94,7 +94,10 @@ export interface AccessClient {
   decide(id: string, decision: 'approve' | 'reject', reason: string): Promise<AccessRequest>
   cancel(id: string): Promise<AccessRequest>
   comment?(id: string, body: string): Promise<AccessRequest>
-  attach?(id: string, attachment: { name: string; contentType: string; sizeBytes: number }): Promise<AccessRequest>
+  attach?(
+    id: string,
+    attachment: { name: string; contentType: string; sizeBytes: number; content?: string }
+  ): Promise<AccessRequest>
   transfer?(id: string, delegatedTo: string): Promise<AccessRequest>
 }
 

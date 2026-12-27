@@ -1069,6 +1069,52 @@ test('browser login sets an HttpOnly cookie, omits the token, and requires CSRF 
   )
 })
 
+test('session restore reuses a presented CSRF token so another tab can still write', async (t) => {
+  const f = await fixture(t)
+  const login = await fetch(`${f.base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tenantId: 'alpha', email: 'admin@example.com', password: adminPassword }),
+  })
+  assert.equal(login.status, 200)
+  const body = await login.json()
+  const cookie = (login.headers.getSetCookie?.().join('; ') || login.headers.get('set-cookie') || '').split(';')[0]
+  const restored = await fetch(`${f.base}/auth/session`, {
+    headers: { Cookie: cookie, 'X-Tenant-ID': 'alpha', 'X-CSRF-Token': body.csrfToken },
+  })
+  assert.equal(restored.status, 200)
+  assert.equal((await restored.json()).csrfToken, body.csrfToken)
+  const allowed = await fetch(`${f.base}/admin/roles`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: cookie,
+      'X-Tenant-ID': 'alpha',
+      'X-CSRF-Token': body.csrfToken,
+    },
+    body: JSON.stringify({ name: 'Shared CSRF', code: 'sharedcsrf', permissions: ['home:read'] }),
+  })
+  assert.equal(allowed.status, 201)
+  const rotated = await fetch(`${f.base}/auth/session`, {
+    headers: { Cookie: cookie, 'X-Tenant-ID': 'alpha' },
+  })
+  assert.equal(rotated.status, 200)
+  const nextToken = (await rotated.json()).csrfToken
+  assert.equal(typeof nextToken, 'string')
+  assert.notEqual(nextToken, body.csrfToken)
+  const stale = await fetch(`${f.base}/admin/roles`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: cookie,
+      'X-Tenant-ID': 'alpha',
+      'X-CSRF-Token': body.csrfToken,
+    },
+    body: JSON.stringify({ name: 'Stale CSRF', code: 'stalecsrf', permissions: ['home:read'] }),
+  })
+  assert.equal(stale.status, 403)
+})
+
 test('requester can cancel a pending access request and expired requests cannot be approved', async (t) => {
   const f = await fixture(t)
   const operator = await f.createMember(['home:read', 'role:*', 'user:read', 'access:read', 'access:approve'])
@@ -1424,6 +1470,217 @@ test('CRM deny, owner scope and email redaction follow role scopes', async (t) =
   const hidden = await f.request('GET', `/admin/crm/customers/${own.body.id}`, redacted.session.token)
   assert.equal(hidden.status, 200)
   assert.equal(hidden.body.email, '')
+})
+
+test('2027 invitation, password change, audit chain, and customer contacts', async (t) => {
+  const f = await fixture(t)
+  const customer = await f.request('POST', '/admin/crm/customers', f.admin.token, {
+    company: 'Northwind',
+    contact: 'Ada',
+    email: 'ada@example.test',
+    phone: '13800000000',
+  })
+  assert.equal(customer.status, 201)
+  const contacts = await f.request('GET', `/admin/crm/customers/${customer.body.id}/contacts`, f.admin.token)
+  assert.equal(contacts.status, 200)
+  assert.equal(contacts.body.length, 1)
+  assert.equal(contacts.body[0].primaryContact, true)
+  const extra = await f.request('POST', `/admin/crm/customers/${customer.body.id}/contacts`, f.admin.token, {
+    name: 'Grace',
+    email: 'grace@example.test',
+    phone: '13900000000',
+    title: 'Buyer',
+  })
+  assert.equal(extra.status, 201)
+  const listed = await f.request('GET', `/admin/crm/customers/${customer.body.id}/contacts`, f.admin.token)
+  assert.equal(listed.body.length, 2)
+  const hidden = await f.createMember(['home:read', 'crm:read', 'deny:crm:phone'])
+  const redacted = await f.request('GET', `/admin/crm/customers/${customer.body.id}`, hidden.session.token)
+  assert.equal(redacted.status, 200)
+  assert.equal(redacted.body.phone, '')
+  const invited = await f.request('POST', '/admin/invitations', f.admin.token, {
+    email: 'invitee@example.com',
+    name: 'Invitee',
+    role: 'tenant-admin',
+  })
+  assert.equal(invited.status, 201)
+  assert.equal(typeof invited.body.token, 'string')
+  const preview = await f.request(
+    'GET',
+    `/auth/invitations/preview?tenantId=alpha&token=${encodeURIComponent(invited.body.token)}`
+  )
+  assert.equal(preview.status, 200)
+  assert.equal(preview.body.email, 'invitee@example.com')
+  const accepted = await f.request('POST', '/auth/invitations/accept', undefined, {
+    tenantId: 'alpha',
+    token: invited.body.token,
+    password: 'Invitee-password-42',
+  })
+  assert.equal(accepted.status, 201)
+  const invitee = await f.login('alpha', 'invitee@example.com', 'Invitee-password-42')
+  const changed = await f.request('POST', '/auth/password', invitee.token, {
+    currentPassword: 'Invitee-password-42',
+    nextPassword: 'Invitee-password-84',
+  })
+  assert.equal(changed.status, 200)
+  assert.equal(changed.body.changed, true)
+  const relogin = await f.login('alpha', 'invitee@example.com', 'Invitee-password-84')
+  assert.equal(typeof relogin.token, 'string')
+  const integrity = await f.request('GET', '/admin/audit/integrity', f.admin.token)
+  assert.equal(integrity.status, 200)
+  assert.equal(integrity.body.ok, true)
+  assert.ok(integrity.body.checked >= 1)
+  const partner = await f.request('POST', '/admin/crm/customers', f.admin.token, {
+    company: 'Partner Co',
+    contact: 'Pat',
+    email: 'pat@example.test',
+  })
+  assert.equal(partner.status, 201)
+  const related = await f.request('POST', `/admin/crm/customers/${customer.body.id}/relations`, f.admin.token, {
+    relatedCustomerId: partner.body.id,
+    kind: 'partner',
+  })
+  assert.equal(related.status, 201)
+  const merged = await f.request('POST', '/admin/crm/customers/merge', f.admin.token, {
+    sourceId: customer.body.id,
+    targetId: partner.body.id,
+  })
+  assert.equal(merged.status, 200)
+  assert.equal(merged.body.sourceId, customer.body.id)
+  assert.equal(merged.body.targetId, partner.body.id)
+  const kept = await f.request('GET', `/admin/crm/customers/${partner.body.id}/relations`, f.admin.token)
+  assert.equal(kept.status, 200)
+  assert.equal(kept.body.length, 0)
+  const moved = await f.request('GET', `/admin/crm/customers/${partner.body.id}/contacts`, f.admin.token)
+  assert.equal(moved.status, 200)
+  assert.equal(moved.body.length, 3)
+})
+
+test('department hierarchy, members, and cycle rejection', async (t) => {
+  const f = await fixture(t)
+  const parent = await f.request('POST', '/admin/departments', f.admin.token, { name: 'Sales' })
+  assert.equal(parent.status, 201)
+  assert.equal(parent.body.parentId, null)
+  const child = await f.request('POST', '/admin/departments', f.admin.token, {
+    name: 'East',
+    parentId: parent.body.id,
+  })
+  assert.equal(child.status, 201)
+  assert.equal(child.body.parentId, parent.body.id)
+  const cycle = await f.request('PATCH', `/admin/departments/${parent.body.id}`, f.admin.token, {
+    parentId: child.body.id,
+  })
+  assert.equal(cycle.status, 400)
+  assert.equal(cycle.body.error, 'invalid_department_parent')
+  const selfParent = await f.request('PATCH', `/admin/departments/${child.body.id}`, f.admin.token, {
+    parentId: child.body.id,
+  })
+  assert.equal(selfParent.status, 400)
+  const member = await f.createMember(['home:read', 'user:read'])
+  const assigned = await f.request('PATCH', `/admin/users/${member.user.id}/department`, f.admin.token, {
+    departmentId: child.body.id,
+  })
+  assert.equal(assigned.status, 200)
+  const listed = await f.request('GET', '/admin/departments', f.admin.token)
+  assert.equal(listed.status, 200)
+  const east = listed.body.find((row) => row.id === child.body.id)
+  assert.equal(east.memberCount, 1)
+  const members = await f.request('GET', `/admin/departments/${child.body.id}/members`, f.admin.token)
+  assert.equal(members.status, 200)
+  assert.equal(members.body[0].id, member.user.id)
+  const blocked = await f.request('DELETE', `/admin/departments/${child.body.id}`, f.admin.token)
+  assert.equal(blocked.status, 409)
+  assert.equal(blocked.body.error, 'department_has_members')
+  const parentBlocked = await f.request('DELETE', `/admin/departments/${parent.body.id}`, f.admin.token)
+  assert.equal(parentBlocked.status, 409)
+  assert.equal(parentBlocked.body.error, 'department_has_children')
+  const cleared = await f.request('PATCH', `/admin/users/${member.user.id}/department`, f.admin.token, {
+    departmentId: null,
+  })
+  assert.equal(cleared.status, 200)
+  const unassigned = await f.request('GET', '/admin/departments/none/members', f.admin.token)
+  assert.equal(unassigned.status, 200)
+  assert.ok(unassigned.body.some((row) => row.id === member.user.id))
+  const removedChild = await f.request('DELETE', `/admin/departments/${child.body.id}`, f.admin.token)
+  assert.equal(removedChild.status, 200)
+  const removedParent = await f.request('DELETE', `/admin/departments/${parent.body.id}`, f.admin.token)
+  assert.equal(removedParent.status, 200)
+})
+
+test('2027 transfer approval and default-off SCIM directory sync', async (t) => {
+  const f = await fixture(t)
+  const immediate = await f.request('GET', '/admin/crm/customers/export', f.admin.token)
+  assert.equal(immediate.status, 200)
+  assert.equal(Array.isArray(immediate.body.items), true)
+  const invited = await f.request('POST', '/admin/invitations', f.admin.token, {
+    email: 'reviewer@example.com',
+    name: 'Reviewer',
+    role: 'tenant-admin',
+  })
+  assert.equal(invited.status, 201)
+  const accepted = await f.request('POST', '/auth/invitations/accept', undefined, {
+    tenantId: 'alpha',
+    token: invited.body.token,
+    password: 'Reviewer-password-42',
+  })
+  assert.equal(accepted.status, 201)
+  const reviewer = await f.login('alpha', 'reviewer@example.com', 'Reviewer-password-42')
+  const pendingExport = await f.request('GET', '/admin/crm/customers/export', f.admin.token)
+  assert.equal(pendingExport.status, 200)
+  assert.equal(pendingExport.body.pending, true)
+  const selfReview = await f.request('POST', `/admin/crm/transfers/${pendingExport.body.id}/decision`, f.admin.token, {
+    decision: 'approved',
+    reason: 'self',
+  })
+  assert.equal(selfReview.status, 403)
+  const approved = await f.request('POST', `/admin/crm/transfers/${pendingExport.body.id}/decision`, reviewer.token, {
+    decision: 'approved',
+    reason: 'needed for audit',
+  })
+  assert.equal(approved.status, 200)
+  const downloaded = await f.request('GET', '/admin/crm/customers/export', f.admin.token)
+  assert.equal(downloaded.status, 200)
+  assert.equal(Array.isArray(downloaded.body.items), true)
+  const pendingImport = await f.request('POST', '/admin/crm/customers/import', f.admin.token, {
+    rows: [{ company: 'Imported Co', contact: 'Lin', email: 'lin@example.test' }],
+  })
+  assert.equal(pendingImport.status, 202)
+  assert.equal(pendingImport.body.pending, true)
+  const importApproved = await f.request(
+    'POST',
+    `/admin/crm/transfers/${pendingImport.body.id}/decision`,
+    reviewer.token,
+    { decision: 'approved', reason: 'clean rows' }
+  )
+  assert.equal(importApproved.status, 200)
+  const customers = await f.request('GET', '/admin/crm/customers?search=Imported', f.admin.token)
+  assert.equal(customers.status, 200)
+  assert.equal(customers.body.total, 1)
+  const disabled = await f.request('GET', '/scim/v2/Users')
+  assert.equal(disabled.status, 401)
+  const issued = await f.request('POST', '/admin/scim', f.admin.token, {})
+  assert.equal(issued.status, 201)
+  assert.equal(typeof issued.body.token, 'string')
+  const created = await f.request('POST', '/scim/v2/Users', issued.body.token, {
+    userName: 'scim.user@example.com',
+    displayName: 'SCIM User',
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.body.userName, 'scim.user@example.com')
+  const listed = await f.request('GET', '/scim/v2/Users', issued.body.token)
+  assert.equal(listed.status, 200)
+  assert.ok(listed.body.Resources.some((row) => row.userName === 'scim.user@example.com'))
+  const group = await f.request('POST', '/scim/v2/Groups', issued.body.token, { displayName: 'Field team' })
+  assert.equal(group.status, 201)
+  const patched = await f.request('PATCH', `/scim/v2/Groups/${group.body.id}`, issued.body.token, {
+    members: [{ value: created.body.id }],
+  })
+  assert.equal(patched.status, 200)
+  assert.equal(patched.body.members[0].value, created.body.id)
+  const revoked = await f.request('DELETE', '/admin/scim', f.admin.token)
+  assert.equal(revoked.status, 200)
+  const afterRevoke = await f.request('GET', '/scim/v2/Users', issued.body.token)
+  assert.equal(afterRevoke.status, 401)
 })
 
 test('production configuration refuses volatile/serverless storage and validates session TTL', () => {

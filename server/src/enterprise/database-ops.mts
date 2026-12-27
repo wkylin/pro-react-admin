@@ -180,10 +180,30 @@ export function enterpriseLogicalFingerprint(db: DatabaseSync) {
   if (version >= 5 && oneNumber(db, 'SELECT COUNT(*) AS count FROM platform_admins'))
     hashRows(db, hash, 'platform_admins', 'SELECT principal_id,granted_at FROM platform_admins ORDER BY principal_id')
   if (version >= 6) {
-    for (const table of ['crm_customers', 'crm_follow_ups', 'crm_opportunities']) {
-      if (oneNumber(db, `SELECT EXISTS(SELECT 1 FROM ${table})`))
-        hashRows(db, hash, table, `SELECT * FROM ${table} ORDER BY tenant_id,id`)
-    }
+    if (oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM crm_customers)'))
+      hashRows(
+        db,
+        hash,
+        'crm_customers',
+        `SELECT id,tenant_id,company,contact,email,owner_id,status,next_follow_up_on,created_at,updated_at
+         FROM crm_customers ORDER BY tenant_id,id`
+      )
+    if (oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM crm_follow_ups)'))
+      hashRows(
+        db,
+        hash,
+        'crm_follow_ups',
+        `SELECT id,tenant_id,customer_id,kind,content,next_follow_up_on,created_at
+         FROM crm_follow_ups ORDER BY tenant_id,id`
+      )
+    if (oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM crm_opportunities)'))
+      hashRows(
+        db,
+        hash,
+        'crm_opportunities',
+        `SELECT id,tenant_id,customer_id,title,amount_cents,expected_close_on,stage,lost_reason,created_at,updated_at
+         FROM crm_opportunities ORDER BY tenant_id,id`
+      )
   }
   if (version >= 7 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM assistant_audit)'))
     hashRows(

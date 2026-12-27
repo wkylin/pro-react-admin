@@ -62,7 +62,7 @@ CORS 只允许配置的可信 origin（开发额外允许 loopback），允许 c
 
 HTTP adapter 管理鉴权入口、no-store 和每 IP 登录限速；service.mts 负责租户过滤、角色授予边界、最后管理员保护和事务审计；store.mts 负责表、外键、索引、WAL、schema 版本。业务核心执行 `pnpm run typecheck:api`，真实 HTTP 回归执行 `pnpm run test:api`。
 
-SQLite 数据库和日志需要同一主机持久卷；生产配置缺失、未知/待迁移 schema 或 Vercel 环境拒绝开启。schema v2 分离 principal 与组织成员关系；v5 单独保存平台管理员授权。首次初始化显式运行 `pnpm run api:bootstrap`（先迁移，再创建管理员），不会在启动时创建默认密码；生产平台身份需运维人员执行 `api:platform-admin grant`。离线迁移、带 manifest 的备份校验和恢复命令见[企业 SQLite 运维](./ENTERPRISE.md#sqlite-迁移备份与恢复)。业务与会话持久化不依赖 TRACKING_STORE。停用/重置密码等撤销与审计同事务，数据库触发器限制审计为追加；数据库管理员仍有修改权限，不是外部防篡改存储。OIDC 适配器默认关闭；跨组织身份关联仍只接受已绑定的 `(issuer, subject)`，不按邮箱自动合并。
+SQLite 数据库和日志需要同一主机持久卷；生产配置缺失、未知/待迁移 schema 或 Vercel 环境拒绝开启。schema v2 分离 principal 与组织成员关系；v5 单独保存平台管理员授权。首次初始化显式运行 `pnpm run api:bootstrap`（先迁移，再创建管理员），不会在启动时创建默认密码；生产平台身份需运维人员执行 `api:platform-admin grant`。离线迁移、带 manifest 的备份校验和恢复命令见[企业 SQLite 运维](./ENTERPRISE.md#sqlite-迁移备份与恢复)。业务与会话持久化不依赖 TRACKING_STORE。停用/重置密码等撤销与审计同事务，数据库触发器限制审计为追加；数据库管理员仍有修改权限，不是外部防篡改存储。OIDC 适配器默认关闭；跨组织身份关联仍只接受已绑定的 `(issuer, subject)`，不按邮箱自动合并。邀请预览和接受使用 GET /api/auth/invitations/preview 与 POST /api/auth/invitations/accept；登录后改密使用 POST /api/auth/password。客户导入导出审批使用 GET /api/admin/crm/transfers 与 POST /api/admin/crm/transfers/:id/decision。SCIM 默认关闭；管理员通过 GET/POST/DELETE /api/admin/scim 查看、签发或撤销租户令牌，身份源再用 Bearer 令牌访问 /api/scim/v2/Users 与 /api/scim/v2/Groups。部门层级使用 GET/POST /api/admin/departments、PATCH/DELETE /api/admin/departments/:id 和 GET /api/admin/departments/:id/members；成员归属使用 PATCH /api/admin/users/:id/department。
 
 ### 企业资源 WebSocket
 

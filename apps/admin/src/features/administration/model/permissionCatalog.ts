@@ -60,7 +60,8 @@ function activeRoutePermissionCodes(routes: readonly RouteNode[]) {
         .filter((code) => !code.startsWith('tenant:'))
     ),
   ]
-  if (codes.includes('crm:read')) codes.push('crm:create', 'crm:update', 'crm:email')
+  if (codes.includes('crm:read'))
+    codes.push('crm:create', 'crm:update', 'crm:email', 'crm:phone', 'crm:amount', 'crm:export', 'crm:import')
   return codes
 }
 

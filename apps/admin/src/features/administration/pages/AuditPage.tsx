@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
+  Alert,
   Button,
   DatePicker,
   Descriptions,
@@ -8,6 +9,7 @@ import {
   Input,
   Select,
   Space,
+  Switch,
   Table,
   Tag,
   Typography,
@@ -16,9 +18,11 @@ import {
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import type { ListQuery } from '@pro-react-admin/data'
+import { useActivate } from '@platform/keep-alive'
 import { useResourceList } from '../model/useResourceList'
 import { useAdministration } from '../model/AdministrationProvider'
 import { exportAuditLog } from '../api/auditExport'
+import { operations, type AuditArchive, type AuditIntegrity } from '../api/operations'
 import type { AuditEntry } from '../model/resources'
 import ResourceWorkspace from './ResourceWorkspace'
 import styles from './workspace.module.less'
@@ -28,6 +32,50 @@ const filterValue = (filters: ListQuery['filters'], key: string) => {
   return typeof value === 'string' ? value : ''
 }
 
+const auditErrorKeys: Record<string, string> = {
+  invalid_url: 'admin.auditWebhookUrlRequired',
+  invalid_webhook_url: 'admin.auditWebhookUrlInvalid',
+  invalid_secret: 'admin.auditWebhookSecretInvalid',
+  invalid_before: 'admin.auditArchiveBeforeInvalid',
+  forbidden: 'admin.auditOpsForbidden',
+}
+
+const apiErrorCode = (reason: unknown) => {
+  if (reason && typeof reason === 'object') {
+    const payload = 'response' in reason ? (reason as { response?: unknown }).response : undefined
+    if (payload && typeof payload === 'object') {
+      if ('error' in payload && typeof (payload as { error?: unknown }).error === 'string') {
+        return (payload as { error: string }).error
+      }
+      const nested = (payload as { data?: { error?: unknown } }).data?.error
+      if (typeof nested === 'string') return nested
+    }
+  }
+  if (typeof reason === 'string' && /^[a-z0-9_]+$/.test(reason)) return reason
+  if (reason instanceof Error && /^[a-z0-9_]+$/.test(reason.message)) return reason.message
+  return undefined
+}
+
+const auditErrorMessage = (reason: unknown, translate: (key: string) => string, fallback: string) => {
+  const code = apiErrorCode(reason)
+  if (code && auditErrorKeys[code]) return translate(auditErrorKeys[code])
+  if (reason instanceof Error && reason.message && !/^[a-z0-9_]+$/.test(reason.message)) return reason.message
+  if (typeof reason === 'string' && reason && !/^[a-z0-9_]+$/.test(reason)) return reason
+  return fallback
+}
+
+const webhookUrlIssue = (value: string) => {
+  const url = value.trim()
+  if (!url) return 'invalid_url'
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return 'invalid_webhook_url'
+  } catch {
+    return 'invalid_webhook_url'
+  }
+  return undefined
+}
+
 export default function AuditPage() {
   const { t, i18n } = useTranslation()
   const screens = Grid.useBreakpoint()
@@ -35,6 +83,29 @@ export default function AuditPage() {
   const list = useResourceList('audit')
   const [selected, setSelected] = useState<AuditEntry | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [integrity, setIntegrity] = useState<AuditIntegrity>()
+  const [archives, setArchives] = useState<AuditArchive[]>([])
+  const [archiveBefore, setArchiveBefore] = useState('')
+  const [webhookUrl, setWebhookUrl] = useState('')
+  const [webhookSecret, setWebhookSecret] = useState('')
+  const [webhookEnabled, setWebhookEnabled] = useState(false)
+  const [opsError, setOpsError] = useState<string>()
+  const [opsNotice, setOpsNotice] = useState<string>()
+  const loadOps = useCallback(() => {
+    if (demo) return
+    void operations.listArchives().then(setArchives, () => setArchives([]))
+    void operations.getWebhook().then(
+      (value) => {
+        setWebhookUrl(value.url ?? '')
+        setWebhookEnabled(Boolean(value.enabled))
+      },
+      () => undefined
+    )
+  }, [demo])
+  useEffect(() => {
+    loadOps()
+  }, [loadOps])
+  useActivate(loadOps)
   const filters = list.query.filters ?? {}
   const updateFilter = (key: string, value: string) => {
     const next = { ...filters, [key]: value || undefined }
@@ -47,6 +118,45 @@ export default function AuditPage() {
     } finally {
       setExporting(false)
     }
+  }
+  const saveWebhook = () => {
+    const issue = webhookUrlIssue(webhookUrl)
+    if (issue) {
+      setOpsNotice(undefined)
+      setOpsError(auditErrorMessage(issue, t, t('admin.auditOpsFailed')))
+      return
+    }
+    void operations
+      .saveWebhook({
+        url: webhookUrl.trim(),
+        enabled: webhookEnabled,
+        ...(webhookSecret ? { secret: webhookSecret } : {}),
+      })
+      .then(
+        () => {
+          setWebhookSecret('')
+          setOpsError(undefined)
+          setOpsNotice(t('admin.auditWebhookSaved'))
+        },
+        (reason) => setOpsError(auditErrorMessage(reason, t, t('admin.auditOpsFailed')))
+      )
+  }
+  const archiveRows = () => {
+    const before = new Date(archiveBefore)
+    if (!archiveBefore || !Number.isFinite(before.getTime())) {
+      setOpsNotice(undefined)
+      setOpsError(t('admin.auditArchiveBeforeInvalid'))
+      return
+    }
+    void operations.archiveAudit(before.toISOString()).then(
+      async (result) => {
+        setOpsError(undefined)
+        setOpsNotice(t('admin.auditArchived', { count: result.archived }))
+        setArchives(await operations.listArchives())
+        list.reload()
+      },
+      (reason) => setOpsError(auditErrorMessage(reason, t, t('admin.auditOpsFailed')))
+    )
   }
   const columns: TableProps<AuditEntry>['columns'] = [
     {
@@ -128,7 +238,7 @@ export default function AuditPage() {
       onSearch={list.search}
       searchValue={list.query.search}
       onReload={list.reload}
-      error={list.error}
+      error={list.error ? auditErrorMessage(list.error, t, t('admin.loadFailed')) : undefined}
       actions={
         <Space wrap>
           <Button loading={exporting} onClick={() => void runExport('csv')}>
@@ -137,9 +247,88 @@ export default function AuditPage() {
           <Button loading={exporting} onClick={() => void runExport('json')}>
             {t('admin.auditExportJson')}
           </Button>
+          {!demo && (
+            <Button
+              onClick={() =>
+                void operations
+                  .verifyAudit()
+                  .then(setIntegrity, (reason) => setOpsError(auditErrorMessage(reason, t, t('admin.loadFailed'))))
+              }
+            >
+              {t('admin.auditIntegrity')}
+            </Button>
+          )}
         </Space>
       }
     >
+      {opsError && <Alert type="error" showIcon title={opsError} style={{ marginBottom: 12 }} />}
+      {opsNotice && <Alert type="success" showIcon title={opsNotice} style={{ marginBottom: 12 }} />}
+      {integrity && (
+        <Alert
+          type={integrity.ok ? 'success' : 'error'}
+          showIcon
+          title={
+            integrity.ok
+              ? t('admin.auditIntegrityOk')
+              : t('admin.auditIntegrityBroken', { id: integrity.brokenAt || '—' })
+          }
+          description={`${t('admin.auditChecked', { count: integrity.checked })} · ${t('admin.auditUnchained', {
+            count: integrity.unchained,
+          })}`}
+          style={{ marginBottom: 12 }}
+        />
+      )}
+      {!demo && (
+        <div className={styles.auditOps}>
+          <section className={styles.auditOpsPanel}>
+            <Typography.Title level={5} className={styles.auditOpsTitle}>
+              {t('admin.auditArchive')}
+            </Typography.Title>
+            <div className={styles.auditOpsRow}>
+              <Input
+                type="datetime-local"
+                aria-label={t('admin.auditArchiveBefore')}
+                value={archiveBefore}
+                onChange={(event) => setArchiveBefore(event.target.value)}
+              />
+              <Button disabled={!archiveBefore} onClick={archiveRows}>
+                {t('admin.auditArchive')}
+              </Button>
+              <Typography.Text type="secondary">
+                {t('admin.auditArchives')}: {archives.length}
+              </Typography.Text>
+            </div>
+          </section>
+          <section className={styles.auditOpsPanel}>
+            <Typography.Title level={5} className={styles.auditOpsTitle}>
+              {t('admin.auditWebhook')}
+            </Typography.Title>
+            <div className={styles.auditWebhookFields}>
+              <Input
+                aria-label={t('admin.auditWebhookUrl')}
+                placeholder={t('admin.auditWebhookUrl')}
+                value={webhookUrl}
+                onChange={(event) => setWebhookUrl(event.target.value)}
+              />
+              <Input.Password
+                aria-label={t('admin.auditWebhookSecret')}
+                placeholder={t('admin.auditWebhookSecret')}
+                value={webhookSecret}
+                onChange={(event) => setWebhookSecret(event.target.value)}
+              />
+            </div>
+            <div className={styles.auditWebhookActions}>
+              <Switch
+                checked={webhookEnabled}
+                onChange={setWebhookEnabled}
+                checkedChildren={t('admin.auditWebhookEnabled')}
+                unCheckedChildren={t('admin.auditWebhookEnabled')}
+              />
+              <Button onClick={saveWebhook}>{t('admin.auditWebhook')}</Button>
+            </div>
+          </section>
+        </div>
+      )}
       <div className={styles.auditFilters}>
         <DatePicker.RangePicker
           className={styles.auditRange}

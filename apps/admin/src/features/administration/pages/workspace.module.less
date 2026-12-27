@@ -5,6 +5,105 @@
   overflow-wrap: anywhere;
 }
 
+.departmentLayout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.departmentTree,
+.departmentMain,
+.departmentDetail {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--wui-border);
+  border-radius: 8px;
+  background: var(--wui-bg-elevated);
+}
+
+.departmentTreeList {
+  padding: 0;
+}
+
+.departmentTreeList :global(.wui-ant-input-search) {
+  margin-bottom: 12px;
+}
+
+.departmentTreeList :global(.wui-ant-tree) {
+  background: transparent;
+}
+
+.departmentTreeList :global(.wui-ant-tree .wui-ant-tree-treenode) {
+  width: 100%;
+  padding-block: 2px;
+}
+
+.departmentTreeList :global(.wui-ant-tree .wui-ant-tree-node-content-wrapper) {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+
+.departmentTreeList :global(.wui-ant-tree .wui-ant-tree-node-content-wrapper:hover) {
+  background: var(--wui-bg-subtle);
+}
+
+.departmentTreeList :global(.wui-ant-tree .wui-ant-tree-node-selected) {
+  background: var(--wui-bg-subtle);
+  box-shadow: inset 3px 0 0 var(--wui-color-primary);
+}
+
+.departmentTreeNode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.departmentTreeNode :global(.anticon) {
+  color: var(--wui-text-secondary);
+  font-size: 14px;
+}
+
+.departmentTreeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.departmentTreeCount {
+  min-width: 1.5em;
+  color: var(--wui-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.departmentChart {
+  overflow: auto;
+  padding: 8px 0 16px;
+}
+
+.departmentDetail {
+  margin-top: 16px;
+}
+
+.departmentDetailHead,
+.departmentAssign {
+  margin-bottom: 12px;
+}
+
+@media (width <= 768px) {
+  .departmentLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mobileMeta {
   display: none;
 }
@@ -30,6 +129,42 @@
   font-family: SFMono-Regular, Consolas, monospace;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+.auditOps {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auditOpsPanel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--wui-border);
+  border-radius: 8px;
+  background: var(--wui-bg-elevated);
+}
+
+.auditOpsTitle {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auditOpsRow,
+.auditWebhookActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.auditWebhookFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .auditFilters {
@@ -184,7 +319,9 @@
 }
 
 @media (width <= 960px) {
-  .overviewGrid {
+  .overviewGrid,
+  .auditOps,
+  .auditWebhookFields {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -10,6 +10,8 @@ export async function openPostgresEnterpriseService(env: NodeJS.ProcessEnv = pro
     throw new Error('Session TTL must be between 5 minutes and 7 days')
   if (env.ENTERPRISE_TOTP_KEY && !/^[0-9a-fA-F]{64}$/.test(env.ENTERPRISE_TOTP_KEY))
     throw new Error('ENTERPRISE_TOTP_KEY must contain 64 hexadecimal characters')
+  if (env.ENTERPRISE_TOTP_KEY_PREVIOUS && !/^[0-9a-fA-F]{64}$/.test(env.ENTERPRISE_TOTP_KEY_PREVIOUS))
+    throw new Error('ENTERPRISE_TOTP_KEY_PREVIOUS must contain 64 hexadecimal characters')
   const store = new PostgresEnterpriseStore(connectionString)
   try {
     // Keep existing REST traffic available during explicit upgrades from v1 or v2.
@@ -18,6 +20,9 @@ export async function openPostgresEnterpriseService(env: NodeJS.ProcessEnv = pro
       schemaVersion: version,
       sessionTtlMs,
       totpKey: env.ENTERPRISE_TOTP_KEY ? Buffer.from(env.ENTERPRISE_TOTP_KEY, 'hex') : undefined,
+      totpPreviousKey: env.ENTERPRISE_TOTP_KEY_PREVIOUS
+        ? Buffer.from(env.ENTERPRISE_TOTP_KEY_PREVIOUS, 'hex')
+        : undefined,
     })
     await service.ensureReady()
     return service

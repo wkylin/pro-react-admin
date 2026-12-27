@@ -253,3 +253,25 @@ test('TreeList refresh uses the current loader and explicit queryKey invalidatio
   await act(async () => {})
   expect(second).toHaveBeenCalledTimes(2)
 })
+
+test('TreeList renders custom titles and directory presentation props', async () => {
+  render(
+    <TreeList
+      getTreeList={async () => ({
+        status: 1,
+        data: [
+          { id: 'root', pid: null, name: '企业' },
+          { id: 'child', pid: 'root', name: '下级' },
+        ],
+      })}
+      setSelectedKeys={jest.fn()}
+      selectable
+      blockNode
+      showLine
+      expandAll
+      titleRender={(node) => <strong>{node.name} 目录</strong>}
+    />
+  )
+  expect(await screen.findByText('企业 目录')).toBeInTheDocument()
+  expect(await screen.findByText('下级 目录')).toBeInTheDocument()
+})

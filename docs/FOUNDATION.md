@@ -47,7 +47,7 @@
 | starter 路由 | `BrowserRouter`，地址中没有 `#/`                                  |
 | 请求         | Axios 与 Fetch 双适配，统一读取 `APP_BASE_URL`                    |
 | 权限         | 同构 RBAC；演示在浏览器执行，真实模式由服务端执行                 |
-| 企业数据     | 本地或自托管 SQLite schema v12；生产可选 Neon PostgreSQL schema v9 |
+| 企业数据     | 本地或自托管 SQLite schema v14；生产可选 Neon PostgreSQL schema v11 |
 | 组件库       | Storybook 10.6；Webpack 开发端口 6006，Vite 开发端口 6008         |
 | 质量         | Jest、Playwright、ESLint、类型检查、导入边界、路由契约            |
 
@@ -411,7 +411,7 @@ pnpm run test:e2e:enterprise:api
 选型时需要同时看到已经具备的能力和尚未覆盖的部分：
 
 - 模块采用编译期静态装配。当前没有运行期下载第三方插件，也没有插件沙箱。
-- 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF，令牌不进入 `localStorage`。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。邀请注册和按邮箱自动关联尚未实现。
+- 当前身份方案是本地账号、租户成员、RBAC 和 TOTP。浏览器会话使用 HttpOnly Cookie 与 CSRF，令牌不进入 `localStorage`。管理员可签发一次性邀请，受邀人设置密码后加入租户；系统不发送邮件，也不按邮箱自动关联。客户导入导出在有独立审批人时需要另一人批准。部门按上下级管理，成员归属一个部门。SCIM 默认关闭，签发令牌后可同步用户和部门，且不授予角色。OIDC 适配器默认关闭，ADR 签字前生产 SSO 保持关闭。
 - SQLite 面向单实例。进程内 WebSocket 不能作为多实例一致性保证。
 - 页面模板和内存 CRM 只存在于 showcase，数据保存在模块内存中，刷新后重置。
 - 浏览器 Mock 中的角色编辑不会改变固定测试账号的登录权限。

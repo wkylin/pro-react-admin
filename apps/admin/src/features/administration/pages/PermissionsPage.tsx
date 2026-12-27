@@ -115,7 +115,11 @@ export default function PermissionsPage() {
             <Typography.Text key={resource} type="secondary">
               {t(`admin.scopeResource.${resource}`)}:{' '}
               {t(`admin.scopeMode.${role.scopes?.[resource]?.mode ?? 'global'}`)}
-              {role.scopes?.[resource]?.owner === 'self' ? ` · ${t('admin.scopeOwnerSelf')}` : ''}
+              {role.scopes?.[resource]?.owner === 'self'
+                ? ` · ${t('admin.scopeOwnerSelf')}`
+                : role.scopes?.[resource]?.owner === 'department'
+                  ? ` · ${t('admin.scopeOwnerDepartment')}`
+                  : ''}
             </Typography.Text>
           ))}
         </Space>

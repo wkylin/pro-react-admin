@@ -211,6 +211,7 @@ export interface Principal {
   sessionHash: string
   sessionId?: string
   csrfHash?: string | null
+  departmentId?: string | null
 }
 
 export function parseScopes(value: unknown): ResourceScopes {
@@ -225,7 +226,8 @@ export function parseScopes(value: unknown): ResourceScopes {
     const ids = candidate.ids
     if (!Array.isArray(ids)) return fail(400, 'invalid_scope')
     if (!['global', 'restricted', 'deny'].includes(String(candidate.mode))) return fail(400, 'invalid_scope')
-    if (candidate.owner !== undefined && candidate.owner !== 'self') return fail(400, 'invalid_scope')
+    if (candidate.owner !== undefined && candidate.owner !== 'self' && candidate.owner !== 'department')
+      return fail(400, 'invalid_scope')
     if (
       ids.length > 200 ||
       !ids.every((id: unknown) => typeof id === 'string' && id.length > 0 && id.length <= 128) ||
@@ -236,7 +238,9 @@ export function parseScopes(value: unknown): ResourceScopes {
     scopes[resource] = {
       mode: candidate.mode as ResourceScope['mode'],
       ids: [...new Set(ids as string[])],
-      ...(candidate.owner === 'self' ? { owner: 'self' as const } : {}),
+      ...(candidate.owner === 'self' || candidate.owner === 'department'
+        ? { owner: candidate.owner as 'self' | 'department' }
+        : {}),
     }
   }
   return scopes

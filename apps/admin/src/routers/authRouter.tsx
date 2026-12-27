@@ -7,7 +7,7 @@ import type { RouteNode } from '@platform/navigation/routes'
 import { AccessGate } from '@pro-react-admin/app-shell'
 import rootRouter from './index'
 
-const publicRoutes = ['/signin', '/terms', '/privacy', '/403', '/404']
+const publicRoutes = ['/signin', '/invite', '/terms', '/privacy', '/403', '/404']
 
 function isPublicRoute(path: string) {
   return publicRoutes.some((route) => path === route || path.startsWith(`${route}/`))

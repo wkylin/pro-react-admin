@@ -2,7 +2,9 @@ import {
   clearSession,
   getSessionIdentity,
   handleAuthenticationFailure,
+  readCsrfToken,
   readStoredToken,
+  saveCsrfToken,
   saveEnterpriseSession,
   subscribeSession,
   type EnterpriseSession,
@@ -15,7 +17,20 @@ const session = (tenantId = 'alpha', userId = '1'): EnterpriseSession => ({
 })
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   window.location.hash = '#/signin'
+})
+
+test('CSRF tokens are shared across tabs through localStorage and promote a tab-local token', () => {
+  saveEnterpriseSession({ ...session(), csrfToken: 'csrf-shared' })
+  expect(localStorage.getItem('enterprise_csrf')).toBe('csrf-shared')
+  expect(readCsrfToken()).toBe('csrf-shared')
+  localStorage.removeItem('enterprise_csrf')
+  sessionStorage.setItem('enterprise_csrf', 'csrf-legacy')
+  expect(readCsrfToken()).toBe('csrf-legacy')
+  expect(localStorage.getItem('enterprise_csrf')).toBe('csrf-legacy')
+  saveCsrfToken(undefined)
+  expect(readCsrfToken()).toBeNull()
 })
 test('server credentials supersede demo/GitHub credentials and tenant participates in cache identity', () => {
   localStorage.setItem('token', 'admin@test.com')

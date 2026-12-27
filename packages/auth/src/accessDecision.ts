@@ -6,7 +6,7 @@ export const SCOPED_RESOURCES: readonly ScopedResource[] = ['user', 'role', 'cus
 export interface ResourceScope {
   mode: ScopeMode
   ids: readonly string[]
-  owner?: 'self'
+  owner?: 'self' | 'department'
 }
 
 export type ResourceScopes = Partial<Record<ScopedResource, ResourceScope>>
@@ -25,9 +25,9 @@ export function permits(grants: readonly string[], permission: string): boolean 
   const resource = permission.split(':', 1)[0]
   // Tenant administration is platform-wide; a tenant's *:* must never grant it.
   if (resource === 'tenant') return grants.includes(permission) || grants.includes('tenant:*')
-  if (permission === 'crm:email')
+  if (permission === 'crm:email' || permission === 'crm:phone' || permission === 'crm:amount')
     return (
-      grants.includes('*:*') || grants.includes('crm:*') || grants.includes('crm:read') || grants.includes('crm:email')
+      grants.includes('*:*') || grants.includes('crm:*') || grants.includes('crm:read') || grants.includes(permission)
     )
   return grants.includes('*:*') || grants.includes(permission) || grants.includes(`${resource}:*`)
 }
@@ -55,6 +55,7 @@ export function canUseScope(scope: ResourceScope, recordId?: string): boolean {
 export function canDelegateScope(actor: ResourceScope, requested: ResourceScope): boolean {
   if (requested.mode === 'deny') return true
   if (actor.owner === 'self' && requested.owner !== 'self') return false
+  if (actor.owner === 'department' && requested.owner !== 'self' && requested.owner !== 'department') return false
   if (actor.mode === 'global') return true
   if (actor.mode === 'deny' || requested.mode === 'global') return false
   return requested.ids.every((id) => actor.ids.includes(id))

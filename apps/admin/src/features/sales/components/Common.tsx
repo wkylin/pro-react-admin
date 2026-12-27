@@ -82,6 +82,7 @@ export function Editor<T extends object>({
   children,
   save,
   onClose,
+  onSaved,
   success,
   confirm,
 }: {
@@ -90,7 +91,8 @@ export function Editor<T extends object>({
   children: ReactNode
   save: (draft: T) => Promise<unknown>
   onClose: () => void
-  success: string
+  onSaved?: (result: unknown) => void
+  success: string | ((result: unknown) => string | null)
   confirm?: string
 }) {
   const { t } = useTranslation()
@@ -118,12 +120,14 @@ export function Editor<T extends object>({
     if (saving) return
     setSaving(true)
     try {
-      await save(draft)
+      const result = await save(draft)
       refreshSales()
-      void message.success(success)
+      const notice = typeof success === 'function' ? success(result) : success
+      if (notice) void message.success(notice)
       allowLeave()
       setDirty(false)
       onClose()
+      onSaved?.(result)
     } catch (cause) {
       const key = errorKey(cause, 'crm.saveFailed')
       if (key === 'sales.stale') refreshSales()

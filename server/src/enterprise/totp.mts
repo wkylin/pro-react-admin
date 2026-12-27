@@ -64,6 +64,20 @@ export function encryptTotpSecret(secret: Buffer, key: Buffer, principalId: stri
   return [nonce, ciphertext, cipher.getAuthTag()].map((part) => part.toString('base64url')).join('.')
 }
 
+export function decryptTotpSecretWithKeys(
+  value: string,
+  key: Buffer,
+  principalId: string,
+  previousKey?: Buffer
+): { secret: Buffer; rotated: boolean } {
+  try {
+    return { secret: decryptTotpSecret(value, key, principalId), rotated: false }
+  } catch (error) {
+    if (!previousKey) throw error
+    return { secret: decryptTotpSecret(value, previousKey, principalId), rotated: true }
+  }
+}
+
 export function decryptTotpSecret(value: string, key: Buffer, principalId: string): Buffer {
   const parts = value.split('.')
   if (parts.length !== 3) throw new Error('Invalid encrypted TOTP secret')

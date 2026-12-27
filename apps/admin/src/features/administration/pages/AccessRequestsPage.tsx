@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Select, Space, Table, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useActiveSearchParams } from '@platform/keep-alive'
+import { useActivate, useActiveSearchParams } from '@platform/keep-alive'
 import AccessReviewDialog from './AccessReviewDialog'
 import PasswordResetPanel from './PasswordResetPanel'
+import TransferApprovalPanel from './TransferApprovalPanel'
 import type { AccessRequest, AccessStatus } from '../api/accessRequests'
 import { accessTargetLabel } from '../api/accessRequests'
 import { useAdministration } from '../model/AdministrationProvider'
@@ -27,6 +28,7 @@ export default function AccessRequestsPage() {
   const [selected, setSelected] = useState<AccessRequest | null>(null)
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision((value) => value + 1), [])
+  useActivate(reload)
   useEffect(() => {
     let active = true
     setLoading(true)
@@ -147,6 +149,7 @@ export default function AccessRequestsPage() {
         />
       )}
       <PasswordResetPanel />
+      <TransferApprovalPanel />
     </ResourceWorkspace>
   )
 }

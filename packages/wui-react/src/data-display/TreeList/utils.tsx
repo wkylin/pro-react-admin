@@ -97,25 +97,30 @@ export function expandTree(
   setExpandedKeys(expandedKeys)
 }
 
-export const loopTreeDataWithSearch = (data: TreeListNode[], searchValue: string): TreeDisplayNode[] =>
+export const loopTreeDataWithSearch = (
+  data: TreeListNode[],
+  searchValue: string,
+  titleRender?: (node: TreeListNode) => ReactNode
+): TreeDisplayNode[] =>
   data.map((item) => {
     const index = item.title.indexOf(searchValue)
     const beforeStr = item.title.slice(0, index)
     const afterStr = item.title.slice(index + searchValue.length)
-    const title =
-      index > -1 ? (
-        <span>
-          {beforeStr} <span style={{ color: '#D12604' }}>{searchValue}</span> {afterStr}
-        </span>
-      ) : (
-        <span>{item.title}</span>
-      )
+    const title = titleRender ? (
+      titleRender(item)
+    ) : index > -1 ? (
+      <span>
+        {beforeStr} <span style={{ color: '#D12604' }}>{searchValue}</span> {afterStr}
+      </span>
+    ) : (
+      <span>{item.title}</span>
+    )
 
     return {
       title,
       key: item.key,
       pid: item.pid,
-      ...(item.children?.length ? { children: loopTreeDataWithSearch(item.children, searchValue) } : {}),
+      ...(item.children?.length ? { children: loopTreeDataWithSearch(item.children, searchValue, titleRender) } : {}),
     }
   })
 

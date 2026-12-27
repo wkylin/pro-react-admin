@@ -248,10 +248,47 @@ function createEnterpriseRouter(
     clearOidcPendingCookie(req, res, result.appUrl)
     presentLogin(req, res, result)
   })
+  router.get('/auth/invitations/preview', async (req, res) => {
+    res.json(await service.previewInvitation(String(req.query.tenantId || ''), String(req.query.token || '')))
+  })
+  router.post('/auth/invitations/accept', async (req, res) => {
+    if (loginLimiter) await loginLimiter(`invite:${req.ip || 'unknown'}`, loginLimit)
+    res.status(201).json(await service.acceptInvitation(req.body))
+  })
+  const scimTenant = async (req) => service.authenticateScim(req.headers.authorization)
+  router.get('/scim/v2/Users', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.json(await service.listScimUsers(scim.tenantId))
+  })
+  router.get('/scim/v2/Users/:id', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.json(await service.getScimUser(scim.tenantId, req.params.id))
+  })
+  router.post('/scim/v2/Users', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.status(201).json(await service.createScimUser(scim.tenantId, req.body))
+  })
+  router.patch('/scim/v2/Users/:id', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.json(await service.patchScimUser(scim.tenantId, req.params.id, req.body))
+  })
+  router.get('/scim/v2/Groups', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.json(await service.listScimGroups(scim.tenantId))
+  })
+  router.post('/scim/v2/Groups', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.status(201).json(await service.createScimGroup(scim.tenantId, req.body))
+  })
+  router.patch('/scim/v2/Groups/:id', async (req, res) => {
+    const scim = await scimTenant(req)
+    res.json(await service.patchScimGroup(scim.tenantId, req.params.id, req.body))
+  })
   router.use(
     [
       '/auth/session',
       '/auth/sessions',
+      '/auth/password',
       '/auth/totp',
       '/auth/oidc',
       '/permissions/current',
@@ -270,8 +307,25 @@ function createEnterpriseRouter(
       next()
     }
   )
+  router.use((req, res, next) => {
+    res.on('finish', () => {
+      if (mutatingMethod(req.method) && typeof service.flushAuditWebhooks === 'function')
+        void Promise.resolve(service.flushAuditWebhooks()).catch(() => undefined)
+    })
+    next()
+  })
+  router.post('/auth/password', async (req, res) => {
+    res.json(await service.changeOwnPassword(req.principal, req.body))
+  })
+  router.post('/auth/session/unlock', async (req, res) => {
+    res.json(await service.unlockSession(req.principal, req.body))
+  })
   router.get('/auth/session', async (req, res) => {
-    const csrfToken = await service.rotateCsrf(req.principal)
+    const presented = readCsrfHeader(req)
+    const csrfToken =
+      typeof service.csrfMatches === 'function' && service.csrfMatches(req.principal, presented)
+        ? presented
+        : await service.rotateCsrf(req.principal)
     const expiresAt = await service.sessionExpiresAt(req.principal)
     res.json({
       tenantId: req.principal.tenantId,
@@ -587,6 +641,67 @@ function createEnterpriseRouter(
     if (events) events.publish(req.principal.tenantId, 'access_requests')
     res.status(201).json(result)
   })
+  router.get('/admin/invitations', async (req, res) => res.json(await service.listInvitations(req.principal)))
+  router.post('/admin/invitations', async (req, res) => {
+    const result = await service.createInvitation(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
+  })
+  router.post('/admin/invitations/:id/revoke', async (req, res) => {
+    const result = await service.revokeInvitation(req.principal, req.params.id)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/departments', async (req, res) => res.json(await service.listDepartments(req.principal)))
+  router.post('/admin/departments', async (req, res) => {
+    const result = await service.createDepartment(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
+  })
+  router.get('/admin/departments/:id/members', async (req, res) =>
+    res.json(await service.listDepartmentMembers(req.principal, req.params.id))
+  )
+  router.patch('/admin/departments/:id', async (req, res) => {
+    const result = await service.updateDepartment(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.delete('/admin/departments/:id', async (req, res) => {
+    const result = await service.deleteDepartment(req.principal, req.params.id)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.patch('/admin/users/:id/department', async (req, res) => {
+    const result = await service.assignDepartment(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'users')
+    res.json(result)
+  })
+  router.post('/admin/users/:id/offboard', async (req, res) => {
+    const result = await service.offboardUser(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'users')
+    res.json(result)
+  })
+  router.post('/admin/users/:id/totp-reset', async (req, res) => {
+    const result = await service.resetMemberTotp(req.principal, req.params.id)
+    if (events) events.publish(req.principal.tenantId, 'users')
+    res.json(result)
+  })
+  router.get('/admin/audit/integrity', async (req, res) => res.json(await service.verifyAuditChain(req.principal)))
+  router.post('/admin/audit/archive', async (req, res) => {
+    const result = await service.archiveAudit(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/audit/archives', async (req, res) => res.json(await service.listAuditArchives(req.principal)))
+  router.get('/admin/audit/webhook', async (req, res) => res.json(await service.getAuditWebhook(req.principal)))
+  router.put('/admin/audit/webhook', async (req, res) => {
+    const result = await service.saveAuditWebhook(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/access-requests/:id/attachments/:attachmentId', async (req, res) => {
+    res.json(await service.downloadAccessAttachment(req.principal, req.params.id, req.params.attachmentId))
+  })
   router.post('/admin/access-requests/:id/attachments', async (req, res) => {
     const result = await service.attachAccess(req.principal, req.params.id, req.body)
     if (events) events.publish(req.principal.tenantId, 'access_requests')
@@ -622,6 +737,66 @@ function createEnterpriseRouter(
     else if (events) events.publish(req.principal.tenantId, 'audit')
     if (events) events.publish(req.principal.tenantId, 'access_requests')
     res.json(result)
+  })
+  router.get('/admin/crm/customers/export', async (req, res) => {
+    const requestId = req.query.requestId === undefined ? undefined : String(req.query.requestId)
+    res.json(await service.exportCustomers(req.principal, requestId))
+  })
+  router.post('/admin/crm/customers/import', async (req, res) => {
+    const result = await service.importCustomers(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(result && result.pending ? 202 : 201).json(result)
+  })
+  router.get('/admin/crm/transfers', async (req, res) => res.json(await service.listTransferRequests(req.principal)))
+  router.post('/admin/crm/transfers/:id/decision', async (req, res) => {
+    const result = await service.decideTransferRequest(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/scim', async (req, res) => res.json(await service.getScimStatus(req.principal)))
+  router.post('/admin/scim', async (req, res) => {
+    const result = await service.issueScimToken(req.principal)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
+  })
+  router.delete('/admin/scim', async (req, res) => {
+    const result = await service.revokeScimToken(req.principal)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.post('/admin/crm/customers/merge', async (req, res) => {
+    const result = await service.mergeCustomers(req.principal, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/crm/customers/:id/contacts', async (req, res) =>
+    res.json(await service.listContacts(req.principal, req.params.id))
+  )
+  router.post('/admin/crm/customers/:id/contacts', async (req, res) => {
+    const result = await service.createContact(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
+  })
+  router.get('/admin/crm/customers/:id/tasks', async (req, res) =>
+    res.json(await service.listTasks(req.principal, req.params.id))
+  )
+  router.post('/admin/crm/customers/:id/tasks', async (req, res) => {
+    const result = await service.createTask(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
+  })
+  router.post('/admin/crm/tasks/:id/complete', async (req, res) => {
+    const result = await service.completeTask(req.principal, req.params.id)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.json(result)
+  })
+  router.get('/admin/crm/customers/:id/relations', async (req, res) =>
+    res.json(await service.listRelations(req.principal, req.params.id))
+  )
+  router.post('/admin/crm/customers/:id/relations', async (req, res) => {
+    const result = await service.createRelation(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'audit')
+    res.status(201).json(result)
   })
   for (const resource of ['customers', 'follow-ups', 'opportunities']) {
     const path = `/admin/crm/${resource}`

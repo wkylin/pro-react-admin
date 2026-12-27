@@ -56,8 +56,21 @@ export function parseEnterpriseSession(value: unknown): EnterpriseSession {
 
 export function readCsrfToken(): string | null {
   try {
-    const stored = sessionStorage.getItem(CSRF_STORAGE_KEY)
+    const stored = localStorage.getItem(CSRF_STORAGE_KEY)
     if (stored) return stored
+  } catch {
+    /* localStorage may be unavailable. */
+  }
+  try {
+    const stored = sessionStorage.getItem(CSRF_STORAGE_KEY)
+    if (stored) {
+      try {
+        localStorage.setItem(CSRF_STORAGE_KEY, stored)
+      } catch {
+        /* Keep the tab-local token when shared storage is unavailable. */
+      }
+      return stored
+    }
   } catch {
     /* sessionStorage may be unavailable. */
   }
@@ -65,6 +78,12 @@ export function readCsrfToken(): string | null {
 }
 
 export function saveCsrfToken(token: string | undefined): void {
+  try {
+    if (token) localStorage.setItem(CSRF_STORAGE_KEY, token)
+    else localStorage.removeItem(CSRF_STORAGE_KEY)
+  } catch {
+    /* localStorage may be unavailable. */
+  }
   try {
     if (token) sessionStorage.setItem(CSRF_STORAGE_KEY, token)
     else sessionStorage.removeItem(CSRF_STORAGE_KEY)
@@ -131,7 +150,8 @@ function sessionChanged() {
 }
 
 function sessionStorageChanged(event: StorageEvent) {
-  if (event.key === null || sessionKeys.some((key) => key === event.key)) sessionChanged()
+  if (event.key === null || event.key === CSRF_STORAGE_KEY || sessionKeys.some((key) => key === event.key))
+    sessionChanged()
 }
 
 export function subscribeSession(listener: () => void): () => void {

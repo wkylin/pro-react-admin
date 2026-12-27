@@ -8,6 +8,7 @@ export interface ManagedUser {
   email: string
   role: string
   status: 'active' | 'disabled'
+  departmentId?: string | null
 }
 export interface ManagedRole {
   id: string
@@ -55,12 +56,20 @@ export function parseUser(value: unknown): ManagedUser {
   if (!isRecord(value) || !['active', 'disabled'].includes(String(value.status))) throw new Error('Invalid user')
   const email = text(value.email, 'email')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Invalid email')
+  const departmentId =
+    value.departmentId == null || value.departmentId === ''
+      ? null
+      : typeof value.departmentId === 'string'
+        ? value.departmentId
+        : undefined
+  if (departmentId === undefined) throw new Error('Invalid departmentId')
   return {
     id: text(value.id, 'id'),
     name: text(value.name, 'name'),
     email,
     role: text(value.role, 'role'),
     status: value.status as ManagedUser['status'],
+    departmentId,
   }
 }
 export function parseRole(value: unknown): ManagedRole {
@@ -70,7 +79,7 @@ export function parseRole(value: unknown): ManagedRole {
     !value.permissions.every(
       (entry) =>
         (typeof entry === 'string' &&
-          /^(?:deny:)?(?:[a-z][a-z0-9-]*:(?:create|read|update|delete|export|import|approve|reject|email|\*)|\*:\*)$/.test(
+          /^(?:deny:)?(?:[a-z][a-z0-9-]*:(?:create|read|update|delete|export|import|approve|reject|email|phone|amount|\*)|\*:\*)$/.test(
             entry
           )) ||
         entry === 'deny:*:*'
@@ -95,13 +104,13 @@ export function parseRole(value: unknown): ManagedRole {
         !Array.isArray(scope.ids) ||
         !scope.ids.every((id) => typeof id === 'string' && id.length > 0) ||
         (scope.mode !== 'restricted' && scope.ids.length > 0) ||
-        (scope.owner !== undefined && scope.owner !== 'self')
+        (scope.owner !== undefined && scope.owner !== 'self' && scope.owner !== 'department')
       )
         throw new Error('Invalid role scopes')
       scopes[resource] = {
         mode: scope.mode as 'global' | 'restricted' | 'deny',
         ids: [...new Set(scope.ids as string[])],
-        ...(scope.owner === 'self' ? { owner: 'self' as const } : {}),
+        ...(scope.owner === 'self' || scope.owner === 'department' ? { owner: scope.owner } : {}),
       }
     }
   }

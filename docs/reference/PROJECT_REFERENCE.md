@@ -106,6 +106,8 @@ Node.js：`>=22.22.2`；包管理器：`pnpm >=11`；应用：`7.0.3`；组件�
 | /account/security               | 登录验证器       | 继承策略或公共/回退路由 | apps/admin/src/features/administration/routes.tsx         |
 | /administration/access-requests | 访问审批         | access:read             | apps/admin/src/features/administration/routes.tsx         |
 | /administration/audit           | 审计日志         | audit:read              | apps/admin/src/features/administration/routes.tsx         |
+| /administration/departments     | 部门管理         | user:read               | apps/admin/src/features/administration/routes.tsx         |
+| /administration/invitations     | 成员邀请         | user:read               | apps/admin/src/features/administration/routes.tsx         |
 | /administration/permissions     | 权限管理         | role:read               | apps/admin/src/features/administration/routes.tsx         |
 | /administration/roles           | 角色管理         | role:read               | apps/admin/src/features/administration/routes.tsx         |
 | /administration/tenants         | 租户管理         | tenant:read             | apps/admin/src/features/administration/routes.tsx         |
@@ -133,6 +135,7 @@ Node.js：`>=22.22.2`；包管理器：`pnpm >=11`；应用：`7.0.3`；组件�
 | /editors/sandpack               | Sandpack         | text-editor:read        | apps/showcase/src/app/routing/modules/ui.routes.tsx       |
 | /error                          | ErrorBoundary    | error:read              | apps/showcase/src/app/routing/modules/error.routes.tsx    |
 | /geo                            | Geo Chart        | geo:read                | apps/showcase/src/app/routing/modules/chart.routes.tsx    |
+| /invite                         | 接受邀请         | system:read             | apps/admin/src/routers/index.tsx                          |
 | /mermaid                        | Mermaid          | mermaid:read            | apps/showcase/src/app/routing/modules/chart.routes.tsx    |
 | /motion                         | Motion           | motion:read             | apps/showcase/src/app/routing/modules/ui.routes.tsx       |
 | /movies                         | Cinema           | home:read               | apps/showcase/src/app/routing/modules/ui.routes.tsx       |
@@ -163,7 +166,7 @@ Node.js：`>=22.22.2`；包管理器：`pnpm >=11`；应用：`7.0.3`；组件�
 | /sales/customers                | 客户管理         | crm:read                | apps/admin/src/features/sales/routes.tsx                  |
 | /sales/customers/:id            | 客户详情         | crm:read                | apps/admin/src/features/sales/routes.tsx                  |
 | /sales/opportunities            | 商机管理         | crm:read                | apps/admin/src/features/sales/routes.tsx                  |
-| /signin                         | 登录             | system:read             | apps/showcase/src/app/routing/modules/auth.routes.tsx     |
+| /signin                         | 登录             | system:read             | apps/admin/src/routers/index.tsx                          |
 | /signup                         | 注册             | system:read             | apps/showcase/src/app/routing/modules/auth.routes.tsx     |
 | /svg-viewer                     | SVG Viewer       | svg-viewer:read         | apps/showcase/src/app/routing/modules/chart.routes.tsx    |
 | /tech/backend                   | 后端技术栈       | tech:read               | apps/showcase/src/app/routing/modules/nested.routes.tsx   |

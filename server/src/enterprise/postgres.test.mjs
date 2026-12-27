@@ -14,6 +14,33 @@ import { totpAtStep } from './totp.mts'
 import { verifyApprovalContract } from './access-contract.mjs'
 import { verifyCrmContract } from './crm-contract.mjs'
 
+async function rollbackDepartmentHierarchy(testStore) {
+  await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=11')
+  await testStore.query('DROP INDEX IF EXISTS departments_tenant_parent')
+  await testStore.query('ALTER TABLE departments DROP COLUMN IF EXISTS parent_id')
+}
+
+async function rollbackOperations2027(testStore) {
+  await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=10')
+  await testStore.query('DROP TABLE IF EXISTS crm_relations')
+  await testStore.query('DROP TABLE IF EXISTS crm_tasks')
+  await testStore.query('DROP TABLE IF EXISTS crm_contacts')
+  await testStore.query('DROP TABLE IF EXISTS crm_transfer_requests')
+  await testStore.query('DROP TABLE IF EXISTS scim_credentials')
+  await testStore.query('DROP TABLE IF EXISTS audit_webhook_outbox')
+  await testStore.query('DROP TABLE IF EXISTS audit_webhooks')
+  await testStore.query('DROP TABLE IF EXISTS audit_archives')
+  await testStore.query('DROP TABLE IF EXISTS audit_chain_heads')
+  await testStore.query('DROP TABLE IF EXISTS invitations')
+  await testStore.query('DROP TABLE IF EXISTS departments')
+  await testStore.query('ALTER TABLE users DROP COLUMN IF EXISTS department_id')
+  await testStore.query('ALTER TABLE audit DROP COLUMN IF EXISTS prev_hash')
+  await testStore.query('ALTER TABLE audit DROP COLUMN IF EXISTS entry_hash')
+  await testStore.query('ALTER TABLE crm_customers DROP COLUMN IF EXISTS phone')
+  await testStore.query('ALTER TABLE crm_customers DROP COLUMN IF EXISTS merged_into_id')
+  await testStore.query('ALTER TABLE access_request_attachments DROP COLUMN IF EXISTS content')
+}
+
 const db = new PGlite()
 let transactionQueue = Promise.resolve()
 const pool = {
@@ -140,7 +167,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 9, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 11, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -455,6 +482,8 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
   try {
     await migratePostgresEnterpriseDatabase(testStore)
     await testStore.run("INSERT INTO tenants VALUES ('legacy','Legacy','active')")
+    await rollbackDepartmentHierarchy(testStore)
+    await rollbackOperations2027(testStore)
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
     await testStore.query('DROP TABLE access_request_attachments')
     await testStore.query('DROP TABLE access_request_comments')
@@ -482,7 +511,9 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 9, applied: true })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 11, applied: true })
+    await rollbackDepartmentHierarchy(testStore)
+    await rollbackOperations2027(testStore)
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
     await testStore.query('DROP TABLE access_request_attachments')
     await testStore.query('DROP TABLE access_request_comments')
@@ -515,8 +546,8 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 9, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 9 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 11, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 11 })
     assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()
@@ -541,6 +572,8 @@ test('schema v4 keeps CRM available before the password-reset migration', async 
       email: 'admin@crm-v4.test',
       password: 'StrongPassword123!',
     })
+    await rollbackDepartmentHierarchy(testStore)
+    await rollbackOperations2027(testStore)
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
     await testStore.query('DROP TABLE access_request_attachments')
     await testStore.query('DROP TABLE access_request_comments')

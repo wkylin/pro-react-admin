@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { CRM_SCHEMA_SQL } from './crm-schema.mts'
 import { ASSISTANT_SCHEMA_SQL } from './assistant-schema.mts'
+import { OPERATIONS_2027_SQLITE_SQL } from './operations2027.mts'
+import { DEPARTMENT_HIERARCHY_SQLITE_SQL } from './department-hierarchy.mts'
 
 interface Migration {
   version: number
@@ -340,6 +342,8 @@ CREATE TABLE access_request_attachments (
 CREATE INDEX access_request_attachments_request ON access_request_attachments(tenant_id, request_id, created_at, id);
 `
   ),
+  defineMigration(13, 'operations-2027', OPERATIONS_2027_SQLITE_SQL),
+  defineMigration(14, 'department-hierarchy', DEPARTMENT_HIERARCHY_SQLITE_SQL),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -580,7 +584,12 @@ function assertTableColumns(
   }
 }
 
-type StructureOptions = { sessionAuditContext?: boolean; accessLifecycle?: boolean; workflow?: boolean }
+type StructureOptions = {
+  sessionAuditContext?: boolean
+  accessLifecycle?: boolean
+  workflow?: boolean
+  operations2027?: boolean
+}
 
 const SESSION_COLUMNS_V2 = [
   { name: 'hash', type: 'TEXT', notnull: 0, pk: 1 },
@@ -641,9 +650,18 @@ function validateVersion2Structure(db: DatabaseSync, options: StructureOptions =
       { name: 'status', type: 'TEXT', notnull: 1, pk: 0 },
       { name: 'password_hash', type: 'TEXT', notnull: 0, pk: 0 },
       { name: 'principal_id', type: 'TEXT', notnull: 0, pk: 0 },
+      ...(options.operations2027 ? [{ name: 'department_id', type: 'TEXT', notnull: 0, pk: 0 }] : []),
     ],
     sessions: sessionAuditContext ? SESSION_COLUMNS_V9 : SESSION_COLUMNS_V2,
-    audit: sessionAuditContext ? AUDIT_COLUMNS_V9 : AUDIT_COLUMNS_V2,
+    audit: [
+      ...(sessionAuditContext ? AUDIT_COLUMNS_V9 : AUDIT_COLUMNS_V2),
+      ...(options.operations2027
+        ? [
+            { name: 'prev_hash', type: 'TEXT', notnull: 0, pk: 0 },
+            { name: 'entry_hash', type: 'TEXT', notnull: 0, pk: 0 },
+          ]
+        : []),
+    ],
     principals: [
       { name: 'id', type: 'TEXT', notnull: 0, pk: 1 },
       { name: 'created_at', type: 'TEXT', notnull: 1, pk: 0 },
@@ -888,6 +906,27 @@ function validateVersion6Structure(db: DatabaseSync, options: StructureOptions =
     const name = /^CREATE (?:TABLE|INDEX) (\w+)/.exec(statement)?.[1]
     if (!name) throw new Error('Unsupported CRM migration statement')
     const stored = lookup.get(name)
+    if (options.operations2027 && name === 'crm_customers') {
+      if (
+        typeof stored?.sql !== 'string' ||
+        !hasColumns(db, 'crm_customers', [
+          'id',
+          'tenant_id',
+          'company',
+          'contact',
+          'email',
+          'owner_id',
+          'status',
+          'next_follow_up_on',
+          'created_at',
+          'updated_at',
+          'phone',
+          'merged_into_id',
+        ])
+      )
+        throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
+      continue
+    }
     if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(statement))
       throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
   }
@@ -985,8 +1024,8 @@ function validateVersion11Structure(db: DatabaseSync, options: StructureOptions 
     throw new Error('Enterprise schema v11 is missing access or notification indexes')
 }
 
-function validateVersion12Structure(db: DatabaseSync) {
-  validateVersion11Structure(db, { workflow: true })
+function validateVersion12Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion11Structure(db, { ...options, workflow: true })
   if (
     !hasColumns(db, 'access_request_comments', [
       'id',
@@ -1019,6 +1058,102 @@ function validateVersion12Structure(db: DatabaseSync) {
   )
   if (!indexes.has('access_request_comments_request') || !indexes.has('access_request_attachments_request'))
     throw new Error('Enterprise schema v12 is missing workflow indexes')
+}
+
+function validateVersion13Structure(db: DatabaseSync) {
+  validateVersion12Structure(db, { operations2027: true })
+  if (
+    !hasColumns(db, 'users', ['department_id']) ||
+    !hasColumns(db, 'audit', ['prev_hash', 'entry_hash']) ||
+    !hasColumns(db, 'crm_customers', ['phone', 'merged_into_id']) ||
+    !hasColumns(db, 'access_request_attachments', ['content'])
+  )
+    throw new Error('Enterprise schema v13 is missing operations columns')
+  const required = [
+    'departments',
+    'invitations',
+    'login_rate_limits',
+    'audit_chain_heads',
+    'audit_archives',
+    'audit_webhooks',
+    'audit_webhook_outbox',
+    'crm_contacts',
+    'crm_tasks',
+    'crm_relations',
+    'crm_transfer_requests',
+    'scim_credentials',
+  ]
+  const names = new Set(tableNames(db))
+  if (required.some((name) => !names.has(name))) throw new Error('Enterprise schema v13 is missing operations tables')
+  if (
+    !hasColumns(db, 'departments', ['id', 'tenant_id', 'name', 'created_at']) ||
+    !hasColumns(db, 'invitations', [
+      'id',
+      'tenant_id',
+      'email',
+      'name',
+      'role',
+      'token_hash',
+      'status',
+      'invited_by',
+      'expires_at',
+      'created_at',
+      'accepted_at',
+    ]) ||
+    !hasColumns(db, 'crm_contacts', [
+      'id',
+      'tenant_id',
+      'customer_id',
+      'name',
+      'email',
+      'phone',
+      'title',
+      'primary_contact',
+      'created_at',
+      'updated_at',
+    ]) ||
+    !hasColumns(db, 'crm_tasks', [
+      'id',
+      'tenant_id',
+      'customer_id',
+      'title',
+      'due_on',
+      'status',
+      'owner_id',
+      'created_at',
+      'updated_at',
+    ]) ||
+    !hasColumns(db, 'crm_relations', ['id', 'tenant_id', 'customer_id', 'related_customer_id', 'kind', 'created_at']) ||
+    !hasColumns(db, 'crm_transfer_requests', [
+      'id',
+      'tenant_id',
+      'kind',
+      'status',
+      'requester_id',
+      'payload_json',
+      'reason',
+      'reviewer_id',
+      'decision_reason',
+      'created_at',
+      'decided_at',
+      'consumed_at',
+    ]) ||
+    !hasColumns(db, 'scim_credentials', ['tenant_id', 'token_hash', 'created_at'])
+  )
+    throw new Error('Enterprise schema v13 is missing operations table columns')
+}
+
+function validateVersion14Structure(db: DatabaseSync) {
+  validateVersion13Structure(db)
+  if (!hasColumns(db, 'departments', ['parent_id']))
+    throw new Error('Enterprise schema v14 is missing department hierarchy columns')
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all() as { name: string }[]).map(
+      ({ name }) => name
+    )
+  )
+  if (!indexes.has('departments_tenant_parent'))
+    throw new Error('Enterprise schema v14 is missing department hierarchy indexes')
 }
 
 function validateLegacyV1(db: DatabaseSync) {
@@ -1134,6 +1269,8 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 10) validateVersion10Structure(db)
   else if (userVersion === 11) validateVersion11Structure(db)
   else if (userVersion === 12) validateVersion12Structure(db)
+  else if (userVersion === 13) validateVersion13Structure(db)
+  else if (userVersion === 14) validateVersion14Structure(db)
 
   return {
     userVersion,
