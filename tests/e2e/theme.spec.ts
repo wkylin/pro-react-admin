@@ -49,6 +49,7 @@ test('theme and system appearance changes preserve the route, cached form and ta
   await title.fill('Keep this draft while changing appearance')
   await switchTheme(page, 'dark')
   await expect(title).toHaveValue('Keep this draft while changing appearance')
+  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('menuitem', { name: 'Step form', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Step form', exact: true })).toBeVisible()
   await switchTheme(page, 'light')
