@@ -32,7 +32,7 @@
 }
 
 .formWrap {
-  width: min(100%, 450px);
+  width: min(100%, 520px);
   margin: auto 0;
 }
 
@@ -57,6 +57,7 @@
   font-size: clamp(30px, 2.6vw, 42px) !important;
   font-weight: 750 !important;
   letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
 .description {
@@ -267,6 +268,10 @@
 @media (width <= 560px) {
   .formSide {
     padding: 24px 25px 56px;
+  }
+
+  .title {
+    font-size: clamp(22px, 6.8vw, 30px) !important;
   }
 
   .formHeading {

@@ -103,7 +103,7 @@ pnpm run vercel:prepare:enterprise
 vercel deploy --prebuilt --prod --local-config vercel.enterprise.json --project <enterprise-frontend-project>
 ```
 
-在执行最后一条命令前，确认当前根目录 `.vercel/project.json` 关联的是**前端项目**。如果前端由 Git 自动部署，则在前端项目构建变量中设置 `APP_BASE_URL` 并触发一次新构建。API 的 `CORS_ORIGINS` 必须包含前端实际打开的 origin。浏览器带 `Bearer` token 和 `X-Tenant-ID` 调用 API；前端不会收到数据库凭据。
+在执行最后一条命令前，确认当前根目录 `.vercel/project.json` 关联的是**前端项目**。如果前端由 Git 自动部署，则在前端项目构建变量中设置 `APP_BASE_URL` 并触发一次新构建。API 的 `CORS_ORIGINS` 必须包含前端实际打开的 origin。浏览器以带凭据的跨站请求调用 API：会话在 HttpOnly Cookie 中，写请求带 `X-CSRF-Token` 和 `X-Tenant-ID`；前端不会收到数据库凭据或会话令牌。
 
 ## 验收与运维
 

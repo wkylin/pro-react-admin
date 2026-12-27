@@ -1,4 +1,10 @@
-import { assertListQuery, type DataRecord, type ListQuery, type ListResult } from '@pro-react-admin/contracts'
+import {
+  assertListQuery,
+  recordMatchesFilters,
+  type DataRecord,
+  type ListQuery,
+  type ListResult,
+} from '@pro-react-admin/contracts'
 import type { DataProvider } from './types.ts'
 
 export interface MemoryResourceConfig<T extends DataRecord> {
@@ -30,7 +36,7 @@ export function createMemoryDataProvider<Schema extends { [K in keyof Schema]: D
       const config = definitions[resource]
       const keyword = (query.search || '').trim().toLowerCase()
       const fields = config.searchFields ?? []
-      const filtered = !keyword
+      const searched = !keyword
         ? table
         : table.filter((record) =>
             fields.some((field) => {
@@ -38,6 +44,9 @@ export function createMemoryDataProvider<Schema extends { [K in keyof Schema]: D
               return typeof value === 'string' && value.toLowerCase().includes(keyword)
             })
           )
+      const filtered = searched.filter((record) =>
+        recordMatchesFilters(record as unknown as Record<string, unknown>, query.filters)
+      )
       const sorted = query.sort
         ? [...filtered].sort((left, right) => {
             const a = String(left[query.sort as keyof Schema[K]] ?? '')

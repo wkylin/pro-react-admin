@@ -1,7 +1,10 @@
 export {
   assertListQuery,
+  compactListFilters,
   isListResult,
+  recordMatchesFilters,
   type DataRecord,
+  type ListFilterValue,
   type ListQuery,
   type ListResult,
   type SortOrder,

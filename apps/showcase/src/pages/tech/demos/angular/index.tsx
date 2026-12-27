@@ -1,11 +1,11 @@
 import pageStyles from '../../../../styles/pageContent.module.less'
 import React from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { Alert } from 'antd'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 
 const AngularDemo = () => {
-  const [searchParams] = useSearchParams()
+  const [searchParams] = useActiveSearchParams()
   const term = searchParams.get('id')
   return (
     <FixTabPanel fill={false}>

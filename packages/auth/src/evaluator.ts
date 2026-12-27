@@ -1,4 +1,4 @@
-import { canUseScope, permits, scopeFor, type ResourceScopes } from './accessDecision.ts'
+import { canUseScope, isScopedResource, permits, scopeFor, type ResourceScopes } from './accessDecision.ts'
 
 export interface RoleGrantSummary {
   code: string
@@ -23,7 +23,7 @@ export function hasEffectivePermission(current: PermissionSnapshot, permission: 
   const resource = permission.split(':', 1)[0]
   return current.roles.some((role) => {
     if (!permits(role.permissions, permission)) return false
-    if (resource !== 'user' && resource !== 'role') return true
+    if (!isScopedResource(resource)) return true
     const scope = scopeFor(role.scopes, resource)
     return scope.mode !== 'deny' && (!recordId || canUseScope(scope, recordId))
   })

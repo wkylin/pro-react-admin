@@ -128,14 +128,21 @@ test('legacy v1 migration preserves credentials, per-tenant authorization, sessi
         .filter((row) => row.tenant_id === tenantId)
         .map(({ id, actor, action, resource, recordId, at }) => ({ id, actor, action, resource, recordId, at }))
       assert.deepEqual(
-        service.list(principal, 'audit', {}).items.map((row) => ({ ...row })),
+        service.list(principal, 'audit', {}).items.map(({ id, actor, action, resource, recordId, at }) => ({
+          id,
+          actor,
+          action,
+          resource,
+          recordId,
+          at,
+        })),
         expected
       )
     }
   }
 
   const migrated = await migrateEnterpriseDatabase(database)
-  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6, 7, 8])
+  assert.deepEqual(migrated.applied, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
   assert.ok(migrated.preMigrationBackup)
   const oldBackup = await verifyEnterpriseDatabase(migrated.preMigrationBackup, { requireManifest: true })
   assert.equal(oldBackup.schemaVersion, 1)

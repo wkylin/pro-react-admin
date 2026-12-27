@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Alert, App, Button, Form, Input, Modal, Select } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { BusinessToolbar } from '@pro-react-admin/business-ui'
+import { BusinessToolbar, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import { errorKey } from '../api/sales'
 import { refreshSales, type useListFilters } from '../model/useSales'
 import styles from '../pages/sales.module.less'
@@ -98,14 +98,20 @@ export function Editor<T extends object>({
   const [form] = Form.useForm<T>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
+  const [dirty, setDirty] = useState(false)
+  const allowLeave = useDirtyFormGuard(dirty, t('admin.unsavedChanges'))
   const cancel = () => {
     if (saving) return
-    if (!form.isFieldsTouched()) return onClose()
+    if (!dirty && !form.isFieldsTouched()) return onClose()
     modal.confirm({
       title: t('crm.discardTitle'),
       okText: t('crm.discard'),
       cancelText: t('crm.keepEditing'),
-      onOk: onClose,
+      onOk: () => {
+        allowLeave()
+        setDirty(false)
+        onClose()
+      },
     })
   }
   async function submit(draft: T) {
@@ -115,6 +121,8 @@ export function Editor<T extends object>({
       await save(draft)
       refreshSales()
       void message.success(success)
+      allowLeave()
+      setDirty(false)
       onClose()
     } catch (cause) {
       const key = errorKey(cause, 'crm.saveFailed')
@@ -142,6 +150,7 @@ export function Editor<T extends object>({
         onFinish={submit}
         disabled={saving}
         onValuesChange={() => {
+          setDirty(true)
           if (error !== 'sales.stale') setError(undefined)
         }}
       >

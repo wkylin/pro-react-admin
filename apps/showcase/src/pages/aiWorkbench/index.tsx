@@ -1,13 +1,13 @@
 import { Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import TavilyPlayground from './playground/TavilyPlayground'
 import ChatToolsWorkspace from './workspace/ChatToolsWorkspace'
 import styles from './index.module.less'
 
 export default function AiWorkbench() {
   const { t } = useTranslation()
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const view = params.get('view') === 'workspace' ? 'workspace' : 'playground'
   const changeView = (nextView: string) =>
     setParams((current) => {

@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Descriptions, Input, Modal, Skeleton, Space, Tag, Typography } from 'antd'
+import {
+  Alert,
+  App,
+  Button,
+  Descriptions,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
 import { useTranslation } from 'react-i18next'
-import type { AccessChange, AccessPreview } from '../api/accessRequests'
+import type { AccessChange, AccessPreview, OpportunitySnapshot, WorkflowMode } from '../api/accessRequests'
+import { accessTargetLabel } from '../api/accessRequests'
 import { useAdministration } from '../model/AdministrationProvider'
 import type { ManagedRole, ManagedUser } from '../model/resources'
 
@@ -20,6 +34,9 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
   const [error, setError] = useState<string>()
   const [preview, setPreview] = useState<AccessPreview>()
   const [attempt, setAttempt] = useState(0)
+  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>('single')
+  const [required, setRequired] = useState(2)
+  const [steps, setSteps] = useState(2)
   useEffect(() => {
     let active = true
     setPreview(undefined)
@@ -40,7 +57,13 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
     if (!preview || busy || !reason.trim()) return
     setBusy(true)
     try {
-      await access.propose(pending.change, reason.trim(), preview.fingerprint)
+      await access.propose(pending.change, reason.trim(), preview.fingerprint, {
+        workflow: {
+          mode: workflowMode,
+          ...(workflowMode === 'n_of_m' ? { required } : {}),
+          ...(workflowMode === 'serial' ? { steps } : {}),
+        },
+      })
       onClose()
       void message.success(t('admin.accessSubmitted'))
     } catch (cause) {
@@ -50,9 +73,16 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
     }
   }
   const role = pending.change.kind === 'role'
+  const opportunity = pending.change.kind === 'opportunity'
   const before = preview?.before
   const after = preview?.after
-  const saved = pending.created ? (role ? 'admin.roleCreated' : 'admin.memberCreated') : 'admin.profileSaved'
+  const saved = pending.created
+    ? role
+      ? 'admin.roleCreated'
+      : 'admin.memberCreated'
+    : opportunity
+      ? 'crm.submitApproval'
+      : 'admin.profileSaved'
   return (
     <Modal
       open
@@ -95,7 +125,7 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
           <>
             <Descriptions column={1} size="small" bordered>
               <Descriptions.Item label={t('admin.accessTarget')}>
-                {role ? (before as ManagedRole)?.name : (before as ManagedUser)?.email}
+                {preview ? accessTargetLabel(preview) : pending.target}
               </Descriptions.Item>
               <Descriptions.Item label={t('admin.accessBefore')}>
                 {role ? (
@@ -104,6 +134,10 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
                       <Tag key={code}>{code}</Tag>
                     ))}
                   </Space>
+                ) : opportunity ? (
+                  t(`crm.stages.${(before as OpportunitySnapshot)?.stage}`, {
+                    defaultValue: (before as OpportunitySnapshot)?.stage,
+                  })
                 ) : (
                   `${(before as ManagedUser)?.role} · ${t(`admin.${(before as ManagedUser)?.status}`)}`
                 )}
@@ -117,13 +151,17 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
                       </Tag>
                     ))}
                   </Space>
+                ) : opportunity ? (
+                  t(`crm.stages.${(after as OpportunitySnapshot)?.stage}`, {
+                    defaultValue: (after as OpportunitySnapshot)?.stage,
+                  })
                 ) : (
                   `${(after as ManagedUser)?.role} · ${t(`admin.${(after as ManagedUser)?.status}`)}`
                 )}
               </Descriptions.Item>
               {role && (
                 <Descriptions.Item label={t('admin.resourceScope')}>
-                  {(['user', 'role'] as const).map((resource) => (
+                  {(['user', 'role', 'customer', 'opportunity'] as const).map((resource) => (
                     <div key={resource}>
                       {t(`admin.scopeResource.${resource}`)}:{' '}
                       {t(`admin.scopeMode.${(before as ManagedRole)?.scopes?.[resource]?.mode ?? 'global'}`)}
@@ -145,6 +183,36 @@ export default function AccessProposalModal({ pending, onClose }: { pending: Pen
               <Typography.Text type="secondary">
                 {preview.affected.sample.map((user) => user.name).join('、')}
               </Typography.Text>
+            )}
+            <Select
+              aria-label={t('admin.accessWorkflow')}
+              value={workflowMode}
+              disabled={busy}
+              onChange={setWorkflowMode}
+              options={(['single', 'serial', 'n_of_m'] as const).map((mode) => ({
+                value: mode,
+                label: t(`admin.workflowMode.${mode}`),
+              }))}
+            />
+            {workflowMode === 'n_of_m' && (
+              <InputNumber
+                aria-label={t('admin.workflowRequired')}
+                min={2}
+                max={20}
+                value={required}
+                disabled={busy}
+                onChange={(value) => setRequired(Number(value) || 2)}
+              />
+            )}
+            {workflowMode === 'serial' && (
+              <InputNumber
+                aria-label={t('admin.workflowSteps')}
+                min={2}
+                max={10}
+                value={steps}
+                disabled={busy}
+                onChange={(value) => setSteps(Number(value) || 2)}
+              />
             )}
             <Input.TextArea
               aria-label={t('admin.accessReason')}

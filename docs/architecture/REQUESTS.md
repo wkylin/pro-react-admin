@@ -5,7 +5,7 @@
 | 文件                            | 责任                                                           |
 | ------------------------------- | -------------------------------------------------------------- |
 | platform/api/client.ts          | 新业务使用的 apiClient（Axios）与 fetchClient（Fetch）类型入口 |
-| platform/api/request.js         | Axios 兼容适配器、自动 Bearer token、去重、上传下载            |
+| platform/api/request.js         | Axios 兼容适配器、企业 Cookie/CSRF、演示 Bearer、去重、上传下载 |
 | platform/api/http.js            | Fetch 兼容适配器、响应类型、拦截器及 useRequest                |
 | platform/api/core/response.ts   | RequestError、业务 envelope 检查、显式 unwrap                  |
 | platform/api/core/async.ts      | 超时、延迟、重试、按序并发                                     |
@@ -36,7 +36,7 @@ HTTP 非 2xx 失败；JSON 中存在 code 时，仅数字 0/200 成功。成功 
 
 Axios 默认 baseURL 为 APP_BASE_URL、读取 token、可取消重复请求；替换 Axios instance 后仍安装统一拦截器。外部 AbortSignal 与去重 controller 合并，旧取消请求只清理自己的记录，不能删除新请求。
 
-Fetch 使用原生 fetch 与同源 credentials，现在与 Axios 一样默认附加活动 Bearer token，企业会话同时附带 X-Tenant-ID；needToken:false 或显式 Authorization 可覆盖自动处理。FormData 自动移除 Content-Type，让浏览器生成 boundary；URL 已有 query 时正确追加 `&`。timeout 覆盖响应 body 读取，finally 清 timer；raw Response 模式返回后，后续 body 消费不在该超时范围。204/205 返回 undefined。
+Fetch 使用原生 fetch 与 credentials。企业会话走 Cookie 并附带 X-Tenant-ID，写请求附带 X-CSRF-Token；演示身份仍附加 Bearer。needToken:false 或显式 Authorization 可覆盖自动处理。FormData 自动移除 Content-Type，让浏览器生成 boundary；URL 已有 query 时正确追加 `&`。timeout 覆盖响应 body 读取，finally 清 timer；raw Response 模式返回后，后续 body 消费不在该超时范围。204/205 返回 undefined。
 
 GET/DELETE 默认加时间戳防缓存，可设 addTimestamp:false。响应类型、上传下载及额外传输选项仍使用对应 legacy 适配器，JsonClient 只覆盖常用 JSON 方法。
 

@@ -7,6 +7,8 @@ export {
   subscribeSession,
   getRequestIdentity,
   readStoredToken,
+  readCsrfToken,
+  saveCsrfToken,
   clearSession,
   handleAuthenticationFailure,
 } from './browser/model/session.ts'
@@ -21,6 +23,10 @@ export { useCredentialAutofillGuard } from './browser/hooks/useCredentialAutofil
 export { isDemoPermissionMode, getUserPermissions, getRoles } from './browser/api/permission.ts'
 export {
   loginEnterprise,
+  restoreEnterpriseSession,
+  listEnterpriseSessions,
+  revokeEnterpriseSession,
+  refreshEnterpriseSession,
   requestPasswordReset,
   listEnterpriseTenants,
   switchEnterpriseTenant,
@@ -29,8 +35,21 @@ export {
   confirmTotp,
   disableTotp,
   rotateTotpRecoveryCodes,
+  getOidcStatus,
+  startOidcLogin,
+  completeOidcTotp,
+  listOidcBindings,
+  beginOidcBind,
+  unbindOidc,
 } from './browser/api/enterprise.ts'
-export type { EnterpriseTenant, TotpSetup, TotpStatus } from './browser/api/enterprise.ts'
+export type {
+  EnterpriseTenant,
+  EnterpriseActiveSession,
+  TotpSetup,
+  TotpStatus,
+  OidcStatus,
+  OidcBinding,
+} from './browser/api/enterprise.ts'
 export { generatePassword, hashPassword, verifyPassword } from './browser/password.ts'
 export {
   canAccessPath,

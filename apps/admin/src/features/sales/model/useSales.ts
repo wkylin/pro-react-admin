@@ -1,7 +1,17 @@
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type SetStateAction,
+} from 'react'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { usePermission } from '@pro-react-admin/auth/browser'
 import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
 import { useSessionIdentity } from '@pro-react-admin/auth/browser'
+import { readListQuery, writeListQuery, type ListQuery } from '@pro-react-admin/data'
 import { errorKey } from '../api/sales'
 
 // Keep-alive pages share only a change counter. Customer records stay scoped to the current session.
@@ -67,6 +77,43 @@ export function useSales<Q, T>(load: (query: Q, signal: AbortSignal) => Promise<
     error: read ? current?.error : 'sales.denied',
     loading: read && current?.version !== version,
   }
+}
+
+export function useSalesListQuery(defaultPageSize = 15) {
+  const [params, setSearchParams] = useActiveSearchParams()
+  const query = useMemo(() => {
+    const next = readListQuery(params)
+    if (!params.get('size')) next.pageSize = defaultPageSize
+    return next
+  }, [defaultPageSize, params])
+  const setQuery = useCallback(
+    (update: SetStateAction<ListQuery>) =>
+      setSearchParams(
+        (previous) => {
+          const current = readListQuery(previous)
+          if (!previous.get('size')) current.pageSize = defaultPageSize
+          const next = typeof update === 'function' ? update(current) : update
+          return writeListQuery(previous, next)
+        },
+        { replace: true }
+      ),
+    [defaultPageSize, setSearchParams]
+  )
+  const search = useCallback(
+    (value: string) => setQuery((current) => ({ ...current, page: 1, search: value.trim() || undefined })),
+    [setQuery]
+  )
+  const setFilter = useCallback(
+    (key: string, value?: string) =>
+      setQuery((current) => ({
+        ...current,
+        page: 1,
+        filters: { ...current.filters, [key]: value || undefined },
+      })),
+    [setQuery]
+  )
+  const reset = useCallback(() => setQuery((current) => ({ page: 1, pageSize: current.pageSize })), [setQuery])
+  return { query, setQuery, search, setFilter, reset }
 }
 
 export function useListFilters<F extends string>(pageSize = 15) {

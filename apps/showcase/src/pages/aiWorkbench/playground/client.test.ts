@@ -18,7 +18,6 @@ function signIn() {
   localStorage.setItem(
     'enterprise_session',
     JSON.stringify({
-      token: 'a'.repeat(43),
       tenantId: 'acme',
       expiresAt: Date.now() + 60_000,
       user: { id: 'user-1', name: 'Avery', email: 'avery@example.test' },
@@ -43,16 +42,15 @@ it('sends normalized search parameters through the authenticated JSON endpoint',
   expect(String(url)).toMatch(/\/api\/ai\/tavily-search$/)
   expect(init).toMatchObject({
     method: 'POST',
-    credentials: 'omit',
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${'a'.repeat(43)}`,
       'X-Tenant-ID': 'acme',
     },
   })
+  expect(init?.headers).not.toHaveProperty('Authorization')
   expect(JSON.parse(init!.body as string)).toEqual(request())
-  expect(init?.body).not.toContain('a'.repeat(43))
   expect(init?.body).not.toContain('api_key')
 })
 

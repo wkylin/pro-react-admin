@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCachedDataProvider, createMemoryDataProvider, createRestDataProvider } from './index.ts'
+import {
+  createCachedDataProvider,
+  createMemoryDataProvider,
+  createRestDataProvider,
+  encodeListQueryParams,
+} from './index.ts'
 
 test('createMemoryDataProvider supports search, pagination, create, update, and remove', async () => {
   const provider = createMemoryDataProvider({
@@ -17,6 +22,10 @@ test('createMemoryDataProvider supports search, pagination, create, update, and 
   const filtered = await provider.list('users', { page: 1, pageSize: 10, search: 'alice' })
   assert.equal(filtered.total, 1)
   assert.equal(filtered.items[0].id, 'u1')
+
+  const byName = await provider.list('users', { page: 1, pageSize: 10, filters: { name: 'Bob' } })
+  assert.equal(byName.total, 1)
+  assert.equal(byName.items[0].id, 'u2')
 
   const created = await provider.create('users', { name: 'Claire', email: 'claire@acme.dev' })
   assert.equal(created.id, 'u3')
@@ -56,6 +65,12 @@ test('createCachedDataProvider deduplicates reads and invalidates related resour
   await Promise.all([cache.list('users', { page: 1, pageSize: 10 }), cache.list('users', { page: 1, pageSize: 10 })])
   assert.equal(listCalls, 1)
 
+  const filtered = await cache.list('users', { page: 1, pageSize: 10, filters: { name: 'Alice' } })
+  assert.equal(listCalls, 2)
+  assert.equal(filtered.total, 1)
+  await cache.list('users', { page: 1, pageSize: 10, filters: { name: 'Alice' } })
+  assert.equal(listCalls, 2)
+
   await cache.create('users', { name: 'Bob' })
   assert.equal(auditInvalidated, 1)
   cache.dispose()
@@ -84,6 +99,11 @@ test('createRestDataProvider validates list response shape and unwraps envelopes
   })
   const res = await provider.list('items', { page: 1, pageSize: 10 })
   assert.equal(res.total, 1)
+  assert.deepEqual(encodeListQueryParams({ page: 2, pageSize: 25, filters: { action: 'update', resource: '' } }), {
+    page: 2,
+    pageSize: 25,
+    filters: { action: 'update' },
+  })
   const created = await provider.create('items', { name: 'Created' })
   assert.equal(created.id, '2')
 })

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { App, Button, Empty, Input, Select, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { useTranslation } from 'react-i18next'
 import { BusinessToolbar } from '@pro-react-admin/business-ui'
 import { useCrmStore } from '../model/CrmProvider'
@@ -15,7 +16,7 @@ export default function CustomersPage() {
   const { t, i18n } = useTranslation()
   const { message } = App.useApp()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const customers = useCrmStore((state) => state.customers)
   const opportunities = useCrmStore((state) => state.opportunities)
   const [creating, setCreating] = useState(false)

@@ -130,6 +130,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
     method,
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),
+      'x-session-transport': 'bearer',
       ...(token ? { authorization: `Bearer ${token}`, 'x-tenant-id': tenant } : {}),
       ...headers,
     },
@@ -139,7 +140,7 @@ async function request(path, { method = 'GET', token, tenant = 'acme', body, hea
 }
 
 test('migration is idempotent and Enterprise API persists auth, RBAC, tenant and audit data', async () => {
-  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 5, applied: false })
+  assert.deepEqual(await migratePostgresEnterpriseDatabase(store), { version: 9, applied: false })
   await service.bootstrap({
     tenantId: 'acme',
     tenantName: 'Acme',
@@ -454,6 +455,25 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
   try {
     await migratePostgresEnterpriseDatabase(testStore)
     await testStore.run("INSERT INTO tenants VALUES ('legacy','Legacy','active')")
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
+    await testStore.query('DROP TABLE access_request_attachments')
+    await testStore.query('DROP TABLE access_request_comments')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS workflow_json')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_kind_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_kind_check CHECK (kind IN ('role', 'user'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=8')
+    await testStore.query('DROP TABLE notifications')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS expires_at')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_status_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'stale'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=7')
+    await testStore.query('DROP TABLE oidc_login_states')
+    await testStore.query('DROP TABLE identity_bindings')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=6')
     await testStore.query('DROP TABLE password_reset_requests')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
     await testStore.query('DROP TABLE assistant_audit')
@@ -462,7 +482,26 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=3')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 2 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 5, applied: true })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 9, applied: true })
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
+    await testStore.query('DROP TABLE access_request_attachments')
+    await testStore.query('DROP TABLE access_request_comments')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS workflow_json')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_kind_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_kind_check CHECK (kind IN ('role', 'user'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=8')
+    await testStore.query('DROP TABLE notifications')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS expires_at')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_status_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'stale'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=7')
+    await testStore.query('DROP TABLE oidc_login_states')
+    await testStore.query('DROP TABLE identity_bindings')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=6')
     await testStore.query('DROP TABLE password_reset_requests')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
     await testStore.query('DROP TABLE assistant_audit')
@@ -476,8 +515,8 @@ test('schema v1 and v2 upgrade to v5 without changing existing rows', async () =
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=2')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 1 })
     await assert.rejects(verifyPostgresEnterpriseDatabase(testStore), /needs migration/)
-    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 5, applied: true })
-    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 5 })
+    assert.deepEqual(await migratePostgresEnterpriseDatabase(testStore), { version: 9, applied: true })
+    assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore), { version: 9 })
     assert.deepEqual(await testStore.one("SELECT name FROM tenants WHERE id='legacy'"), { name: 'Legacy' })
   } finally {
     await testStore.close()
@@ -502,6 +541,33 @@ test('schema v4 keeps CRM available before the password-reset migration', async 
       email: 'admin@crm-v4.test',
       password: 'StrongPassword123!',
     })
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=9')
+    await testStore.query('DROP TABLE access_request_attachments')
+    await testStore.query('DROP TABLE access_request_comments')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS workflow_json')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_kind_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_kind_check CHECK (kind IN ('role', 'user'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=8')
+    await testStore.query('DROP TABLE notifications')
+    await testStore.query('ALTER TABLE access_requests DROP COLUMN IF EXISTS expires_at')
+    await testStore.query('ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_status_check')
+    await testStore.query(
+      "ALTER TABLE access_requests ADD CONSTRAINT access_requests_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'stale'))"
+    )
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=7')
+    await testStore.query('DROP TABLE oidc_login_states')
+    await testStore.query('DROP TABLE identity_bindings')
+    await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=6')
+    await testStore.query('DROP INDEX IF EXISTS sessions_id')
+    await testStore.query('DROP INDEX IF EXISTS audit_tenant_request')
+    await testStore.query(
+      'ALTER TABLE sessions DROP COLUMN IF EXISTS id, DROP COLUMN IF EXISTS csrf_hash, DROP COLUMN IF EXISTS created_at, DROP COLUMN IF EXISTS last_seen_at, DROP COLUMN IF EXISTS ip_address, DROP COLUMN IF EXISTS user_agent'
+    )
+    await testStore.query(
+      'ALTER TABLE audit DROP COLUMN IF EXISTS request_id, DROP COLUMN IF EXISTS principal_id, DROP COLUMN IF EXISTS ip_address, DROP COLUMN IF EXISTS user_agent, DROP COLUMN IF EXISTS outcome, DROP COLUMN IF EXISTS before_json, DROP COLUMN IF EXISTS after_json'
+    )
     await testStore.query('DROP TABLE password_reset_requests')
     await testStore.run('DELETE FROM enterprise_schema_migrations WHERE version=5')
     assert.deepEqual(await verifyPostgresEnterpriseDatabase(testStore, { allowPrevious: true }), { version: 4 })

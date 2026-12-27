@@ -89,7 +89,12 @@ async function request<T>(
     try {
       response = await (options.fetcher ?? fetch)(`${getEnv('APP_BASE_URL').replace(/\/+$/, '')}${path}`, {
         ...init,
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...init.headers },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Session-Transport': 'bearer',
+          ...init.headers,
+        },
         credentials: 'omit',
         cache: 'no-store',
         redirect: 'error',
@@ -195,7 +200,7 @@ export async function connectSearchService(
       } catch {
         throw new SearchConnectionError('invalidResponse')
       }
-      if (session.expiresAt <= Date.now()) {
+      if (!session.token || session.expiresAt <= Date.now()) {
         revoke(session)
         throw new SearchConnectionError('invalidResponse')
       }
@@ -220,6 +225,7 @@ export async function disconnectSearchService(
   } catch {
     throw new SearchConnectionError('invalidResponse')
   }
+  if (!valid.token) throw new SearchConnectionError('invalidResponse')
   return request(
     '/api/auth/session',
     {

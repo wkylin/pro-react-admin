@@ -244,7 +244,7 @@ pnpm run project:create customerAdmin --preset enterprise --dry-run
 pnpm run project:create customerAdmin --preset enterprise
 ```
 
-`--dry-run` 不写文件。默认预设生成公开空白入口，业务认证和权限需自行注册；`--preset enterprise` 生成受保护的租户业务入口，默认使用 Vite 和真实 Enterprise API。生成后先 `pnpm install`，再分别启动 admin-api 与 `pnpm --filter @pro-react-admin/customerAdmin dev`，浏览器访问终端输出的登录地址。更多配置见[多项目与脚手架](./MULTI_PROJECT.md)。
+`--dry-run` 不写文件。默认预设生成公开空白入口，业务认证和权限需自行注册；`--preset enterprise` 生成受保护的租户业务入口，默认使用 Vite 和真实 Enterprise API，并可与 `--remote` 合用。助手默认关闭，需要时加 `--with-assistant`。生成后先 `pnpm install`，再分别启动 admin-api 与 `pnpm --filter @pro-react-admin/customerAdmin dev`，浏览器访问终端输出的登录地址。更多配置见[多项目与脚手架](./MULTI_PROJECT.md)。
 
 ## 微前端
 

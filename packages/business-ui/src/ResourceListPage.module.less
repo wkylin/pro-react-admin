@@ -1,0 +1,16 @@
+.columnPanel {
+  min-width: 180px;
+  padding: 12px;
+  color: var(--wui-text-primary, CanvasText);
+  background: var(--wui-bg-elevated, Canvas);
+  border: 1px solid var(--wui-border, CanvasText);
+  border-radius: 8px;
+  box-shadow: var(--wui-shadow, 0 8px 24px rgb(0 0 0 / 16%));
+}
+
+.columnPanel :global(.ant-checkbox-wrapper),
+.columnPanel :global(.wui-ant-checkbox-wrapper),
+.columnPanel :global(.ant-radio-wrapper),
+.columnPanel :global(.wui-ant-radio-wrapper) {
+  color: inherit;
+}

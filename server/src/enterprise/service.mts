@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { crmDetail, crmMutation, crmRecord, listCrm, type CrmResource } from './crm.mts'
+import { crmDetail, crmMutation, crmRecord, listCrm, redactCrmRecord, type CrmResource } from './crm.mts'
 import { EnterpriseStore } from './store.mts'
 import {
   base32,
@@ -16,6 +16,7 @@ import {
   canDelegateScope,
   scopeFor,
   scopedDecision,
+  SCOPED_RESOURCES,
   type ResourceScopes,
   type ScopedResource,
 } from '../../../packages/auth/src/accessDecision.ts'
@@ -28,6 +29,9 @@ import {
   email,
   password,
   onlyFields,
+  parseAuditFilters,
+  auditFilterSql,
+  AUDIT_EXPORT_LIMIT,
   parseScopes,
   storedScopes,
   reviewerGroups,
@@ -39,13 +43,49 @@ import {
   hashPassword,
   verifyPassword,
   tokenHash,
+  hashesEqual,
   type User,
   type Role,
   type Principal,
   type Resource,
 } from './domain.mts'
+import { redactAuditJson } from './audit-redact.mts'
+import {
+  ACCESS_NOTIFICATION_COPY,
+  ACCESS_REQUEST_TTL_MS,
+  ACCESS_STATUSES,
+  isAccessRequestExpired,
+  nextAccessExpiry,
+  type AccessNotificationKind,
+} from './access-lifecycle.mts'
+import {
+  canReviewWorkflow,
+  defaultWorkflow,
+  isAccessKind,
+  parseOpportunityChange,
+  parseWorkflowInput,
+  recordWorkflowApproval,
+  storedWorkflow,
+  workflowComplete,
+  type AccessKind,
+  type AccessWorkflow,
+  type OpportunitySnapshot,
+} from './access-workflow.mts'
+import {
+  OIDC_STATE_TTL_MS,
+  OidcIdentityProvider,
+  authorizationUrl,
+  createPkce,
+  exchangeOidcCode,
+  hashOidcState,
+  resolveOidcConfig,
+  verifyIdToken,
+} from './oidc.mts'
 
 const require = createRequire(import.meta.url)
+const { currentRequestContext } = require('./request-context.cjs') as {
+  currentRequestContext: () => { requestId?: string; ipAddress?: string; userAgent?: string }
+}
 const policies: Record<string, { permission?: string }> = require('../../../config/route-policy.json')
 const permissionCatalog = new Set([
   ...Object.values(policies).flatMap((policy) => (policy.permission ? [policy.permission] : [])),
@@ -57,6 +97,7 @@ const permissionCatalog = new Set([
   'crm:read',
   'crm:create',
   'crm:update',
+  'crm:email',
   'assistant:read',
   'assistant:*',
   'notification:read',
@@ -71,8 +112,8 @@ const permissionCatalog = new Set([
 const reservedRole = 'tenant-admin'
 type UserRow = User & { tenant_id: string; principal_id: string; password_hash: string | null }
 type RoleRow = Omit<Role, 'permissions'> & { permissions: string }
-type AccessKind = 'role' | 'user'
-type AccessStatus = 'pending' | 'approved' | 'rejected' | 'stale'
+type AccessStatus = (typeof ACCESS_STATUSES)[number]
+type PasswordResetStatus = 'pending' | 'approved' | 'rejected' | 'stale'
 type AccessRequestRow = {
   id: string
   tenant_id: string
@@ -90,6 +131,8 @@ type AccessRequestRow = {
   decision_reason: string | null
   created_at: string
   decided_at: string | null
+  expires_at: string | null
+  workflow_json: string
 }
 type PasswordResetRow = {
   id: string
@@ -97,11 +140,23 @@ type PasswordResetRow = {
   user_id: string
   email: string
   name: string
-  status: AccessStatus
+  status: PasswordResetStatus
   reviewer_id: string | null
   decision_reason: string | null
   created_at: string
   decided_at: string | null
+}
+type NotificationRow = {
+  id: string
+  tenant_id: string
+  recipient_id: string
+  kind: string
+  title: string
+  body: string
+  resource: string | null
+  resource_id: string | null
+  read: number
+  created_at: string
 }
 type TotpRow = {
   principal_id: string
@@ -114,8 +169,8 @@ type AffectedUsers = { count: number; digest: string; sample: Pick<User, 'id' | 
 type AccessPreview = {
   kind: AccessKind
   targetId: string
-  before: Role | User
-  after: Role | User
+  before: Role | User | OpportunitySnapshot
+  after: Role | User | OpportunitySnapshot
   affected: AffectedUsers
   fingerprint: string
 }
@@ -134,7 +189,8 @@ const publicRole = (row: RoleRow, scopes: ResourceScopes = {}): Role => ({
 const selects = {
   users: 'id,name,email,role,status',
   roles: 'id,name,code,permissions',
-  audit: 'id,actor,action,resource,recordId,at',
+  audit:
+    'id,actor,action,resource,recordId,at,request_id AS requestId,principal_id AS principalId,ip_address AS ipAddress,user_agent AS userAgent,outcome,before_json AS beforeJson,after_json AS afterJson',
 }
 const sorts = {
   users: ['name', 'email', 'status', 'id'],
@@ -147,31 +203,60 @@ const searchFields = {
   audit: ['actor', 'action', 'resource', 'recordId'],
 }
 const resourcePermission = { users: 'user', roles: 'role', audit: 'audit' }
+const parseAuditJson = (value: unknown) => {
+  if (value == null || value === '') return null
+  if (typeof value !== 'string') return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
+}
+const publicAudit = (row: Record<string, unknown>) => {
+  const { beforeJson, afterJson, ...rest } = row
+  return {
+    ...rest,
+    before: parseAuditJson(beforeJson),
+    after: parseAuditJson(afterJson),
+  }
+}
 
 export class EnterpriseService {
   store: EnterpriseStore
   sessionTtlMs: number
+  idleTimeoutMs: number
   now: () => number
   totpKey?: Buffer
+  oidc: OidcIdentityProvider
   constructor(
     store: EnterpriseStore,
     {
       sessionTtlMs = 8 * 60 * 60 * 1000,
+      idleTimeoutMs = 30 * 60 * 1000,
       now = Date.now,
       totpKey,
+      oidcEnv = process.env,
+      oidcFetch = fetch,
     }: {
       sessionTtlMs?: number
+      idleTimeoutMs?: number
       now?: () => number
       totpKey?: Buffer
+      oidcEnv?: NodeJS.ProcessEnv
+      oidcFetch?: typeof fetch
     } = {}
   ) {
     if (!Number.isInteger(sessionTtlMs) || sessionTtlMs < 300_000 || sessionTtlMs > 7 * 24 * 60 * 60 * 1000)
       throw new Error('Session TTL must be between 5 minutes and 7 days')
+    if (!Number.isInteger(idleTimeoutMs) || idleTimeoutMs < 60_000 || idleTimeoutMs > sessionTtlMs)
+      throw new Error('Idle timeout must be between 1 minute and the session TTL')
     this.store = store
     this.sessionTtlMs = sessionTtlMs
+    this.idleTimeoutMs = idleTimeoutMs
     this.now = now
     if (totpKey && totpKey.length !== 32) throw new Error('TOTP encryption key must be 32 bytes')
     this.totpKey = totpKey
+    this.oidc = new OidcIdentityProvider(resolveOidcConfig(oidcEnv), oidcFetch)
     const stored = store.one<TotpRow>('SELECT * FROM totp_credentials LIMIT 1')
     if (stored && !totpKey) throw new Error('ENTERPRISE_TOTP_KEY is required for stored authenticators')
     if (stored && totpKey) {
@@ -182,17 +267,36 @@ export class EnterpriseService {
       }
     }
   }
-  private audit(principal: Pick<Principal, 'tenantId' | 'user'>, action: string, resource: string, id: string) {
+  private audit(
+    principal: Pick<Principal, 'tenantId' | 'user'> & { principalId?: string },
+    action: string,
+    resource: string,
+    id: string,
+    extra: { outcome?: string; before?: unknown; after?: unknown } = {}
+  ) {
+    const context = currentRequestContext()
     this.store.run(
-      'INSERT INTO audit VALUES (?,?,?,?,?,?,?)',
+      `INSERT INTO audit
+        (id,tenant_id,actor,action,resource,recordId,at,request_id,principal_id,ip_address,user_agent,outcome,before_json,after_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       randomUUID(),
       principal.tenantId,
       principal.user.email,
       action,
       resource,
       id,
-      new Date(this.now()).toISOString()
+      new Date(this.now()).toISOString(),
+      context.requestId ?? null,
+      principal.principalId ?? null,
+      context.ipAddress ?? null,
+      context.userAgent ?? null,
+      extra.outcome ?? 'success',
+      redactAuditJson(extra.before),
+      redactAuditJson(extra.after)
     )
+  }
+  auditDenied(principal: Principal, action: string, resource: string, id: string) {
+    this.audit(principal, action, resource, id, { outcome: 'denied' })
   }
   private roleScopes(tenant: string, code: string): ResourceScopes {
     const row = this.store.one<{ scopes: string }>(
@@ -217,7 +321,7 @@ export class EnterpriseService {
   private canDelegateRole(actor: Principal, role: Pick<Role, 'permissions' | 'scopes'>): boolean {
     return (
       canDelegate(actor.role.permissions, role.permissions) &&
-      (['user', 'role'] as const).every((resource) =>
+      SCOPED_RESOURCES.every((resource) =>
         canDelegateScope(scopeFor(actor.role.scopes, resource), scopeFor(role.scopes, resource))
       )
     )
@@ -352,18 +456,42 @@ export class EnterpriseService {
         return fail(400, 'totp_not_enabled')
       }
       const token = randomBytes(32).toString('base64url'),
-        expiresAt = this.now() + this.sessionTtlMs
-      this.store.run('DELETE FROM sessions WHERE expires_at<=?', this.now())
+        csrfToken = randomBytes(32).toString('base64url'),
+        sessionId = randomUUID(),
+        now = this.now(),
+        expiresAt = now + this.sessionTtlMs
+      const context = currentRequestContext()
+      this.store.run('DELETE FROM sessions WHERE expires_at<=?', now)
       // Bound active session count for one account; oldest sessions lose access immediately.
       this.store.run(
         'DELETE FROM sessions WHERE hash IN (SELECT hash FROM sessions WHERE tenant_id=? AND user_id=? ORDER BY expires_at DESC LIMIT -1 OFFSET 9)',
         id,
         user.id
       )
-      this.store.run('INSERT INTO sessions VALUES (?,?,?,?)', tokenHash(token), id, user.id, expiresAt)
-      this.audit({ tenantId: id, user }, 'login', 'sessions', user.id)
-      if (usedRecovery) this.audit({ tenantId: id, user }, 'totp_recovery_login', 'authenticators', user.principal_id)
-      return { token, tenantId: id, expiresAt, user: publicUser(user) }
+      this.store.run(
+        `INSERT INTO sessions
+          (hash,tenant_id,user_id,expires_at,id,csrf_hash,created_at,last_seen_at,ip_address,user_agent)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        tokenHash(token),
+        id,
+        user.id,
+        expiresAt,
+        sessionId,
+        tokenHash(csrfToken),
+        now,
+        now,
+        context.ipAddress ?? null,
+        context.userAgent ?? null
+      )
+      this.audit({ tenantId: id, user, principalId: user.principal_id }, 'login', 'sessions', user.id)
+      if (usedRecovery)
+        this.audit(
+          { tenantId: id, user, principalId: user.principal_id },
+          'totp_recovery_login',
+          'authenticators',
+          user.principal_id
+        )
+      return { token, csrfToken, sessionId, tenantId: id, expiresAt, user: publicUser(user) }
     })
   }
   /** Durable per-account limit; failed OTP transactions cannot roll back this charge. */
@@ -558,14 +686,29 @@ export class EnterpriseService {
     })
   }
   private authenticateHash(hash: string): Principal {
-    const session = this.store.one<{ tenant_id: string; user_id: string; principal_id: string }>(
-      `SELECT s.tenant_id,s.user_id,u.principal_id
+    const now = this.now()
+    const session = this.store.one<{
+      tenant_id: string
+      user_id: string
+      principal_id: string
+      id: string | null
+      csrf_hash: string | null
+      last_seen_at: number | null
+      created_at: number | null
+      expires_at: number
+    }>(
+      `SELECT s.tenant_id,s.user_id,u.principal_id,s.id,s.csrf_hash,s.last_seen_at,s.created_at,s.expires_at
        FROM sessions s JOIN users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id
        WHERE s.hash=? AND s.expires_at>?`,
       hash,
-      this.now()
+      now
     )
     if (!session) return fail(401, 'session_expired')
+    const lastSeen = session.last_seen_at ?? session.created_at ?? session.expires_at
+    if (now - lastSeen > this.idleTimeoutMs) {
+      this.store.run('DELETE FROM sessions WHERE hash=?', hash)
+      return fail(401, 'session_expired')
+    }
     const user = this.store.one<UserRow>(
       'SELECT * FROM users WHERE tenant_id=? AND id=?',
       session.tenant_id,
@@ -573,12 +716,97 @@ export class EnterpriseService {
     )
     const tenant = this.store.one<{ status: string }>('SELECT status FROM tenants WHERE id=?', session.tenant_id)
     if (!user || user.status !== 'active' || tenant?.status !== 'active') return fail(401, 'session_revoked')
+    const nextExpiry = session.expires_at - now < this.sessionTtlMs / 2 ? now + this.sessionTtlMs : session.expires_at
+    this.store.run('UPDATE sessions SET last_seen_at=?,expires_at=? WHERE hash=?', now, nextExpiry, hash)
     return {
       principalId: session.principal_id,
       tenantId: session.tenant_id,
       user: publicUser(user),
       role: this.role(session.tenant_id, user.role),
       sessionHash: hash,
+      sessionId: session.id ?? undefined,
+      csrfHash: session.csrf_hash,
+    }
+  }
+  assertCsrf(principal: Principal, csrfToken: unknown) {
+    if (typeof csrfToken !== 'string' || !csrfToken || !principal.csrfHash) return fail(403, 'csrf_required')
+    if (!hashesEqual(tokenHash(csrfToken), principal.csrfHash)) return fail(403, 'csrf_invalid')
+  }
+  rotateCsrf(principal: Principal) {
+    const csrfToken = randomBytes(32).toString('base64url')
+    this.store.run('UPDATE sessions SET csrf_hash=? WHERE hash=?', tokenHash(csrfToken), principal.sessionHash)
+    return csrfToken
+  }
+  sessionExpiresAt(principal: Principal) {
+    const row = this.store.one<{ expires_at: number }>(
+      'SELECT expires_at FROM sessions WHERE hash=?',
+      principal.sessionHash
+    )
+    if (!row) return fail(401, 'session_expired')
+    return row.expires_at
+  }
+  listSessions(principal: Principal) {
+    const actor = this.authenticateHash(principal.sessionHash)
+    return this.store
+      .all<{
+        id: string
+        createdAt: number
+        lastSeenAt: number
+        expiresAt: number
+        ipAddress: string | null
+        userAgent: string | null
+        current: number
+      }>(
+        `SELECT id,created_at AS createdAt,last_seen_at AS lastSeenAt,expires_at AS expiresAt,
+                ip_address AS ipAddress,user_agent AS userAgent,
+                CASE WHEN hash=? THEN 1 ELSE 0 END AS current
+         FROM sessions WHERE tenant_id=? AND user_id=? AND expires_at>?
+         ORDER BY last_seen_at DESC, id ASC`,
+        actor.sessionHash,
+        actor.tenantId,
+        actor.user.id,
+        this.now()
+      )
+      .map((row) => ({ ...row, current: Boolean(row.current) }))
+  }
+  revokeSession(principal: Principal, sessionId: string) {
+    const actor = this.authenticateHash(principal.sessionHash)
+    const row = this.store.one<{ hash: string }>(
+      'SELECT hash FROM sessions WHERE id=? AND tenant_id=? AND user_id=?',
+      sessionId,
+      actor.tenantId,
+      actor.user.id
+    )
+    if (!row) return fail(404, 'session_not_found')
+    this.store.transaction(() => {
+      this.store.run('DELETE FROM sessions WHERE hash=?', row.hash)
+      this.audit(actor, 'session_revoke', 'sessions', sessionId)
+    })
+  }
+  refreshSession(principal: Principal) {
+    const actor = this.authenticateHash(principal.sessionHash)
+    const token = randomBytes(32).toString('base64url')
+    const csrfToken = randomBytes(32).toString('base64url')
+    const now = this.now()
+    const expiresAt = now + this.sessionTtlMs
+    this.store.transaction(() => {
+      this.store.run(
+        'UPDATE sessions SET hash=?,csrf_hash=?,expires_at=?,last_seen_at=? WHERE hash=?',
+        tokenHash(token),
+        tokenHash(csrfToken),
+        expiresAt,
+        now,
+        actor.sessionHash
+      )
+      this.audit(actor, 'session_refresh', 'sessions', actor.sessionId ?? actor.user.id)
+    })
+    return {
+      token,
+      csrfToken,
+      sessionId: actor.sessionId,
+      tenantId: actor.tenantId,
+      expiresAt,
+      user: actor.user,
     }
   }
   authenticate(token: unknown, requestedTenant?: unknown): Principal {
@@ -845,7 +1073,10 @@ export class EnterpriseService {
     return listCrm(this.store, principal, resource, value)
   }
   getCrm(principal: Principal, resource: CrmResource, id: string) {
-    return crmRecord(this.store.one<Record<string, unknown>>(...crmDetail(principal, resource, id)))
+    return redactCrmRecord(
+      principal,
+      crmRecord(this.store.one<Record<string, unknown>>(...crmDetail(principal, resource, id)))
+    )
   }
   writeCrm(principal: Principal, resource: CrmResource, id: string | undefined, value: unknown) {
     return this.store.transaction(() => {
@@ -887,14 +1118,17 @@ export class EnterpriseService {
       fail(400, 'invalid_search')
     const term = typeof query.search === 'string' ? query.search.trim() : ''
     const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`
+    const filters = parseAuditFilters(query, resource)
+    const filterSql = resource === 'audit' ? auditFilterSql(filters, 'LIKE') : { sql: '', bindings: [] as string[] }
     const scope =
       resource === 'audit' ? undefined : scopeFor(principal.role.scopes, resourcePermission[resource] as ScopedResource)
     const selected = scope?.mode === 'restricted' ? scope.ids : undefined
-    const where = `${resource}.tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} LIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}`
+    const where = `${resource}.tenant_id=?${selected ? ` AND id IN (${selected.map(() => '?').join(',')})` : ''}${term ? ` AND (${searchFields[resource].map((field) => `${field} LIKE ? ESCAPE '\\'`).join(' OR ')})` : ''}${filterSql.sql}`
     const bindings = [
       principal.tenantId,
       ...(selected ?? []),
       ...(term ? searchFields[resource].map(() => pattern) : []),
+      ...filterSql.bindings,
     ]
     const total =
       this.store.one<{ total: number }>(`SELECT COUNT(*) AS total FROM ${resource} WHERE ${where}`, ...bindings)
@@ -914,9 +1148,24 @@ export class EnterpriseService {
       items:
         resource === 'roles'
           ? rows.map((row) => publicRole(row as unknown as RoleRow, storedScopes(row.scopes as string | null)))
-          : rows,
+          : resource === 'audit'
+            ? rows.map(publicAudit)
+            : rows,
       total,
     }
+  }
+  exportAudit(principal: Principal, value: unknown) {
+    const query = object(value)
+    const items: Record<string, unknown>[] = []
+    let page = 1
+    let total = 0
+    do {
+      const result = this.list(principal, 'audit', { ...query, page, pageSize: 200 })
+      total = result.total
+      items.push(...(result.items as Record<string, unknown>[]))
+      page += 1
+    } while (items.length < total && items.length < AUDIT_EXPORT_LIMIT)
+    return { items: items.slice(0, AUDIT_EXPORT_LIMIT), total, truncated: total > AUDIT_EXPORT_LIMIT }
   }
   getOne(principal: Principal, resource: Resource, id: string) {
     this.require(principal, `${resourcePermission[resource]}:read`, id)
@@ -926,7 +1175,8 @@ export class EnterpriseService {
       id
     )
     if (!row) return fail(404, 'record_not_found')
-    return resource === 'roles' ? this.publicRole(principal.tenantId, row as unknown as RoleRow) : row
+    if (resource === 'roles') return this.publicRole(principal.tenantId, row as unknown as RoleRow)
+    return resource === 'audit' ? publicAudit(row) : row
   }
   private countApprovers(tenant: string, excludedUsers: string[], excludedRole?: string) {
     const groups = this.store.all<ReviewerGroup>(...reviewerGroups(tenant, excludedUsers, excludedRole))
@@ -966,16 +1216,29 @@ export class EnterpriseService {
   previewAccess(principal: Principal, value: unknown): AccessPreview {
     const input = object(value)
     onlyFields(input, ['kind', 'targetId', 'change'])
-    if (input.kind !== 'role' && input.kind !== 'user') return fail(400, 'invalid_access_kind')
+    if (!isAccessKind(input.kind)) return fail(400, 'invalid_access_kind')
     const kind = input.kind
     const targetId = text(input.targetId, 'target_id', 128)
     const change = object(input.change)
-    const permission = `${kind}:update`
+    const permission = kind === 'opportunity' ? 'crm:update' : `${kind}:update`
     this.require(principal, permission, targetId)
-    let before: Role | User
-    let after: Role | User
+    let before: Role | User | OpportunitySnapshot
+    let after: Role | User | OpportunitySnapshot
     let affected: AffectedUsers
-    if (kind === 'role') {
+    if (kind === 'opportunity') {
+      const next = parseOpportunityChange(change)
+      const row = this.getCrm(principal, 'opportunities', targetId)
+      before = {
+        id: String(row.id),
+        title: String(row.title),
+        stage: String(row.stage),
+        customerId: String(row.customerId),
+      }
+      if (before.stage !== next.expectedStage) return fail(409, 'stale_stage')
+      after = { ...before, expectedStage: next.expectedStage, stage: next.stage, lostReason: next.lostReason ?? null }
+      if (before.stage === after.stage) return fail(400, 'no_access_change')
+      affected = { count: 0, digest: createHash('sha256').update(targetId).digest('hex'), sample: [] }
+    } else if (kind === 'role') {
       onlyFields(change, ['permissions', 'scopes'])
       const row = this.store.one<RoleRow>(
         'SELECT id,name,code,permissions FROM roles WHERE tenant_id=? AND id=?',
@@ -1028,8 +1291,8 @@ export class EnterpriseService {
       targetId: row.target_id,
       actorId: row.actor_id,
       actor: row.actor_email,
-      before: JSON.parse(row.before_json) as Role | User,
-      after: JSON.parse(row.after_json) as Role | User,
+      before: JSON.parse(row.before_json) as Role | User | OpportunitySnapshot,
+      after: JSON.parse(row.after_json) as Role | User | OpportunitySnapshot,
       affected: JSON.parse(row.affected_json) as AffectedUsers,
       reason: row.reason,
       fingerprint: row.fingerprint,
@@ -1038,10 +1301,83 @@ export class EnterpriseService {
       decisionReason: row.decision_reason,
       createdAt: row.created_at,
       decidedAt: row.decided_at,
+      expiresAt: row.expires_at ?? new Date(Date.parse(row.created_at) + ACCESS_REQUEST_TTL_MS).toISOString(),
+      workflow: storedWorkflow(row.workflow_json),
+    }
+  }
+  private publicNotification(row: NotificationRow) {
+    return {
+      id: row.id,
+      kind: row.kind,
+      title: row.title,
+      description: row.body,
+      read: row.read === 1,
+      time: row.created_at,
+      resource: row.resource,
+      resourceId: row.resource_id,
+    }
+  }
+  private notify(tenantId: string, recipientId: string, kind: AccessNotificationKind, resourceId: string) {
+    const copy = ACCESS_NOTIFICATION_COPY[kind]
+    this.store.run(
+      `INSERT INTO notifications
+       (id,tenant_id,recipient_id,kind,title,body,resource,resource_id,read,created_at)
+       VALUES (?,?,?,?,?,?,?,?,0,?)`,
+      randomUUID(),
+      tenantId,
+      recipientId,
+      kind,
+      copy.title,
+      copy.body,
+      'access_requests',
+      resourceId,
+      new Date(this.now()).toISOString()
+    )
+  }
+  private listApproverIds(tenant: string, excludedUsers: string[], excludedRole?: string) {
+    const conditions = ['u.tenant_id=?', "u.status='active'"]
+    const values: string[] = [tenant]
+    if (excludedUsers.length) {
+      conditions.push(`u.id NOT IN (${excludedUsers.map(() => '?').join(',')})`)
+      values.push(...excludedUsers)
+    }
+    if (excludedRole !== undefined) {
+      conditions.push('u.role<>?')
+      values.push(excludedRole)
+    }
+    return this.store
+      .all<{ id: string; permissions: string }>(
+        `SELECT u.id, r.permissions FROM users u
+         JOIN roles r ON r.tenant_id=u.tenant_id AND r.code=u.role
+         WHERE ${conditions.join(' AND ')}`,
+        ...values
+      )
+      .filter((row) => permits(JSON.parse(row.permissions) as string[], 'access:approve'))
+      .map((row) => row.id)
+  }
+  private expirePendingAccess(tenantId: string) {
+    const now = this.now()
+    const pending = this.store.all<AccessRequestRow>(
+      "SELECT * FROM access_requests WHERE tenant_id=? AND status='pending'",
+      tenantId
+    )
+    const decidedAt = new Date(now).toISOString()
+    for (const row of pending) {
+      if (!isAccessRequestExpired(row.created_at, row.expires_at, now)) continue
+      this.store.run(
+        `UPDATE access_requests SET status='expired', decision_reason=?, decided_at=?
+         WHERE tenant_id=? AND id=? AND status='pending'`,
+        'sla_expired',
+        decidedAt,
+        tenantId,
+        row.id
+      )
+      this.notify(tenantId, row.actor_id, 'access_expired', row.id)
     }
   }
   listAccessRequests(principal: Principal, value: unknown) {
     this.require(principal, 'access:read')
+    this.expirePendingAccess(principal.tenantId)
     const query = object(value)
     onlyFields(query, ['page', 'pageSize', 'status'])
     const page = Number(query.page ?? 1)
@@ -1049,7 +1385,7 @@ export class EnterpriseService {
     if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
       return fail(400, 'invalid_pagination')
     const status = query.status
-    if (status !== undefined && !['pending', 'approved', 'rejected', 'stale'].includes(String(status)))
+    if (status !== undefined && !ACCESS_STATUSES.includes(status as AccessStatus))
       return fail(400, 'invalid_access_status')
     const where = `tenant_id=?${status ? ' AND status=?' : ''}`
     const bindings = status ? [principal.tenantId, String(status)] : [principal.tenantId]
@@ -1066,11 +1402,13 @@ export class EnterpriseService {
   }
   proposeAccess(principal: Principal, value: unknown) {
     const input = object(value)
-    onlyFields(input, ['kind', 'targetId', 'change', 'reason', 'fingerprint'])
+    onlyFields(input, ['kind', 'targetId', 'change', 'reason', 'fingerprint', 'workflow', 'approverIds'])
     const reason = text(input.reason, 'reason', 500)
     const expected = text(input.fingerprint, 'fingerprint', 64)
+    const workflow = parseWorkflowInput(input.workflow, input.approverIds)
     return this.store.transaction(() => {
       const actor = this.authenticateHash(principal.sessionHash)
+      this.expirePendingAccess(actor.tenantId)
       const preview = this.previewAccess(actor, { kind: input.kind, targetId: input.targetId, change: input.change })
       if (preview.fingerprint !== expected) return fail(409, 'stale_access_preview')
       const pending = this.store.one<AccessRequestRow>(
@@ -1090,12 +1428,14 @@ export class EnterpriseService {
       const excludedUsers = preview.kind === 'user' ? [actor.user.id, preview.targetId] : [actor.user.id]
       const reviewers = this.countApprovers(actor.tenantId, excludedUsers, excludedRole)
       if (!reviewers) return fail(409, 'independent_reviewer_required')
+      if (workflow.approverIds.some((id) => excludedUsers.includes(id))) return fail(400, 'invalid_approvers')
       const id = randomUUID()
+      const createdAt = new Date(this.now()).toISOString()
       this.store.run(
         `INSERT INTO access_requests
          (id,tenant_id,kind,target_id,actor_id,actor_email,before_json,after_json,affected_json,reason,
-          fingerprint,status,reviewer_id,decision_reason,created_at,decided_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,NULL,?,NULL)`,
+          fingerprint,status,reviewer_id,decision_reason,created_at,decided_at,expires_at,workflow_json)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,NULL,?,NULL,?,?)`,
         id,
         actor.tenantId,
         preview.kind,
@@ -1107,9 +1447,15 @@ export class EnterpriseService {
         JSON.stringify(preview.affected),
         reason,
         preview.fingerprint,
-        new Date(this.now()).toISOString()
+        createdAt,
+        nextAccessExpiry(this.now()),
+        JSON.stringify(workflow)
       )
       this.audit(actor, 'access_propose', 'access_requests', id)
+      const recipients = workflow.approverIds.length
+        ? workflow.approverIds
+        : this.listApproverIds(actor.tenantId, excludedUsers, excludedRole)
+      for (const recipientId of recipients) this.notify(actor.tenantId, recipientId, 'access_pending', id)
       return this.publicAccessRequest(this.store.one<AccessRequestRow>('SELECT * FROM access_requests WHERE id=?', id)!)
     })
   }
@@ -1122,6 +1468,7 @@ export class EnterpriseService {
     return this.store.transaction(() => {
       const reviewer = this.authenticateHash(principal.sessionHash)
       this.require(reviewer, 'access:approve')
+      this.expirePendingAccess(reviewer.tenantId)
       const row = this.store.one<AccessRequestRow>(
         'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
         reviewer.tenantId,
@@ -1129,26 +1476,31 @@ export class EnterpriseService {
       )
       if (!row) return fail(404, 'record_not_found')
       if (row.status !== 'pending') return fail(409, 'access_request_closed')
-      const before = JSON.parse(row.before_json) as Role | User
+      const before = JSON.parse(row.before_json) as Role | User | OpportunitySnapshot
+      const workflow = storedWorkflow(row.workflow_json)
       if (
         row.actor_id === reviewer.user.id ||
         (row.kind === 'user' && row.target_id === reviewer.user.id) ||
-        (row.kind === 'role' && reviewer.user.role === (before as Role).code)
+        (row.kind === 'role' && reviewer.user.role === (before as Role).code) ||
+        !canReviewWorkflow(workflow, reviewer.user.id)
       )
         return fail(403, 'independent_review_required')
       const decidedAt = new Date(this.now()).toISOString()
       const complete = (status: AccessStatus, decisionReason: string) => {
         this.store.run(
-          `UPDATE access_requests SET status=?,reviewer_id=?,decision_reason=?,decided_at=?
+          `UPDATE access_requests SET status=?,reviewer_id=?,decision_reason=?,decided_at=?,workflow_json=?
            WHERE tenant_id=? AND id=? AND status='pending'`,
           status,
           reviewer.user.id,
           decisionReason,
           decidedAt,
+          JSON.stringify(workflow),
           reviewer.tenantId,
           requestId
         )
         this.audit(reviewer, `access_${status}`, 'access_requests', requestId)
+        if (status === 'approved' || status === 'rejected' || status === 'stale')
+          this.notify(reviewer.tenantId, row.actor_id, `access_${status}`, requestId)
         return this.publicAccessRequest(
           this.store.one<AccessRequestRow>('SELECT * FROM access_requests WHERE id=?', requestId)!
         )
@@ -1162,25 +1514,45 @@ export class EnterpriseService {
       )
       if (!proposer) return complete('stale', 'proposer_unavailable')
       let current: AccessPreview
+      const actor: Principal = {
+        principalId: proposer.principal_id,
+        tenantId: reviewer.tenantId,
+        user: publicUser(proposer),
+        role: this.role(reviewer.tenantId, proposer.role),
+        sessionHash: '',
+      }
       try {
-        const actor: Principal = {
-          principalId: proposer.principal_id,
-          tenantId: reviewer.tenantId,
-          user: publicUser(proposer),
-          role: this.role(reviewer.tenantId, proposer.role),
-          sessionHash: '',
-        }
-        const desired = JSON.parse(row.after_json) as Role | User
+        const desired = JSON.parse(row.after_json) as Role | User | OpportunitySnapshot
         const change =
           row.kind === 'role'
             ? { permissions: (desired as Role).permissions, scopes: (desired as Role).scopes }
-            : { role: (desired as User).role, status: (desired as User).status }
+            : row.kind === 'user'
+              ? { role: (desired as User).role, status: (desired as User).status }
+              : {
+                  expectedStage:
+                    (desired as OpportunitySnapshot).expectedStage ?? (before as OpportunitySnapshot).stage,
+                  stage: (desired as OpportunitySnapshot).stage,
+                  lostReason: (desired as OpportunitySnapshot).lostReason ?? undefined,
+                }
         current = this.previewAccess(actor, { kind: row.kind, targetId: row.target_id, change })
       } catch (error) {
         if (error instanceof BusinessError) return complete('stale', 'target_or_authority_changed')
         throw error
       }
       if (current.fingerprint !== row.fingerprint) return complete('stale', 'target_or_impact_changed')
+      recordWorkflowApproval(workflow, reviewer.user.id, decidedAt, reason)
+      if (!workflowComplete(workflow)) {
+        this.store.run(
+          `UPDATE access_requests SET workflow_json=? WHERE tenant_id=? AND id=? AND status='pending'`,
+          JSON.stringify(workflow),
+          reviewer.tenantId,
+          requestId
+        )
+        this.audit(reviewer, 'access_step_approved', 'access_requests', requestId)
+        return this.publicAccessRequest(
+          this.store.one<AccessRequestRow>('SELECT * FROM access_requests WHERE id=?', requestId)!
+        )
+      }
       if (row.kind === 'role') {
         const next = current.after as Role
         this.store.run(
@@ -1190,7 +1562,7 @@ export class EnterpriseService {
           row.target_id
         )
         this.saveScopes(reviewer.tenantId, next.code, next.scopes ?? {})
-      } else {
+      } else if (row.kind === 'user') {
         const next = current.after as User
         this.store.run(
           'UPDATE users SET role=?,status=? WHERE tenant_id=? AND id=?',
@@ -1200,9 +1572,253 @@ export class EnterpriseService {
           row.target_id
         )
         this.store.run('DELETE FROM sessions WHERE tenant_id=? AND user_id=?', reviewer.tenantId, row.target_id)
+      } else {
+        const next = current.after as OpportunitySnapshot
+        const mutation = crmMutation(
+          actor,
+          'opportunities',
+          row.target_id,
+          {
+            expectedStage: next.expectedStage ?? (before as OpportunitySnapshot).stage,
+            stage: next.stage,
+            ...(next.lostReason ? { lostReason: next.lostReason } : {}),
+          },
+          decidedAt
+        )
+        for (const { query, code } of mutation.checks) {
+          if (!this.store.one(...query)) return fail(code === 'invalid_owner' ? 400 : 404, code)
+        }
+        for (const statement of mutation.writes) {
+          const { changes } = this.store.run(...statement)
+          if (changes !== 1) return fail(409, 'stale_stage')
+        }
+        this.audit(actor, mutation.action, mutation.resource, mutation.id)
       }
       return complete('approved', reason)
     })
+  }
+  cancelAccess(principal: Principal, id: string) {
+    const requestId = text(id, 'id', 128)
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      this.require(actor, 'access:read')
+      this.expirePendingAccess(actor.tenantId)
+      const row = this.store.one<AccessRequestRow>(
+        'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
+        actor.tenantId,
+        requestId
+      )
+      if (!row) return fail(404, 'record_not_found')
+      if (row.actor_id !== actor.user.id) return fail(403, 'access_cancel_forbidden')
+      if (row.status !== 'pending') return fail(409, 'access_request_closed')
+      const decidedAt = new Date(this.now()).toISOString()
+      this.store.run(
+        `UPDATE access_requests SET status='cancelled', decision_reason=?, decided_at=?
+         WHERE tenant_id=? AND id=? AND status='pending'`,
+        'cancelled_by_requester',
+        decidedAt,
+        actor.tenantId,
+        requestId
+      )
+      this.audit(actor, 'access_cancelled', 'access_requests', requestId)
+      const before = JSON.parse(row.before_json) as Role | User | OpportunitySnapshot
+      const excludedRole = row.kind === 'role' ? (before as Role).code : undefined
+      const excludedUsers = row.kind === 'user' ? [row.actor_id, row.target_id] : [row.actor_id]
+      for (const recipientId of this.listApproverIds(actor.tenantId, excludedUsers, excludedRole))
+        this.notify(actor.tenantId, recipientId, 'access_cancelled', requestId)
+      return this.publicAccessRequest(
+        this.store.one<AccessRequestRow>('SELECT * FROM access_requests WHERE id=?', requestId)!
+      )
+    })
+  }
+  getAccessRequest(principal: Principal, id: string) {
+    this.require(principal, 'access:read')
+    this.expirePendingAccess(principal.tenantId)
+    const requestId = text(id, 'id', 128)
+    const row = this.store.one<AccessRequestRow>(
+      'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
+      principal.tenantId,
+      requestId
+    )
+    if (!row) return fail(404, 'record_not_found')
+    return {
+      ...this.publicAccessRequest(row),
+      comments: this.store.all(
+        `SELECT id,actor_id AS "actorId",actor_email AS actor,body,created_at AS "createdAt"
+         FROM access_request_comments WHERE tenant_id=? AND request_id=? ORDER BY created_at,id`,
+        principal.tenantId,
+        requestId
+      ),
+      attachments: this.store.all(
+        `SELECT id,actor_id AS "actorId",name,content_type AS "contentType",size_bytes AS "sizeBytes",created_at AS "createdAt"
+         FROM access_request_attachments WHERE tenant_id=? AND request_id=? ORDER BY created_at,id`,
+        principal.tenantId,
+        requestId
+      ),
+    }
+  }
+  commentAccess(principal: Principal, id: string, value: unknown) {
+    const input = object(value)
+    onlyFields(input, ['body'])
+    const body = text(input.body, 'body', 1000)
+    const requestId = text(id, 'id', 128)
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      this.require(actor, 'access:read')
+      this.expirePendingAccess(actor.tenantId)
+      const row = this.store.one<AccessRequestRow>(
+        'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
+        actor.tenantId,
+        requestId
+      )
+      if (!row) return fail(404, 'record_not_found')
+      const commentId = randomUUID()
+      this.store.run(
+        `INSERT INTO access_request_comments (id,tenant_id,request_id,actor_id,actor_email,body,created_at)
+         VALUES (?,?,?,?,?,?,?)`,
+        commentId,
+        actor.tenantId,
+        requestId,
+        actor.user.id,
+        actor.user.email,
+        body,
+        new Date(this.now()).toISOString()
+      )
+      this.audit(actor, 'access_comment', 'access_requests', requestId)
+      return this.getAccessRequest(actor, requestId)
+    })
+  }
+  attachAccess(principal: Principal, id: string, value: unknown) {
+    const input = object(value)
+    onlyFields(input, ['name', 'contentType', 'sizeBytes'])
+    const name = text(input.name, 'name', 200)
+    const contentType = text(input.contentType, 'content_type', 120)
+    const sizeBytes = Number(input.sizeBytes)
+    if (!Number.isInteger(sizeBytes) || sizeBytes < 0 || sizeBytes > 20_000_000) return fail(400, 'invalid_size')
+    const requestId = text(id, 'id', 128)
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      this.require(actor, 'access:read')
+      this.expirePendingAccess(actor.tenantId)
+      const row = this.store.one<AccessRequestRow>(
+        'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
+        actor.tenantId,
+        requestId
+      )
+      if (!row) return fail(404, 'record_not_found')
+      this.store.run(
+        `INSERT INTO access_request_attachments
+         (id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at)
+         VALUES (?,?,?,?,?,?,?,?)`,
+        randomUUID(),
+        actor.tenantId,
+        requestId,
+        actor.user.id,
+        name,
+        contentType,
+        sizeBytes,
+        new Date(this.now()).toISOString()
+      )
+      this.audit(actor, 'access_attach', 'access_requests', requestId)
+      return this.getAccessRequest(actor, requestId)
+    })
+  }
+  transferAccess(principal: Principal, id: string, value: unknown) {
+    const input = object(value)
+    onlyFields(input, ['delegatedTo'])
+    const delegatedTo = text(input.delegatedTo, 'delegated_to', 128)
+    const requestId = text(id, 'id', 128)
+    return this.store.transaction(() => {
+      const actor = this.authenticateHash(principal.sessionHash)
+      this.require(actor, 'access:approve')
+      this.expirePendingAccess(actor.tenantId)
+      const row = this.store.one<AccessRequestRow>(
+        'SELECT * FROM access_requests WHERE tenant_id=? AND id=?',
+        actor.tenantId,
+        requestId
+      )
+      if (!row) return fail(404, 'record_not_found')
+      if (row.status !== 'pending') return fail(409, 'access_request_closed')
+      const workflow = storedWorkflow(row.workflow_json)
+      if (!canReviewWorkflow(workflow, actor.user.id) || row.actor_id === actor.user.id)
+        return fail(403, 'independent_review_required')
+      const target = this.store.one<UserRow>(
+        "SELECT * FROM users WHERE tenant_id=? AND id=? AND status='active'",
+        actor.tenantId,
+        delegatedTo
+      )
+      if (!target) return fail(404, 'record_not_found')
+      workflow.delegatedTo = delegatedTo
+      this.store.run(
+        `UPDATE access_requests SET workflow_json=? WHERE tenant_id=? AND id=? AND status='pending'`,
+        JSON.stringify(workflow),
+        actor.tenantId,
+        requestId
+      )
+      this.audit(actor, 'access_transfer', 'access_requests', requestId)
+      this.notify(actor.tenantId, delegatedTo, 'access_pending', requestId)
+      return this.publicAccessRequest(
+        this.store.one<AccessRequestRow>('SELECT * FROM access_requests WHERE id=?', requestId)!
+      )
+    })
+  }
+  listNotifications(principal: Principal, value: unknown) {
+    const query = object(value)
+    onlyFields(query, ['page', 'pageSize', 'status'])
+    const page = Number(query.page ?? 1)
+    const pageSize = Number(query.pageSize ?? 50)
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+      return fail(400, 'invalid_pagination')
+    const status = query.status
+    if (status !== undefined && status !== 'read' && status !== 'unread')
+      return fail(400, 'invalid_notification_status')
+    const where = `tenant_id=? AND recipient_id=?${status === 'read' ? ' AND read=1' : status === 'unread' ? ' AND read=0' : ''}`
+    const bindings = [principal.tenantId, principal.user.id]
+    const total =
+      this.store.one<{ total: number }>(`SELECT COUNT(*) AS total FROM notifications WHERE ${where}`, ...bindings)
+        ?.total ?? 0
+    const rows = this.store.all<NotificationRow>(
+      `SELECT * FROM notifications WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`,
+      ...bindings,
+      pageSize,
+      (page - 1) * pageSize
+    )
+    return { items: rows.map((row) => this.publicNotification(row)), total }
+  }
+  markNotificationRead(principal: Principal, id: string) {
+    const notificationId = text(id, 'id', 128)
+    const row = this.store.one<NotificationRow>(
+      'SELECT * FROM notifications WHERE tenant_id=? AND recipient_id=? AND id=?',
+      principal.tenantId,
+      principal.user.id,
+      notificationId
+    )
+    if (!row) return fail(404, 'record_not_found')
+    this.store.run(
+      'UPDATE notifications SET read=1 WHERE tenant_id=? AND recipient_id=? AND id=?',
+      principal.tenantId,
+      principal.user.id,
+      notificationId
+    )
+    return this.publicNotification({ ...row, read: 1 })
+  }
+  markAllNotificationsRead(principal: Principal) {
+    this.store.run(
+      'UPDATE notifications SET read=1 WHERE tenant_id=? AND recipient_id=?',
+      principal.tenantId,
+      principal.user.id
+    )
+    return { ok: true }
+  }
+  removeNotification(principal: Principal, id: string) {
+    const notificationId = text(id, 'id', 128)
+    const result = this.store.run(
+      'DELETE FROM notifications WHERE tenant_id=? AND recipient_id=? AND id=?',
+      principal.tenantId,
+      principal.user.id,
+      notificationId
+    )
+    if (!result.changes) return fail(404, 'record_not_found')
   }
   private publicPasswordReset(row: PasswordResetRow) {
     return {
@@ -1248,15 +1864,11 @@ export class EnterpriseService {
             user.name,
             new Date(this.now()).toISOString()
           )
-          this.store.run(
-            'INSERT INTO audit VALUES (?,?,?,?,?,?,?)',
-            randomUUID(),
-            id,
-            user.email,
+          this.audit(
+            { tenantId: id, user, principalId: user.principal_id },
             'password_reset_request',
             'password_reset_requests',
-            requestId,
-            new Date(this.now()).toISOString()
+            requestId
           )
         }
       }
@@ -1352,10 +1964,15 @@ export class EnterpriseService {
       !input.permissions.every(
         (permission) =>
           typeof permission === 'string' &&
-          (permissionCatalog.has(permission) ||
+          (permissionCatalog.has(permission.startsWith('deny:') ? permission.slice(5) : permission) ||
             permission === '*:*' ||
-            (/^[a-z][a-z0-9-]*:\*$/.test(permission) &&
-              [...permissionCatalog].some((entry) => entry.startsWith(permission.split(':')[0] + ':'))))
+            permission === 'deny:*:*' ||
+            (/^(?:deny:)?[a-z][a-z0-9-]*:\*$/.test(permission) &&
+              [...permissionCatalog].some((entry) =>
+                entry.startsWith(
+                  (permission.startsWith('deny:') ? permission.slice(5) : permission).split(':')[0] + ':'
+                )
+              )))
       )
     )
       return fail(400, 'invalid_permissions')
@@ -1626,5 +2243,322 @@ export class EnterpriseService {
       page,
       pageSize,
     }
+  }
+  oidcStatus() {
+    return { enabled: this.oidc.enabled(), appUrl: this.oidc.config?.appUrl ?? null }
+  }
+  private requireOidc() {
+    if (!this.oidc.enabled()) return fail(404, 'oidc_disabled')
+    return this.oidc.requireConfig()
+  }
+  private issueSession(user: UserRow, tenant: string) {
+    const token = randomBytes(32).toString('base64url'),
+      csrfToken = randomBytes(32).toString('base64url'),
+      sessionId = randomUUID(),
+      now = this.now(),
+      expiresAt = now + this.sessionTtlMs
+    const context = currentRequestContext()
+    this.store.run('DELETE FROM sessions WHERE expires_at<=?', now)
+    this.store.run(
+      'DELETE FROM sessions WHERE hash IN (SELECT hash FROM sessions WHERE tenant_id=? AND user_id=? ORDER BY expires_at DESC LIMIT -1 OFFSET 9)',
+      tenant,
+      user.id
+    )
+    this.store.run(
+      `INSERT INTO sessions
+        (hash,tenant_id,user_id,expires_at,id,csrf_hash,created_at,last_seen_at,ip_address,user_agent)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      tokenHash(token),
+      tenant,
+      user.id,
+      expiresAt,
+      sessionId,
+      tokenHash(csrfToken),
+      now,
+      now,
+      context.ipAddress ?? null,
+      context.userAgent ?? null
+    )
+    this.audit({ tenantId: tenant, user, principalId: user.principal_id }, 'login', 'sessions', user.id)
+    return { token, csrfToken, sessionId, tenantId: tenant, expiresAt, user: publicUser(user) }
+  }
+  private saveOidcState(input: {
+    state: string
+    nonce: string
+    verifier: string
+    tenantId: string
+    purpose: 'login' | 'bind' | 'totp'
+    principalId: string | null
+    redirectUri: string
+  }) {
+    const now = this.now()
+    this.store.run('DELETE FROM oidc_login_states WHERE expires_at<=?', now)
+    this.store.run(
+      `INSERT INTO oidc_login_states
+        (state_hash,nonce,code_verifier,tenant_id,purpose,principal_id,redirect_uri,expires_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      hashOidcState(input.state),
+      input.nonce,
+      input.verifier,
+      input.tenantId,
+      input.purpose,
+      input.principalId,
+      input.redirectUri,
+      now + OIDC_STATE_TTL_MS
+    )
+  }
+  async beginOidcLogin(value: unknown) {
+    const config = this.requireOidc()
+    const input = object(value)
+    onlyFields(input, ['tenantId'])
+    const id = tenantId(input.tenantId)
+    const tenant = this.store.one<{ status: string }>('SELECT status FROM tenants WHERE id=?', id)
+    if (!tenant || tenant.status !== 'active') return fail(401, 'invalid_credentials')
+    const pkce = createPkce()
+    const discovery = await this.oidc.discover()
+    this.saveOidcState({
+      state: pkce.state,
+      nonce: pkce.nonce,
+      verifier: pkce.verifier,
+      tenantId: id,
+      purpose: 'login',
+      principalId: null,
+      redirectUri: config.redirectUri,
+    })
+    return {
+      authorizationUrl: authorizationUrl(discovery, config, {
+        state: pkce.state,
+        nonce: pkce.nonce,
+        challenge: pkce.challenge,
+      }),
+    }
+  }
+  async beginOidcBind(principal: Principal, value: unknown) {
+    const config = this.requireOidc()
+    const input = object(value)
+    onlyFields(input, ['password', 'totpCode', 'recoveryCode'])
+    const expectedHash = await this.checkCurrentPassword(principal, input.password)
+    const authenticator = this.store.one<TotpRow>(
+      'SELECT * FROM totp_credentials WHERE principal_id=?',
+      principal.principalId
+    )
+    if (authenticator?.enabled) this.chargeSecondFactor(principal.principalId)
+    const actor = this.store.transaction(() => {
+      const current = this.reauthenticate(principal, expectedHash)
+      if (authenticator?.enabled) {
+        this.consumeSecondFactor(authenticator, input.totpCode, input.recoveryCode)
+        this.clearSecondFactorLimit(current.principalId)
+      } else if (input.totpCode !== undefined || input.recoveryCode !== undefined) {
+        return fail(400, 'totp_not_enabled')
+      }
+      const existing = this.store.one(
+        'SELECT subject FROM identity_bindings WHERE principal_id=? AND issuer=?',
+        current.principalId,
+        config.issuer
+      )
+      if (existing) return fail(409, 'oidc_already_bound')
+      return current
+    })
+    const pkce = createPkce()
+    const discovery = await this.oidc.discover()
+    this.saveOidcState({
+      state: pkce.state,
+      nonce: pkce.nonce,
+      verifier: pkce.verifier,
+      tenantId: actor.tenantId,
+      purpose: 'bind',
+      principalId: actor.principalId,
+      redirectUri: config.redirectUri,
+    })
+    return {
+      authorizationUrl: authorizationUrl(discovery, config, {
+        state: pkce.state,
+        nonce: pkce.nonce,
+        challenge: pkce.challenge,
+      }),
+    }
+  }
+  listOidcBindings(principal: Principal) {
+    this.requireOidc()
+    const actor = this.authenticateHash(principal.sessionHash)
+    return this.store.all<{ issuer: string; subject: string; createdAt: string }>(
+      'SELECT issuer,subject,created_at AS createdAt FROM identity_bindings WHERE principal_id=? ORDER BY issuer',
+      actor.principalId
+    )
+  }
+  async unbindOidc(principal: Principal, value: unknown) {
+    const config = this.requireOidc()
+    const input = object(value)
+    onlyFields(input, ['password', 'totpCode', 'recoveryCode'])
+    const expectedHash = await this.checkCurrentPassword(principal, input.password)
+    const authenticator = this.store.one<TotpRow>(
+      'SELECT * FROM totp_credentials WHERE principal_id=?',
+      principal.principalId
+    )
+    if (authenticator?.enabled) this.chargeSecondFactor(principal.principalId)
+    return this.store.transaction(() => {
+      const actor = this.reauthenticate(principal, expectedHash)
+      if (authenticator?.enabled) {
+        this.consumeSecondFactor(authenticator, input.totpCode, input.recoveryCode)
+        this.clearSecondFactorLimit(actor.principalId)
+      } else if (input.totpCode !== undefined || input.recoveryCode !== undefined) {
+        return fail(400, 'totp_not_enabled')
+      }
+      const row = this.store.one<UserRow>(
+        'SELECT * FROM users WHERE tenant_id=? AND id=?',
+        actor.tenantId,
+        actor.user.id
+      )
+      if (!row?.password_hash) return fail(409, 'oidc_last_credential')
+      const removed = this.store.run(
+        'DELETE FROM identity_bindings WHERE principal_id=? AND issuer=?',
+        actor.principalId,
+        config.issuer
+      )
+      if (!removed.changes) return fail(404, 'oidc_binding_not_found')
+      this.audit(actor, 'oidc_unbind', 'identity_bindings', actor.principalId)
+      return { unbound: true as const }
+    })
+  }
+  async completeOidc(value: unknown, sessionToken?: string) {
+    const config = this.requireOidc()
+    const input = object(value)
+    onlyFields(input, ['code', 'state'])
+    const code = text(input.code, 'code', 2048)
+    const state = text(input.state, 'state', 256)
+    if (!code || !state) return fail(400, 'oidc_invalid_callback')
+    const pending = this.store.transaction(() => {
+      const row = this.store.one<{
+        nonce: string
+        code_verifier: string
+        tenant_id: string
+        purpose: 'login' | 'bind' | 'totp'
+        principal_id: string | null
+        redirect_uri: string
+        expires_at: number
+      }>('SELECT * FROM oidc_login_states WHERE state_hash=?', hashOidcState(state))
+      this.store.run('DELETE FROM oidc_login_states WHERE state_hash=?', hashOidcState(state))
+      if (!row || row.expires_at <= this.now() || row.redirect_uri !== config.redirectUri)
+        return fail(401, 'oidc_invalid_state')
+      return row
+    })
+    const discovery = await this.oidc.discover()
+    const idToken = await exchangeOidcCode(
+      discovery,
+      config,
+      { code, verifier: pending.code_verifier },
+      this.oidc.getFetch()
+    )
+    const identity = await verifyIdToken(idToken, discovery, config, pending.nonce, this.oidc.getFetch(), this.now())
+    if (pending.purpose === 'bind') {
+      if (!sessionToken) return fail(401, 'session_expired')
+      const actor = this.authenticate(sessionToken)
+      if (actor.principalId !== pending.principal_id) return fail(403, 'oidc_bind_mismatch')
+      return this.store.transaction(() => {
+        const taken = this.store.one<{ principal_id: string }>(
+          'SELECT principal_id FROM identity_bindings WHERE issuer=? AND subject=?',
+          identity.issuer,
+          identity.subject
+        )
+        if (taken && taken.principal_id !== actor.principalId) return fail(409, 'oidc_already_bound')
+        const existing = this.store.one(
+          'SELECT subject FROM identity_bindings WHERE principal_id=? AND issuer=?',
+          actor.principalId,
+          identity.issuer
+        )
+        if (existing) return fail(409, 'oidc_already_bound')
+        this.store.run(
+          'INSERT INTO identity_bindings (principal_id,issuer,subject,created_at) VALUES (?,?,?,?)',
+          actor.principalId,
+          identity.issuer,
+          identity.subject,
+          new Date(this.now()).toISOString()
+        )
+        this.audit(actor, 'oidc_bind', 'identity_bindings', actor.principalId)
+        return { bound: true as const, appUrl: config.appUrl }
+      })
+    }
+    if (pending.purpose !== 'login') return fail(401, 'oidc_invalid_state')
+    const binding = this.store.one<{ principal_id: string }>(
+      'SELECT principal_id FROM identity_bindings WHERE issuer=? AND subject=?',
+      identity.issuer,
+      identity.subject
+    )
+    if (!binding) return fail(401, 'oidc_unbound')
+    const user = this.store.one<UserRow>(
+      'SELECT * FROM users WHERE tenant_id=? AND principal_id=?',
+      pending.tenant_id,
+      binding.principal_id
+    )
+    const tenant = this.store.one<{ status: string }>('SELECT status FROM tenants WHERE id=?', pending.tenant_id)
+    if (!user || user.status !== 'active' || tenant?.status !== 'active') return fail(401, 'oidc_unbound')
+    const authenticator = this.store.one<TotpRow>(
+      'SELECT * FROM totp_credentials WHERE principal_id=?',
+      user.principal_id
+    )
+    if (authenticator?.enabled) {
+      const pendingToken = randomBytes(32).toString('base64url')
+      const expiresAt = this.now() + OIDC_STATE_TTL_MS
+      this.saveOidcState({
+        state: pendingToken,
+        nonce: 'totp',
+        verifier: user.id,
+        tenantId: pending.tenant_id,
+        purpose: 'totp',
+        principalId: user.principal_id,
+        redirectUri: config.redirectUri,
+      })
+      return { totpRequired: true as const, pendingToken, expiresAt, appUrl: config.appUrl }
+    }
+    return this.store.transaction(() => ({ ...this.issueSession(user, pending.tenant_id), appUrl: config.appUrl }))
+  }
+  async completeOidcTotp(value: unknown, pendingToken?: string) {
+    const config = this.requireOidc()
+    const input = object(value)
+    onlyFields(input, ['totpCode', 'recoveryCode', 'pendingToken'])
+    const token =
+      (typeof input.pendingToken === 'string' && input.pendingToken.trim()) ||
+      (typeof pendingToken === 'string' && pendingToken.trim()) ||
+      ''
+    if (!token) return fail(401, 'oidc_invalid_state')
+    const pending = this.store.transaction(() => {
+      const row = this.store.one<{
+        tenant_id: string
+        purpose: string
+        principal_id: string | null
+        code_verifier: string
+        expires_at: number
+      }>('SELECT * FROM oidc_login_states WHERE state_hash=?', hashOidcState(token))
+      this.store.run('DELETE FROM oidc_login_states WHERE state_hash=?', hashOidcState(token))
+      if (!row || row.purpose !== 'totp' || row.expires_at <= this.now() || !row.principal_id)
+        return fail(401, 'oidc_invalid_state')
+      return row
+    })
+    const user = this.store.one<UserRow>(
+      'SELECT * FROM users WHERE tenant_id=? AND id=? AND principal_id=?',
+      pending.tenant_id,
+      pending.code_verifier,
+      pending.principal_id
+    )
+    if (!user || user.status !== 'active') return fail(401, 'oidc_unbound')
+    const authenticator = this.store.one<TotpRow>(
+      'SELECT * FROM totp_credentials WHERE principal_id=?',
+      user.principal_id
+    )
+    if (!authenticator?.enabled) return fail(400, 'totp_not_enabled')
+    this.chargeSecondFactor(user.principal_id)
+    return this.store.transaction(() => {
+      const usedRecovery = this.consumeSecondFactor(authenticator, input.totpCode, input.recoveryCode) === 'recovery'
+      this.clearSecondFactorLimit(user.principal_id)
+      const session = this.issueSession(user, pending.tenant_id)
+      if (usedRecovery)
+        this.audit(
+          { tenantId: pending.tenant_id, user, principalId: user.principal_id },
+          'totp_recovery_login',
+          'authenticators',
+          user.principal_id
+        )
+      return { ...session, appUrl: config.appUrl }
+    })
   }
 }

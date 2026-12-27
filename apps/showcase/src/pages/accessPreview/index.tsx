@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { Alert, Card, Input, Table, Tabs, Tag, Typography, type TableProps } from 'antd'
 import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -120,7 +121,7 @@ const signInPath = `/signin?next=${encodeURIComponent('/preview/access')}`
 
 export default function AccessPreview() {
   const { t, i18n } = useTranslation()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useActiveSearchParams()
   const [memberSearch, setMemberSearch] = useState('')
   const requestedTab = searchParams.get('view') as PreviewTab | null
   const activeTab = requestedTab && tabs.includes(requestedTab) ? requestedTab : 'overview'

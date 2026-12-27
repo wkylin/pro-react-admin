@@ -85,14 +85,19 @@ export function createExampleRequestProvider(): ExampleRequestProvider {
   const listRequests = async (query: RequestListQuery, options?: RequestOptions) => {
     checkSignal(options)
     assertListQuery(query)
-    if (query.status && !statuses.includes(query.status)) throw new Error('Invalid status filter')
-    if (query.category && !categories.includes(query.category)) throw new Error('Invalid category filter')
+    const status =
+      query.status ?? (typeof query.filters?.status === 'string' ? (query.filters.status as RequestStatus) : undefined)
+    const category =
+      query.category ??
+      (typeof query.filters?.category === 'string' ? (query.filters.category as RequestCategory) : undefined)
+    if (status && !statuses.includes(status)) throw new Error('Invalid status filter')
+    if (category && !categories.includes(category)) throw new Error('Invalid category filter')
     if (query.sort && !['createdAt', 'title'].includes(query.sort)) throw new Error('Invalid sort field')
     const search = query.search?.trim().toLocaleLowerCase() ?? ''
     const filtered = records.filter(
       (request) =>
-        (!query.status || request.status === query.status) &&
-        (!query.category || request.category === query.category) &&
+        (!status || request.status === status) &&
+        (!category || request.category === category) &&
         (!search ||
           [request.id, request.title, request.owner].some((value) => value.toLocaleLowerCase().includes(search)))
     )

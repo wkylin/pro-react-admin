@@ -1,9 +1,12 @@
+export type NotificationId = string | number
+
 export interface Notification {
-  id: number
+  id: NotificationId
   title: string
   description: string
   read: boolean
   time: string
+  kind?: string
 }
 
 export type NotificationDraft = Pick<Notification, 'title' | 'description' | 'read'>

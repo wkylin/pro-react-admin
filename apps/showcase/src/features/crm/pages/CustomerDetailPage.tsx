@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { App, Button, Descriptions, Empty, Result, Space, Tag, Timeline } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { useCrmStore } from '../model/CrmProvider'
 import CrmPage from '../components/CrmPage'
 import CustomerDialog from '../components/CustomerDialog'
@@ -14,7 +15,7 @@ import styles from './crm.module.less'
 
 export default function CustomerDetailPage() {
   const { id } = useParams()
-  const [params] = useSearchParams()
+  const [params] = useActiveSearchParams()
   const { t, i18n } = useTranslation()
   const { message } = App.useApp()
   const navigate = useNavigate()

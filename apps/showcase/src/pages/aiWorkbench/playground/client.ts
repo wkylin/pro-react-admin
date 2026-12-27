@@ -1,4 +1,9 @@
-import { parseEnterpriseSession, readEnterpriseSession, type EnterpriseSession } from '@pro-react-admin/auth/browser'
+import {
+  parseEnterpriseSession,
+  readCsrfToken,
+  readEnterpriseSession,
+  type EnterpriseSession,
+} from '@pro-react-admin/auth/browser'
 import { getEnv } from '@platform/config/env'
 import {
   normalizeSearchResponse,
@@ -140,9 +145,16 @@ export async function searchTavily(
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            ...(session ? { Authorization: `Bearer ${session.token}`, 'X-Tenant-ID': session.tenantId } : {}),
+            ...(session?.token
+              ? { Authorization: `Bearer ${session.token}`, 'X-Tenant-ID': session.tenantId }
+              : session
+                ? {
+                    'X-Tenant-ID': session.tenantId,
+                    ...(readCsrfToken() ? { 'X-CSRF-Token': readCsrfToken() as string } : {}),
+                  }
+                : {}),
           },
-          credentials: 'omit',
+          credentials: session && !session.token ? 'include' : 'omit',
           signal: controller.signal,
           body: JSON.stringify(validated),
         }

@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-test('business-ui exports BusinessPage, FixTabPanel and ScrollProgressBar', async () => {
+test('business-ui exports BusinessPage, FixTabPanel, ScrollProgressBar and CRUD primitives', async () => {
   const outfile = path.join(packageRoot, 'node_modules/.cache/business-ui-test/index.cjs')
   fs.mkdirSync(path.dirname(outfile), { recursive: true })
   await build({
@@ -22,7 +22,7 @@ test('business-ui exports BusinessPage, FixTabPanel and ScrollProgressBar', asyn
     alias: {
       '@wui': path.resolve(packageRoot, '../wui-react/src'),
     },
-    external: ['react', 'react-dom', 'react/jsx-runtime'],
+    external: ['react', 'react-dom', 'react/jsx-runtime', 'antd', 'react-router-dom', '@ant-design/icons'],
     loader: {
       '.less': 'empty',
       '.css': 'empty',
@@ -36,4 +36,19 @@ test('business-ui exports BusinessPage, FixTabPanel and ScrollProgressBar', asyn
   assert.equal(isComponent(businessUi.BusinessPage), true)
   assert.equal(isComponent(businessUi.FixTabPanel), true)
   assert.equal(isComponent(businessUi.ScrollProgressBar), true)
+  assert.equal(isComponent(businessUi.ResourceListPage), true)
+  assert.equal(isComponent(businessUi.ResourceFormModal), true)
+  assert.equal(isComponent(businessUi.ResourceFormDrawer), true)
+  assert.equal(isComponent(businessUi.ResourceStepForm), true)
+  assert.equal(isComponent(businessUi.ResourceDetailPage), true)
+  assert.equal(typeof businessUi.useDirtyFormGuard, 'function')
+})
+
+test('column settings panel follows theme surface tokens', () => {
+  const page = fs.readFileSync(path.join(packageRoot, 'src/ResourceListPage.tsx'), 'utf8')
+  const styles = fs.readFileSync(path.join(packageRoot, 'src/ResourceListPage.module.less'), 'utf8')
+  assert.match(page, /className=\{styles\.columnPanel\}/)
+  assert.doesNotMatch(page, /--ant-color-bg-elevated/)
+  assert.match(styles, /background:\s*var\(--wui-bg-elevated/)
+  assert.match(styles, /color:\s*var\(--wui-text-primary/)
 })

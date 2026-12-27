@@ -17,6 +17,9 @@ import {
   handleAuthenticationFailure,
   readEnterpriseSession,
   readStoredToken,
+  readCsrfToken,
+  restoreEnterpriseSession,
+  clearSession,
 } from '@pro-react-admin/auth/browser'
 import { showMessage } from '@platform/feedback/message'
 import logger from '@platform/telemetry/logger'
@@ -26,6 +29,7 @@ import i18n from '@pro-react-admin/i18n'
 configureRequestRuntime({
   readStoredToken,
   readEnterpriseSession,
+  readCsrfToken,
   getRequestIdentity,
   getSessionIdentity,
   handleAuthenticationFailure,
@@ -123,6 +127,16 @@ export async function renderApp(options: RenderAppOptions) {
   }
 
   await authService.restoreDemoSession()
+  if (!getEnvBool('REACT_APP_USE_MOCK', false)) {
+    const restored = await restoreEnterpriseSession()
+    if (!restored && readEnterpriseSession()) clearSession()
+  } else if (readEnterpriseSession()) {
+    try {
+      await restoreEnterpriseSession()
+    } catch {
+      clearSession()
+    }
+  }
 
   let sentry: typeof import('@sentry/react') | undefined
   if (shouldEnableSentry) {

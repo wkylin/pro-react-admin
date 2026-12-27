@@ -6,11 +6,9 @@ import {
   Form,
   Grid,
   Input,
-  Modal,
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
   type TableProps,
@@ -20,25 +18,34 @@ import { useTranslation } from 'react-i18next'
 import { getEnv } from '@platform/config/env'
 import { useApplicationModules } from '@platform/modules'
 import { useCheckPermission } from '@pro-react-admin/auth/browser'
+import { ResourceFormModal, ResourceListPage, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import { useAdministration } from '../model/AdministrationProvider'
 import { useResourceList } from '../model/useResourceList'
 import type { ManagedRole } from '../model/resources'
 import { assignablePermissionCodes, groupPermissionCodes } from '../model/permissionCatalog'
-import ResourceWorkspace from './ResourceWorkspace'
 import styles from './workspace.module.less'
 import { permissionService } from '@pro-react-admin/auth/browser'
-import type { ResourceScopes } from '@pro-react-admin/auth/browser'
+import type { ResourceScopes, ScopedResource } from '@pro-react-admin/auth/browser'
 import AccessProposalModal, { type PendingProposal } from './AccessProposalModal'
 import DirectorySelect from './DirectorySelect'
 
 type RoleInput = Omit<ManagedRole, 'id'>
+const scopedResources = ['user', 'role', 'customer', 'opportunity'] as const satisfies readonly ScopedResource[]
 const normalizeScopes = (scopes: ResourceScopes | undefined): ResourceScopes =>
   Object.fromEntries(
-    (['user', 'role'] as const).map((resource) => {
+    scopedResources.map((resource) => {
       const mode = scopes?.[resource]?.mode ?? 'global'
-      return [resource, { mode, ids: mode === 'restricted' ? (scopes?.[resource]?.ids ?? []) : [] }]
+      return [
+        resource,
+        {
+          mode,
+          ids: mode === 'restricted' ? (scopes?.[resource]?.ids ?? []) : [],
+          ...(scopes?.[resource]?.owner === 'self' ? { owner: 'self' as const } : {}),
+        },
+      ]
     })
   ) as ResourceScopes
+const protectedRole = (role: ManagedRole) => role.code === 'tenant-admin' || role.code === 'super_admin'
 export default function RolesPage() {
   const { t } = useTranslation()
   const projectId = getEnv('PROJECT')
@@ -56,6 +63,9 @@ export default function RolesPage() {
   const deleteAllowed = useCheckPermission('role:delete').hasPermission
   const [form] = Form.useForm<RoleInput>()
   const [editing, setEditing] = useState<ManagedRole | 'new' | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [selected, setSelected] = useState<ManagedRole[]>([])
+  useDirtyFormGuard(editing !== null && dirty, t('admin.unsavedChanges'))
   const permissionOptions = useMemo(() => {
     const existing = editing && editing !== 'new' ? editing.permissions : []
     return groupPermissionCodes(assignablePermissionCodes(projectId, existing, routes)).map(
@@ -73,8 +83,17 @@ export default function RolesPage() {
   const [pending, setPending] = useState<PendingProposal | null>(null)
   const userScopeMode = Form.useWatch(['scopes', 'user', 'mode'], form)
   const roleScopeMode = Form.useWatch(['scopes', 'role', 'mode'], form)
+  const customerScopeMode = Form.useWatch(['scopes', 'customer', 'mode'], form)
+  const opportunityScopeMode = Form.useWatch(['scopes', 'opportunity', 'mode'], form)
+  const scopeMode = {
+    user: userScopeMode,
+    role: roleScopeMode,
+    customer: customerScopeMode,
+    opportunity: opportunityScopeMode,
+  }
   const open = (role: ManagedRole | 'new') => {
     setError(undefined)
+    setDirty(false)
     setEditing(role)
   }
   const save = async () => {
@@ -101,6 +120,7 @@ export default function RolesPage() {
       } else if (editing === 'new') await provider.create('roles', next)
       else await provider.update('roles', editing.id, next)
       setEditing(null)
+      setDirty(false)
       list.reload()
       if (!demo) void permissionService.getPermissions(true)
       if (!governed) void message.success(t('admin.saved'))
@@ -111,7 +131,7 @@ export default function RolesPage() {
     }
   }
   const remove = async (role: ManagedRole) => {
-    if (!deleteAllowed) return
+    if (!deleteAllowed || protectedRole(role)) return
     try {
       await provider.remove('roles', role.id)
       list.reload()
@@ -164,10 +184,14 @@ export default function RolesPage() {
       responsive: ['lg'],
       render: (_, role) => (
         <Space wrap>
-          {(['user', 'role'] as const).map((resource) =>
+          {scopedResources.map((resource) =>
             role.scopes?.[resource]?.mode && role.scopes[resource].mode !== 'global' ? (
               <Tag key={resource}>
                 {t(`admin.scopeResource.${resource}`)}: {t(`admin.scopeMode.${role.scopes[resource].mode}`)}
+              </Tag>
+            ) : role.scopes?.[resource]?.owner === 'self' ? (
+              <Tag key={resource}>
+                {t(`admin.scopeResource.${resource}`)}: {t('admin.scopeOwnerSelf')}
               </Tag>
             ) : null
           )}
@@ -179,12 +203,12 @@ export default function RolesPage() {
       key: 'actions',
       render: (_, role) => (
         <Space>
-          {updateAllowed && role.code !== 'tenant-admin' && role.code !== 'super_admin' && (
+          {updateAllowed && !protectedRole(role) && (
             <Button type="link" onClick={() => open(role)}>
               {t('admin.edit')}
             </Button>
           )}
-          {deleteAllowed && role.code !== 'tenant-admin' && role.code !== 'super_admin' && (
+          {deleteAllowed && !protectedRole(role) && (
             <Popconfirm
               title={t('admin.deleteRole')}
               onConfirm={() => remove(role)}
@@ -201,13 +225,63 @@ export default function RolesPage() {
     },
   ]
   return (
-    <ResourceWorkspace
+    <ResourceListPage
       title={t('admin.roles')}
       description={t('admin.rolesDescription')}
+      notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
       onSearch={list.search}
       searchValue={list.query.search}
+      searchPlaceholder={t('admin.searchPlaceholder')}
+      searchLabel={t('admin.search')}
       onReload={list.reload}
       error={list.error}
+      retryText={t('admin.retry')}
+      refreshText={t('admin.refresh')}
+      columnSettings={{
+        storageKey: 'admin.roles',
+        settingsText: t('patterns.table.columnSettings'),
+        allText: t('patterns.table.allColumns'),
+        firstText: t('patterns.table.firstColumns'),
+        densityText: t('patterns.table.columnSettings'),
+      }}
+      exportFilename="roles"
+      exportColumns={['id', 'name', 'code']}
+      exportCsvText={t('admin.exportCsv')}
+      exportJsonText={t('admin.exportJson')}
+      selectedText={(count) => t('admin.selectedCount', { count })}
+      onSelectedRowKeysChange={(_, rows) => setSelected(rows)}
+      batchActions={
+        deleteAllowed && (
+          <Button
+            danger
+            onClick={() => {
+              void Promise.all(selected.filter((role) => !protectedRole(role)).map((role) => remove(role))).then(() =>
+                setSelected([])
+              )
+            }}
+          >
+            {t('admin.batchDelete')}
+          </Button>
+        )
+      }
+      columns={columns}
+      dataSource={list.data.items}
+      loading={list.loading}
+      size={screens.md ? 'middle' : 'small'}
+      scroll={screens.md ? { x: 650 } : undefined}
+      pagination={{
+        current: list.query.page,
+        pageSize: list.query.pageSize,
+        total: list.data.total,
+        showSizeChanger: true,
+      }}
+      onTableChange={(pagination) => {
+        list.setQuery((current) => ({
+          ...current,
+          page: pagination.current ?? 1,
+          pageSize: pagination.pageSize ?? 10,
+        }))
+      }}
       actions={
         createAllowed && (
           <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => open('new')}>
@@ -216,52 +290,44 @@ export default function RolesPage() {
         )
       }
     >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={list.data.items}
-        loading={list.loading}
-        size={screens.md ? 'middle' : 'small'}
-        scroll={screens.md ? { x: 650 } : undefined}
-        pagination={{
-          current: list.query.page,
-          pageSize: list.query.pageSize,
-          total: list.data.total,
-          showSizeChanger: true,
-          onChange: (page, pageSize) => list.setQuery((current) => ({ ...current, page, pageSize })),
-        }}
-      />
-      <Modal
+      <ResourceFormModal
         title={t(editing === 'new' ? 'admin.addRole' : 'admin.editRole')}
         open={editing !== null}
-        onCancel={() => {
-          if (!busy) setEditing(null)
-        }}
-        onOk={() => void save()}
-        confirmLoading={busy}
+        busy={busy}
+        error={error}
         okText={t('admin.save')}
         cancelText={t('admin.cancel')}
-        destroyOnHidden
-        styles={{ body: { maxHeight: '65vh', overflowY: 'auto' } }}
+        onCancel={() => {
+          setDirty(false)
+          setEditing(null)
+        }}
+        onOk={() => void save()}
       >
-        {error && <Alert type="error" title={error} showIcon />}
         <Form
           key={editing === 'new' ? 'new' : (editing?.id ?? 'closed')}
           form={form}
           layout="vertical"
           preserve={false}
+          onValuesChange={() => setDirty(true)}
           initialValues={
             editing === 'new'
-              ? { permissions: [], scopes: { user: { mode: 'global', ids: [] }, role: { mode: 'global', ids: [] } } }
+              ? {
+                  permissions: [],
+                  scopes: Object.fromEntries(
+                    scopedResources.map((resource) => [resource, { mode: 'global', ids: [] }])
+                  ),
+                }
               : editing
                 ? {
                     name: editing.name,
                     code: editing.code,
                     permissions: editing.permissions,
-                    scopes: {
-                      user: editing.scopes?.user ?? { mode: 'global', ids: [] },
-                      role: editing.scopes?.role ?? { mode: 'global', ids: [] },
-                    },
+                    scopes: Object.fromEntries(
+                      scopedResources.map((resource) => [
+                        resource,
+                        editing.scopes?.[resource] ?? { mode: 'global', ids: [] },
+                      ])
+                    ),
                   }
                 : undefined
           }
@@ -277,7 +343,7 @@ export default function RolesPage() {
           </Form.Item>
           <Typography.Title level={5}>{t('admin.resourceScope')}</Typography.Title>
           <Typography.Paragraph type="secondary">{t('admin.resourceScopeHelp')}</Typography.Paragraph>
-          {(['user', 'role'] as const).map((resource) => (
+          {scopedResources.map((resource) => (
             <div key={resource}>
               <Form.Item name={['scopes', resource, 'mode']} label={t(`admin.scopeResource.${resource}`)}>
                 <Select
@@ -287,23 +353,36 @@ export default function RolesPage() {
                   }))}
                 />
               </Form.Item>
-              {(resource === 'user' ? userScopeMode : roleScopeMode) === 'restricted' && (
+              {scopeMode[resource] === 'restricted' && (
                 <Form.Item
                   name={['scopes', resource, 'ids']}
                   label={t('admin.scopeIds')}
                   rules={[{ required: true, type: 'array', min: 1, message: t('admin.scopeIdsRequired') }]}
                 >
-                  <DirectorySelect
-                    directory={resource === 'user' ? 'users' : 'roles'}
-                    placeholder={t('admin.scopeIdsPlaceholder')}
+                  {resource === 'user' || resource === 'role' ? (
+                    <DirectorySelect
+                      directory={resource === 'user' ? 'users' : 'roles'}
+                      placeholder={t('admin.scopeIdsPlaceholder')}
+                    />
+                  ) : (
+                    <Select mode="tags" placeholder={t('admin.scopeIdsPlaceholder')} tokenSeparators={[',']} />
+                  )}
+                </Form.Item>
+              )}
+              {(resource === 'customer' || resource === 'opportunity') && (
+                <Form.Item name={['scopes', resource, 'owner']} label={t('admin.scopeOwner')}>
+                  <Select
+                    allowClear
+                    options={[{ value: 'self', label: t('admin.scopeOwnerSelf') }]}
+                    placeholder={t('admin.scopeOwnerAny')}
                   />
                 </Form.Item>
               )}
             </div>
           ))}
         </Form>
-      </Modal>
+      </ResourceFormModal>
       {pending && <AccessProposalModal pending={pending} onClose={() => setPending(null)} />}
-    </ResourceWorkspace>
+    </ResourceListPage>
   )
 }

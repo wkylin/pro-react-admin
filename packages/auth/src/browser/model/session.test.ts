@@ -8,11 +8,10 @@ import {
   type EnterpriseSession,
 } from './session'
 
-const session = (tenantId = 'alpha', token = 'a'.repeat(43)): EnterpriseSession => ({
+const session = (tenantId = 'alpha', userId = '1'): EnterpriseSession => ({
   tenantId,
-  token,
   expiresAt: Date.now() + 60_000,
-  user: { id: '1', name: 'Admin', email: 'admin@example.com' },
+  user: { id: userId, name: 'Admin', email: 'admin@example.com' },
 })
 beforeEach(() => {
   localStorage.clear()
@@ -22,7 +21,8 @@ test('server credentials supersede demo/GitHub credentials and tenant participat
   localStorage.setItem('token', 'admin@test.com')
   saveEnterpriseSession(session())
   expect(localStorage.getItem('token')).toBeNull()
-  expect(readStoredToken()).toBe('a'.repeat(43))
+  expect(readStoredToken()).toBe('enterprise:alpha:1')
+  expect(JSON.parse(localStorage.getItem('enterprise_session') || '{}').token).toBeUndefined()
   const previous = getSessionIdentity()
   saveEnterpriseSession(session('beta'))
   expect(getSessionIdentity()).not.toBe(previous)
@@ -30,11 +30,11 @@ test('server credentials supersede demo/GitHub credentials and tenant participat
 test('an old 401 cannot clear a replacement session, while a current 401 does', () => {
   saveEnterpriseSession(session())
   const previous = getSessionIdentity()
-  saveEnterpriseSession(session('beta', 'b'.repeat(43)))
+  saveEnterpriseSession(session('beta', '2'))
   handleAuthenticationFailure(401, undefined, previous)
-  expect(readStoredToken()).toBe('b'.repeat(43))
+  expect(readStoredToken()).toBe('enterprise:beta:2')
   handleAuthenticationFailure(403)
-  expect(readStoredToken()).toBe('b'.repeat(43))
+  expect(readStoredToken()).toBe('enterprise:beta:2')
   handleAuthenticationFailure(401, undefined, getSessionIdentity())
   expect(readStoredToken()).toBeNull()
 })
@@ -100,7 +100,7 @@ test('independent subscriptions and a cross-tab renewal retain the current sessi
     unsubscribe.shift()!()
     listener.mockClear()
     jest.advanceTimersByTime(30_002)
-    expect(readStoredToken()).toBe('a'.repeat(43))
+    expect(readStoredToken()).toBe('enterprise:alpha:1')
     window.dispatchEvent(new Event('focus'))
     expect(listener).toHaveBeenCalledTimes(1)
     jest.advanceTimersByTime(30_000)

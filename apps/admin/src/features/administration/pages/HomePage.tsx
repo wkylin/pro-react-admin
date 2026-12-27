@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import AccessReviewDialog from './AccessReviewDialog'
 import type { AccessRequest } from '../api/accessRequests'
+import { accessTargetLabel } from '../api/accessRequests'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
@@ -16,7 +17,7 @@ import type { PermissionCode } from '@pro-react-admin/auth/browser'
 import { usePermission } from '@pro-react-admin/auth/browser'
 import { BusinessPage } from '@pro-react-admin/business-ui'
 import { useAdministration } from '../model/AdministrationProvider'
-import type { AuditEntry, ManagedRole, ManagedUser } from '../model/resources'
+import type { AuditEntry } from '../model/resources'
 import styles from './workspace.module.less'
 
 type Feed<T> = { loading: boolean; data: T; error?: string }
@@ -329,10 +330,7 @@ export default function AdministrationHome({
             ) : pending.data.items.length ? (
               <ul>
                 {pending.data.items.map((request) => {
-                  const target =
-                    request.kind === 'role'
-                      ? (request.before as ManagedRole).name
-                      : (request.before as ManagedUser).email
+                  const target = accessTargetLabel(request)
                   return (
                     <li key={request.id}>
                       <div className={styles.line}>
@@ -360,6 +358,7 @@ export default function AdministrationHome({
                 selected={selected}
                 onClose={() => setSelected(null)}
                 onDecided={() => setRevision((value) => value + 1)}
+                onUpdated={setSelected}
               />
             )}
           </section>

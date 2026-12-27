@@ -8,7 +8,9 @@ import { usePermission } from '@pro-react-admin/auth/browser'
 import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
 import { permissionService } from '@pro-react-admin/auth/browser'
 import { useNotificationsStore } from '../../model/notificationsStore'
+import { localizeNotifications } from '../../model/localizeNotification'
 import { formatNotificationTime } from '../../model/notificationList'
+import type { NotificationId } from '../../model/types'
 
 interface NotificationDrawerProps {
   iconColor?: string
@@ -36,7 +38,8 @@ const NotificationDropdown = ({
   const { t, i18n } = useTranslation()
   const { modal } = App.useApp()
   const { current } = usePermission()
-  const notifications = useNotificationsStore((state) => state.notifications)
+  const storedNotifications = useNotificationsStore((state) => state.notifications)
+  const notifications = localizeNotifications(storedNotifications, t)
   const markRead = useNotificationsStore((state) => state.markRead)
   const markAllRead = useNotificationsStore((state) => state.markAllRead)
   const clearAll = useNotificationsStore((state) => state.clear)
@@ -53,7 +56,7 @@ const NotificationDropdown = ({
     navigate(path)
   }
 
-  const handleNotificationOpen = (id: number) => {
+  const handleNotificationOpen = (id: NotificationId) => {
     markRead(id)
     safeNavigate(`/notification/${id}`)
   }

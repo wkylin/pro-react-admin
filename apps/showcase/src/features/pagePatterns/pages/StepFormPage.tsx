@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Descriptions, Form, Steps, Typography } from 'antd'
+import { Button, Card, Descriptions, Form, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { ResourceStepForm, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import PatternPage from '../components/PatternPage'
 import { RequestAssignmentFields, RequestBasicsFields } from '../components/RequestFields'
 import { useExampleRequests } from '../model/ExampleRequestsProvider'
@@ -16,6 +17,8 @@ export default function StepFormPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [dirty, setDirty] = useState(false)
+  const allowLeave = useDirtyFormGuard(dirty, t('admin.unsavedChanges'))
 
   const next = async () => {
     const names: (keyof RequestInput)[] =
@@ -33,6 +36,8 @@ export default function StepFormPage() {
     setError(undefined)
     try {
       const request = await provider.createRequest(form.getFieldsValue(true) as RequestInput)
+      allowLeave()
+      setDirty(false)
       navigate(`/patterns/result/${request.id}`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('patterns.saveFailed'))
@@ -45,20 +50,24 @@ export default function StepFormPage() {
   return (
     <PatternPage title={t('patterns.stepForm')} description={t('patterns.stepDescription')}>
       <Card className={styles.formCard}>
-        <Steps
-          className={styles.steps}
-          current={step}
-          items={[
+        <ResourceStepForm
+          form={form}
+          step={step}
+          steps={[
             { title: t('patterns.stepBasics') },
             { title: t('patterns.stepAssignment') },
             { title: t('patterns.stepReview') },
           ]}
-        />
-        {error && <Alert type="error" showIcon title={error} />}
-        <Form<RequestInput>
-          form={form}
-          layout="vertical"
-          preserve
+          busy={busy}
+          error={error}
+          previousText={t('patterns.previous')}
+          nextText={t('patterns.next')}
+          submitText={t('patterns.submit')}
+          extraActions={<Button onClick={() => navigate('/patterns/requests')}>{t('patterns.backToList')}</Button>}
+          onPrevious={() => setStep((current) => current - 1)}
+          onNext={() => void next()}
+          onSubmit={() => void submit()}
+          onValuesChange={() => setDirty(true)}
           initialValues={{ priority: 'medium', category: 'operations' }}
         >
           {step === 0 && <RequestBasicsFields />}
@@ -94,20 +103,7 @@ export default function StepFormPage() {
               />
             </>
           )}
-          <div className={styles.formActions}>
-            {step > 0 && <Button onClick={() => setStep((current) => current - 1)}>{t('patterns.previous')}</Button>}
-            {step < 2 ? (
-              <Button type="primary" onClick={() => void next()}>
-                {t('patterns.next')}
-              </Button>
-            ) : (
-              <Button type="primary" loading={busy} onClick={() => void submit()}>
-                {t('patterns.submit')}
-              </Button>
-            )}
-            <Button onClick={() => navigate('/patterns/requests')}>{t('patterns.backToList')}</Button>
-          </div>
-        </Form>
+        </ResourceStepForm>
       </Card>
     </PatternPage>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { App, Button, Input, Select } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { BusinessToolbar } from '@pro-react-admin/business-ui'
 import { useCrmStore } from '../model/CrmProvider'
 import CrmPage from '../components/CrmPage'
@@ -15,7 +15,7 @@ const stages = ['discovery', 'proposal', 'negotiation', 'won', 'lost']
 export default function OpportunitiesPage() {
   const { t } = useTranslation()
   const { message } = App.useApp()
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const customers = useCrmStore((state) => state.customers)
   const opportunities = useCrmStore((state) => state.opportunities)
   const [creating, setCreating] = useState(false)

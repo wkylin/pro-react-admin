@@ -1,4 +1,4 @@
-import type { EnterpriseSession } from '@pro-react-admin/auth/browser'
+import { readCsrfToken, type EnterpriseSession } from '@pro-react-admin/auth/browser'
 import { getEnv } from '@platform/config/env'
 import { parseAssistantSse, type AssistantCitation, type AssistantTurn } from '../model/stream'
 
@@ -35,8 +35,8 @@ export async function chatAssistant(
       headers: {
         Accept: 'text/event-stream',
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.token}`,
         'X-Tenant-ID': session.tenantId,
+        ...(readCsrfToken() ? { 'X-CSRF-Token': readCsrfToken() as string } : {}),
       },
       body: JSON.stringify({
         question: request.question,
@@ -46,7 +46,7 @@ export async function chatAssistant(
         authMode: request.authMode,
         locale: request.locale,
       }),
-      credentials: 'omit',
+      credentials: 'include',
       cache: 'no-store',
       signal,
     })

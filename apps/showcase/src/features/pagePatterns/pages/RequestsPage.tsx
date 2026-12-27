@@ -1,111 +1,61 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Card, Input, Space, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { useCallback, useMemo, useState } from 'react'
+import { Alert, Button, Select, Space, Tag, Typography, type TableProps } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import ResponsiveTable from '@wui/ResponsiveTable'
-import PatternPage from '../components/PatternPage'
+import { useActiveSearchParams } from '@platform/keep-alive'
+import { ResourceListPage } from '@pro-react-admin/business-ui'
+import { readListQuery, writeListQuery, type ListQuery } from '@pro-react-admin/data'
+import { useResourceList } from '@pro-react-admin/data/browser'
 import { useExampleRequests } from '../model/ExampleRequestsProvider'
-import type { ExampleRequest, RequestCategory, RequestListQuery, RequestStatus } from '../model/requests'
-import styles from './patterns.module.less'
+import type { ExampleRequest, RequestCategory, RequestStatus } from '../model/requests'
 
-type TableSort = { field?: string | null; order?: 'ascend' | 'descend' | null }
-type TableApi = {
-  fetchPage: (page?: number, pageSize?: number, sort?: TableSort) => Promise<unknown>
-  pagination: { current: number; pageSize: number }
-}
-type RequestFilters = Pick<RequestListQuery, 'search' | 'status' | 'category'>
-
-const emptyRequests: ExampleRequest[] = []
-const initialPagination = { current: 1, pageSize: 8 }
-const defaultSort = { field: 'createdAt', order: 'descend' }
-const responseFieldMap = { listField: 'items', totalField: 'total' }
 const statuses: RequestStatus[] = ['pending', 'active', 'done']
 const categories: RequestCategory[] = ['operations', 'support', 'finance']
-
-function toFilters(values: Record<string, unknown>): RequestFilters {
-  return {
-    search: typeof values.search === 'string' ? values.search.trim() : undefined,
-    status: statuses.includes(values.status as RequestStatus) ? (values.status as RequestStatus) : undefined,
-    category: categories.includes(values.category as RequestCategory)
-      ? (values.category as RequestCategory)
-      : undefined,
-  }
-}
 
 export default function RequestsPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const provider = useExampleRequests()
-  const filtersRef = useRef<RequestFilters>({})
-  const controllerRef = useRef<AbortController | null>(null)
-  const mountedRef = useRef(false)
-  const tableApiRef = useRef<TableApi | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string>()
-
-  const fetchData = useCallback(
-    async (page: number, pageSize: number, sort?: TableSort) => {
-      controllerRef.current?.abort()
-      const controller = new AbortController()
-      controllerRef.current = controller
-      setLoading(true)
-      setError(undefined)
-      try {
-        const result = await provider.listRequests(
-          {
-            page,
-            pageSize,
-            ...filtersRef.current,
-            sort: sort?.field === 'title' ? 'title' : 'createdAt',
-            order: sort?.order === 'ascend' ? 'asc' : 'desc',
-          },
-          { signal: controller.signal }
-        )
-        return !mountedRef.current || controller.signal.aborted ? null : result
-      } catch (reason) {
-        if (mountedRef.current && !controller.signal.aborted)
-          setError(reason instanceof Error ? reason.message : t('patterns.loadFailed'))
-        return null
-      } finally {
-        if (mountedRef.current && controllerRef.current === controller) {
-          controllerRef.current = null
-          setLoading(false)
-        }
-      }
-    },
-    [provider, t]
-  )
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      // StrictMode immediately replays this effect. Preserve the table's one-time
-      // initial load during that replay, but abort after a genuine unmount.
-      queueMicrotask(() => {
-        if (mountedRef.current) return
-        controllerRef.current?.abort()
-        controllerRef.current = null
-      })
+  const [params, setSearchParams] = useActiveSearchParams()
+  const query = useMemo(() => {
+    const next = readListQuery(params)
+    if (!params.get('size')) next.pageSize = 8
+    if (!params.get('sort')) {
+      next.sort = 'createdAt'
+      next.order = 'desc'
     }
-  }, [])
-  useEffect(
-    () =>
-      provider.subscribe?.('requests', () => {
-        void tableApiRef.current?.fetchPage().catch(() => {})
-      }),
-    [provider]
+    return next
+  }, [params])
+  const setQuery = useCallback(
+    (update: ListQuery | ((current: ListQuery) => ListQuery)) =>
+      setSearchParams(
+        (previous) => {
+          const current = readListQuery(previous)
+          if (!previous.get('size')) current.pageSize = 8
+          if (!previous.get('sort')) {
+            current.sort = 'createdAt'
+            current.order = 'desc'
+          }
+          const next = typeof update === 'function' ? update(current) : update
+          return writeListQuery(previous, next)
+        },
+        { replace: true }
+      ),
+    [setSearchParams]
   )
-
-  const columns = useMemo<ColumnsType<ExampleRequest>>(
+  const onPageOverflow = useCallback((page: number) => setQuery((current) => ({ ...current, page })), [setQuery])
+  const list = useResourceList(provider, 'requests', query, onPageOverflow)
+  const status = typeof query.filters?.status === 'string' ? query.filters.status : undefined
+  const category = typeof query.filters?.category === 'string' ? query.filters.category : undefined
+  const [selected, setSelected] = useState<ExampleRequest[]>([])
+  const columns = useMemo<TableProps<ExampleRequest>['columns']>(
     () => [
       {
         title: t('patterns.title'),
         dataIndex: 'title',
         sorter: true,
-        width: 280,
+        sortOrder: query.sort === 'title' ? (query.order === 'desc' ? 'descend' : 'ascend') : null,
         render: (_, record) => (
           <Space orientation="vertical" size={0}>
             <Button type="link" onClick={() => navigate(`/patterns/requests/${record.id}`)}>
@@ -115,17 +65,15 @@ export default function RequestsPage() {
           </Space>
         ),
       },
-      { title: t('patterns.owner'), dataIndex: 'owner', width: 140 },
+      { title: t('patterns.owner'), dataIndex: 'owner' },
       {
         title: t('patterns.categoryLabel'),
         dataIndex: 'category',
-        width: 140,
         render: (value: RequestCategory) => t(`patterns.category.${value}`),
       },
       {
         title: t('patterns.statusLabel'),
         dataIndex: 'status',
-        width: 140,
         render: (value: RequestStatus) => (
           <Tag color={value === 'done' ? 'success' : value === 'active' ? 'processing' : 'default'}>
             {t(`patterns.status.${value}`)}
@@ -136,123 +84,128 @@ export default function RequestsPage() {
         title: t('patterns.createdAt'),
         dataIndex: 'createdAt',
         sorter: true,
-        defaultSortOrder: 'descend',
-        width: 150,
+        sortOrder: query.sort === 'createdAt' ? (query.order === 'asc' ? 'ascend' : 'descend') : null,
         render: (value: string) => new Date(value).toLocaleDateString(i18n.resolvedLanguage),
       },
-    ],
-    [i18n.resolvedLanguage, navigate, t]
-  )
-
-  const toolbar = useMemo(
-    () => ({
-      actions: [
-        { key: 'step', label: t('patterns.stepForm'), onClick: () => navigate('/patterns/step-form') },
-        {
-          key: 'create',
-          label: t('patterns.createRequest'),
-          type: 'primary',
-          icon: <PlusOutlined />,
-          onClick: () => navigate('/patterns/basic-form'),
-        },
-      ],
-      search: {
-        fields: [
-          {
-            name: 'search',
-            label: t('patterns.search'),
-            render: () => <Input aria-label={t('patterns.search')} placeholder={t('patterns.searchPlaceholder')} />,
-          },
-          {
-            name: 'status',
-            label: t('patterns.statusLabel'),
-            type: 'select',
-            placeholder: t('patterns.allStatuses'),
-            options: statuses.map((value) => ({ value, label: t(`patterns.status.${value}`) })),
-          },
-          {
-            name: 'category',
-            label: t('patterns.categoryLabel'),
-            type: 'select',
-            placeholder: t('patterns.categoryPlaceholder'),
-            options: categories.map((value) => ({ value, label: t(`patterns.category.${value}`) })),
-          },
-        ],
-        advancedThreshold: 3,
-        buttons: { searchText: t('patterns.query'), resetText: t('patterns.reset') },
-        onSearch: async (values: Record<string, unknown>) => {
-          filtersRef.current = toFilters(values)
-          const api = tableApiRef.current
-          if (api) await api.fetchPage(1, api.pagination.pageSize)
-        },
-        onReset: async () => {
-          filtersRef.current = {}
-          const api = tableApiRef.current
-          if (api) await api.fetchPage(1, api.pagination.pageSize)
-        },
+      {
+        title: t('patterns.table.actions'),
+        key: 'actions',
+        render: (_, record) => (
+          <Button type="link" onClick={() => navigate(`/patterns/requests/${record.id}`)}>
+            {t('patterns.viewDetail')}
+          </Button>
+        ),
       },
-    }),
-    [navigate, t]
-  )
-
-  const uiLabels = useMemo(
-    () => ({
-      index: t('patterns.table.index'),
-      actions: t('patterns.table.actions'),
-      columnSettings: t('patterns.table.columnSettings'),
-      allColumns: t('patterns.table.allColumns'),
-      firstColumns: t('patterns.table.firstColumns'),
-      total: (total: number) => t('patterns.table.total', { total }),
-    }),
-    [t]
+    ],
+    [i18n.resolvedLanguage, navigate, query.order, query.sort, t]
   )
 
   return (
-    <PatternPage title={t('patterns.listTitle')} description={t('patterns.listDescription')}>
-      <Card className={styles.detailCard}>
-        {error && (
-          <Alert
-            type="error"
-            showIcon
-            title={error}
-            action={
-              <Button onClick={() => void tableApiRef.current?.fetchPage().catch(() => {})}>
-                {t('patterns.retry')}
-              </Button>
+    <ResourceListPage
+      title={t('patterns.listTitle')}
+      description={t('patterns.listDescription')}
+      eyebrow={<Tag>{t('patterns.eyebrow')}</Tag>}
+      notice={
+        <Alert type="info" showIcon title={t('patterns.demoNotice')} description={t('patterns.demoDescription')} />
+      }
+      onSearch={(value) => setQuery((current) => ({ ...current, page: 1, search: value.trim() || undefined }))}
+      searchValue={query.search}
+      searchPlaceholder={t('patterns.searchPlaceholder')}
+      searchLabel={t('patterns.search')}
+      searchButtonText={t('patterns.query')}
+      onReset={() =>
+        setQuery((current) => ({
+          ...current,
+          page: 1,
+          search: undefined,
+          filters: undefined,
+        }))
+      }
+      resetText={t('patterns.reset')}
+      onReload={list.reload}
+      error={list.error}
+      retryText={t('patterns.retry')}
+      refreshText={t('patterns.query')}
+      showIndex
+      indexTitle={t('patterns.table.index')}
+      columnSettings={{
+        storageKey: 'patterns.requests',
+        settingsText: t('patterns.table.columnSettings'),
+        allText: t('patterns.table.allColumns'),
+        firstText: t('patterns.table.firstColumns'),
+        densityText: t('patterns.table.columnSettings'),
+      }}
+      exportFilename="requests"
+      exportColumns={['id', 'title', 'owner', 'category', 'status', 'createdAt']}
+      exportCsvText={t('admin.exportCsv')}
+      exportJsonText={t('admin.exportJson')}
+      selectedText={(count) => t('admin.selectedCount', { count })}
+      onSelectedRowKeysChange={(_, rows) => setSelected(rows)}
+      batchActions={
+        <Button
+          danger
+          onClick={() => {
+            void Promise.all(selected.map((row) => provider.remove('requests', row.id))).then(() => {
+              setSelected([])
+              list.reload()
+            })
+          }}
+        >
+          {t('admin.batchDelete')}
+        </Button>
+      }
+      filters={
+        <>
+          <Select
+            aria-label={t('patterns.statusLabel')}
+            allowClear
+            placeholder={t('patterns.allStatuses')}
+            options={statuses.map((value) => ({ value, label: t(`patterns.status.${value}`) }))}
+            value={status}
+            onChange={(value) =>
+              setQuery((current) => ({ ...current, page: 1, filters: { ...current.filters, status: value } }))
             }
           />
-        )}
-        <div className={styles.tableShell}>
-          <ResponsiveTable<ExampleRequest>
-            rowKey="id"
-            columns={columns}
-            dataSource={emptyRequests}
-            fetchData={fetchData}
-            responseFieldMap={responseFieldMap}
-            autoLoad
-            serverSort
-            defaultSort={defaultSort}
-            initialPagination={initialPagination}
-            minWidth={980}
-            minBodyHeight={240}
-            showIndex
-            indexWidth={64}
-            actionsWidth={120}
-            actions={[
-              {
-                key: 'view',
-                label: t('patterns.viewDetail'),
-                onClick: (request) => navigate(`/patterns/requests/${request.id}`),
-              },
-            ]}
-            toolbar={toolbar}
-            uiLabels={uiLabels}
-            apiRef={tableApiRef}
-            loading={loading}
-            locale={{ emptyText: t('patterns.empty') }}
+          <Select
+            aria-label={t('patterns.categoryLabel')}
+            allowClear
+            placeholder={t('patterns.categoryPlaceholder')}
+            options={categories.map((value) => ({ value, label: t(`patterns.category.${value}`) }))}
+            value={category}
+            onChange={(value) =>
+              setQuery((current) => ({ ...current, page: 1, filters: { ...current.filters, category: value } }))
+            }
           />
-        </div>
-      </Card>
-    </PatternPage>
+        </>
+      }
+      columns={columns}
+      dataSource={list.data.items}
+      loading={list.loading}
+      locale={{ emptyText: t('patterns.empty') }}
+      pagination={{
+        current: query.page,
+        pageSize: query.pageSize,
+        total: list.data.total,
+        showSizeChanger: true,
+      }}
+      onTableChange={(pagination, _, sorter) => {
+        const sort = Array.isArray(sorter) ? sorter[0] : sorter
+        setQuery((current) => ({
+          ...current,
+          page: pagination.current ?? 1,
+          pageSize: pagination.pageSize ?? current.pageSize,
+          sort: sort.order ? String(sort.field) : 'createdAt',
+          order: sort.order === 'ascend' ? 'asc' : 'desc',
+        }))
+      }}
+      actions={
+        <Space wrap>
+          <Button onClick={() => navigate('/patterns/step-form')}>{t('patterns.stepForm')}</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/patterns/basic-form')}>
+            {t('patterns.createRequest')}
+          </Button>
+        </Space>
+      }
+    />
   )
 }

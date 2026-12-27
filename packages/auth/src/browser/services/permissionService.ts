@@ -131,7 +131,7 @@ class PermissionService {
     const token = readStoredToken()
     const enterprise = readEnterpriseSession()
     return enterprise
-      ? `tenant:${enterprise.tenantId}|token:${enterprise.token}`
+      ? `tenant:${enterprise.tenantId}|user:${enterprise.user.id}`
       : token
         ? `token:${token}`
         : 'anonymous'

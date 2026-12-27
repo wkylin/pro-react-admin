@@ -1,121 +1,57 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Descriptions, Skeleton, Space, Steps, Tag } from 'antd'
+import { useState } from 'react'
+import { Alert, Button, Space, Steps, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
-import PatternPage from '../components/PatternPage'
+import { ResourceDetailPage } from '@pro-react-admin/business-ui'
+import { useResourceDetail } from '@pro-react-admin/data/browser'
 import { useExampleRequests } from '../model/ExampleRequestsProvider'
-import type { ExampleRequest, RequestStatus } from '../model/requests'
-import styles from './patterns.module.less'
-
-type DetailState = { loading: boolean; request?: ExampleRequest; error?: string }
+import type { RequestStatus } from '../model/requests'
 
 export default function RequestDetailPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { id = '' } = useParams()
   const provider = useExampleRequests()
-  const [revision, setRevision] = useState(0)
+  const detail = useResourceDetail(provider, 'requests', id)
   const [busy, setBusy] = useState(false)
-  const [state, setState] = useState<DetailState>({ loading: true })
-
-  useEffect(() => provider.subscribe?.('requests', () => setRevision((value) => value + 1)), [provider])
-  useEffect(() => {
-    const controller = new AbortController()
-    setState((previous) => ({ ...previous, loading: true, error: undefined }))
-    void provider.getOne('requests', id, { signal: controller.signal }).then(
-      (request) => {
-        if (!controller.signal.aborted) setState({ loading: false, request })
-      },
-      (reason) => {
-        if (!controller.signal.aborted)
-          setState({ loading: false, error: reason instanceof Error ? reason.message : t('patterns.loadFailed') })
-      }
-    )
-    return () => controller.abort()
-  }, [provider, id, revision, t])
+  const [actionError, setActionError] = useState<string>()
 
   const changeStatus = async (status: RequestStatus) => {
-    if (!state.request) return
+    if (!detail.data) return
     setBusy(true)
     try {
-      await provider.update('requests', state.request.id, { status })
+      await provider.update('requests', detail.data.id, { status })
+      setActionError(undefined)
     } catch (reason) {
-      setState((previous) => ({
-        ...previous,
-        error: reason instanceof Error ? reason.message : t('patterns.saveFailed'),
-      }))
+      setActionError(reason instanceof Error ? reason.message : t('patterns.saveFailed'))
     } finally {
       setBusy(false)
     }
   }
 
-  const request = state.request
+  const request = detail.data
   return (
-    <PatternPage
+    <ResourceDetailPage
       title={t('patterns.detailTitle')}
       description={t('patterns.detailDescription')}
+      eyebrow={<Tag>{t('patterns.eyebrow')}</Tag>}
+      notice={
+        <Alert type="info" showIcon title={t('patterns.demoNotice')} description={t('patterns.demoDescription')} />
+      }
       actions={<Button onClick={() => navigate('/patterns/requests')}>{t('patterns.backToList')}</Button>}
-    >
-      <Card className={styles.detailCard}>
-        {state.loading ? (
-          <Skeleton active paragraph={{ rows: 5 }} />
-        ) : state.error && !request ? (
-          <Alert
-            type="error"
-            showIcon
-            title={state.error}
-            action={<Button onClick={() => navigate('/patterns/requests')}>{t('patterns.backToList')}</Button>}
-          />
-        ) : request ? (
+      loading={detail.loading}
+      error={detail.error || actionError}
+      onRetry={detail.reload}
+      retryText={t('patterns.retry')}
+      extra={
+        request && (
           <>
-            {state.error && <Alert type="error" showIcon title={state.error} />}
             <Steps
               size="small"
               current={['pending', 'active', 'done'].indexOf(request.status)}
               items={(['pending', 'active', 'done'] as const).map((status) => ({
                 title: t(`patterns.status.${status}`),
               }))}
-            />
-            <Descriptions
-              bordered
-              column={{ xs: 1, sm: 2 }}
-              style={{ marginTop: 24 }}
-              items={[
-                { key: 'id', label: t('patterns.requestId'), children: request.id },
-                { key: 'title', label: t('patterns.title'), children: request.title },
-                { key: 'owner', label: t('patterns.owner'), children: request.owner },
-                {
-                  key: 'category',
-                  label: t('patterns.categoryLabel'),
-                  children: t(`patterns.category.${request.category}`),
-                },
-                {
-                  key: 'priority',
-                  label: t('patterns.priorityLabel'),
-                  children: t(`patterns.priority.${request.priority}`),
-                },
-                {
-                  key: 'status',
-                  label: t('patterns.statusLabel'),
-                  children: (
-                    <Tag color={request.status === 'done' ? 'success' : 'processing'}>
-                      {t(`patterns.status.${request.status}`)}
-                    </Tag>
-                  ),
-                },
-                { key: 'dueDate', label: t('patterns.dueDate'), children: request.dueDate || t('patterns.notSet') },
-                {
-                  key: 'createdAt',
-                  label: t('patterns.createdAt'),
-                  children: new Date(request.createdAt).toLocaleString(i18n.resolvedLanguage),
-                },
-                {
-                  key: 'description',
-                  label: t('patterns.description'),
-                  children: request.description || t('patterns.notSet'),
-                  span: 2,
-                },
-              ]}
             />
             <Space style={{ marginTop: 24 }} wrap>
               {request.status === 'pending' && (
@@ -131,8 +67,48 @@ export default function RequestDetailPage() {
               <Button onClick={() => navigate('/patterns/requests')}>{t('patterns.backToList')}</Button>
             </Space>
           </>
-        ) : null}
-      </Card>
-    </PatternPage>
+        )
+      }
+      items={
+        request
+          ? [
+              { key: 'id', label: t('patterns.requestId'), children: request.id },
+              { key: 'title', label: t('patterns.title'), children: request.title },
+              { key: 'owner', label: t('patterns.owner'), children: request.owner },
+              {
+                key: 'category',
+                label: t('patterns.categoryLabel'),
+                children: t(`patterns.category.${request.category}`),
+              },
+              {
+                key: 'priority',
+                label: t('patterns.priorityLabel'),
+                children: t(`patterns.priority.${request.priority}`),
+              },
+              {
+                key: 'status',
+                label: t('patterns.statusLabel'),
+                children: (
+                  <Tag color={request.status === 'done' ? 'success' : 'processing'}>
+                    {t(`patterns.status.${request.status}`)}
+                  </Tag>
+                ),
+              },
+              { key: 'dueDate', label: t('patterns.dueDate'), children: request.dueDate || t('patterns.notSet') },
+              {
+                key: 'createdAt',
+                label: t('patterns.createdAt'),
+                children: new Date(request.createdAt).toLocaleString(i18n.resolvedLanguage),
+              },
+              {
+                key: 'description',
+                label: t('patterns.description'),
+                children: request.description || t('patterns.notSet'),
+                span: 2,
+              },
+            ]
+          : undefined
+      }
+    />
   )
 }

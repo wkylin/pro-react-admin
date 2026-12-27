@@ -3,9 +3,11 @@ import test from 'node:test'
 import {
   MODULE_CONTRACT_VERSION,
   assertListQuery,
+  compactListFilters,
   isApiEnvelope,
   isListResult,
   isSupportedModuleContract,
+  recordMatchesFilters,
   unwrapApiEnvelope,
 } from './index.ts'
 
@@ -14,6 +16,25 @@ test('assertListQuery validates page, pageSize, and sort order', () => {
   assert.throws(() => assertListQuery({ page: 0, pageSize: 20 }), /Invalid pagination/)
   assert.throws(() => assertListQuery({ page: 1, pageSize: 201 }), /Invalid pagination/)
   assert.throws(() => assertListQuery({ page: 1, pageSize: 20, order: 'up' }), /Invalid sort order/)
+})
+
+test('assertListQuery validates structured filters and matchers apply them', () => {
+  assert.doesNotThrow(() =>
+    assertListQuery({ page: 1, pageSize: 20, filters: { action: 'update', outcome: 'success' } })
+  )
+  assert.throws(() => assertListQuery({ page: 1, pageSize: 20, filters: { 'bad-key': 'x' } }), /Invalid filters/)
+  assert.deepEqual(compactListFilters({ action: ' update ', resource: '' }), { action: 'update' })
+  assert.equal(
+    recordMatchesFilters(
+      { id: '1', action: 'update', actor: 'Admin A', at: '2026-06-01T00:00:00.000Z' },
+      { action: 'update', actor: 'admin', from: '2026-01-01T00:00:00.000Z' }
+    ),
+    true
+  )
+  assert.equal(
+    recordMatchesFilters({ id: '1', action: 'create', at: '2026-06-01T00:00:00.000Z' }, { action: 'update' }),
+    false
+  )
 })
 
 test('isListResult verifies structured list payloads', () => {

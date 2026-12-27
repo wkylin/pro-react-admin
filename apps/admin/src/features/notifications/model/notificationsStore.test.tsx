@@ -53,7 +53,7 @@ test('does not reuse deleted notification ids or mutate state for invalid drafts
   const first = store.getState().add(draft)
   store.getState().clear()
   const second = store.getState().add(draft)
-  expect(second.id).toBeGreaterThan(first.id)
+  expect(Number(second.id)).toBeGreaterThan(Number(first.id))
   expect(() => store.getState().add({ ...draft, title: '   ' })).toThrow()
   expect(() => store.getState().update(second.id, { ...draft, description: ' ' })).toThrow()
   expect(() => store.getState().add({ ...draft, title: 'x'.repeat(101) })).toThrow()

@@ -1,6 +1,6 @@
 import { createDemoAdministrationProvider } from './demoProvider'
 import { createRestDataProvider } from '@pro-react-admin/data'
-import { administrationResources } from '../model/resources'
+import { administrationResources, parseAudit } from '../model/resources'
 import type { JsonClient } from '@pro-react-admin/data/browser'
 const query = { page: 1, pageSize: 10 }
 
@@ -68,4 +68,17 @@ test('REST rejects malformed data and safely encodes record IDs', async () => {
   await expect(provider.list('users', query)).rejects.toThrow('Invalid user')
   get.mockResolvedValue({ items: [], total: -1 })
   await expect(provider.list('users', query)).rejects.toThrow('Invalid list')
+})
+test('audit parser keeps denied events whose record id is empty', () => {
+  expect(
+    parseAudit({
+      id: 'audit-denied',
+      actor: 'admin@example.com',
+      action: 'post',
+      resource: '/admin/roles',
+      recordId: '',
+      at: '2026-12-27T03:12:38.449Z',
+      outcome: 'denied',
+    }).recordId
+  ).toBe('')
 })

@@ -20,7 +20,7 @@ flowchart LR
   Providers --> Header[模块 Header 插槽]
 ```
 
-企业入口真实模式同样引用通知模块清单，Mock 模式不引用；公共 Header 不直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。仅 default 装配 `page-patterns`，申请记录只在该演示模块 Provider 内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。通知消息在 showcase 和 enterprise 都只保存在当前实例内存中，不写入企业 API。Enterprise 持久业务数据由服务端 API 提供，销售入口和权限见[企业销售模块](../development/SALES.md)。
+企业入口真实模式同样引用通知模块清单，Mock 模式不引用；公共 Header 不直接导入 NotificationDrawer。是否提供通知按钮和通知页面由模块清单决定，不需要改 Header。启用通知模块的应用使用独立 NotificationsProvider，清空一个应用的消息不会修改另一个应用。仅 default 装配 `page-patterns`，申请记录只在该演示模块 Provider 内存里，使用方法见[业务页面模板](../development/PAGE_PATTERNS.md)。showcase 通知仍保存在当前实例内存中；admin 真实模式从企业 API 读取当前成员的站内通知。Enterprise 持久业务数据由服务端 API 提供，销售入口和权限见[企业销售模块](../development/SALES.md)。
 
 ## 声明与接入
 

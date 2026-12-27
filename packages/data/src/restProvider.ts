@@ -1,4 +1,5 @@
 import { assertListQuery, isRecord, unwrapApiEnvelope, type DataRecord } from '@pro-react-admin/contracts'
+import { encodeListQueryParams } from './listQuery.ts'
 import type { DataProvider, JsonClient, ResourceDefinitions } from './types.ts'
 
 /** REST uses {items,total} for lists and records for writes, optionally inside {code,data}. */
@@ -14,11 +15,11 @@ export function createRestDataProvider<Schema extends { [K in keyof Schema]: Dat
     async list(resource, query, options) {
       assertListQuery(query)
       const value = unwrapApiEnvelope(
-        await client.get(
-          resources[resource].path,
-          { ...query },
-          { cancelDuplicate: false, addTimestamp: false, ...options }
-        )
+        await client.get(resources[resource].path, encodeListQueryParams(query), {
+          cancelDuplicate: false,
+          addTimestamp: false,
+          ...options,
+        })
       )
       if (!isRecord(value) || !Array.isArray(value.items) || !Number.isInteger(value.total) || Number(value.total) < 0)
         throw new Error(`Invalid list response: ${resource}`)

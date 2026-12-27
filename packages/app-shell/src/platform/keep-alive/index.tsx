@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
+import { useSearchParams, type SetURLSearchParams } from 'react-router-dom'
 
 interface KeepAliveInstance {
   setShouldRender: Dispatch<SetStateAction<boolean>>
@@ -102,13 +104,30 @@ export function createKeepAliveManager(options: KeepAliveOptions = {}) {
 }
 
 const ManagerContext = createContext<ReturnType<typeof createKeepAliveManager> | null>(null)
-const ActiveContext = createContext(false)
+const ActiveContext = createContext<boolean | undefined>(undefined)
 export const useKeepAliveManager = () => {
   const manager = useContext(ManagerContext)
   if (!manager) throw new Error('KeepAliveProvider required')
   return manager
 }
-export const useKeepAliveContext = () => useContext(ActiveContext)
+export const useKeepAliveContext = () => useContext(ActiveContext) ?? false
+
+/** Keep-alive pages share one router location. Inactive pages must not read or rewrite it. */
+export function useActiveSearchParams(): [URLSearchParams, SetURLSearchParams] {
+  const keepAliveActive = useContext(ActiveContext)
+  const pageActive = keepAliveActive !== false
+  const [params, setSearchParams] = useSearchParams()
+  const frozenParams = useRef(params)
+  if (pageActive) frozenParams.current = params
+  const setActiveSearchParams = useCallback<SetURLSearchParams>(
+    (nextInit, navigateOptions) => {
+      if (!pageActive) return
+      setSearchParams(nextInit, navigateOptions)
+    },
+    [pageActive, setSearchParams]
+  )
+  return [pageActive ? params : frozenParams.current, setActiveSearchParams]
+}
 
 export function KeepAliveProvider({ children, options }: { children: ReactNode; options?: KeepAliveOptions }) {
   const [manager] = useState(() => createKeepAliveManager(options))

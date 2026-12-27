@@ -4,14 +4,14 @@
 
 参考项目：[rbac-access 源码](https://github.com/wkylin/rbac-access)和[在线演示](https://wkylin.github.io/rbac-access/)。它在浏览器本地展示员工、角色、权限项、资源范围、变更预览、独立审批、审计和 TOTP。其状态保存在 `localStorage`，适合学习交互流程；浏览器内的审批和密码复核不能作为服务端安全控制。
 
-Pro React Admin 已有租户账号、角色、路由策略、权限快照、用户与角色管理、SQLite 事务及审计，因此本实现沿用这些实体，没有复制另一套账号表或权限项目录。RBAC 变更集中处理角色授权、用户与角色记录范围、访问变更审批；后续的企业登录验证器按[独立的 TOTP 指南](../operations/ENTERPRISE.md#企业账号登录验证器-totp)接入现有 principal。资源范围当前只覆盖组织管理的 `user` 与 `role` 记录，不声明支持参考项目中的金额、有效期等业务条件。
+Pro React Admin 已有租户账号、角色、路由策略、权限快照、用户与角色管理、SQLite 事务及审计，因此本实现沿用这些实体，没有复制另一套账号表或权限项目录。RBAC 变更集中处理角色授权、用户与角色记录范围、访问变更审批；后续的企业登录验证器按[独立的 TOTP 指南](../operations/ENTERPRISE.md#企业账号登录验证器-totp)接入现有 principal。资源范围覆盖组织管理的 `user` 与 `role` 记录，以及销售模块的 `customer` 与 `opportunity` 记录。客户和商机还可限制为仅本人负责。不声明支持参考项目中的金额、有效期等业务条件。
 
 | 关注点     | Pro React Admin 的实现                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | 身份       | 企业模式使用现有租户会话、principal、组织成员和单个组织角色；演示模式使用测试账号。                                                   |
 | 权限       | `resource:action`、`resource:*`、`*:*`，授予与资源范围必须来自同一角色。导航、按钮、权限检查器和 API 使用同一授权语义。               |
-| 资源范围   | 每个角色可为 `user`、`role` 分别设 `global`、`restricted`（指定记录 ID）或 `deny`。旧角色未配置时视为 `global`，保持迁移前授权。      |
-| 审批       | 角色权限/范围、成员角色/重新启用先预览，再提交原因，独立审批人批准后才在事务中应用。申请冻结前后状态、受影响成员摘要和 SHA-256 指纹。 |
+| 资源范围   | 每个角色可为 `user`、`role`、`customer`、`opportunity` 分别设 `global`、`restricted`（指定记录 ID）或 `deny`。客户和商机还可设 `owner: self`。旧角色未配置时视为 `global`，保持迁移前授权。默认 `crm:read` 仍可见本租户全部客户。      |
+| 审批       | 角色权限/范围、成员角色/重新启用、商机阶段变更可先预览，再提交原因，独立审批人批准后才在事务中应用。申请可选用单人、串行或 N-of-M 流程，并支持评论、附件元数据和转交。申请冻结前后状态、受影响成员摘要和 SHA-256 指纹。 |
 | 审计与实时 | 提交、批准、拒绝和失效写入服务端审计；审批列表通过租户范围的 WebSocket 失效通知刷新。                                                 |
 
 平台租户管理独立于租户内 RBAC：只有运维显式授予的 `platform-admin` principal 可访问所有租户；`tenant-admin` 的 `*:*` 不包含 `tenant:*`。角色授权编辑器在“权限管理”菜单复用，不允许通过普通租户角色提升平台身份。使用方式见[平台租户与权限管理](../operations/ENTERPRISE.md#平台租户与权限管理)。
@@ -49,8 +49,13 @@ Pro React Admin 已有租户账号、角色、路由策略、权限快照、用�
 | POST | `/api/admin/access-requests/preview`      | 提交 `{kind,targetId,change}`，返回前后状态、受影响摘要和指纹。   |
 | POST | `/api/admin/access-requests`              | 在预览结果上增加 `reason` 和 `fingerprint` 创建待审申请。         |
 | GET  | `/api/admin/access-requests`              | `access:read` 查看本租户申请；支持 `page`、`pageSize`、`status`。 |
+| GET  | `/api/admin/access-requests/:id`          | `access:read` 查看详情、评论和附件元数据。                        |
 | POST | `/api/admin/access-requests/:id/decision` | `access:approve` 提交决定（approve 或 reject）与原因。            |
+| POST | `/api/admin/access-requests/:id/cancel`   | 申请人撤回待审申请。                                              |
+| POST | `/api/admin/access-requests/:id/comments` | 添加评论。                                                        |
+| POST | `/api/admin/access-requests/:id/attachments` | 添加附件元数据。                                               |
+| POST | `/api/admin/access-requests/:id/transfer` | 当前审批人转交申请。                                              |
 
-`role` 的 `change` 只包含 `permissions`、`scopes`；`user` 的 `change` 只包含 `role`、`status`。客户端预览不授权批准：API 在事务里重新认证申请人和审批人、核对影响指纹并应用变更。`approval_required`（HTTP 409）表示有独立审批人时不能绕过流程直接修改访问字段。申请和资源范围由 schema v3 保存；旧库需要按[SQLite 迁移流程](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)离线升级并先验证备份。
+`role` 的 `change` 只包含 `permissions`、`scopes`；`user` 的 `change` 只包含 `role`、`status`；`opportunity` 的 `change` 包含 `expectedStage`、`stage` 和可选 `lostReason`。商机阶段仍可直接 PATCH，审批路径是附加能力。客户端预览不授权批准：API 在事务里重新认证申请人和审批人、核对影响指纹并应用变更。`approval_required`（HTTP 409）表示有独立审批人时不能绕过流程直接修改访问字段。申请和资源范围由 schema v3 保存，工作流字段由 SQLite v12 / PostgreSQL v9 保存；旧库需要按[SQLite 迁移流程](../operations/ENTERPRISE.md#sqlite-迁移备份与恢复)离线升级并先验证备份。权限拒绝使用 `deny:` 前缀，字段权限 `crm:email` 默认由 `crm:read` 隐含。
 
 权限代码与范围的纯函数在 [`accessDecision.ts`](../../packages/auth/src/accessDecision.ts)，服务端校验在 [`service.mts`](../../server/src/enterprise/service.mts)，路由/菜单声明在 [`route-policy.json`](../../config/route-policy.json)。该共享函数只统一授权判定规则；可信身份、租户范围、事务和审计仍由企业 API 执行。

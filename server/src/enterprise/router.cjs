@@ -6,6 +6,20 @@ const { normalizeSearchOptions, searchTavily, TavilySearchError } = require('./t
 const { AssistantError, completeChat, normalizeChatRequest, resolveAssistantConfig } = require('../assistant/chat.cjs')
 const { loadAssistantKnowledge } = require('../assistant/knowledge.cjs')
 const { retrieveFoundation } = require('../assistant/retrieve.cjs')
+const { enterpriseRequestContext } = require('./request-context.cjs')
+const {
+  setSessionCookies,
+  clearSessionCookies,
+  setOidcPendingCookie,
+  clearOidcPendingCookie,
+  readOidcPendingToken,
+  readSessionToken,
+  mutatingMethod,
+  readCsrfHeader,
+  wantsBearerTransport,
+  clientAddress,
+  clientUserAgent,
+} = require('./http-session.cjs')
 
 /**
  * HTTP owns transport/rate limits. Domain code owns authorization and transactions.
@@ -127,10 +141,56 @@ function createEnterpriseRouter(
     })
     next()
   })
+  router.use((req, _res, next) => {
+    enterpriseRequestContext.run(
+      {
+        requestId: req.requestId,
+        ipAddress: clientAddress(req),
+        userAgent: clientUserAgent(req),
+      },
+      next
+    )
+  })
+  const presentLogin = (req, res, result) => {
+    if (!result || result.totpRequired || typeof result.token !== 'string') return res.json(result)
+    if (wantsBearerTransport(req)) return res.json(result)
+    setSessionCookies(req, res, { token: result.token, expiresAt: result.expiresAt, appUrl: result.appUrl })
+    const { token: _token, appUrl: _appUrl, pendingToken: _pending, ...publicResult } = result
+    return res.json(publicResult)
+  }
+  const oidcAppUrl = (result) => (typeof result?.appUrl === 'string' ? result.appUrl : service.oidcStatus?.().appUrl)
+  const finishOidcCallback = async (req, res, payload) => {
+    const session = readSessionToken(req)
+    const result = await service.completeOidc(payload, session.token)
+    const appUrl = oidcAppUrl(result)
+    const wantsJson = wantsBearerTransport(req) || String(req.headers.accept || '').includes('application/json')
+    if (result?.totpRequired) {
+      if (wantsJson) return res.json({ totpRequired: true, pendingToken: result.pendingToken })
+      setOidcPendingCookie(req, res, {
+        token: result.pendingToken,
+        expiresAt: result.expiresAt,
+        appUrl,
+      })
+      return res.redirect(`${appUrl}/#/signin?oidcTotp=1`)
+    }
+    if (result?.bound) {
+      if (wantsJson) return res.json({ bound: true })
+      return res.redirect(`${appUrl}/#/account/security?oidc=bound`)
+    }
+    if (wantsJson) return presentLogin(req, res, result)
+    setSessionCookies(req, res, { token: result.token, expiresAt: result.expiresAt, appUrl })
+    return res.redirect(`${appUrl}/#/`)
+  }
+  const presentSession = (req, res, result) => {
+    if (wantsBearerTransport(req) || readSessionToken(req).via === 'bearer') return res.json(result)
+    if (result?.token) setSessionCookies(req, res, { token: result.token, expiresAt: result.expiresAt })
+    const { token: _token, ...publicResult } = result
+    return res.json(publicResult)
+  }
   router.post('/auth/login', async (req, res) => {
     if (loginLimiter) {
       await loginLimiter(req.ip || 'unknown', loginLimit)
-      return res.json(await service.login(req.body))
+      return presentLogin(req, res, await service.login(req.body))
     }
     const now = Date.now()
     for (const [key, bucket] of buckets) if (bucket.until <= now) buckets.delete(key)
@@ -142,7 +202,7 @@ function createEnterpriseRouter(
       res.setHeader('Retry-After', Math.ceil((bucket.until - now) / 1000))
       return res.status(429).json({ message: 'login_rate_limited' })
     }
-    res.json(await service.login(req.body))
+    presentLogin(req, res, await service.login(req.body))
   })
   router.post('/auth/password-resets', async (req, res) => {
     const clientKey = `password-reset:${req.ip || 'unknown'}`
@@ -162,10 +222,38 @@ function createEnterpriseRouter(
     }
     res.json(await service.requestPasswordReset(req.body))
   })
+  router.get('/auth/oidc', (_req, res) => {
+    res.json(service.oidcStatus ? service.oidcStatus() : { enabled: false, appUrl: null })
+  })
+  router.post('/auth/oidc/start', async (req, res) => {
+    res.json(await service.beginOidcLogin(req.body))
+  })
+  router.get('/auth/oidc/callback', async (req, res) => {
+    try {
+      await finishOidcCallback(req, res, { code: req.query.code, state: req.query.state })
+    } catch (error) {
+      const appUrl = service.oidcStatus?.().appUrl
+      if (appUrl && !(wantsBearerTransport(req) || String(req.headers.accept || '').includes('application/json'))) {
+        const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'oidc_failed'
+        return res.redirect(`${appUrl}/#/signin?oidc=error&code=${encodeURIComponent(code)}`)
+      }
+      throw error
+    }
+  })
+  router.post('/auth/oidc/callback', async (req, res) => {
+    await finishOidcCallback(req, res, req.body)
+  })
+  router.post('/auth/oidc/totp', async (req, res) => {
+    const result = await service.completeOidcTotp(req.body, readOidcPendingToken(req))
+    clearOidcPendingCookie(req, res, result.appUrl)
+    presentLogin(req, res, result)
+  })
   router.use(
     [
       '/auth/session',
+      '/auth/sessions',
       '/auth/totp',
+      '/auth/oidc',
       '/permissions/current',
       '/roles',
       '/admin',
@@ -174,19 +262,39 @@ function createEnterpriseRouter(
       '/ai',
     ],
     async (req, _res, next) => {
-      const authorization = req.headers.authorization || ''
-      req.principal = await service.authenticate(
-        authorization.startsWith('Bearer ') ? authorization.slice(7) : undefined,
-        req.headers['x-tenant-id']
-      )
+      const session = readSessionToken(req)
+      req.sessionTransport = session.via
+      req.principal = await service.authenticate(session.token, req.headers['x-tenant-id'])
+      if (session.via === 'cookie' && mutatingMethod(req.method))
+        await service.assertCsrf(req.principal, readCsrfHeader(req))
       next()
     }
   )
-  router.get('/auth/session', (req, res) => res.json({ tenantId: req.principal.tenantId, user: req.principal.user }))
+  router.get('/auth/session', async (req, res) => {
+    const csrfToken = await service.rotateCsrf(req.principal)
+    const expiresAt = await service.sessionExpiresAt(req.principal)
+    res.json({
+      tenantId: req.principal.tenantId,
+      user: req.principal.user,
+      sessionId: req.principal.sessionId,
+      csrfToken,
+      expiresAt,
+    })
+  })
+  router.get('/auth/sessions', async (req, res) => res.json(await service.listSessions(req.principal)))
+  router.delete('/auth/sessions/:id', async (req, res) => {
+    await service.revokeSession(req.principal, req.params.id)
+    if (req.params.id === req.principal.sessionId) clearSessionCookies(req, res)
+    res.status(204).end()
+  })
+  router.post('/auth/session/refresh', async (req, res) => {
+    presentSession(req, res, await service.refreshSession(req.principal))
+  })
   router.get('/auth/session/tenants', async (req, res) => res.json(await service.listTenants(req.principal)))
   router.post('/auth/session/tenant', async (req, res) => res.json(await service.switchTenant(req.principal, req.body)))
   router.delete('/auth/session', async (req, res) => {
     await service.logout(req.principal)
+    clearSessionCookies(req, res)
     res.status(204).end()
   })
   router.get('/auth/totp', async (req, res) => res.json(await service.totpStatus(req.principal)))
@@ -196,6 +304,9 @@ function createEnterpriseRouter(
   router.post('/auth/totp/recovery', async (req, res) =>
     res.json(await service.rotateTotpRecoveryCodes(req.principal, req.body))
   )
+  router.get('/auth/oidc/bindings', async (req, res) => res.json(await service.listOidcBindings(req.principal)))
+  router.post('/auth/oidc/bind', async (req, res) => res.json(await service.beginOidcBind(req.principal, req.body)))
+  router.post('/auth/oidc/unbind', async (req, res) => res.json(await service.unbindOidc(req.principal, req.body)))
   router.get('/permissions/current', async (req, res) => res.json(await service.permissions(req.principal)))
   router.post('/ai/tavily-search', async (req, res) => {
     let options
@@ -441,6 +552,9 @@ function createEnterpriseRouter(
   router.get('/admin/access-requests', async (req, res) =>
     res.json(await service.listAccessRequests(req.principal, req.query))
   )
+  router.get('/admin/access-requests/:id', async (req, res) =>
+    res.json(await service.getAccessRequest(req.principal, req.params.id))
+  )
   router.post('/admin/access-requests', async (req, res) => {
     const result = await service.proposeAccess(req.principal, req.body)
     if (events) {
@@ -451,10 +565,53 @@ function createEnterpriseRouter(
   })
   router.post('/admin/access-requests/:id/decision', async (req, res) => {
     const result = await service.decideAccess(req.principal, req.params.id, req.body)
-    if (result.status === 'approved') publishMutation(req.principal, result.kind === 'role' ? 'roles' : 'users')
+    if (result.status === 'approved')
+      publishMutation(
+        req.principal,
+        result.kind === 'role' ? 'roles' : result.kind === 'opportunity' ? 'audit' : 'users'
+      )
     else if (events) events.publish(req.principal.tenantId, 'audit')
     if (events) events.publish(req.principal.tenantId, 'access_requests')
     res.json(result)
+  })
+  router.post('/admin/access-requests/:id/cancel', async (req, res) => {
+    const result = await service.cancelAccess(req.principal, req.params.id)
+    if (events) {
+      events.publish(req.principal.tenantId, 'access_requests')
+      events.publish(req.principal.tenantId, 'audit')
+    }
+    res.json(result)
+  })
+  router.post('/admin/access-requests/:id/comments', async (req, res) => {
+    const result = await service.commentAccess(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'access_requests')
+    res.status(201).json(result)
+  })
+  router.post('/admin/access-requests/:id/attachments', async (req, res) => {
+    const result = await service.attachAccess(req.principal, req.params.id, req.body)
+    if (events) events.publish(req.principal.tenantId, 'access_requests')
+    res.status(201).json(result)
+  })
+  router.post('/admin/access-requests/:id/transfer', async (req, res) => {
+    const result = await service.transferAccess(req.principal, req.params.id, req.body)
+    if (events) {
+      events.publish(req.principal.tenantId, 'access_requests')
+      events.publish(req.principal.tenantId, 'audit')
+    }
+    res.json(result)
+  })
+  router.get('/admin/notifications', async (req, res) =>
+    res.json(await service.listNotifications(req.principal, req.query))
+  )
+  router.post('/admin/notifications/read-all', async (req, res) => {
+    res.json(await service.markAllNotificationsRead(req.principal))
+  })
+  router.post('/admin/notifications/:id/read', async (req, res) => {
+    res.json(await service.markNotificationRead(req.principal, req.params.id))
+  })
+  router.delete('/admin/notifications/:id', async (req, res) => {
+    await service.removeNotification(req.principal, req.params.id)
+    res.status(204).end()
   })
   router.get('/admin/password-resets', async (req, res) =>
     res.json(await service.listPasswordResets(req.principal, req.query))
@@ -487,6 +644,46 @@ function createEnterpriseRouter(
   for (const resource of ['users', 'roles', 'audit']) {
     const path = `/admin/${resource}`
     router.get(path, async (req, res) => res.json(await service.list(req.principal, resource, req.query)))
+    if (resource === 'audit') {
+      router.get(`${path}/export`, async (req, res) => {
+        const format = req.query.format === undefined ? 'json' : String(req.query.format)
+        if (format !== 'json' && format !== 'csv') {
+          return res.status(400).json({ error: 'invalid_format' })
+        }
+        const exported = await service.exportAudit(req.principal, req.query)
+        if (format === 'csv') {
+          const columns = [
+            'id',
+            'at',
+            'actor',
+            'action',
+            'resource',
+            'recordId',
+            'requestId',
+            'principalId',
+            'ipAddress',
+            'userAgent',
+            'outcome',
+            'before',
+            'after',
+          ]
+          const cell = (value) => {
+            const text = value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value)
+            return `"${text.replace(/"/g, '""')}"`
+          }
+          const csv = [
+            columns.join(','),
+            ...exported.items.map((row) => columns.map((column) => cell(row[column])).join(',')),
+          ].join('\n')
+          res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+          res.setHeader('Content-Disposition', 'attachment; filename="audit.csv"')
+          res.send(csv)
+          return
+        }
+        res.setHeader('Content-Disposition', 'attachment; filename="audit.json"')
+        res.json(exported)
+      })
+    }
     router.get(`${path}/:id`, async (req, res) =>
       res.json(await service.getOne(req.principal, resource, req.params.id))
     )
@@ -510,6 +707,16 @@ function createEnterpriseRouter(
   router.use((error, req, res, _next) => {
     void _next
     if (error instanceof BusinessError) {
+      if (error.status === 403 && req.principal && typeof service.auditDenied === 'function') {
+        void Promise.resolve(
+          service.auditDenied(
+            req.principal,
+            String(req.method || 'REQUEST').toLowerCase(),
+            req.path,
+            String(req.params?.id || req.principal.sessionId || req.path || 'unknown')
+          )
+        ).catch(() => undefined)
+      }
       if (error.code === 'totp_rate_limited') res.setHeader('Retry-After', '600')
       return res.status(error.status).json({ error: error.code, message: error.message })
     }

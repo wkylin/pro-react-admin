@@ -32,7 +32,7 @@ API 项目配置 `TAVILY_API_KEY`；企业搜索通过 `APP_BASE_URL` 访问 API
 
 ## 接口契约
 
-`POST /api/ai/tavily-search` 使用企业 Bearer token 与 `X-Tenant-ID`。`Accept: application/json` 返回结构化结果；原 `Accept: text/event-stream` 继续返回兼容 SmartChat 的 SSE。以下是企业接口参数；访客接口采用下述更严格限制。
+`POST /api/ai/tavily-search` 使用企业会话（浏览器 Cookie + CSRF，独立连接可用 Bearer）与 `X-Tenant-ID`。`Accept: application/json` 返回结构化结果；原 `Accept: text/event-stream` 继续返回兼容 SmartChat 的 SSE。以下是企业接口参数；访客接口采用下述更严格限制。
 
 | 参数                                  | Playground 约束与默认值                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------ |

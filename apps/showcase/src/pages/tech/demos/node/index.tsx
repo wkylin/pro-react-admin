@@ -1,11 +1,12 @@
 import pageStyles from '../../../../styles/pageContent.module.less'
 import React from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { Alert } from 'antd'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 
 const NodeDemo = () => {
-  const [searchParams] = useSearchParams()
+  const [searchParams] = useActiveSearchParams()
 
   const id = searchParams.get('id')
 

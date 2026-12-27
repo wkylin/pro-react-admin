@@ -35,6 +35,13 @@ test('retries a failed preview against the saved target and blocks cancellation 
   window.matchMedia = jest
     .fn()
     .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() })
+  Object.defineProperty(globalThis, 'MessageChannel', {
+    configurable: true,
+    value: class {
+      port1 = { onmessage: () => {} }
+      port2 = { postMessage: () => setTimeout(() => this.port1.onmessage(), 0) }
+    },
+  })
   const create = jest.spyOn(provider, 'create')
   const target = await provider.create('roles', { name: 'Operator', code: 'ops', permissions: [] })
   const change = { kind: 'role' as const, targetId: target.id, change: { permissions: ['home:read'] } }

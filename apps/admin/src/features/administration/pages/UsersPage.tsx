@@ -6,20 +6,18 @@ import {
   Form,
   Grid,
   Input,
-  Modal,
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
   type TableProps,
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { useCheckPermission } from '@pro-react-admin/auth/browser'
-import ResourceWorkspace from './ResourceWorkspace'
+import { ResourceFormModal, ResourceListPage, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import { useResourceList } from '../model/useResourceList'
 import { useAdministration } from '../model/AdministrationProvider'
 import type { ManagedRole, ManagedUser } from '../model/resources'
@@ -35,7 +33,7 @@ export default function UsersPage() {
   const { message } = App.useApp()
   const list = useResourceList('users')
   const { hasPermission: createAllowed, loading: checkingPermission } = useCheckPermission('user:create')
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const updateAllowed = useCheckPermission('user:update').hasPermission
   const deleteAllowed = useCheckPermission('user:delete').hasPermission
   const [form] = Form.useForm<UserInput>()
@@ -44,9 +42,13 @@ export default function UsersPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState<PendingProposal | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [selected, setSelected] = useState<ManagedUser[]>([])
+  useDirtyFormGuard(editing !== null && dirty, t('admin.unsavedChanges'))
   const open = (user: ManagedUser | 'new') => {
     setError(undefined)
     setSelectedRole(undefined)
+    setDirty(false)
     setEditing(user)
   }
   useEffect(() => {
@@ -86,6 +88,7 @@ export default function UsersPage() {
       } else if (editing === 'new') await provider.create('users', input)
       else await provider.update('users', editing.id, input)
       setEditing(null)
+      setDirty(false)
       list.reload()
       if (!governed) void message.success(t('admin.saved'))
     } catch (reason) {
@@ -168,13 +171,64 @@ export default function UsersPage() {
     },
   ]
   return (
-    <ResourceWorkspace
+    <ResourceListPage
       title={t('admin.users')}
       description={t('admin.usersDescription')}
+      notice={demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
       onSearch={list.search}
       searchValue={list.query.search}
+      searchPlaceholder={t('admin.searchPlaceholder')}
+      searchLabel={t('admin.search')}
       onReload={list.reload}
       error={list.error}
+      retryText={t('admin.retry')}
+      refreshText={t('admin.refresh')}
+      columnSettings={{
+        storageKey: 'admin.users',
+        settingsText: t('patterns.table.columnSettings'),
+        allText: t('patterns.table.allColumns'),
+        firstText: t('patterns.table.firstColumns'),
+        densityText: t('patterns.table.columnSettings'),
+      }}
+      exportFilename="users"
+      exportColumns={['id', 'name', 'email', 'role', 'status']}
+      exportCsvText={t('admin.exportCsv')}
+      exportJsonText={t('admin.exportJson')}
+      selectedText={(count) => t('admin.selectedCount', { count })}
+      onSelectedRowKeysChange={(_, rows) => setSelected(rows)}
+      batchActions={
+        deleteAllowed && (
+          <Button
+            danger
+            onClick={() => {
+              void Promise.all(selected.map((user) => remove(user))).then(() => setSelected([]))
+            }}
+          >
+            {t('admin.batchDelete')}
+          </Button>
+        )
+      }
+      columns={columns}
+      dataSource={list.data.items}
+      loading={list.loading}
+      size={screens.md ? 'middle' : 'small'}
+      scroll={screens.md ? { x: 650 } : undefined}
+      pagination={{
+        current: list.query.page,
+        pageSize: list.query.pageSize,
+        total: list.data.total,
+        showSizeChanger: true,
+      }}
+      onTableChange={(pagination, _, sorter) => {
+        const sort = Array.isArray(sorter) ? sorter[0] : sorter
+        list.setQuery((current) => ({
+          ...current,
+          page: pagination.current ?? 1,
+          pageSize: pagination.pageSize ?? 10,
+          sort: sort.order ? String(sort.field) : undefined,
+          order: sort.order === 'descend' ? 'desc' : 'asc',
+        }))
+      }}
       actions={
         createAllowed && (
           <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => open('new')}>
@@ -183,48 +237,25 @@ export default function UsersPage() {
         )
       }
     >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={list.data.items}
-        loading={list.loading}
-        size={screens.md ? 'middle' : 'small'}
-        scroll={screens.md ? { x: 650 } : undefined}
-        pagination={{
-          current: list.query.page,
-          pageSize: list.query.pageSize,
-          total: list.data.total,
-          showSizeChanger: true,
-        }}
-        onChange={(pagination, _, sorter) => {
-          const sort = Array.isArray(sorter) ? sorter[0] : sorter
-          list.setQuery((current) => ({
-            ...current,
-            page: pagination.current ?? 1,
-            pageSize: pagination.pageSize ?? 10,
-            sort: sort.order ? String(sort.field) : undefined,
-            order: sort.order === 'descend' ? 'desc' : 'asc',
-          }))
-        }}
-      />
-      <Modal
+      <ResourceFormModal
         title={t(editing === 'new' ? 'admin.addUser' : 'admin.editUser')}
         open={editing !== null}
-        onCancel={() => {
-          if (!busy) setEditing(null)
-        }}
-        onOk={() => void save()}
-        confirmLoading={busy}
+        busy={busy}
+        error={error}
         okText={t('admin.save')}
         cancelText={t('admin.cancel')}
-        destroyOnHidden
+        onCancel={() => {
+          setDirty(false)
+          setEditing(null)
+        }}
+        onOk={() => void save()}
       >
-        {error && <Alert type="error" title={error} showIcon />}
         <Form
           key={editing === 'new' ? 'new' : (editing?.id ?? 'closed')}
           form={form}
           layout="vertical"
           preserve={false}
+          onValuesChange={() => setDirty(true)}
           initialValues={
             editing === 'new'
               ? { status: 'active' }
@@ -259,8 +290,8 @@ export default function UsersPage() {
             <Select options={['active', 'disabled'].map((value) => ({ value, label: t(`admin.${value}`) }))} />
           </Form.Item>
         </Form>
-      </Modal>
+      </ResourceFormModal>
       {pending && <AccessProposalModal pending={pending} onClose={() => setPending(null)} />}
-    </ResourceWorkspace>
+    </ResourceListPage>
   )
 }

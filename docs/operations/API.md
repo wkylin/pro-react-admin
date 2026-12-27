@@ -27,7 +27,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 
 管理端支持 `Authorization: Bearer ...` 或 X-API-Key，使用 timingSafeEqual 比较并返回 no-store；缺配置返回 503，凭据不符返回 401。采集接口不使用该管理鉴权，不应把它暴露成管理读写接口。
 
-CORS 只允许配置的可信 origin（开发额外允许 loopback），允许 credentials 以兼容 Axios 默认配置，并由中间件响应 Authorization/X-Tenant-ID 的预检。没有使用通配 origin；企业身份仍使用 Bearer 会话，不使用跨站 Cookie。
+CORS 只允许配置的可信 origin（开发额外允许 loopback），允许 credentials 以兼容 Axios 默认配置，并由中间件响应 Authorization/X-Tenant-ID/X-CSRF-Token 的预检。没有使用通配 origin。浏览器企业身份使用 HttpOnly Cookie；非浏览器测试仍可使用 Bearer。
 
 ## 服务端变量
 
@@ -58,15 +58,15 @@ CORS 只允许配置的可信 origin（开发额外允许 loopback），允许 c
 
 ## 企业业务接口边界
 
-用户、角色、租户与审计页面通过 DataProvider 接入 `/api/admin/...`，接口与资源结构、初始化配置见[企业资源](./ENTERPRISE.md)。企业登录使用 POST /api/auth/login。忘记密码使用 POST /api/auth/password-resets，只提交租户和邮箱；另一名管理员通过 GET /api/admin/password-resets 和 POST /api/admin/password-resets/:id/decision 审批，批准时设置新密码。启用验证器的账号在密码正确后还需动态码或一次性恢复码，签发会话前由服务端校验。`/api/auth/totp` 提供当前身份的绑定、启用、恢复码更新与停用，完整流程见[企业登录验证器](./ENTERPRISE.md#企业账号登录验证器-totp)。当前会话 GET/DELETE /api/auth/session；GET /api/auth/session/tenants 仅列出当前身份可用组织，POST /api/auth/session/tenant 在已有成员关系间切换。平台管理员的 `GET/POST /api/admin/tenants`、`GET/PATCH/DELETE /api/admin/tenants/:id` 用于跨租户管理；DELETE 停用租户并撤销会话，保留数据。授权使用 GET /api/permissions/current，角色目录使用 GET /api/roles。其它企业 API 要求 Bearer 会话；X-Tenant-ID 可选但必须与会话一致。Tracking 管理 token、GitHub token、浏览器演示邮箱均不能访问企业服务。
+用户、角色、租户与审计页面通过 DataProvider 接入 `/api/admin/...`，接口与资源结构、初始化配置见[企业资源](./ENTERPRISE.md)。企业登录使用 POST /api/auth/login。忘记密码使用 POST /api/auth/password-resets，只提交租户和邮箱；另一名管理员通过 GET /api/admin/password-resets 和 POST /api/admin/password-resets/:id/decision 审批，批准时设置新密码。启用验证器的账号在密码正确后还需动态码或一次性恢复码，签发会话前由服务端校验。`/api/auth/totp` 提供当前身份的绑定、启用、恢复码更新与停用，完整流程见[企业登录验证器](./ENTERPRISE.md#企业账号登录验证器-totp)。当前会话 GET/DELETE /api/auth/session；GET /api/auth/session/tenants 仅列出当前身份可用组织，POST /api/auth/session/tenant 在已有成员关系间切换。平台管理员的 `GET/POST /api/admin/tenants`、`GET/PATCH/DELETE /api/admin/tenants/:id` 用于跨租户管理；DELETE 停用租户并撤销会话，保留数据。授权使用 GET /api/permissions/current，角色目录使用 GET /api/roles。其它企业 API 要求 Cookie 或 Bearer 会话；X-Tenant-ID 可选但必须与会话一致。Cookie 写请求还必须携带 `X-CSRF-Token`。Tracking 管理 token、GitHub token、浏览器演示邮箱均不能访问企业服务。
 
 HTTP adapter 管理鉴权入口、no-store 和每 IP 登录限速；service.mts 负责租户过滤、角色授予边界、最后管理员保护和事务审计；store.mts 负责表、外键、索引、WAL、schema 版本。业务核心执行 `pnpm run typecheck:api`，真实 HTTP 回归执行 `pnpm run test:api`。
 
-SQLite 数据库和日志需要同一主机持久卷；生产配置缺失、未知/待迁移 schema 或 Vercel 环境拒绝开启。schema v2 分离 principal 与组织成员关系；v5 单独保存平台管理员授权。首次初始化显式运行 `pnpm run api:bootstrap`（先迁移，再创建管理员），不会在启动时创建默认密码；生产平台身份需运维人员执行 `api:platform-admin grant`。离线迁移、带 manifest 的备份校验和恢复命令见[企业 SQLite 运维](./ENTERPRISE.md#sqlite-迁移备份与恢复)。业务与会话持久化不依赖 TRACKING_STORE。停用/重置密码等撤销与审计同事务，数据库触发器限制审计为追加；数据库管理员仍有修改权限，不是外部防篡改存储。OIDC/跨组织身份关联策略仍需单独确定。
+SQLite 数据库和日志需要同一主机持久卷；生产配置缺失、未知/待迁移 schema 或 Vercel 环境拒绝开启。schema v2 分离 principal 与组织成员关系；v5 单独保存平台管理员授权。首次初始化显式运行 `pnpm run api:bootstrap`（先迁移，再创建管理员），不会在启动时创建默认密码；生产平台身份需运维人员执行 `api:platform-admin grant`。离线迁移、带 manifest 的备份校验和恢复命令见[企业 SQLite 运维](./ENTERPRISE.md#sqlite-迁移备份与恢复)。业务与会话持久化不依赖 TRACKING_STORE。停用/重置密码等撤销与审计同事务，数据库触发器限制审计为追加；数据库管理员仍有修改权限，不是外部防篡改存储。OIDC 适配器默认关闭；跨组织身份关联仍只接受已绑定的 `(issuer, subject)`，不按邮箱自动合并。
 
 ### 企业资源 WebSocket
 
-客户端先以现有 Bearer session 调用 `POST /api/events/ticket`。返回的 256-bit 随机票据保存 30 秒、仅能消费一次，并绑定当前 session、principal 和 active tenant；WS URL 与 `Sec-WebSocket-Protocol` 都不携带 session bearer。连接使用 `wss://.../api/events`、子协议 `pro-admin-events-v1`，打开后第一帧必须发送：
+客户端先以现有企业会话（浏览器 Cookie，测试可用 Bearer）调用 `POST /api/events/ticket`。返回的 256-bit 随机票据保存 30 秒、仅能消费一次，并绑定当前 session、principal 和 active tenant；WS URL 与 `Sec-WebSocket-Protocol` 都不携带 session bearer。连接使用 `wss://.../api/events`、子协议 `pro-admin-events-v1`，打开后第一帧必须发送：
 
 ```json
 { "type": "authenticate", "ticket": "<one-time-ticket>", "lastEventId": "<optional-cursor>" }

@@ -10,6 +10,7 @@ export { EncryptionConfig, EncryptionHandler } from './core/encryption'
 
 const readStoredToken = (...args) => requestRuntime.readStoredToken(...args)
 const readEnterpriseSession = (...args) => requestRuntime.readEnterpriseSession(...args)
+const readCsrfToken = (...args) => requestRuntime.readCsrfToken(...args)
 const getRequestIdentity = (...args) => requestRuntime.getRequestIdentity(...args)
 const handleAuthenticationFailure = (...args) => requestRuntime.handleAuthenticationFailure(...args)
 const showMessage = { error: (content) => requestRuntime.showError(content) }
@@ -119,14 +120,20 @@ class HttpClient {
       ...options,
       headers: { ...this.config.HEADERS, ...options.headers },
     }
-    if (
+    const enterprise = readEnterpriseSession()
+    if (enterprise) {
+      config.headers['X-Tenant-ID'] = enterprise.tenantId
+      const method = String(config.method || 'GET').toUpperCase()
+      const csrf = readCsrfToken()
+      if (csrf && !['GET', 'HEAD', 'OPTIONS'].includes(method)) config.headers['X-CSRF-Token'] = csrf
+      config.credentials = config.credentials || 'include'
+    } else if (
       config.needToken !== false &&
       !Object.keys(config.headers).some((key) => key.toLowerCase() === 'authorization')
     ) {
       const token = readStoredToken()
-      if (token && !token.startsWith('github-demo:')) config.headers.Authorization = `Bearer ${token}`
-      const enterprise = readEnterpriseSession()
-      if (enterprise) config.headers['X-Tenant-ID'] = enterprise.tenantId
+      if (token && !token.startsWith('github-demo:') && !token.startsWith('enterprise:'))
+        config.headers.Authorization = `Bearer ${token}`
     }
     // 1. 执行请求拦截器
     for (const interceptor of this.interceptors.request) {

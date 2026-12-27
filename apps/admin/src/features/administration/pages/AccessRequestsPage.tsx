@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Select, Space, Table, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import AccessReviewDialog from './AccessReviewDialog'
 import PasswordResetPanel from './PasswordResetPanel'
 import type { AccessRequest, AccessStatus } from '../api/accessRequests'
+import { accessTargetLabel } from '../api/accessRequests'
 import { useAdministration } from '../model/AdministrationProvider'
 import { readAccessRequestQuery, writeAccessRequestQuery } from '../model/accessRequestQuery'
-import type { ManagedRole, ManagedUser } from '../model/resources'
 import ResourceWorkspace from './ResourceWorkspace'
 
 export default function AccessRequestsPage() {
   const { t } = useTranslation()
   const { access, accessRevision } = useAdministration()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useActiveSearchParams()
   const { page, status } = readAccessRequestQuery(searchParams)
   const updateView = useCallback(
     ({ nextPage, nextStatus }: { nextPage?: number; nextStatus?: AccessStatus | 'all' }) =>
@@ -64,7 +64,7 @@ export default function AccessRequestsPage() {
           onChange={(value) => {
             updateView({ nextStatus: value as AccessStatus | 'all', nextPage: 1 })
           }}
-          options={['pending', 'approved', 'rejected', 'stale', 'all'].map((value) => ({
+          options={['pending', 'approved', 'rejected', 'stale', 'cancelled', 'expired', 'all'].map((value) => ({
             value,
             label: t(`admin.accessStatus.${value}`),
           }))}
@@ -81,11 +81,7 @@ export default function AccessRequestsPage() {
             key: 'target',
             render: (_, request) => (
               <Space orientation="vertical" size={0}>
-                <Typography.Text strong>
-                  {request.kind === 'role'
-                    ? (request.before as ManagedRole).name
-                    : (request.before as ManagedUser).email}
-                </Typography.Text>
+                <Typography.Text strong>{accessTargetLabel(request)}</Typography.Text>
                 <Typography.Text type="secondary">{t(`admin.accessKind.${request.kind}`)}</Typography.Text>
               </Space>
             ),
@@ -102,7 +98,7 @@ export default function AccessRequestsPage() {
                     ? 'processing'
                     : value === 'approved'
                       ? 'success'
-                      : value === 'stale'
+                      : value === 'stale' || value === 'expired'
                         ? 'warning'
                         : 'default'
                 }
@@ -142,7 +138,14 @@ export default function AccessRequestsPage() {
         locale={{ emptyText: t('admin.accessEmpty') }}
         scroll={{ x: 640 }}
       />
-      {selected && <AccessReviewDialog selected={selected} onClose={() => setSelected(null)} onDecided={reload} />}
+      {selected && (
+        <AccessReviewDialog
+          selected={selected}
+          onClose={() => setSelected(null)}
+          onDecided={reload}
+          onUpdated={setSelected}
+        />
+      )}
       <PasswordResetPanel />
     </ResourceWorkspace>
   )

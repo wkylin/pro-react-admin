@@ -10,7 +10,10 @@ jest.doMock('@pro-react-admin/auth/browser', () => ({
   requestPasswordReset,
   authService: { setEnterpriseAuthenticated },
 }))
-jest.doMock('react-router-dom', () => ({ useNavigate: () => navigate }))
+jest.doMock('react-router-dom', () => ({
+  useNavigate: () => navigate,
+  useSearchParams: () => [new URLSearchParams(), jest.fn()],
+}))
 jest.doMock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 const { default: EnterpriseSignIn } = require('./EnterpriseSignIn') as typeof import('./EnterpriseSignIn')
 

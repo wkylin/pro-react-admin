@@ -164,6 +164,9 @@ test(
     await page.goto('/#/administration/users')
     await expect(page.getByRole('row').filter({ hasText: 'Admin alpha' })).toBeVisible()
     const oldSession = await page.evaluate(() => JSON.parse(localStorage.getItem('enterprise_session') || '{}'))
+    expect(oldSession.token).toBeUndefined()
+    const oldCookie = (await page.context().cookies()).find((cookie) => cookie.name === 'enterprise_session')
+    expect(oldCookie?.value).toBeTruthy()
     await signOut(page)
     await signIn(page, 'beta')
     await expect(page.getByRole('tab', { name: 'Users', exact: true })).toHaveCount(0)
@@ -171,7 +174,7 @@ test(
     await expect(page.getByRole('row').filter({ hasText: 'Admin beta' })).toBeVisible()
     await expect(page.getByRole('row').filter({ hasText: 'Admin alpha' })).toHaveCount(0)
     const response = await page.request.get('/api/auth/session', {
-      headers: { Authorization: `Bearer ${oldSession.token}` },
+      headers: { Cookie: `enterprise_session=${oldCookie!.value}` },
     })
     expect(response.status()).toBe(401)
   }

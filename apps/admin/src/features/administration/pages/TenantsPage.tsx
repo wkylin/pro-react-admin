@@ -6,11 +6,9 @@ import {
   Form,
   Grid,
   Input,
-  Modal,
   Popconfirm,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
   type TableProps,
@@ -19,10 +17,10 @@ import { PlusOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import { useCheckPermission } from '@pro-react-admin/auth/browser'
 import { readEnterpriseSession } from '@pro-react-admin/auth/browser'
+import { ResourceFormModal, ResourceListPage, useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import { useAdministration } from '../model/AdministrationProvider'
 import { useResourceList } from '../model/useResourceList'
 import type { ManagedTenant } from '../model/resources'
-import ResourceWorkspace from './ResourceWorkspace'
 import styles from './workspace.module.less'
 
 type TenantForm = {
@@ -37,7 +35,7 @@ type TenantForm = {
 export default function TenantsPage() {
   const { t } = useTranslation()
   const screens = Grid.useBreakpoint()
-  const { provider } = useAdministration()
+  const { provider, demo } = useAdministration()
   const { message } = App.useApp()
   const list = useResourceList('tenants')
   const createAllowed = useCheckPermission('tenant:create').hasPermission
@@ -48,9 +46,13 @@ export default function TenantsPage() {
   const [editing, setEditing] = useState<ManagedTenant | 'new' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [dirty, setDirty] = useState(false)
+  const [selected, setSelected] = useState<ManagedTenant[]>([])
+  useDirtyFormGuard(editing !== null && dirty, t('admin.unsavedChanges'))
 
   const open = (tenant: ManagedTenant | 'new') => {
     setError(undefined)
+    setDirty(false)
     setEditing(tenant)
   }
   const save = async () => {
@@ -72,6 +74,7 @@ export default function TenantsPage() {
         await provider.update('tenants', editing.id, { name: values.name, status: values.status })
       }
       setEditing(null)
+      setDirty(false)
       list.reload()
       void message.success(t('admin.saved'))
     } catch (reason) {
@@ -139,13 +142,70 @@ export default function TenantsPage() {
   ]
 
   return (
-    <ResourceWorkspace
+    <ResourceListPage
       title={t('admin.tenants')}
       description={t('admin.tenantsDescription')}
+      notice={
+        <>
+          {demo && <Alert type="info" showIcon title={t('admin.demo')} description={t('admin.demoDescription')} />}
+          <Alert type="info" showIcon title={t('admin.tenantDeleteNote')} />
+        </>
+      }
       onSearch={list.search}
       searchValue={list.query.search}
+      searchPlaceholder={t('admin.searchPlaceholder')}
+      searchLabel={t('admin.search')}
       onReload={list.reload}
       error={list.error}
+      retryText={t('admin.retry')}
+      refreshText={t('admin.refresh')}
+      columnSettings={{
+        storageKey: 'admin.tenants',
+        settingsText: t('patterns.table.columnSettings'),
+        allText: t('patterns.table.allColumns'),
+        firstText: t('patterns.table.firstColumns'),
+        densityText: t('patterns.table.columnSettings'),
+      }}
+      exportFilename="tenants"
+      exportColumns={['id', 'name', 'adminEmail', 'userCount', 'status']}
+      exportCsvText={t('admin.exportCsv')}
+      exportJsonText={t('admin.exportJson')}
+      selectedText={(count) => t('admin.selectedCount', { count })}
+      onSelectedRowKeysChange={(_, rows) => setSelected(rows)}
+      batchActions={
+        deleteAllowed && (
+          <Button
+            danger
+            onClick={() => {
+              void Promise.all(
+                selected
+                  .filter((tenant) => tenant.status === 'active' && tenant.id !== currentTenantId)
+                  .map((tenant) => disable(tenant))
+              ).then(() => setSelected([]))
+            }}
+          >
+            {t('admin.disableTenant')}
+          </Button>
+        )
+      }
+      columns={columns}
+      dataSource={list.data.items}
+      loading={list.loading}
+      size={screens.md ? 'middle' : 'small'}
+      scroll={screens.md ? { x: 760 } : undefined}
+      pagination={{
+        current: list.query.page,
+        pageSize: list.query.pageSize,
+        total: list.data.total,
+        showSizeChanger: true,
+      }}
+      onTableChange={(pagination) => {
+        list.setQuery((current) => ({
+          ...current,
+          page: pagination.current ?? 1,
+          pageSize: pagination.pageSize ?? 10,
+        }))
+      }}
       actions={
         createAllowed && (
           <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => open('new')}>
@@ -154,40 +214,25 @@ export default function TenantsPage() {
         )
       }
     >
-      <Alert type="info" showIcon title={t('admin.tenantDeleteNote')} />
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={list.data.items}
-        loading={list.loading}
-        size={screens.md ? 'middle' : 'small'}
-        scroll={screens.md ? { x: 760 } : undefined}
-        pagination={{
-          current: list.query.page,
-          pageSize: list.query.pageSize,
-          total: list.data.total,
-          showSizeChanger: true,
-          onChange: (page, pageSize) => list.setQuery((current) => ({ ...current, page, pageSize })),
-        }}
-      />
-      <Modal
+      <ResourceFormModal
         title={t(editing === 'new' ? 'admin.addTenant' : 'admin.editTenant')}
         open={editing !== null}
-        onCancel={() => {
-          if (!busy) setEditing(null)
-        }}
-        onOk={() => void save()}
-        confirmLoading={busy}
+        busy={busy}
+        error={error}
         okText={t('admin.save')}
         cancelText={t('admin.cancel')}
-        destroyOnHidden
+        onCancel={() => {
+          setDirty(false)
+          setEditing(null)
+        }}
+        onOk={() => void save()}
       >
-        {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
         <Form
           key={editing === 'new' ? 'new' : (editing?.id ?? 'closed')}
           form={form}
           layout="vertical"
           preserve={false}
+          onValuesChange={() => setDirty(true)}
           initialValues={
             editing === 'new'
               ? { status: 'active' }
@@ -243,7 +288,7 @@ export default function TenantsPage() {
             </Form.Item>
           )}
         </Form>
-      </Modal>
-    </ResourceWorkspace>
+      </ResourceFormModal>
+    </ResourceListPage>
   )
 }

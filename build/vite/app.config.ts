@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { ZipArchive } from 'archiver'
 import packageJson from '../../package.json' with { type: 'json' }
 import { loadProjectRegistry, resolveProject, resolveBuildOutput } from '../../config/project-registry.mjs'
+import { loadRoutePolicy } from '../../config/route-policy.mjs'
 import { createPathAliases } from '../aliases.js'
 import { createPublicEnv } from '../public-env.js'
 import { readWorkspaceEnv } from '../load-env.js'
@@ -299,6 +300,7 @@ export default defineConfig(({ mode, command }) => {
       __APP_VERSION__: JSON.stringify(packageJson.version),
       __APP_DEMO__: isDemoBuild,
       __APP_ENTERPRISE__: selected.project.authentication === 'enterprise',
+      __APP_ROUTE_POLICY__: loadRoutePolicy(selected.name, selected.project.authentication),
       __APP_BUILD_TIME__: JSON.stringify(buildTime),
     },
     envPrefix: 'VITE_',

@@ -179,10 +179,27 @@ test('enterprise preset creates a protected, tenant-backed Vite starter', async 
   assert.match(starter.files['routers/authRouter.tsx'], /AuthRouter/)
   assert.doesNotMatch(starter.files['routers/authRouter.tsx'], /AuthRouterBase|@app\/routing/)
   assert.match(starter.files['modules.ts'], /@admin\/features\/administration\/module/)
-  assert.match(starter.files['modules.ts'], /@admin\/features\/assistant\/module/)
+  assert.doesNotMatch(starter.files['modules.ts'], /@admin\/features\/assistant\/module/)
+  assert.match(starter.files['modules.ts'], /recordsModule/)
+  assert.match(starter.files['features/records/routes.tsx'], /path: 'records'/)
+  assert.match(starter.files['routers/authRouter.tsx'], /AccessGate/)
+  assert.match(starter.files['observability.ts'], /reportClientError/)
+  assert.equal(typeof starter.configFiles?.['config/route-policy.customerAdmin.json'], 'string')
+  assert.match(starter.configFiles['config/route-policy.customerAdmin.json'], /"\/records"/)
+  assert.doesNotMatch(starter.configFiles['config/route-policy.customerAdmin.json'], /"\/assistant"/)
+  const withAssistant = createProjectDraft(
+    'customerAdminAssist',
+    { preset: 'enterprise', withAssistant: true },
+    registry
+  )
+  assert.match(withAssistant.files['modules.ts'], /@admin\/features\/assistant\/module/)
+  assert.match(withAssistant.configFiles['config/route-policy.customerAdminAssist.json'], /"\/assistant"/)
   assert.match(starter.files['pages/Home.tsx'], /@admin\/features\/administration\/pages\/HomePage/)
   assert.doesNotMatch(Object.values(starter.files).join('\n'), /salesModule|@features\/administration|@app\/bootstrap/)
   assert.match(starter.files['routers/index.tsx'], /path: 'signin', name: 'Sign in', auth: false/)
+  const remote = createProjectDraft('customerRemote', { preset: 'enterprise', remote: true, port: 8083 }, registry)
+  assert.equal(remote.registry.projects.customerRemote.mfeExpose, 'mfe/App.tsx')
+  assert.match(remote.files['mfe/App.tsx'], /RemoteApp/)
   const dev = createBuildPlan('dev', 'customerAdmin', {}, starter.registry)
   assert.equal(dev.bundler, 'vite')
   assert.equal(dev.env.REACT_APP_USE_MOCK, 'false')
@@ -192,10 +209,7 @@ test('enterprise preset creates a protected, tenant-backed Vite starter', async 
     'true'
   )
   assert.throws(() => createProjectDraft('invalidPreset', { preset: 'unknown' }, registry), /preset/i)
-  assert.throws(
-    () => createProjectDraft('invalidRemote', { preset: 'enterprise', remote: true, port: 8083 }, registry),
-    /remote/i
-  )
+  assert.throws(() => createProjectDraft('invalidAssist', { withAssistant: true }, registry), /assistant/i)
 })
 
 test('registry uses application names and keeps remote runtime contracts', () => {

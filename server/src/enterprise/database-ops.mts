@@ -192,6 +192,34 @@ export function enterpriseLogicalFingerprint(db: DatabaseSync) {
       'assistant_audit',
       'SELECT id,tenant_id,principal_id,actor,question_summary,citations,status,error_code,created_at,completed_at FROM assistant_audit ORDER BY tenant_id,created_at,id'
     )
+  if (version >= 10 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM identity_bindings)'))
+    hashRows(
+      db,
+      hash,
+      'identity_bindings',
+      'SELECT principal_id,issuer,subject,created_at FROM identity_bindings ORDER BY issuer,subject'
+    )
+  if (version >= 11 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM notifications)'))
+    hashRows(
+      db,
+      hash,
+      'notifications',
+      'SELECT id,tenant_id,recipient_id,kind,title,body,resource,resource_id,read,created_at FROM notifications ORDER BY tenant_id,created_at,id'
+    )
+  if (version >= 12 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM access_request_comments)'))
+    hashRows(
+      db,
+      hash,
+      'access_request_comments',
+      'SELECT id,tenant_id,request_id,actor_id,actor_email,body,created_at FROM access_request_comments ORDER BY tenant_id,created_at,id'
+    )
+  if (version >= 12 && oneNumber(db, 'SELECT EXISTS(SELECT 1 FROM access_request_attachments)'))
+    hashRows(
+      db,
+      hash,
+      'access_request_attachments',
+      'SELECT id,tenant_id,request_id,actor_id,name,content_type,size_bytes,created_at FROM access_request_attachments ORDER BY tenant_id,created_at,id'
+    )
   return hash.digest('hex')
 }
 

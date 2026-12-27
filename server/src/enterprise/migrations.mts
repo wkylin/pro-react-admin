@@ -195,6 +195,151 @@ CREATE INDEX password_reset_requests_tenant_date ON password_reset_requests(tena
 CREATE UNIQUE INDEX password_reset_requests_pending ON password_reset_requests(tenant_id, user_id) WHERE status='pending';
 `
   ),
+  defineMigration(
+    9,
+    'cookie-sessions-and-audit-context',
+    `ALTER TABLE sessions ADD COLUMN id TEXT;
+ALTER TABLE sessions ADD COLUMN csrf_hash TEXT;
+ALTER TABLE sessions ADD COLUMN created_at INTEGER;
+ALTER TABLE sessions ADD COLUMN last_seen_at INTEGER;
+ALTER TABLE sessions ADD COLUMN ip_address TEXT;
+ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+UPDATE sessions SET id=lower(hex(randomblob(16))) WHERE id IS NULL OR id='';
+UPDATE sessions SET created_at=expires_at WHERE created_at IS NULL;
+UPDATE sessions SET last_seen_at=expires_at WHERE last_seen_at IS NULL;
+CREATE UNIQUE INDEX sessions_id ON sessions(id);
+ALTER TABLE audit ADD COLUMN request_id TEXT;
+ALTER TABLE audit ADD COLUMN principal_id TEXT;
+ALTER TABLE audit ADD COLUMN ip_address TEXT;
+ALTER TABLE audit ADD COLUMN user_agent TEXT;
+ALTER TABLE audit ADD COLUMN outcome TEXT;
+ALTER TABLE audit ADD COLUMN before_json TEXT;
+ALTER TABLE audit ADD COLUMN after_json TEXT;
+CREATE INDEX audit_tenant_request ON audit(tenant_id, request_id);
+`
+  ),
+  defineMigration(
+    10,
+    'oidc-identity-bindings',
+    `CREATE TABLE identity_bindings (
+  principal_id TEXT NOT NULL REFERENCES principals(id) ON DELETE CASCADE,
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (issuer, subject),
+  UNIQUE (principal_id, issuer)
+);
+CREATE TABLE oidc_login_states (
+  state_hash TEXT PRIMARY KEY,
+  nonce TEXT NOT NULL,
+  code_verifier TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  purpose TEXT NOT NULL CHECK(purpose IN ('login','bind','totp')),
+  principal_id TEXT,
+  redirect_uri TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX oidc_login_states_expiry ON oidc_login_states(expires_at);
+`
+  ),
+  defineMigration(
+    11,
+    'access-lifecycle-and-notifications',
+    `CREATE TABLE access_requests_next (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  kind TEXT NOT NULL CHECK(kind IN ('role', 'user')),
+  target_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  actor_email TEXT NOT NULL,
+  before_json TEXT NOT NULL,
+  after_json TEXT NOT NULL,
+  affected_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected', 'stale', 'cancelled', 'expired')),
+  reviewer_id TEXT,
+  decision_reason TEXT,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  expires_at TEXT
+);
+INSERT INTO access_requests_next
+  (id,tenant_id,kind,target_id,actor_id,actor_email,before_json,after_json,affected_json,reason,fingerprint,status,reviewer_id,decision_reason,created_at,decided_at,expires_at)
+SELECT id,tenant_id,kind,target_id,actor_id,actor_email,before_json,after_json,affected_json,reason,fingerprint,status,reviewer_id,decision_reason,created_at,decided_at,NULL
+FROM access_requests;
+DROP TABLE access_requests;
+ALTER TABLE access_requests_next RENAME TO access_requests;
+CREATE INDEX access_requests_tenant_date ON access_requests(tenant_id, created_at DESC, id);
+CREATE TABLE notifications (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  recipient_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  resource TEXT,
+  resource_id TEXT,
+  read INTEGER NOT NULL CHECK(read IN (0,1)),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX notifications_recipient_date ON notifications(tenant_id, recipient_id, created_at DESC, id);
+`
+  ),
+  defineMigration(
+    12,
+    'generic-approval-workflow',
+    `CREATE TABLE access_requests_next (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  kind TEXT NOT NULL CHECK(kind IN ('role', 'user', 'opportunity')),
+  target_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  actor_email TEXT NOT NULL,
+  before_json TEXT NOT NULL,
+  after_json TEXT NOT NULL,
+  affected_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected', 'stale', 'cancelled', 'expired')),
+  reviewer_id TEXT,
+  decision_reason TEXT,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  expires_at TEXT,
+  workflow_json TEXT NOT NULL
+);
+INSERT INTO access_requests_next
+  (id,tenant_id,kind,target_id,actor_id,actor_email,before_json,after_json,affected_json,reason,fingerprint,status,reviewer_id,decision_reason,created_at,decided_at,expires_at,workflow_json)
+SELECT id,tenant_id,kind,target_id,actor_id,actor_email,before_json,after_json,affected_json,reason,fingerprint,status,reviewer_id,decision_reason,created_at,decided_at,expires_at,
+  '{"mode":"single","required":1,"step":0,"steps":1,"approverIds":[],"approvals":[],"delegatedTo":null}'
+FROM access_requests;
+DROP TABLE access_requests;
+ALTER TABLE access_requests_next RENAME TO access_requests;
+CREATE INDEX access_requests_tenant_date ON access_requests(tenant_id, created_at DESC, id);
+CREATE TABLE access_request_comments (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  request_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  actor_email TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX access_request_comments_request ON access_request_comments(tenant_id, request_id, created_at, id);
+CREATE TABLE access_request_attachments (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  request_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX access_request_attachments_request ON access_request_attachments(tenant_id, request_id, created_at, id);
+`
+  ),
 ] as const
 
 export const ENTERPRISE_SCHEMA_VERSION = ENTERPRISE_MIGRATIONS.at(-1)!.version
@@ -435,7 +580,45 @@ function assertTableColumns(
   }
 }
 
-function validateVersion2Structure(db: DatabaseSync) {
+type StructureOptions = { sessionAuditContext?: boolean; accessLifecycle?: boolean; workflow?: boolean }
+
+const SESSION_COLUMNS_V2 = [
+  { name: 'hash', type: 'TEXT', notnull: 0, pk: 1 },
+  { name: 'tenant_id', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'user_id', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'expires_at', type: 'INTEGER', notnull: 1, pk: 0 },
+]
+const SESSION_COLUMNS_V9 = [
+  ...SESSION_COLUMNS_V2,
+  { name: 'id', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'csrf_hash', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'created_at', type: 'INTEGER', notnull: 0, pk: 0 },
+  { name: 'last_seen_at', type: 'INTEGER', notnull: 0, pk: 0 },
+  { name: 'ip_address', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'user_agent', type: 'TEXT', notnull: 0, pk: 0 },
+]
+const AUDIT_COLUMNS_V2 = [
+  { name: 'id', type: 'TEXT', notnull: 0, pk: 1 },
+  { name: 'tenant_id', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'actor', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'action', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'resource', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'recordId', type: 'TEXT', notnull: 1, pk: 0 },
+  { name: 'at', type: 'TEXT', notnull: 1, pk: 0 },
+]
+const AUDIT_COLUMNS_V9 = [
+  ...AUDIT_COLUMNS_V2,
+  { name: 'request_id', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'principal_id', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'ip_address', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'user_agent', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'outcome', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'before_json', type: 'TEXT', notnull: 0, pk: 0 },
+  { name: 'after_json', type: 'TEXT', notnull: 0, pk: 0 },
+]
+
+function validateVersion2Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  const sessionAuditContext = options.sessionAuditContext === true
   const columns: Record<string, { name: string; type: string; notnull: number; pk: number }[]> = {
     tenants: [
       { name: 'id', type: 'TEXT', notnull: 0, pk: 1 },
@@ -459,21 +642,8 @@ function validateVersion2Structure(db: DatabaseSync) {
       { name: 'password_hash', type: 'TEXT', notnull: 0, pk: 0 },
       { name: 'principal_id', type: 'TEXT', notnull: 0, pk: 0 },
     ],
-    sessions: [
-      { name: 'hash', type: 'TEXT', notnull: 0, pk: 1 },
-      { name: 'tenant_id', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'user_id', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'expires_at', type: 'INTEGER', notnull: 1, pk: 0 },
-    ],
-    audit: [
-      { name: 'id', type: 'TEXT', notnull: 0, pk: 1 },
-      { name: 'tenant_id', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'actor', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'action', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'resource', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'recordId', type: 'TEXT', notnull: 1, pk: 0 },
-      { name: 'at', type: 'TEXT', notnull: 1, pk: 0 },
-    ],
+    sessions: sessionAuditContext ? SESSION_COLUMNS_V9 : SESSION_COLUMNS_V2,
+    audit: sessionAuditContext ? AUDIT_COLUMNS_V9 : AUDIT_COLUMNS_V2,
     principals: [
       { name: 'id', type: 'TEXT', notnull: 0, pk: 1 },
       { name: 'created_at', type: 'TEXT', notnull: 1, pk: 0 },
@@ -497,7 +667,7 @@ function validateVersion2Structure(db: DatabaseSync) {
     tenants: ['id'],
     roles: ['id', 'tenant_id,code'],
     users: ['id', 'tenant_id,email', 'tenant_id,id'],
-    sessions: ['hash'],
+    sessions: sessionAuditContext ? ['hash', 'id'] : ['hash'],
     audit: ['id'],
     principals: ['id'],
     tenant_memberships: ['tenant_id,principal_id', 'tenant_id,user_id'],
@@ -535,8 +705,15 @@ function validateVersion2Structure(db: DatabaseSync) {
   }
 
   const expectedIndexes = {
-    sessions: { sessions_user: ['tenant_id', 'user_id'], sessions_expiry: ['expires_at'] },
-    audit: { audit_tenant_date: ['tenant_id', 'at', 'id'] },
+    sessions: {
+      sessions_user: ['tenant_id', 'user_id'],
+      sessions_expiry: ['expires_at'],
+      ...(sessionAuditContext ? { sessions_id: ['id'] } : {}),
+    },
+    audit: {
+      audit_tenant_date: ['tenant_id', 'at', 'id'],
+      ...(sessionAuditContext ? { audit_tenant_request: ['tenant_id', 'request_id'] } : {}),
+    },
     users: { users_principal: ['principal_id'] },
     tenant_memberships: { tenant_memberships_principal: ['principal_id', 'tenant_id'] },
   }
@@ -590,8 +767,8 @@ function validateVersion2Structure(db: DatabaseSync) {
   }
 }
 
-function validateVersion3Structure(db: DatabaseSync) {
-  validateVersion2Structure(db)
+function validateVersion3Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion2Structure(db, options)
   assertTableColumns(db, 'role_scopes', [
     { name: 'tenant_id', type: 'TEXT', notnull: 1, pk: 1 },
     { name: 'role_code', type: 'TEXT', notnull: 1, pk: 2 },
@@ -614,6 +791,8 @@ function validateVersion3Structure(db: DatabaseSync) {
     { name: 'decision_reason', type: 'TEXT', notnull: 0, pk: 0 },
     { name: 'created_at', type: 'TEXT', notnull: 1, pk: 0 },
     { name: 'decided_at', type: 'TEXT', notnull: 0, pk: 0 },
+    ...(options.accessLifecycle ? [{ name: 'expires_at', type: 'TEXT', notnull: 0, pk: 0 }] : []),
+    ...(options.workflow ? [{ name: 'workflow_json', type: 'TEXT', notnull: 1, pk: 0 }] : []),
   ])
   if (JSON.stringify(uniqueKeys(db, 'role_scopes')) !== JSON.stringify(['tenant_id,role_code'])) {
     throw new Error('Enterprise role_scopes primary key is unsupported')
@@ -630,8 +809,8 @@ function validateVersion3Structure(db: DatabaseSync) {
   }
 }
 
-function validateVersion4Structure(db: DatabaseSync) {
-  validateVersion3Structure(db)
+function validateVersion4Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion3Structure(db, options)
   assertTableColumns(db, 'totp_credentials', [
     { name: 'principal_id', type: 'TEXT', notnull: 0, pk: 1 },
     { name: 'secret_ciphertext', type: 'TEXT', notnull: 1, pk: 0 },
@@ -685,8 +864,8 @@ function validateVersion4Structure(db: DatabaseSync) {
     throw new Error('Enterprise TOTP credential state constraint is unsupported')
 }
 
-function validateVersion5Structure(db: DatabaseSync) {
-  validateVersion4Structure(db)
+function validateVersion5Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion4Structure(db, options)
   assertTableColumns(db, 'platform_admins', [
     { name: 'principal_id', type: 'TEXT', notnull: 0, pk: 1 },
     { name: 'granted_at', type: 'TEXT', notnull: 1, pk: 0 },
@@ -700,8 +879,8 @@ function validateVersion5Structure(db: DatabaseSync) {
     throw new Error('Enterprise platform administrator foreign key is unsupported')
 }
 
-function validateVersion6Structure(db: DatabaseSync) {
-  validateVersion5Structure(db)
+function validateVersion6Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion5Structure(db, options)
   // Compare the stored definitions to the immutable DDL, including composite foreign keys,
   // check constraints and index ordering that table_info alone cannot verify.
   const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
@@ -714,8 +893,8 @@ function validateVersion6Structure(db: DatabaseSync) {
   }
 }
 
-function validateVersion7Structure(db: DatabaseSync) {
-  validateVersion6Structure(db)
+function validateVersion7Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion6Structure(db, options)
   const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
   for (const statement of ASSISTANT_SCHEMA_SQL) {
     const name = /^CREATE (?:TABLE|INDEX) (\w+)/.exec(statement)?.[1]
@@ -726,8 +905,8 @@ function validateVersion7Structure(db: DatabaseSync) {
   }
 }
 
-function validateVersion8Structure(db: DatabaseSync) {
-  validateVersion7Structure(db)
+function validateVersion8Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion7Structure(db, options)
   const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
   const migration = ENTERPRISE_MIGRATIONS[7]
   for (const statement of migration.sql.split(';')) {
@@ -739,6 +918,107 @@ function validateVersion8Structure(db: DatabaseSync) {
     if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(trimmed))
       throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
   }
+}
+
+function validateVersion9Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion8Structure(db, { ...options, sessionAuditContext: true })
+  if (
+    !hasColumns(db, 'sessions', ['id', 'csrf_hash', 'created_at', 'last_seen_at', 'ip_address', 'user_agent']) ||
+    !hasColumns(db, 'audit', [
+      'request_id',
+      'principal_id',
+      'ip_address',
+      'user_agent',
+      'outcome',
+      'before_json',
+      'after_json',
+    ])
+  )
+    throw new Error('Enterprise schema v9 is missing session or audit context columns')
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all() as { name: string }[]).map(
+      ({ name }) => name
+    )
+  )
+  if (!indexes.has('sessions_id') || !indexes.has('audit_tenant_request'))
+    throw new Error('Enterprise schema v9 is missing session or audit indexes')
+}
+
+function validateVersion10Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion9Structure(db, options)
+  const lookup = db.prepare("SELECT sql FROM sqlite_schema WHERE type IN ('table', 'index') AND name=?")
+  const migration = ENTERPRISE_MIGRATIONS[9]
+  for (const statement of migration.sql.split(';')) {
+    const trimmed = statement.trim()
+    if (!trimmed) continue
+    const name = /^CREATE (?:UNIQUE )?(?:TABLE|INDEX) (\w+)/.exec(trimmed)?.[1]
+    if (!name) throw new Error('Unsupported OIDC migration statement')
+    const stored = lookup.get(name)
+    if (typeof stored?.sql !== 'string' || normalizeSql(stored.sql) !== normalizeSql(trimmed))
+      throw new Error(`Enterprise schema object ${name} is missing or has an unsupported definition`)
+  }
+}
+
+function validateVersion11Structure(db: DatabaseSync, options: StructureOptions = {}) {
+  validateVersion10Structure(db, { ...options, accessLifecycle: true })
+  if (
+    !hasColumns(db, 'notifications', [
+      'id',
+      'tenant_id',
+      'recipient_id',
+      'kind',
+      'title',
+      'body',
+      'resource',
+      'resource_id',
+      'read',
+      'created_at',
+    ])
+  )
+    throw new Error('Enterprise schema v11 is missing notifications columns')
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all() as { name: string }[]).map(
+      ({ name }) => name
+    )
+  )
+  if (!indexes.has('notifications_recipient_date') || !indexes.has('access_requests_tenant_date'))
+    throw new Error('Enterprise schema v11 is missing access or notification indexes')
+}
+
+function validateVersion12Structure(db: DatabaseSync) {
+  validateVersion11Structure(db, { workflow: true })
+  if (
+    !hasColumns(db, 'access_request_comments', [
+      'id',
+      'tenant_id',
+      'request_id',
+      'actor_id',
+      'actor_email',
+      'body',
+      'created_at',
+    ])
+  )
+    throw new Error('Enterprise schema v12 is missing access request comments')
+  if (
+    !hasColumns(db, 'access_request_attachments', [
+      'id',
+      'tenant_id',
+      'request_id',
+      'actor_id',
+      'name',
+      'content_type',
+      'size_bytes',
+      'created_at',
+    ])
+  )
+    throw new Error('Enterprise schema v12 is missing access request attachments')
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all() as { name: string }[]).map(
+      ({ name }) => name
+    )
+  )
+  if (!indexes.has('access_request_comments_request') || !indexes.has('access_request_attachments_request'))
+    throw new Error('Enterprise schema v12 is missing workflow indexes')
 }
 
 function validateLegacyV1(db: DatabaseSync) {
@@ -850,6 +1130,10 @@ export function getEnterpriseMigrationStatus(db: DatabaseSync): EnterpriseMigrat
   else if (userVersion === 6) validateVersion6Structure(db)
   else if (userVersion === 7) validateVersion7Structure(db)
   else if (userVersion === 8) validateVersion8Structure(db)
+  else if (userVersion === 9) validateVersion9Structure(db)
+  else if (userVersion === 10) validateVersion10Structure(db)
+  else if (userVersion === 11) validateVersion11Structure(db)
+  else if (userVersion === 12) validateVersion12Structure(db)
 
   return {
     userVersion,

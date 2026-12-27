@@ -50,13 +50,15 @@ async function fixture(t) {
     listening.once('error', reject)
   })
   const base = `http://127.0.0.1:${server.address().port}/api`
-  async function request(method, endpoint, token, body, tenant) {
+  async function request(method, endpoint, token, body, tenant, extraHeaders = {}) {
     const response = await fetch(base + endpoint, {
       method,
       headers: {
         'Content-Type': 'application/json',
+        'X-Session-Transport': 'bearer',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(tenant ? { 'X-Tenant-ID': tenant } : {}),
+        ...extraHeaders,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
@@ -91,6 +93,7 @@ async function fixture(t) {
     admin,
     service,
     createMember,
+    base,
     advance: (elapsed) => {
       now += elapsed
     },
@@ -166,6 +169,35 @@ test('tenant-bound sessions isolate list, record, write, audit and spoofed heade
   const audit = await f.request('GET', '/admin/audit', beta.token)
   assert.deepEqual(new Set(audit.body.items.map((row) => row.recordId)), new Set(['beta', beta.user.id]))
   assert.equal(alphaUsers.headers.get('cache-control'), 'no-store')
+})
+test('audit list filters, request correlation fields, and export follow the same query', async (t) => {
+  const f = await fixture(t)
+  const listed = await f.request('GET', '/admin/audit?page=1&pageSize=50', f.admin.token)
+  assert.equal(listed.status, 200)
+  const loginRow = listed.body.items.find((row) => row.action === 'login')
+  assert.ok(loginRow?.requestId)
+  assert.equal(loginRow.outcome, 'success')
+  const action = loginRow.action
+  const filtered = await f.request(
+    'GET',
+    `/admin/audit?page=1&pageSize=50&filters[action]=${encodeURIComponent(action)}`,
+    f.admin.token
+  )
+  assert.equal(filtered.status, 200)
+  assert.ok(filtered.body.total >= 1)
+  assert.ok(filtered.body.items.every((row) => row.action === action))
+  const denied = await f.request('GET', '/admin/audit?outcome=denied', f.admin.token)
+  assert.equal(denied.status, 200)
+  const exported = await f.request(
+    'GET',
+    `/admin/audit/export?format=json&filters[action]=${encodeURIComponent(action)}`,
+    f.admin.token
+  )
+  assert.equal(exported.status, 200)
+  assert.equal(exported.body.total, filtered.body.total)
+  assert.equal(exported.body.items.length, filtered.body.total)
+  assert.equal((await f.request('GET', '/admin/audit?from=not-a-date', f.admin.token)).status, 400)
+  assert.equal((await f.request('GET', '/admin/users?filters[action]=update', f.admin.token)).status, 400)
 })
 
 test('only a designated platform administrator can manage tenant records', async (t) => {
@@ -981,6 +1013,417 @@ test('password reset is accepted anonymously and applied only by another adminis
   )
   const restored = await f.login('alpha', 'admin@example.com', nextPassword)
   assert.ok(restored.token)
+})
+
+test('browser login sets an HttpOnly cookie, omits the token, and requires CSRF on writes', async (t) => {
+  const f = await fixture(t)
+  const login = await fetch(`${f.base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tenantId: 'alpha', email: 'admin@example.com', password: adminPassword }),
+  })
+  assert.equal(login.status, 200)
+  const body = await login.json()
+  assert.equal(body.token, undefined)
+  assert.equal(typeof body.csrfToken, 'string')
+  assert.equal(typeof body.sessionId, 'string')
+  const cookie = login.headers.getSetCookie?.().join('; ') || login.headers.get('set-cookie') || ''
+  assert.match(cookie, /enterprise_session=/)
+  assert.match(cookie, /HttpOnly/)
+  const denied = await fetch(`${f.base}/admin/roles`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: cookie.split(';')[0],
+      'X-Tenant-ID': 'alpha',
+    },
+    body: JSON.stringify({ name: 'No CSRF', code: 'nocsrf', permissions: ['home:read'] }),
+  })
+  assert.equal(denied.status, 403)
+  const deniedAudit = await fetch(`${f.base}/admin/audit?outcome=denied&pageSize=20`, {
+    headers: { Cookie: cookie.split(';')[0], 'X-Tenant-ID': 'alpha' },
+  })
+  assert.equal(deniedAudit.status, 200)
+  const deniedRows = (await deniedAudit.json()).items.filter((row) => row.outcome === 'denied')
+  assert.ok(deniedRows.length > 0)
+  assert.ok(deniedRows.every((row) => typeof row.recordId === 'string' && row.recordId.trim()))
+  const allowed = await fetch(`${f.base}/admin/roles`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: cookie.split(';')[0],
+      'X-Tenant-ID': 'alpha',
+      'X-CSRF-Token': body.csrfToken,
+    },
+    body: JSON.stringify({ name: 'With CSRF', code: 'withcsrf', permissions: ['home:read'] }),
+  })
+  assert.equal(allowed.status, 201)
+  const listed = await fetch(`${f.base}/auth/sessions`, {
+    headers: { Cookie: cookie.split(';')[0], 'X-Tenant-ID': 'alpha' },
+  })
+  assert.equal(listed.status, 200)
+  const sessions = await listed.json()
+  assert.equal(
+    sessions.some((session) => session.id === body.sessionId && session.current === true),
+    true
+  )
+})
+
+test('requester can cancel a pending access request and expired requests cannot be approved', async (t) => {
+  const f = await fixture(t)
+  const operator = await f.createMember(['home:read', 'role:*', 'user:read', 'access:read', 'access:approve'])
+  const role = await f.request('POST', '/admin/roles', operator.session.token, {
+    name: 'Cancelable',
+    code: 'cancelable',
+    permissions: [],
+  })
+  assert.equal(role.status, 201)
+  const change = { kind: 'role', targetId: role.body.id, change: { permissions: ['user:read'] } }
+  const preview = await f.request('POST', '/admin/access-requests/preview', operator.session.token, change)
+  const proposal = await f.request('POST', '/admin/access-requests', operator.session.token, {
+    ...change,
+    reason: 'Need a reviewer',
+    fingerprint: preview.body.fingerprint,
+  })
+  assert.equal(proposal.status, 201)
+  assert.equal(proposal.body.status, 'pending')
+  assert.ok(proposal.body.expiresAt)
+  const inbox = await f.request('GET', '/admin/notifications', f.admin.token)
+  assert.equal(inbox.status, 200)
+  assert.ok(inbox.body.items.some((item) => item.kind === 'access_pending' && item.resourceId === proposal.body.id))
+  const cancelled = await f.request('POST', `/admin/access-requests/${proposal.body.id}/cancel`, operator.session.token)
+  assert.equal(cancelled.status, 200)
+  assert.equal(cancelled.body.status, 'cancelled')
+  assert.equal(
+    (
+      await f.request('POST', `/admin/access-requests/${proposal.body.id}/decision`, f.admin.token, {
+        decision: 'approve',
+        reason: 'Too late',
+      })
+    ).status,
+    409
+  )
+  const again = await f.request('POST', '/admin/access-requests', operator.session.token, {
+    ...change,
+    reason: 'Need a reviewer again',
+    fingerprint: preview.body.fingerprint,
+  })
+  assert.equal(again.status, 201)
+  f.advance(72 * 60 * 60 * 1000 + 1)
+  const operatorSession = await f.login('alpha', 'reader@example.com')
+  const adminSession = await f.login()
+  const listed = await f.request('GET', '/admin/access-requests?status=expired', operatorSession.token)
+  assert.equal(listed.status, 200)
+  assert.ok(listed.body.items.some((item) => item.id === again.body.id && item.status === 'expired'))
+  assert.equal(
+    (
+      await f.request('POST', `/admin/access-requests/${again.body.id}/decision`, adminSession.token, {
+        decision: 'approve',
+        reason: 'Expired',
+      })
+    ).status,
+    409
+  )
+})
+
+async function createNamedMember(f, code, email, permissions, scopes) {
+  const governance = await f.request('GET', '/admin/access-governance', f.admin.token)
+  assert.equal(governance.status, 200)
+  const gated = governance.body.requiresApproval === true
+  const role = await f.request('POST', '/admin/roles', f.admin.token, {
+    name: code,
+    code,
+    permissions: gated ? [] : permissions,
+    ...(!gated && scopes ? { scopes } : {}),
+  })
+  assert.equal(role.status, 201)
+  const member = await f.request('POST', '/admin/users', f.admin.token, {
+    name: code,
+    email,
+    role: code,
+    status: 'active',
+    password: adminPassword,
+  })
+  assert.equal(member.status, 201)
+  let granted = role.body
+  if (gated && (permissions.length > 0 || scopes)) {
+    const change = {
+      kind: 'role',
+      targetId: role.body.id,
+      change: { permissions, scopes: scopes ?? {} },
+    }
+    const preview = await f.request('POST', '/admin/access-requests/preview', f.admin.token, change)
+    assert.equal(preview.status, 200)
+    const proposal = await f.request('POST', '/admin/access-requests', f.admin.token, {
+      ...change,
+      reason: `Grant ${code}`,
+      fingerprint: preview.body.fingerprint,
+    })
+    assert.equal(proposal.status, 201)
+    const roles = await f.request('GET', '/admin/roles?page=1&pageSize=200', f.admin.token)
+    const users = await f.request('GET', '/admin/users?page=1&pageSize=200', f.admin.token)
+    const reviewerCodes = new Set(
+      roles.body.items
+        .filter((item) =>
+          item.permissions.some(
+            (permission) => permission === '*:*' || permission === 'access:*' || permission === 'access:approve'
+          )
+        )
+        .map((item) => item.code)
+    )
+    const reviewer = users.body.items.find(
+      (item) => item.email !== 'admin@example.com' && item.status === 'active' && reviewerCodes.has(item.role)
+    )
+    assert.ok(reviewer)
+    const reviewerSession = await f.login('alpha', reviewer.email)
+    const decided = await f.request(
+      'POST',
+      `/admin/access-requests/${proposal.body.id}/decision`,
+      reviewerSession.token,
+      { decision: 'approve', reason: `Approved ${code}` }
+    )
+    assert.equal(decided.status, 200)
+    granted = (await f.request('GET', `/admin/roles/${role.body.id}`, f.admin.token)).body
+  }
+  return { user: member.body, role: granted, session: await f.login('alpha', email) }
+}
+
+test('opportunity stage changes can go through independent approval', async (t) => {
+  const f = await fixture(t)
+  const reviewer = await createNamedMember(f, 'opp_reviewer', 'opp-reviewer@example.com', [
+    'home:read',
+    'access:read',
+    'access:approve',
+    'crm:read',
+  ])
+  const customer = await f.request('POST', '/admin/crm/customers', f.admin.token, {
+    company: 'Northwind',
+    contact: 'Ada',
+    email: 'ada@example.test',
+  })
+  assert.equal(customer.status, 201)
+  const deal = await f.request('POST', '/admin/crm/opportunities', f.admin.token, {
+    customerId: customer.body.id,
+    title: 'Renewal',
+    amount: '120.00',
+    expectedCloseOn: '2028-02-29',
+  })
+  assert.equal(deal.status, 201)
+  const change = {
+    kind: 'opportunity',
+    targetId: deal.body.id,
+    change: { expectedStage: 'discovery', stage: 'proposal' },
+  }
+  const preview = await f.request('POST', '/admin/access-requests/preview', f.admin.token, change)
+  assert.equal(preview.status, 200)
+  assert.equal(preview.body.kind, 'opportunity')
+  const proposal = await f.request('POST', '/admin/access-requests', f.admin.token, {
+    ...change,
+    reason: 'Need a second reviewer for the stage change',
+    fingerprint: preview.body.fingerprint,
+  })
+  assert.equal(proposal.status, 201)
+  assert.equal(proposal.body.status, 'pending')
+  assert.equal(proposal.body.workflow.mode, 'single')
+  const approved = await f.request(
+    'POST',
+    `/admin/access-requests/${proposal.body.id}/decision`,
+    reviewer.session.token,
+    { decision: 'approve', reason: 'Stage looks correct' }
+  )
+  assert.equal(approved.status, 200)
+  assert.equal(approved.body.status, 'approved')
+  const updated = await f.request('GET', `/admin/crm/opportunities/${deal.body.id}`, f.admin.token)
+  assert.equal(updated.body.stage, 'proposal')
+})
+
+test('n-of-m and serial workflows stay pending until quorum or steps complete', async (t) => {
+  const f = await fixture(t)
+  const first = await createNamedMember(f, 'reviewer_one', 'reviewer-one@example.com', [
+    'home:read',
+    'access:read',
+    'access:approve',
+  ])
+  const second = await createNamedMember(f, 'reviewer_two', 'reviewer-two@example.com', [
+    'home:read',
+    'access:read',
+    'access:approve',
+  ])
+  const operator = await createNamedMember(f, 'operator', 'operator@example.com', [
+    'home:read',
+    'role:*',
+    'user:read',
+    'access:read',
+  ])
+  const role = await f.request('POST', '/admin/roles', f.admin.token, {
+    name: 'Scoped',
+    code: 'scoped',
+    permissions: [],
+  })
+  assert.equal(role.status, 201)
+  const change = {
+    kind: 'role',
+    targetId: role.body.id,
+    change: { permissions: ['home:read'], scopes: {} },
+  }
+  const preview = await f.request('POST', '/admin/access-requests/preview', operator.session.token, change)
+  assert.equal(preview.status, 200)
+  const quorum = await f.request('POST', '/admin/access-requests', operator.session.token, {
+    ...change,
+    reason: 'Need two reviewers',
+    fingerprint: preview.body.fingerprint,
+    workflow: { mode: 'n_of_m', required: 2 },
+    approverIds: [first.user.id, second.user.id],
+  })
+  assert.equal(quorum.status, 201)
+  const partial = await f.request('POST', `/admin/access-requests/${quorum.body.id}/decision`, first.session.token, {
+    decision: 'approve',
+    reason: 'First approval',
+  })
+  assert.equal(partial.status, 200)
+  assert.equal(partial.body.status, 'pending')
+  assert.equal(partial.body.workflow.approvals.length, 1)
+  const complete = await f.request('POST', `/admin/access-requests/${quorum.body.id}/decision`, second.session.token, {
+    decision: 'approve',
+    reason: 'Second approval',
+  })
+  assert.equal(complete.status, 200)
+  assert.equal(complete.body.status, 'approved')
+
+  const serialRole = await f.request('POST', '/admin/roles', f.admin.token, {
+    name: 'Serial',
+    code: 'serial_role',
+    permissions: [],
+  })
+  const serialChange = {
+    kind: 'role',
+    targetId: serialRole.body.id,
+    change: { permissions: ['home:read'], scopes: {} },
+  }
+  const serialPreview = await f.request('POST', '/admin/access-requests/preview', operator.session.token, serialChange)
+  const serial = await f.request('POST', '/admin/access-requests', operator.session.token, {
+    ...serialChange,
+    reason: 'Need serial review',
+    fingerprint: serialPreview.body.fingerprint,
+    workflow: { mode: 'serial', steps: 2 },
+    approverIds: [first.user.id, second.user.id],
+  })
+  assert.equal(serial.status, 201)
+  const step = await f.request('POST', `/admin/access-requests/${serial.body.id}/decision`, first.session.token, {
+    decision: 'approve',
+    reason: 'Step one',
+  })
+  assert.equal(step.body.status, 'pending')
+  assert.equal(step.body.workflow.step, 1)
+  const finished = await f.request('POST', `/admin/access-requests/${serial.body.id}/decision`, second.session.token, {
+    decision: 'approve',
+    reason: 'Step two',
+  })
+  assert.equal(finished.body.status, 'approved')
+})
+
+test('access requests accept comments, attachment metadata and reviewer transfer', async (t) => {
+  const f = await fixture(t)
+  const operator = await createNamedMember(f, 'commenter', 'commenter@example.com', [
+    'home:read',
+    'role:*',
+    'user:read',
+    'access:read',
+    'access:approve',
+  ])
+  const reviewer = await createNamedMember(f, 'delegate', 'delegate@example.com', [
+    'home:read',
+    'access:read',
+    'access:approve',
+  ])
+  const role = await f.request('POST', '/admin/roles', f.admin.token, {
+    name: 'Commented',
+    code: 'commented',
+    permissions: [],
+  })
+  const change = {
+    kind: 'role',
+    targetId: role.body.id,
+    change: { permissions: ['home:read'], scopes: {} },
+  }
+  const preview = await f.request('POST', '/admin/access-requests/preview', operator.session.token, change)
+  const proposal = await f.request('POST', '/admin/access-requests', operator.session.token, {
+    ...change,
+    reason: 'Please review with notes',
+    fingerprint: preview.body.fingerprint,
+  })
+  const commented = await f.request(
+    'POST',
+    `/admin/access-requests/${proposal.body.id}/comments`,
+    operator.session.token,
+    { body: 'Adding context for the reviewer' }
+  )
+  assert.equal(commented.status, 201)
+  assert.equal(commented.body.comments.length, 1)
+  const attached = await f.request(
+    'POST',
+    `/admin/access-requests/${proposal.body.id}/attachments`,
+    operator.session.token,
+    { name: 'brief.pdf', contentType: 'application/pdf', sizeBytes: 2048 }
+  )
+  assert.equal(attached.status, 201)
+  assert.equal(attached.body.attachments[0].name, 'brief.pdf')
+  const transferred = await f.request('POST', `/admin/access-requests/${proposal.body.id}/transfer`, f.admin.token, {
+    delegatedTo: reviewer.user.id,
+  })
+  assert.equal(transferred.status, 200)
+  assert.equal(transferred.body.workflow.delegatedTo, reviewer.user.id)
+  const detail = await f.request('GET', `/admin/access-requests/${proposal.body.id}`, reviewer.session.token)
+  assert.equal(detail.status, 200)
+  assert.equal(detail.body.comments.length, 1)
+  assert.equal(detail.body.attachments.length, 1)
+})
+
+test('CRM deny, owner scope and email redaction follow role scopes', async (t) => {
+  const f = await fixture(t)
+  const owner = await createNamedMember(f, 'crm_owner', 'crm-owner@example.com', [
+    'home:read',
+    'crm:read',
+    'crm:create',
+  ])
+  const other = await createNamedMember(f, 'crm_other', 'crm-other@example.com', [
+    'home:read',
+    'crm:read',
+    'crm:create',
+  ])
+  const denied = await createNamedMember(f, 'crm_denied', 'crm-denied@example.com', ['home:read', 'crm:read'], {
+    customer: { mode: 'deny', ids: [] },
+  })
+  const scoped = await createNamedMember(f, 'crm_self', 'crm-self@example.com', ['home:read', 'crm:read'], {
+    customer: { mode: 'global', ids: [], owner: 'self' },
+  })
+  const redacted = await createNamedMember(f, 'crm_hidden', 'crm-hidden@example.com', [
+    'home:read',
+    'crm:read',
+    'deny:crm:email',
+  ])
+  const own = await f.request('POST', '/admin/crm/customers', owner.session.token, {
+    company: 'Owned Co',
+    contact: 'Owner',
+    email: 'owner@example.test',
+  })
+  assert.equal(own.status, 201)
+  const foreign = await f.request('POST', '/admin/crm/customers', other.session.token, {
+    company: 'Other Co',
+    contact: 'Other',
+    email: 'other@example.test',
+  })
+  assert.equal(foreign.status, 201)
+  assert.equal((await f.request('GET', '/admin/crm/customers', denied.session.token)).status, 403)
+  const visible = await f.request('GET', '/admin/crm/customers', scoped.session.token)
+  assert.equal(visible.status, 200)
+  assert.equal(visible.body.total, 0)
+  const team = await f.request('GET', '/admin/crm/customers', owner.session.token)
+  assert.equal(team.body.total, 2)
+  assert.equal(team.body.items.find((item) => item.id === own.body.id).email, 'owner@example.test')
+  const hidden = await f.request('GET', `/admin/crm/customers/${own.body.id}`, redacted.session.token)
+  assert.equal(hidden.status, 200)
+  assert.equal(hidden.body.email, '')
 })
 
 test('production configuration refuses volatile/serverless storage and validates session TTL', () => {

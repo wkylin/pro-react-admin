@@ -15,7 +15,7 @@ export function filterNotifications(items: Notification[], query: NotificationLi
         (query.status === 'all' || item.read === (query.status === 'read'))
     )
     .sort((left, right) => {
-      const order = left.time.localeCompare(right.time) || left.id - right.id
+      const order = left.time.localeCompare(right.time) || String(left.id).localeCompare(String(right.id))
       return query.sort === 'oldest' ? order : -order
     })
 }

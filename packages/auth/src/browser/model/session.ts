@@ -14,20 +14,26 @@ const sessionKeys = [
 ] as const
 
 export const SESSION_CHANGED_EVENT = 'pro-react-admin:session-changed'
+const CSRF_STORAGE_KEY = 'enterprise_csrf'
 
 export interface EnterpriseSession {
-  token: string
+  token?: string
   tenantId: string
   expiresAt: number
+  sessionId?: string
+  csrfToken?: string
   user: { id: string; name: string; email: string }
 }
+
+const enterpriseSentinel = (session: EnterpriseSession) => `enterprise:${session.tenantId}:${session.user.id}`
+
 export function parseEnterpriseSession(value: unknown): EnterpriseSession {
   if (!value || typeof value !== 'object') throw new Error('无效的业务会话')
   const session = value as Record<string, unknown>
   const user = session.user as Record<string, unknown> | undefined
   if (
-    typeof session.token !== 'string' ||
-    !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
+    (session.token !== undefined &&
+      (typeof session.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(session.token))) ||
     typeof session.tenantId !== 'string' ||
     !/^[a-z][a-z0-9_-]*$/.test(session.tenantId) ||
     typeof session.expiresAt !== 'number' ||
@@ -39,12 +45,34 @@ export function parseEnterpriseSession(value: unknown): EnterpriseSession {
   )
     throw new Error('无效的业务会话')
   return {
-    token: session.token,
+    ...(typeof session.token === 'string' ? { token: session.token } : {}),
     tenantId: session.tenantId,
     expiresAt: session.expiresAt,
+    ...(typeof session.sessionId === 'string' ? { sessionId: session.sessionId } : {}),
+    ...(typeof session.csrfToken === 'string' ? { csrfToken: session.csrfToken } : {}),
     user: { id: user.id, name: user.name, email: user.email },
   }
 }
+
+export function readCsrfToken(): string | null {
+  try {
+    const stored = sessionStorage.getItem(CSRF_STORAGE_KEY)
+    if (stored) return stored
+  } catch {
+    /* sessionStorage may be unavailable. */
+  }
+  return readEnterpriseSession()?.csrfToken ?? null
+}
+
+export function saveCsrfToken(token: string | undefined): void {
+  try {
+    if (token) sessionStorage.setItem(CSRF_STORAGE_KEY, token)
+    else sessionStorage.removeItem(CSRF_STORAGE_KEY)
+  } catch {
+    /* sessionStorage may be unavailable. */
+  }
+}
+
 export function readEnterpriseSession(): EnterpriseSession | null {
   try {
     const raw = localStorage.getItem('enterprise_session')
@@ -57,18 +85,17 @@ export function readEnterpriseSession(): EnterpriseSession | null {
 }
 export function saveEnterpriseSession(session: EnterpriseSession): void {
   if (session.expiresAt <= Date.now()) throw new Error('业务会话已过期')
-  // Persist once before notifying consumers; an unavailable storage leaves the user signed out.
-  localStorage.setItem('enterprise_session', JSON.stringify(session))
+  const { token: _token, csrfToken, ...metadata } = session
+  localStorage.setItem('enterprise_session', JSON.stringify(metadata))
+  saveCsrfToken(csrfToken)
   for (const key of sessionKeys) if (key !== 'enterprise_session') localStorage.removeItem(key)
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
 }
 export function getSessionIdentity(): string {
   const session = readEnterpriseSession()
-  return session ? `tenant:${session.tenantId}|token:${session.token}` : `token:${readStoredToken() || ''}`
+  return session ? `tenant:${session.tenantId}|user:${session.user.id}` : `token:${readStoredToken() || ''}`
 }
 
-// A session is shared by the whole tab, so subscribers also share its browser
-// listeners and expiration timer. Each subscription remains independently removable.
 const sessionSubscribers = new Set<{ listener: () => void }>()
 let sessionExpiry: ReturnType<typeof setTimeout> | undefined
 
@@ -79,9 +106,8 @@ function scheduleSessionExpiry() {
   if (!session) return
   sessionExpiry = setTimeout(
     () => {
-      // A session renewed in another tab must not be cleared by this old timer.
       const current = readEnterpriseSession()
-      if (current?.token === session.token) sessionChanged()
+      if (current?.user.id === session.user.id && current.tenantId === session.tenantId) sessionChanged()
       else if (!current) clearSession()
     },
     Math.max(1, Math.min(session.expiresAt - Date.now() + 1, 2_147_483_647))
@@ -95,7 +121,6 @@ function sessionChanged() {
     try {
       subscriber.listener()
     } catch (error) {
-      // A browser event reports a throwing listener without stopping its siblings.
       if (typeof window.reportError === 'function') window.reportError(error)
       else
         setTimeout(() => {
@@ -137,11 +162,13 @@ export function getRequestIdentity(authorization?: string): string {
 
 export function readStoredToken(): string | null {
   try {
-    if (localStorage.getItem('enterprise_session')) return readEnterpriseSession()?.token ?? null
+    if (localStorage.getItem('enterprise_session')) {
+      const session = readEnterpriseSession()
+      return session ? enterpriseSentinel(session) : null
+    }
   } catch {
     return null
   }
-  // Legacy demo credentials are never an authentication fallback in tenant mode.
   if (!getEnvBool('REACT_APP_USE_MOCK', false)) return null
   try {
     const stored = localStorage.getItem('github_demo_user')
@@ -197,6 +224,7 @@ export function clearSession(): void {
       /* Storage may be unavailable. */
     }
   }
+  saveCsrfToken(undefined)
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
 }
 

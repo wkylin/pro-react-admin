@@ -208,7 +208,97 @@ const PASSWORD_RESET_SCHEMA_SQL = [
   `CREATE UNIQUE INDEX password_reset_requests_pending ON password_reset_requests(tenant_id, user_id) WHERE status = 'pending'`,
 ] as const
 
-export const POSTGRES_SCHEMA_VERSION = 5
+const SESSION_AUDIT_CONTEXT_SQL = [
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id text`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS csrf_hash text`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at double precision`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_seen_at double precision`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ip_address text`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS user_agent text`,
+  `UPDATE sessions SET id = md5(hash) WHERE id IS NULL`,
+  `UPDATE sessions SET created_at = expires_at WHERE created_at IS NULL`,
+  `UPDATE sessions SET last_seen_at = expires_at WHERE last_seen_at IS NULL`,
+  `ALTER TABLE sessions ALTER COLUMN id SET NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS sessions_id ON sessions(id)`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS request_id text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS principal_id text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS ip_address text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS user_agent text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS outcome text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS before_json text`,
+  `ALTER TABLE audit ADD COLUMN IF NOT EXISTS after_json text`,
+  `CREATE INDEX IF NOT EXISTS audit_tenant_request ON audit(tenant_id, request_id)`,
+] as const
+
+const OIDC_SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS identity_bindings (
+    principal_id text NOT NULL REFERENCES principals(id) ON DELETE CASCADE,
+    issuer text NOT NULL,
+    subject text NOT NULL,
+    created_at text NOT NULL,
+    PRIMARY KEY (issuer, subject),
+    UNIQUE (principal_id, issuer)
+  )`,
+  `CREATE TABLE IF NOT EXISTS oidc_login_states (
+    state_hash text PRIMARY KEY,
+    nonce text NOT NULL,
+    code_verifier text NOT NULL,
+    tenant_id text NOT NULL,
+    purpose text NOT NULL CHECK (purpose IN ('login', 'bind', 'totp')),
+    principal_id text,
+    redirect_uri text NOT NULL,
+    expires_at double precision NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS oidc_login_states_expiry ON oidc_login_states(expires_at)`,
+] as const
+
+const ACCESS_LIFECYCLE_SQL = [
+  `ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_status_check`,
+  `ALTER TABLE access_requests ADD CONSTRAINT access_requests_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'stale', 'cancelled', 'expired'))`,
+  `ALTER TABLE access_requests ADD COLUMN IF NOT EXISTS expires_at text`,
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id text PRIMARY KEY,
+    tenant_id text NOT NULL REFERENCES tenants(id),
+    recipient_id text NOT NULL,
+    kind text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    resource text,
+    resource_id text,
+    read integer NOT NULL CHECK (read IN (0, 1)),
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS notifications_recipient_date ON notifications(tenant_id, recipient_id, created_at DESC, id)`,
+] as const
+
+const WORKFLOW_SQL = [
+  `ALTER TABLE access_requests DROP CONSTRAINT IF EXISTS access_requests_kind_check`,
+  `ALTER TABLE access_requests ADD CONSTRAINT access_requests_kind_check CHECK (kind IN ('role', 'user', 'opportunity'))`,
+  `ALTER TABLE access_requests ADD COLUMN IF NOT EXISTS workflow_json text NOT NULL DEFAULT '{"mode":"single","required":1,"step":0,"steps":1,"approverIds":[],"approvals":[],"delegatedTo":null}'`,
+  `CREATE TABLE IF NOT EXISTS access_request_comments (
+    id text PRIMARY KEY,
+    tenant_id text NOT NULL REFERENCES tenants(id),
+    request_id text NOT NULL,
+    actor_id text NOT NULL,
+    actor_email text NOT NULL,
+    body text NOT NULL,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS access_request_comments_request ON access_request_comments(tenant_id, request_id, created_at, id)`,
+  `CREATE TABLE IF NOT EXISTS access_request_attachments (
+    id text PRIMARY KEY,
+    tenant_id text NOT NULL REFERENCES tenants(id),
+    request_id text NOT NULL,
+    actor_id text NOT NULL,
+    name text NOT NULL,
+    content_type text NOT NULL,
+    size_bytes integer NOT NULL,
+    created_at text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS access_request_attachments_request ON access_request_attachments(tenant_id, request_id, created_at, id)`,
+] as const
+
+export const POSTGRES_SCHEMA_VERSION = 9
 // CRM tables are created by migration 3. Later schema versions must not hide them.
 export const POSTGRES_CRM_SCHEMA_VERSION = 3
 const migrations = [
@@ -217,6 +307,10 @@ const migrations = [
   CRM_SCHEMA_SQL,
   ASSISTANT_SCHEMA_SQL,
   PASSWORD_RESET_SCHEMA_SQL,
+  SESSION_AUDIT_CONTEXT_SQL,
+  OIDC_SCHEMA_SQL,
+  ACCESS_LIFECYCLE_SQL,
+  WORKFLOW_SQL,
 ] as const
 const checksums = migrations.map((statements) => createHash('sha256').update(statements.join('\n')).digest('hex'))
 

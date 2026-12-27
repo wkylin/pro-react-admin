@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import type { ReactNode } from 'react'
 import type { ListQuery } from '@pro-react-admin/data'
 
 const t = (key: string) => key
@@ -24,21 +23,23 @@ jest.doMock('@pro-react-admin/auth/browser', () => ({
   useCheckPermission: () => ({ hasPermission: false }),
   readEnterpriseSession: () => null,
 }))
-jest.doMock('@ant-design/icons', () => ({ PlusOutlined: () => null }))
+jest.doMock('@ant-design/icons', () => ({
+  PlusOutlined: () => null,
+  ReloadOutlined: () => null,
+  SettingOutlined: () => null,
+}))
 jest.doMock('../model/AdministrationProvider', () => ({
   useAdministration: () => ({ provider, demo: true, access: {} }),
 }))
 jest.doMock('../model/useResourceList', () => ({ useResourceList: () => list }))
 jest.doMock('./AccessProposalModal', () => ({ __esModule: true, default: () => null }))
-jest.doMock('./ResourceWorkspace', () => ({
-  __esModule: true,
-  default: ({ searchValue, children }: { searchValue?: string; children: ReactNode }) => (
-    <div>
-      <input aria-label="workspace-search" readOnly value={searchValue ?? ''} />
-      {children}
-    </div>
-  ),
-}))
+jest.doMock('@pro-react-admin/business-ui', () => {
+  const actual = jest.requireActual('@pro-react-admin/business-ui')
+  return {
+    ...actual,
+    useDirtyFormGuard: () => undefined,
+  }
+})
 jest.doMock('antd', () => {
   const actual = jest.requireActual('antd')
   return {
@@ -59,8 +60,12 @@ const UsersPage = require('./UsersPage').default as typeof import('./UsersPage')
 
 test('tenant search input reflects URL restored query', () => {
   query = { page: 1, pageSize: 10, search: 'acme' }
-  render(<TenantsPage />)
-  expect(screen.getByRole('textbox', { name: 'workspace-search' })).toHaveValue('acme')
+  render(
+    <MemoryRouter>
+      <TenantsPage />
+    </MemoryRouter>
+  )
+  expect(screen.getByRole('searchbox', { name: 'admin.search' })).toHaveValue('acme')
 })
 
 test('user table reflects URL restored sort order', () => {

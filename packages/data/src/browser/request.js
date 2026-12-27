@@ -10,6 +10,7 @@ import { requestIdForApi } from './core/requestId'
 const logger = requestRuntime.logger
 const readStoredToken = (...args) => requestRuntime.readStoredToken(...args)
 const readEnterpriseSession = (...args) => requestRuntime.readEnterpriseSession(...args)
+const readCsrfToken = (...args) => requestRuntime.readCsrfToken(...args)
 const getRequestIdentity = (...args) => requestRuntime.getRequestIdentity(...args)
 const handleAuthenticationFailure = (...args) => requestRuntime.handleAuthenticationFailure(...args)
 const showMessage = { error: (content) => requestRuntime.showError(content) }
@@ -217,12 +218,18 @@ const applyTimestampSuffix = (config) => {
 }
 
 const applyAuthorization = (config) => {
+  const enterprise = readEnterpriseSession()
+  if (enterprise) {
+    config.headers['X-Tenant-ID'] = enterprise.tenantId
+    const method = String(config.method || 'GET').toUpperCase()
+    const csrf = readCsrfToken()
+    if (csrf && !['GET', 'HEAD', 'OPTIONS'].includes(method)) config.headers['X-CSRF-Token'] = csrf
+    return
+  }
   if (config.headers.get?.('Authorization') || config.headers.Authorization || config.needToken === false) return
   const token = readStoredToken()
-  if (!token || token.startsWith('github-demo:')) return
+  if (!token || token.startsWith('github-demo:') || token.startsWith('enterprise:')) return
   config.headers.Authorization = `Bearer ${token}`
-  const enterprise = readEnterpriseSession()
-  if (enterprise) config.headers['X-Tenant-ID'] = enterprise.tenantId
 }
 
 const applyDataFormat = (config) => {

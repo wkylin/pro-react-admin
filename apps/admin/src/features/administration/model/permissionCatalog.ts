@@ -60,7 +60,7 @@ function activeRoutePermissionCodes(routes: readonly RouteNode[]) {
         .filter((code) => !code.startsWith('tenant:'))
     ),
   ]
-  if (codes.includes('crm:read')) codes.push('crm:create', 'crm:update')
+  if (codes.includes('crm:read')) codes.push('crm:create', 'crm:update', 'crm:email')
   return codes
 }
 
@@ -72,8 +72,9 @@ export function assignablePermissionCodes(
   const catalog = isShowcaseProject(projectId)
     ? showcasePermissionCodes
     : [...enterprisePermissionCodes, ...activeRoutePermissionCodes(routes)]
+  const denies = catalog.filter((code) => !code.startsWith('deny:')).map((code) => `deny:${code}`)
   // Keep historical grants visible while editing, even if their original route has been removed.
-  return [...new Set([...catalog, ...existing])].sort()
+  return [...new Set([...catalog, ...denies, ...existing])].sort()
 }
 
 export function permissionMatrixGroupsForProject(projectId: string, routes: readonly RouteNode[] = []) {

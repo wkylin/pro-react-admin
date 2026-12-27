@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { useTranslation } from 'react-i18next'
 import { Select, Tag } from 'antd'
 import { ArrowDownRight, ArrowUpRight, CreditCard, Minus, TrendingUp, UserPlus, Users } from 'lucide-react'
@@ -14,7 +14,7 @@ const icons = { revenue: CreditCard, newCustomers: UserPlus, activeAccounts: Use
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const query = useMemo(() => readDashboardQuery(params), [params])
   const locale = i18n.resolvedLanguage === 'zh' ? 'zh-CN' : 'en-US'
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })

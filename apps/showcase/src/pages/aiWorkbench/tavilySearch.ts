@@ -1,4 +1,4 @@
-import { readEnterpriseSession } from '@pro-react-admin/auth/browser'
+import { readCsrfToken, readEnterpriseSession } from '@pro-react-admin/auth/browser'
 import { getEnv } from '@platform/config/env'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -46,8 +46,9 @@ export async function createTavilySearchFetcher(
   const headers = new Headers(requestInit?.headers)
   headers.set('Accept', 'text/event-stream')
   headers.set('Content-Type', 'application/json')
-  headers.set('Authorization', `Bearer ${session.token}`)
   headers.set('X-Tenant-ID', session.tenantId)
+  const csrf = readCsrfToken()
+  if (csrf) headers.set('X-CSRF-Token', csrf)
 
   let response: Response
   try {
@@ -56,7 +57,7 @@ export async function createTavilySearchFetcher(
       method: 'POST',
       headers,
       body: JSON.stringify({ query }),
-      credentials: 'omit',
+      credentials: 'include',
     })
   } catch (error) {
     if (requestInit?.signal?.aborted) throw error

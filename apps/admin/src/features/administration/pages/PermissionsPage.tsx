@@ -23,7 +23,7 @@ export default function PermissionsPage() {
   const canEdit = useCheckPermission('role:update').hasPermission
   const renderMobileSummary = (role: ManagedRole) => {
     const grantedGroups = groupPermissionCodes(role.permissions)
-    const nonDefaultScopes = (['user', 'role'] as const).flatMap((resource) => {
+    const nonDefaultScopes = (['user', 'role', 'customer', 'opportunity'] as const).flatMap((resource) => {
       const mode = role.scopes?.[resource]?.mode
       return mode && mode !== 'global' ? [{ resource, mode }] : []
     })
@@ -111,10 +111,11 @@ export default function PermissionsPage() {
       width: 190,
       render: (_, role) => (
         <Space orientation="vertical" size={0}>
-          {(['user', 'role'] as const).map((resource) => (
+          {(['user', 'role', 'customer', 'opportunity'] as const).map((resource) => (
             <Typography.Text key={resource} type="secondary">
               {t(`admin.scopeResource.${resource}`)}:{' '}
               {t(`admin.scopeMode.${role.scopes?.[resource]?.mode ?? 'global'}`)}
+              {role.scopes?.[resource]?.owner === 'self' ? ` · ${t('admin.scopeOwnerSelf')}` : ''}
             </Typography.Text>
           ))}
         </Space>

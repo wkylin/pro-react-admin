@@ -18,9 +18,13 @@ export interface RoutePolicy {
   menuGroup?: boolean
   menu?: { parent?: string; order: number; icon?: string }
 }
-export const routePolicies: Readonly<Record<string, RoutePolicy>> = (
-  typeof __APP_ENTERPRISE__ !== 'undefined' && __APP_ENTERPRISE__ ? enterprisePolicies : defaultPolicies
-) as Record<string, RoutePolicy>
+const injectedPolicies =
+  typeof __APP_ROUTE_POLICY__ !== 'undefined' && __APP_ROUTE_POLICY__ ? __APP_ROUTE_POLICY__ : undefined
+export const routePolicies: Readonly<Record<string, RoutePolicy>> = (injectedPolicies ??
+  (typeof __APP_ENTERPRISE__ !== 'undefined' && __APP_ENTERPRISE__ ? enterprisePolicies : defaultPolicies)) as Record<
+  string,
+  RoutePolicy
+>
 export const routePermissionMap: Readonly<Record<string, PermissionCode>> = Object.fromEntries(
   Object.entries(routePolicies).flatMap(([path, policy]) => (policy.permission ? [[path, policy.permission]] : []))
 )

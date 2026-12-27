@@ -1,9 +1,31 @@
 import { apiClient, isRecord, unwrapPayload } from '@pro-react-admin/data/browser'
-import { parseEnterpriseSession, readEnterpriseSession } from '../model/session'
+import { parseEnterpriseSession, readEnterpriseSession, saveCsrfToken, saveEnterpriseSession } from '../model/session'
 
 export interface EnterpriseTenant {
   id: string
   name: string
+}
+
+export interface EnterpriseActiveSession {
+  id: string
+  createdAt: number
+  lastSeenAt: number
+  expiresAt: number
+  ipAddress: string | null
+  userAgent: string | null
+  current: boolean
+}
+
+const sessionHeaders = () => {
+  const session = readEnterpriseSession()
+  if (!session) throw new Error('业务会话已过期')
+  return {
+    headers: { 'X-Tenant-ID': session.tenantId },
+    needToken: false,
+    encrypt: false,
+    showError: false,
+    cancelDuplicate: false,
+  }
 }
 
 export async function listEnterpriseTenants(signal?: AbortSignal): Promise<EnterpriseTenant[]> {
@@ -37,7 +59,7 @@ export async function switchEnterpriseTenant(tenantId: string) {
       '/api/auth/session/tenant',
       { tenantId },
       {
-        headers: { Authorization: `Bearer ${current.token}`, 'X-Tenant-ID': current.tenantId },
+        headers: { 'X-Tenant-ID': current.tenantId },
         encrypt: false,
         showError: false,
         cancelDuplicate: false,
@@ -45,7 +67,7 @@ export async function switchEnterpriseTenant(tenantId: string) {
     )
   )
   if (!isRecord(payload)) throw new Error('无效的组织切换响应')
-  return parseEnterpriseSession({ ...payload, token: current.token })
+  return parseEnterpriseSession({ ...current, ...payload, csrfToken: current.csrfToken })
 }
 
 export async function loginEnterprise(input: {
@@ -64,7 +86,109 @@ export async function loginEnterprise(input: {
     })
   )
   if (isRecord(payload) && payload.totpRequired === true) return { totpRequired: true as const }
-  return parseEnterpriseSession(payload)
+  const session = parseEnterpriseSession(payload)
+  if (session.csrfToken) saveCsrfToken(session.csrfToken)
+  return session
+}
+
+export async function restoreEnterpriseSession() {
+  const current = readEnterpriseSession()
+  try {
+    const payload = unwrapPayload(
+      await apiClient.get(
+        '/api/auth/session',
+        {},
+        { needToken: false, encrypt: false, showError: false, cancelDuplicate: false }
+      )
+    )
+    const session = parseEnterpriseSession({ ...(current ?? {}), ...(isRecord(payload) ? payload : {}) })
+    if (session.csrfToken) saveCsrfToken(session.csrfToken)
+    saveEnterpriseSession(session)
+    return session
+  } catch {
+    return null
+  }
+}
+
+export interface OidcStatus {
+  enabled: boolean
+  appUrl: string | null
+}
+
+export interface OidcBinding {
+  issuer: string
+  subject: string
+  createdAt: string
+}
+
+const publicAuthOptions = {
+  needToken: false,
+  encrypt: false,
+  showError: false,
+  cancelDuplicate: false,
+} as const
+
+export async function getOidcStatus(): Promise<OidcStatus> {
+  try {
+    const payload = unwrapPayload(await apiClient.get('/api/auth/oidc', {}, publicAuthOptions))
+    if (!isRecord(payload) || typeof payload.enabled !== 'boolean') return { enabled: false, appUrl: null }
+    return {
+      enabled: payload.enabled,
+      appUrl: typeof payload.appUrl === 'string' ? payload.appUrl : null,
+    }
+  } catch {
+    return { enabled: false, appUrl: null }
+  }
+}
+
+export async function startOidcLogin(tenantId: string) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/oidc/start', { tenantId }, publicAuthOptions))
+  if (!isRecord(payload) || typeof payload.authorizationUrl !== 'string') throw new Error('无效的 SSO 启动响应')
+  return payload.authorizationUrl
+}
+
+export async function completeOidcTotp(input: { totpCode?: string; recoveryCode?: string }) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/oidc/totp', input, publicAuthOptions))
+  const session = parseEnterpriseSession(payload)
+  if (session.csrfToken) saveCsrfToken(session.csrfToken)
+  return session
+}
+
+export async function listOidcBindings(): Promise<OidcBinding[]> {
+  const payload = unwrapPayload(await apiClient.get('/api/auth/oidc/bindings', {}, sessionHeaders()))
+  if (!Array.isArray(payload)) throw new Error('无效的身份绑定列表')
+  return payload as OidcBinding[]
+}
+
+export async function beginOidcBind(input: { password: string; totpCode?: string; recoveryCode?: string }) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/oidc/bind', input, sessionHeaders()))
+  if (!isRecord(payload) || typeof payload.authorizationUrl !== 'string') throw new Error('无效的身份绑定响应')
+  return payload.authorizationUrl
+}
+
+export async function unbindOidc(input: { password: string; totpCode?: string; recoveryCode?: string }) {
+  const payload = unwrapPayload(await apiClient.post('/api/auth/oidc/unbind', input, sessionHeaders()))
+  if (!isRecord(payload) || payload.unbound !== true) throw new Error('无效的身份解绑响应')
+  return { unbound: true as const }
+}
+
+export async function listEnterpriseSessions(): Promise<EnterpriseActiveSession[]> {
+  const payload = unwrapPayload(await apiClient.get('/api/auth/sessions', {}, sessionHeaders()))
+  if (!Array.isArray(payload)) throw new Error('无效的会话列表')
+  return payload as EnterpriseActiveSession[]
+}
+
+export async function revokeEnterpriseSession(sessionId: string) {
+  await apiClient.delete(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, {}, sessionHeaders())
+}
+
+export async function refreshEnterpriseSession() {
+  const current = readEnterpriseSession()
+  if (!current) throw new Error('业务会话已过期')
+  const payload = unwrapPayload(await apiClient.post('/api/auth/session/refresh', {}, sessionHeaders()))
+  const session = parseEnterpriseSession({ ...current, ...(isRecord(payload) ? payload : {}) })
+  saveEnterpriseSession(session)
+  return session
 }
 
 export async function requestPasswordReset(input: { tenantId: string; email: string }) {
@@ -90,17 +214,7 @@ export interface TotpSetup {
   uri: string
   expiresAt: number
 }
-const totpOptions = () => {
-  const session = readEnterpriseSession()
-  if (!session) throw new Error('业务会话已过期')
-  return {
-    headers: { Authorization: `Bearer ${session.token}`, 'X-Tenant-ID': session.tenantId },
-    needToken: false,
-    encrypt: false,
-    showError: false,
-    cancelDuplicate: false,
-  }
-}
+const totpOptions = () => sessionHeaders()
 
 export async function getTotpStatus(): Promise<TotpStatus> {
   const value = unwrapPayload(await apiClient.get('/api/auth/totp', {}, totpOptions()))

@@ -1,5 +1,6 @@
 import { useMemo, useState, type Key } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import {
   Alert,
   App,
@@ -25,24 +26,26 @@ import { usePermission } from '@pro-react-admin/auth/browser'
 import { hasEffectivePermission } from '@pro-react-admin/auth/browser'
 import type { PermissionCode } from '@pro-react-admin/auth/browser'
 import { useNotificationsStore } from '../model/notificationsStore'
+import { localizeNotifications } from '../model/localizeNotification'
 import {
   filterNotifications,
   formatNotificationTime,
   notificationsToCsv,
   type NotificationListQuery,
 } from '../model/notificationList'
-import type { Notification, NotificationDraft } from '../model/types'
+import type { Notification, NotificationDraft, NotificationId } from '../model/types'
 import styles from './notifications.module.less'
 
-type Editor = { mode: 'create' } | { mode: 'edit'; id: number }
+type Editor = { mode: 'create' } | { mode: 'edit'; id: NotificationId }
 
 export default function NotificationsPage() {
   const { t, i18n } = useTranslation()
   const { message, modal } = App.useApp()
   const { current } = usePermission()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const items = useNotificationsStore((state) => state.notifications)
+  const [params, setParams] = useActiveSearchParams()
+  const storedItems = useNotificationsStore((state) => state.notifications)
+  const items = useMemo(() => localizeNotifications(storedItems, t), [storedItems, t, i18n.resolvedLanguage])
   const add = useNotificationsStore((state) => state.add)
   const update = useNotificationsStore((state) => state.update)
   const remove = useNotificationsStore((state) => state.remove)
@@ -69,6 +72,7 @@ export default function NotificationsPage() {
   const pageSizeValue = Number(params.get('pageSize'))
   const pageSize = [10, 20, 50].includes(pageSizeValue) ? pageSizeValue : 10
   const page = Math.min(requestedPage, Math.max(1, Math.ceil(filtered.length / pageSize)))
+  const demo = typeof __APP_DEMO__ !== 'undefined' ? __APP_DEMO__ : true
   const can = (permission: PermissionCode) => Boolean(current && hasEffectivePermission(current, permission))
   const ensure = (permission: PermissionCode) => {
     if (can(permission)) return true
@@ -199,7 +203,7 @@ export default function NotificationsPage() {
       width: 240,
       render: (_, record) => (
         <Space size="small">
-          {can('notification:update') && (
+          {demo && can('notification:update') && (
             <Button size="small" type="link" onClick={() => openEditor(record)}>
               {t('notificationCenter.edit')}
             </Button>
@@ -240,8 +244,14 @@ export default function NotificationsPage() {
     <BusinessPage
       title={t('notificationCenter.title')}
       description={t('notificationCenter.description')}
-      eyebrow={<Tag>{t('notificationCenter.demo')}</Tag>}
-      notice={<Alert type="info" showIcon title={t('notificationCenter.memoryNotice')} />}
+      eyebrow={<Tag>{t(demo ? 'notificationCenter.demo' : 'notificationCenter.live')}</Tag>}
+      notice={
+        <Alert
+          type="info"
+          showIcon
+          title={t(demo ? 'notificationCenter.memoryNotice' : 'notificationCenter.liveNotice')}
+        />
+      }
       actions={
         <Space wrap>
           {can('notification:export') && (
@@ -255,7 +265,7 @@ export default function NotificationsPage() {
                 : t('notificationCenter.export')}
             </Button>
           )}
-          {can('notification:create') && (
+          {demo && can('notification:create') && (
             <Button type="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => openEditor()}>
               {t('notificationCenter.create')}
             </Button>

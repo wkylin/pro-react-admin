@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Alert, Button, Space, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import { BusinessPage } from '@pro-react-admin/business-ui'
 
 export default function CrmPage({
@@ -19,7 +20,7 @@ export default function CrmPage({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const [params] = useActiveSearchParams()
   return (
     <BusinessPage
       title={title}

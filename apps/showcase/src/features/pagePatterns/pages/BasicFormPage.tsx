@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Card, Form, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { useDirtyFormGuard } from '@pro-react-admin/business-ui'
 import PatternPage from '../components/PatternPage'
 import { RequestAssignmentFields, RequestBasicsFields } from '../components/RequestFields'
 import { useExampleRequests } from '../model/ExampleRequestsProvider'
@@ -14,13 +15,17 @@ export default function BasicFormPage() {
   const provider = useExampleRequests()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [dirty, setDirty] = useState(false)
   const [form] = Form.useForm<RequestInput>()
+  const allowLeave = useDirtyFormGuard(dirty, t('admin.unsavedChanges'))
 
   const submit = async (values: RequestInput) => {
     setBusy(true)
     setError(undefined)
     try {
       const request = await provider.createRequest(values)
+      allowLeave()
+      setDirty(false)
       navigate(`/patterns/result/${request.id}`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('patterns.saveFailed'))
@@ -38,6 +43,7 @@ export default function BasicFormPage() {
             form={form}
             layout="vertical"
             initialValues={{ priority: 'medium', category: 'operations' }}
+            onValuesChange={() => setDirty(true)}
             onFinish={(values) => void submit(values)}
           >
             <RequestBasicsFields />

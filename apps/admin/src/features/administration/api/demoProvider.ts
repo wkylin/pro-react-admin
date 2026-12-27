@@ -1,4 +1,4 @@
-import { assertListQuery, type DataProvider } from '@pro-react-admin/data'
+import { assertListQuery, recordMatchesFilters, type DataProvider } from '@pro-react-admin/data'
 import { administrationResources, type AdministrationSchema } from '../model/resources'
 
 /** An isolated in-memory example. No credentials, production access policy, or server audit are changed. */
@@ -48,6 +48,7 @@ export function createDemoAdministrationProvider(
       resource,
       recordId,
       at: new Date().toISOString(),
+      outcome: 'success',
     })
     state.audit = state.audit.slice(0, 500)
   }
@@ -85,7 +86,9 @@ export function createDemoAdministrationProvider(
       assertListQuery(query)
       const term = query.search?.trim().toLowerCase()
       let rows = state[resource].filter(
-        (row) => !term || Object.values(row).some((value) => String(value).toLowerCase().includes(term))
+        (row) =>
+          (!term || Object.values(row).some((value) => String(value).toLowerCase().includes(term))) &&
+          recordMatchesFilters(row as unknown as Record<string, unknown>, query.filters)
       )
       if (query.sort) {
         const field = query.sort

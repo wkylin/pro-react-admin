@@ -10,7 +10,7 @@ PROJECT=admin pnpm run serve:dist
 pnpm run test:e2e:enterprise
 ```
 
-企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器、持久化销售工作区、通知中心和技术底座助手。助手接口是 `POST /api/ai/assistant/chat`，模型密钥只放在 API 进程的 `ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY` 或 `XAI_API_KEY` 中。通知中心与展示应用一样使用当前实例内存中的演示数据，不写入企业 API；`notification:read` 控制页面访问，创建、编辑、删除和导出分别由 `notification:create`、`notification:update`、`notification:delete` 和 `notification:export` 控制。完整展示应用还提供内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配通知中心、内存 CRM、销售、助手或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
+企业入口包含工作台、用户管理、角色管理、访问审批、审计日志、登录验证器、持久化销售工作区、通知中心和技术底座助手。助手接口是 `POST /api/ai/assistant/chat`，模型密钥只放在 API 进程的 `ASSISTANT_API_KEY`、`DEEPSEEK_API_KEY` 或 `XAI_API_KEY` 中。通知中心在 admin 真实模式从 `/api/admin/notifications` 读取当前成员的站内通知；showcase 仍使用当前实例内存。`notification:read` 控制页面访问。真实模式可标记已读、删除和导出；创建和编辑仅保留在演示模式。完整展示应用还提供内存 CRM 和业务页面模板。企业入口的 Mock 模式不装配通知中心、内存 CRM、销售、助手或页面模板。显式 Mock 模式使用 `admin@test.com` 超级管理员账号和 `reviewer@test.com` 独立审批人账号，账号登录说明见[快速上手](../development/GETTING_STARTED.md#演示配置与账号)。演示 Provider 在同一页面运行期间保留数据，账号切换后可继续审批，刷新页面后重置；演示角色编辑不改变固定测试账号的登录权限。登录验证器只用于真实企业账号，公开演示账号不提供浏览器内的伪安全绑定。
 
 Enterprise 开发和构建默认使用真实租户登录。分别启动 admin-api 与 admin；没有自定义数据库或远端 API 时，API 启动器创建隔离的 SQLite 演示租户 `demo` / `admin@demo.local` / `DemoAdmin123!`，登录页可一键填入，重启后仍保留数据。开发 Web 绑定回环地址。需要查看浏览器演示 Provider 时，显式传入 `REACT_APP_USE_MOCK=true`；公开展示项目及 Pages 演示构建仍保留 Mock 登录和数据。
 
@@ -68,7 +68,7 @@ pnpm --filter @pro-react-admin/admin-api dev
 
 一个会话同一时刻只绑定一个活动租户，默认有效 8 小时。所有查询和写入强制使用服务端会话中的 tenant_id；可选 X-Tenant-ID 必须与会话一致，客户端不能用 header、body 或他租户 ID 改变范围。每次请求重新读取用户状态和角色权限，不缓存授权结论。停用/删除成员、改变角色/邮箱或重置该成员的本地密码会撤销该组织内对应会话；角色权限修改对现有会话的下一次服务请求生效。
 
-schema v2 将 `principals`（身份）与 `users`/`tenant_memberships`（组织成员资料、组织角色和状态）分开，并保留租户内的本地密码凭据。活动组织由服务端 session 行的 tenant_id/user_id 表示。迁移时每条旧 user 独立创建 principal；不会按邮箱合并，也不会改变旧邮箱、角色、状态、密码、会话或审计记录。组织间的身份关联尚无公共 API 或管理页面；需要产品先确定 OIDC issuer、账号关联/解绑和角色映射规则。不能通过客户端提交 principalId/tenant header 建立关联。建议的 `(issuer, subject)` 身份键、显式绑定和本地角色默认见[OIDC 决策 ADR](../decisions/ADR-001-oidc-identity-and-tenant-roles.md)；此 ADR 待 owner 批准，OIDC 仍关闭。
+schema v2 将 `principals`（身份）与 `users`/`tenant_memberships`（组织成员资料、组织角色和状态）分开，并保留租户内的本地密码凭据。活动组织由服务端 session 行的 tenant_id/user_id 表示。迁移时每条旧 user 独立创建 principal；不会按邮箱合并，也不会改变旧邮箱、角色、状态、密码、会话或审计记录。组织间的身份关联不能通过客户端提交 principalId/tenant header 建立。OIDC 适配器按 `(issuer, subject)` 查找已绑定身份，未配置 `OIDC_ISSUER`、`OIDC_CLIENT_ID`、`OIDC_REDIRECT_URI`、`OIDC_APP_URL` 时保持关闭；生产还需要 `OIDC_PRODUCTION_ENABLE=true`。未绑定身份不能登录，也不会按邮箱自动合并或从 IdP claims 创建成员/角色。建议的身份键、显式绑定和本地角色默认见[OIDC 决策 ADR](../decisions/ADR-001-oidc-identity-and-tenant-roles.md)；此 ADR 待 owner 批准，生产 SSO 仍关闭。
 
 若身份已经由可信运营流程关联到多个组织，账户菜单会列出当前身份的有效组织，并可切换工作区。`GET /api/auth/session/tenants` 只返回该 principal 的有效成员组织；`POST /api/auth/session/tenant` 将当前 session 切到其中一个成员关系。目标状态、角色和成员资格仍从 SQLite 读取，切换后前端销毁旧工作区页面/缓存并重新获取权限。接口不邀请成员、不合并账号、不允许客户端指定角色，也不返回新 bearer token。登录仍按“组织 + 邮箱 + 组织内本地密码”；组织间密码可不同，管理员重置密码只影响该组织成员，不会覆盖另一个组织的凭据。
 
@@ -76,7 +76,7 @@ schema v2 将 `principals`（身份）与 `users`/`tenant_memberships`（组织�
 
 业务写入、相关会话撤销和审计插入使用 BEGIN IMMEDIATE 事务；审计失败时整个操作回滚。初始化、登录、注销也记录审计。审计 API 只读，数据库触发器拒绝 UPDATE/DELETE；拥有数据库文件管理权限的人仍能绕过触发器，不等于 WORM 或外部合规审计。
 
-登录有每 IP 每 10 分钟 20 次的进程内限速；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP。忘记密码使用 `POST /api/auth/password-resets`，正文只有 `tenantId` 和 `email`，不接收新密码。无论账号是否存在，成功响应都是 `{ "accepted": true }`，避免据此判断账号是否存在。仅当该租户的有效成员存在，且另有一名持有 `access:approve` 的有效成员时，才写入待审批申请；同一成员已有待审批申请时不重复创建。管理员用 `GET /api/admin/password-resets` 查看，用 `POST /api/admin/password-resets/:id/decision` 提交 `decision`、`reason`，批准时还必须提交 12 到 256 位的 `password`。审批人不能是被重置的成员。批准后更新该组织内的密码哈希、撤销该成员会话并写审计；响应不含密码。驳回不改密码。只有一名可审批管理员的组织不会产生可处理的申请。尚无自助注册、邀请、OIDC/SSO、层级组织，以及供管理员使用的跨组织账号关联/解绑流程。
+登录有每 IP 每 10 分钟 20 次的进程内限速；已验证密码的账号若开启 TOTP，还受按 principal 持久保存的每 10 分钟 10 次验证码尝试限制。失败密码返回统一 `invalid_credentials`，只有密码正确时才提示需要验证器。生产应经 HTTPS/可信反向代理访问；当前默认信任直连 IP，代理后的共享 IP 限速需由部署方合理配置边缘策略。已有跨组织成员关系、活动组织切换与自助 TOTP。忘记密码使用 `POST /api/auth/password-resets`，正文只有 `tenantId` 和 `email`，不接收新密码。无论账号是否存在，成功响应都是 `{ "accepted": true }`，避免据此判断账号是否存在。仅当该租户的有效成员存在，且另有一名持有 `access:approve` 的有效成员时，才写入待审批申请；同一成员已有待审批申请时不重复创建。管理员用 `GET /api/admin/password-resets` 查看，用 `POST /api/admin/password-resets/:id/decision` 提交 `decision`、`reason`，批准时还必须提交 12 到 256 位的 `password`。审批人不能是被重置的成员。批准后更新该组织内的密码哈希、撤销该成员会话并写审计；响应不含密码。驳回不改密码。只有一名可审批管理员的组织不会产生可处理的申请。尚无自助注册、邀请、层级组织，以及供管理员使用的跨组织账号关联/解绑流程。OIDC 适配器默认关闭；已绑定身份可登录，解绑需要重新认证，且不能移除最后一种本地凭据。
 
 ## RBAC 资源范围与独立审批
 
@@ -132,13 +132,23 @@ Administration Provider 在真实业务会话下申请一次性事件票据，�
 | PATCH  | /api/admin/roles/:id                    | role:update                                     | ManagedRole                           |
 | DELETE | /api/admin/roles/:id                    | role:delete                                     | 204 或成功 envelope                   |
 | GET    | /api/admin/audit                        | audit:read                                      | {items: AuditEntry[], total: number}  |
+| GET    | /api/admin/audit/export                 | audit:read                                      | 当前筛选集的 JSON 或 CSV 导出          |
 | GET    | /api/admin/access-governance            | access:read 或 user/role:update                 | 独立审批人数量与是否需要审批          |
-| POST   | /api/admin/access-requests/preview      | user/role:update                                | 变更前后、影响摘要与指纹              |
+| POST   | /api/admin/access-requests/preview      | user/role:update 或 crm:update                  | 变更前后、影响摘要与指纹              |
 | GET    | /api/admin/access-requests              | access:read                                     | 本租户的申请列表                      |
-| POST   | /api/admin/access-requests              | user/role:update                                | 创建待审申请                          |
-| POST   | /api/admin/access-requests/:id/decision | access:approve                                  | 批准或拒绝申请                        |
+| GET    | /api/admin/access-requests/:id          | access:read                                     | 申请详情、评论与附件元数据            |
+| POST   | /api/admin/access-requests              | user/role:update 或 crm:update                  | 创建待审申请，可指定 workflow         |
+| POST   | /api/admin/access-requests/:id/decision | access:approve                                  | 批准或拒绝申请；会签/串行未完成时仍待审 |
+| POST   | /api/admin/access-requests/:id/cancel   | 申请人                                          | 撤回待审申请                          |
+| POST   | /api/admin/access-requests/:id/comments | access:read                                     | 添加评论                              |
+| POST   | /api/admin/access-requests/:id/attachments | access:read                                  | 添加附件元数据                        |
+| POST   | /api/admin/access-requests/:id/transfer | access:approve                                  | 转交当前审批人                        |
+| GET    | /api/admin/notifications                | 当前成员                                        | 当前成员的站内通知                    |
+| POST   | /api/admin/notifications/read-all       | 当前成员                                        | 全部标为已读                          |
+| POST   | /api/admin/notifications/:id/read       | 当前成员                                        | 单条标为已读                          |
+| DELETE | /api/admin/notifications/:id            | 当前成员                                        | 删除自己的通知                        |
 
-查询参数：page（从 1 开始）、pageSize（1..200）、search、sort、order（asc/desc）。total 是过滤后的总数，items 是当前页。可使用 `{code:0,data:...}` 或 `{code:200,data:...}` envelope。其它业务 code 失败；列表 total/record 字段在前端再次验证，ID 编码后写入路径。服务端排序应白名单校验字段。
+查询参数：page（从 1 开始）、pageSize（1..200）、search、sort、order（asc/desc）。审计列表还接受结构化 filters：`action`、`resource`、`actor`、`outcome`（success/denied）、`requestId`、`from`、`to`。这些条件也可写成 `filters[action]=update`。导出接口使用同一组筛选，`format=json|csv`，最多 5000 条。total 是过滤后的总数，items 是当前页。可使用 `{code:0,data:...}` 或 `{code:200,data:...}` envelope。其它业务 code 失败；列表 total/record 字段在前端再次验证，ID 编码后写入路径。服务端排序应白名单校验字段。
 
 ```ts
 interface ManagedUser {
@@ -162,6 +172,13 @@ interface AuditEntry {
   resource: string
   recordId: string
   at: string
+  requestId?: string | null
+  principalId?: string | null
+  ipAddress?: string | null
+  userAgent?: string | null
+  outcome?: string | null
+  before?: unknown
+  after?: unknown
 }
 ```
 
@@ -171,10 +188,13 @@ POST/PATCH 用户额外接受 `password?: string`（12..256 字符，仅写入�
 
 | 方法   | 路径                      | 行为                                                                              |
 | ------ | ------------------------- | --------------------------------------------------------------------------------- |
-| POST   | /api/auth/login           | {tenantId,email,password,totpCode? 或 recoveryCode?} → 会话或 {totpRequired:true} |
-| GET    | /api/auth/session         | Bearer → {tenantId,user}                                                          |
-| GET    | /api/auth/session/tenants | Bearer → {id,name}[]；仅有效成员组织                                              |
-| POST   | /api/auth/session/tenant  | {tenantId} → {tenantId,user,expiresAt}；复用当前 bearer session                   |
+| POST   | /api/auth/login           | {tenantId,email,password,totpCode? 或 recoveryCode?} → 浏览器会话（HttpOnly Cookie + csrfToken，不含 token）或 {totpRequired:true}；`X-Session-Transport: bearer` 时仍返回 token |
+| GET    | /api/auth/session         | Cookie 或 Bearer → {tenantId,user,sessionId,csrfToken,expiresAt}                  |
+| GET    | /api/auth/sessions        | 当前身份的活跃会话列表                                                            |
+| DELETE | /api/auth/sessions/:id    | 吊销指定会话；吊销当前会话时同时清除 Cookie                                       |
+| POST   | /api/auth/session/refresh | 滑动续期并轮换 CSRF                                                               |
+| GET    | /api/auth/session/tenants | Cookie 或 Bearer → {id,name}[]；仅有效成员组织                                    |
+| POST   | /api/auth/session/tenant  | {tenantId} → {tenantId,user,expiresAt}；复用当前会话                              |
 | DELETE | /api/auth/session         | 撤销当前会话，204                                                                 |
 | GET    | /api/auth/totp            | 当前身份验证器状态和剩余恢复码数量                                                |
 | POST   | /api/auth/totp/setup      | {password} → 一次性绑定密钥、otpauth URI、到期时间                                |
@@ -182,8 +202,15 @@ POST/PATCH 用户额外接受 `password?: string`（12..256 字符，仅写入�
 | POST   | /api/auth/totp/recovery   | {password,totpCode? 或 recoveryCode?} → 新恢复码                                  |
 | POST   | /api/auth/totp/disable    | {password,totpCode? 或 recoveryCode?} → 停用                                      |
 | GET    | /api/permissions/current  | 当前服务端角色生成 UserPermission                                                 |
+| GET    | /api/auth/oidc            | `{enabled}`；未配置或生产未显式开启时为 false                                     |
+| POST   | /api/auth/oidc/start      | `{tenantId}` → `{authorizationUrl}`；仅已启用时可用                               |
+| GET    | /api/auth/oidc/callback   | IdP 回调；已绑定身份签发 Cookie 会话，未绑定返回 `oidc_unbound`                   |
+| POST   | /api/auth/oidc/totp       | OIDC 登录后的 TOTP 二次校验                                                       |
+| GET    | /api/auth/oidc/bindings   | 当前身份的 OIDC 绑定                                                              |
+| POST   | /api/auth/oidc/bind       | `{password,totpCode?}` → `{authorizationUrl}`；需重新认证                         |
+| POST   | /api/auth/oidc/unbind     | `{password,totpCode?}` → `{unbound:true}`；无本地密码时拒绝                       |
 
-企业 API 响应设置 Cache-Control:no-store。客户端 localStorage 保存一个当前会话；服务端只相信自己的会话表。跨标签页/同页换号销毁旧页面、Tab、KeepAlive 和业务缓存。过期自动清理；旧身份请求迟到的 401 不会退出新身份。客户端真实权限 TTL 为 60 秒，窗口重新聚焦强制同步，服务端授权始终逐次校验。资源 WS 通知角色或用户变更时客户端重新获取权限；连接中断时仍由到期、聚焦或下一次请求补偿。
+企业 API 响应设置 Cache-Control:no-store。浏览器把会话令牌放在 HttpOnly Cookie `enterprise_session` 中，`localStorage` 只保存 `{ tenantId, expiresAt, user, sessionId }` 等非机密元数据；CSRF Token 放在 `sessionStorage`，写请求带 `X-CSRF-Token`。同源本地代理使用 `SameSite=Lax`，生产前后端跨站时使用 `SameSite=None; Secure`。非浏览器测试可继续用 Bearer，并跳过 CSRF。服务端只相信自己的会话表，默认 30 分钟空闲超时并支持滑动续期。跨标签页/同页换号销毁旧页面、Tab、KeepAlive 和业务缓存。过期自动清理；旧身份请求迟到的 401 不会退出新身份。客户端真实权限 TTL 为 60 秒，窗口重新聚焦强制同步，服务端授权始终逐次校验。资源 WS 通知角色或用户变更时客户端重新获取权限；连接中断时仍由到期、聚焦或下一次请求补偿。
 
 ## 扩展业务
 
@@ -201,7 +228,7 @@ SQLite 生产配置模板为根 `.env.enterprise.production.local.example`，API
 
 ## SQLite 迁移、备份与恢复
 
-当前 SQLite schema v8、PostgreSQL schema v5 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表，SQLite v8 与 PostgreSQL v5 新增密码重置申请表。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
+当前 SQLite schema v12、PostgreSQL schema v9 均有版本迁移和校验。SQLite v5 已有平台管理员 principal 表，v6 新增租户隔离的客户、跟进和商机记录，v7 新增助手问答审计表，SQLite v8 与 PostgreSQL v5 新增密码重置申请表，SQLite v9 与 PostgreSQL v6 为会话补齐公开 ID、CSRF 哈希、空闲时间和客户端信息，并为审计补齐 request_id、principal、IP/UA、结果与变更前后快照。SQLite v10 与 PostgreSQL v7 新增 OIDC 身份绑定表和登录状态表；适配器默认关闭，生产 SSO 仍待 ADR 签字。SQLite v11 与 PostgreSQL v8 为访问审批补齐撤回、SLA 过期和站内通知。SQLite v12 与 PostgreSQL v9 为访问审批补齐通用工作流、评论和附件元数据，并允许商机阶段变更走审批。API 启动只读校验 migration history、表列/约束、外键、关键索引、触发器定义、SQLite 完整性及成员关系一致性；发现待迁移数据库会拒绝启动并给出离线迁移命令，避免服务进程无备份地自动改表。v1 存量库只接受仓库旧版 EnterpriseStore 对应的冻结 schema 契约，结构不符时在备份和改表前拒绝升级。迁移使用单一 SQLite 事务；现存数据库升级前会用 `VACUUM INTO` 生成迁移前快照，生成 SHA-256 和权限/成员/凭据/会话/审计/验证器/平台授权逻辑指纹 manifest。迁移提交前再次核对指纹。
 
 运维命令从仓库根执行。`--db` 可覆盖 `ENTERPRISE_DB_PATH`；没有传时使用 `.env.development.local` 中的配置或开发默认路径：
 

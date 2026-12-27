@@ -1,6 +1,7 @@
 export interface RequestRuntime {
   readStoredToken(): string | null
-  readEnterpriseSession(): { token: string; tenantId: string } | null
+  readEnterpriseSession(): { token?: string; tenantId: string } | null
+  readCsrfToken?: () => string | null
   getRequestIdentity(authorization?: string): string | { token?: string; tenantId?: string }
   handleAuthenticationFailure(status?: number, code?: number | string, identity?: string): void
   showMessage:
@@ -22,6 +23,7 @@ const noop = () => undefined
 const defaultRuntime: RequestRuntime = {
   readStoredToken: () => null,
   readEnterpriseSession: () => null,
+  readCsrfToken: () => null,
   getRequestIdentity: () => '',
   handleAuthenticationFailure: noop,
   showMessage: noop,
@@ -50,6 +52,7 @@ export function getRequestRuntime(): RequestRuntime {
 export const requestRuntime = {
   readStoredToken: () => current.readStoredToken(),
   readEnterpriseSession: () => current.readEnterpriseSession(),
+  readCsrfToken: () => current.readCsrfToken?.() ?? null,
   getRequestIdentity: (authorization?: string) => current.getRequestIdentity(authorization),
   handleAuthenticationFailure: (status?: number, code?: number | string, identity?: string) =>
     current.handleAuthenticationFailure(status, code, identity),
@@ -64,7 +67,7 @@ export const requestRuntime = {
   getSessionIdentity: () => {
     if (typeof current.getSessionIdentity === 'function') return current.getSessionIdentity()
     const session = current.readEnterpriseSession()
-    return session ? `tenant:${session.tenantId}|token:${session.token}` : `token:${current.readStoredToken() || ''}`
+    return session ? `tenant:${session.tenantId}` : `token:${current.readStoredToken() || ''}`
   },
   logger: {
     log: (...args: unknown[]) => (current.logger.log ?? current.logger.info)(...args),

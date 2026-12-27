@@ -1,4 +1,4 @@
-import type { DataRecord } from '@pro-react-admin/contracts'
+import { compactListFilters, type DataRecord } from '@pro-react-admin/contracts'
 import type { DataProvider, RequestOptions } from './types.ts'
 
 type Entry = {
@@ -134,18 +134,25 @@ export function createCachedDataProvider<Schema extends { [K in keyof Schema]: D
     return result
   }
   return {
-    list: (resource, query, options) =>
-      read(
+    list: (resource, query, options) => {
+      const filters = compactListFilters(query.filters)
+      const filterKey = filters
+        ? Object.keys(filters)
+            .sort()
+            .map((name) => [name, filters[name]])
+        : null
+      return read(
         resource,
         key(
           resource,
           'list',
-          [query.page, query.pageSize, query.search ?? '', query.sort ?? '', query.order ?? ''],
+          [query.page, query.pageSize, query.search ?? '', query.sort ?? '', query.order ?? '', filterKey],
           options
         ),
         (settings) => provider.list(resource, query, settings),
         options
-      ),
+      )
+    },
     getOne: (resource, id, options) =>
       read(resource, key(resource, 'one', id, options), (settings) => provider.getOne(resource, id, settings), options),
     create: (resource, input, options) => write(resource, () => provider.create(resource, input, options)),

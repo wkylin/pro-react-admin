@@ -14,6 +14,7 @@ import webpack from 'webpack'
 import MonacoEditorWebpackPlugin from 'monaco-editor-webpack-plugin'
 import paths from './paths.js'
 import { createPathAliases } from '../aliases.js'
+import { loadRoutePolicy } from '../../config/route-policy.mjs'
 import { generateRemotesConfig } from './mfe.config.js'
 import RemoteManifestPlugin from './remote-manifest-plugin.js'
 import BootSplashHtmlPlugin from './boot-splash-plugin.js'
@@ -205,6 +206,7 @@ const config = {
       __APP_VERSION__: JSON.stringify(packageJson.version || '0.0.0'),
       __APP_DEMO__: isDemoBuild,
       __APP_ENTERPRISE__: paths.project.authentication === 'enterprise',
+      __APP_ROUTE_POLICY__: JSON.stringify(loadRoutePolicy(paths.projectName, paths.project.authentication)),
     }),
     ...(paths.projectName === 'showcase'
       ? [

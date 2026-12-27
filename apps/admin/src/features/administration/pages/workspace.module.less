@@ -32,6 +32,47 @@
   overflow-wrap: anywhere;
 }
 
+.auditFilters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--wui-border);
+  border-radius: 8px;
+  background: var(--wui-bg-subtle);
+
+  :global(.wui-ant-picker),
+  :global(.wui-ant-input-affix-wrapper),
+  :global(.wui-ant-select) {
+    width: 100%;
+  }
+}
+
+.auditRange {
+  grid-column: span 2;
+}
+
+.auditOutcome {
+  min-width: 0;
+}
+
+.auditClear {
+  justify-self: start;
+}
+
+.auditDiff {
+  margin: 0 0 16px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--wui-bg-subtle);
+  border: 1px solid var(--wui-border);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .totals {
   display: flex;
   flex-wrap: wrap;
@@ -149,6 +190,15 @@
 }
 
 @media (width < 768px) {
+  .auditFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+
+  .auditRange {
+    grid-column: 1 / -1;
+  }
+
   .metric {
     padding-block: 8px;
     gap: 8px;

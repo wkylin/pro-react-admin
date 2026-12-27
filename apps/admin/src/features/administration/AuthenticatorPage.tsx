@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Alert, Button, Card, Input, Space, Spin, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Input, List, Space, Spin, Tag, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { FixTabPanel } from '@pro-react-admin/business-ui'
 import {
+  beginOidcBind,
   beginTotp,
   confirmTotp,
   disableTotp,
+  getOidcStatus,
   getTotpStatus,
+  listEnterpriseSessions,
+  listOidcBindings,
+  revokeEnterpriseSession,
   rotateTotpRecoveryCodes,
+  unbindOidc,
+  type EnterpriseActiveSession,
+  type OidcBinding,
   type TotpSetup,
   type TotpStatus,
 } from '@pro-react-admin/auth/browser'
@@ -34,9 +42,36 @@ export default function AuthenticatorPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [message, setMessage] = useState<string>()
+  const [sessions, setSessions] = useState<EnterpriseActiveSession[]>()
+  const [sessionsError, setSessionsError] = useState<string>()
+  const [oidcEnabled, setOidcEnabled] = useState(false)
+  const [oidcBindings, setOidcBindings] = useState<OidcBinding[]>()
+
+  const loadSessions = async () => {
+    try {
+      setSessions(await listEnterpriseSessions())
+      setSessionsError(undefined)
+    } catch {
+      setSessionsError(t('authenticator.sessionsFailed'))
+    }
+  }
 
   useEffect(() => {
     let active = true
+    void loadSessions()
+    void getOidcStatus().then(async (status) => {
+      if (!active) return
+      setOidcEnabled(status.enabled)
+      if (!status.enabled) return
+      try {
+        setOidcBindings(await listOidcBindings())
+      } catch {
+        setOidcBindings([])
+      }
+    })
+    if (new URLSearchParams(window.location.hash.split('?')[1] || '').get('oidc') === 'bound') {
+      setMessage(t('authenticator.oidcBoundMessage'))
+    }
     void getTotpStatus().then(
       (value) => {
         if (active) setStatus(value)
@@ -211,6 +246,128 @@ export default function AuthenticatorPage() {
             </Typography.Paragraph>
           </Card>
         )}
+        <Card title={t('authenticator.oidcTitle')}>
+          <Typography.Paragraph type="secondary">{t('authenticator.oidcHelp')}</Typography.Paragraph>
+          {!oidcEnabled ? (
+            <Alert type="info" showIcon title={t('authenticator.oidcDisabled')} />
+          ) : (
+            <>
+              <Typography.Paragraph>
+                {oidcBindings?.length ? t('authenticator.oidcBound') : t('authenticator.oidcUnbound')}
+              </Typography.Paragraph>
+              {oidcBindings?.map((binding) => (
+                <Typography.Paragraph key={`${binding.issuer}:${binding.subject}`} type="secondary">
+                  {binding.issuer} · {binding.subject}
+                </Typography.Paragraph>
+              ))}
+              <Space orientation="vertical" style={{ width: '100%' }}>
+                <Input.Password
+                  aria-label={t('identity.password')}
+                  placeholder={t('identity.password')}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  disabled={busy}
+                />
+                {status?.enabled && (
+                  <Input
+                    aria-label={t('authenticator.currentFactor')}
+                    placeholder={t('authenticator.currentFactor')}
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    disabled={busy}
+                  />
+                )}
+                <Space wrap>
+                  <Button
+                    type="primary"
+                    loading={busy}
+                    disabled={!password || Boolean(oidcBindings?.length) || (status?.enabled && !code.trim())}
+                    onClick={() =>
+                      run(async () => {
+                        window.location.assign(
+                          await beginOidcBind({
+                            password,
+                            ...(status?.enabled ? factor() : {}),
+                          })
+                        )
+                      })
+                    }
+                  >
+                    {t('authenticator.oidcBind')}
+                  </Button>
+                  <Button
+                    danger
+                    loading={busy}
+                    disabled={!password || !oidcBindings?.length || (status?.enabled && !code.trim())}
+                    onClick={() =>
+                      run(async () => {
+                        await unbindOidc({
+                          password,
+                          ...(status?.enabled ? factor() : {}),
+                        })
+                        setOidcBindings(await listOidcBindings())
+                        setPassword('')
+                        setCode('')
+                        setMessage(t('authenticator.oidcUnboundMessage'))
+                      })
+                    }
+                  >
+                    {t('authenticator.oidcUnbind')}
+                  </Button>
+                </Space>
+              </Space>
+            </>
+          )}
+        </Card>
+        <Card title={t('authenticator.sessionsTitle')}>
+          <Typography.Paragraph type="secondary">{t('authenticator.sessionsHelp')}</Typography.Paragraph>
+          {sessionsError && <Alert type="error" showIcon title={sessionsError} style={{ marginBottom: 12 }} />}
+          {!sessions && !sessionsError && <Spin aria-label={t('authenticator.sessionsLoading')} />}
+          {sessions && !sessions.length && (
+            <Typography.Paragraph>{t('authenticator.sessionsEmpty')}</Typography.Paragraph>
+          )}
+          {sessions && sessions.length > 0 && (
+            <List
+              dataSource={sessions}
+              renderItem={(item) => (
+                <List.Item
+                  actions={
+                    item.current
+                      ? undefined
+                      : [
+                          <Button
+                            key="revoke"
+                            danger
+                            disabled={busy}
+                            onClick={() =>
+                              run(async () => {
+                                await revokeEnterpriseSession(item.id)
+                                await loadSessions()
+                                setMessage(t('authenticator.sessionsRevoked'))
+                              })
+                            }
+                          >
+                            {t('authenticator.sessionsRevoke')}
+                          </Button>,
+                        ]
+                  }
+                >
+                  <List.Item.Meta
+                    title={
+                      <Space>
+                        <span>{item.userAgent || t('authenticator.sessionsUnknownDevice')}</span>
+                        {item.current && <Tag color="processing">{t('authenticator.sessionsCurrent')}</Tag>}
+                      </Space>
+                    }
+                    description={`${item.ipAddress || '—'} · ${t('authenticator.sessionsLastSeen', {
+                      time: new Date(item.lastSeenAt).toLocaleString(),
+                    })}`}
+                  />
+                </List.Item>
+              )}
+            />
+          )}
+        </Card>
       </section>
     </FixTabPanel>
   )

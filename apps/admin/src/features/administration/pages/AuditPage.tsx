@@ -1,14 +1,53 @@
-import { Grid, Table, Tag, Typography, type TableProps } from 'antd'
+import { useState } from 'react'
+import {
+  Button,
+  DatePicker,
+  Descriptions,
+  Drawer,
+  Grid,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  type TableProps,
+} from 'antd'
+import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
+import type { ListQuery } from '@pro-react-admin/data'
 import { useResourceList } from '../model/useResourceList'
+import { useAdministration } from '../model/AdministrationProvider'
+import { exportAuditLog } from '../api/auditExport'
 import type { AuditEntry } from '../model/resources'
 import ResourceWorkspace from './ResourceWorkspace'
 import styles from './workspace.module.less'
 
+const filterValue = (filters: ListQuery['filters'], key: string) => {
+  const value = filters?.[key]
+  return typeof value === 'string' ? value : ''
+}
+
 export default function AuditPage() {
   const { t, i18n } = useTranslation()
   const screens = Grid.useBreakpoint()
+  const { provider, demo } = useAdministration()
   const list = useResourceList('audit')
+  const [selected, setSelected] = useState<AuditEntry | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const filters = list.query.filters ?? {}
+  const updateFilter = (key: string, value: string) => {
+    const next = { ...filters, [key]: value || undefined }
+    list.setFilters(next)
+  }
+  const runExport = async (format: 'csv' | 'json') => {
+    setExporting(true)
+    try {
+      await exportAuditLog({ demo, provider, query: list.query, format })
+    } finally {
+      setExporting(false)
+    }
+  }
   const columns: TableProps<AuditEntry>['columns'] = [
     {
       title: screens.md ? t('admin.time') : t('admin.event'),
@@ -29,9 +68,13 @@ export default function AuditPage() {
               </div>
               <div className={styles.auditRecord}>
                 <span>{t('admin.record')}:</span>
-                <Typography.Text className={styles.code} copyable>
-                  {entry.recordId}
-                </Typography.Text>
+                {entry.recordId ? (
+                  <Typography.Text className={styles.code} copyable>
+                    {entry.recordId}
+                  </Typography.Text>
+                ) : (
+                  '—'
+                )}
               </div>
             </div>
           </>
@@ -47,16 +90,36 @@ export default function AuditPage() {
     },
     { title: t('admin.resource'), dataIndex: 'resource', responsive: ['md'] },
     {
+      title: t('admin.auditOutcome'),
+      dataIndex: 'outcome',
+      responsive: ['md'],
+      render: (outcome: string | null | undefined) =>
+        outcome ? (
+          <Tag color={outcome === 'denied' ? 'error' : 'success'}>
+            {outcome === 'denied' ? t('admin.auditOutcomeDenied') : t('admin.auditOutcomeSuccess')}
+          </Tag>
+        ) : (
+          '—'
+        ),
+    },
+    {
       title: t('admin.record'),
       dataIndex: 'recordId',
       responsive: ['md'],
-      render: (id: string) => (
-        <Typography.Text className={styles.code} copyable>
-          {id}
-        </Typography.Text>
-      ),
+      render: (id: string) =>
+        id ? (
+          <Typography.Text className={styles.code} copyable>
+            {id}
+          </Typography.Text>
+        ) : (
+          '—'
+        ),
     },
   ]
+  const rangeValue =
+    filterValue(filters, 'from') && filterValue(filters, 'to')
+      ? ([dayjs(filterValue(filters, 'from')), dayjs(filterValue(filters, 'to'))] as [dayjs.Dayjs, dayjs.Dayjs])
+      : null
   return (
     <ResourceWorkspace
       title={t('admin.audit')}
@@ -66,15 +129,88 @@ export default function AuditPage() {
       searchValue={list.query.search}
       onReload={list.reload}
       error={list.error}
+      actions={
+        <Space wrap>
+          <Button loading={exporting} onClick={() => void runExport('csv')}>
+            {t('admin.auditExportCsv')}
+          </Button>
+          <Button loading={exporting} onClick={() => void runExport('json')}>
+            {t('admin.auditExportJson')}
+          </Button>
+        </Space>
+      }
     >
+      <div className={styles.auditFilters}>
+        <DatePicker.RangePicker
+          className={styles.auditRange}
+          showTime
+          allowClear
+          value={rangeValue}
+          aria-label={t('admin.auditTimeRange')}
+          onChange={(range) => {
+            list.setFilters({
+              ...filters,
+              from: range?.[0]?.toISOString(),
+              to: range?.[1]?.toISOString(),
+            })
+          }}
+        />
+        <Input
+          allowClear
+          aria-label={t('admin.actor')}
+          placeholder={t('admin.actor')}
+          value={filterValue(filters, 'actor')}
+          onChange={(event) => updateFilter('actor', event.target.value)}
+        />
+        <Input
+          allowClear
+          aria-label={t('admin.action')}
+          placeholder={t('admin.action')}
+          value={filterValue(filters, 'action')}
+          onChange={(event) => updateFilter('action', event.target.value)}
+        />
+        <Input
+          allowClear
+          aria-label={t('admin.resource')}
+          placeholder={t('admin.resource')}
+          value={filterValue(filters, 'resource')}
+          onChange={(event) => updateFilter('resource', event.target.value)}
+        />
+        <Select
+          allowClear
+          aria-label={t('admin.auditOutcome')}
+          placeholder={t('admin.auditOutcome')}
+          className={styles.auditOutcome}
+          value={filterValue(filters, 'outcome') || undefined}
+          onChange={(value) => updateFilter('outcome', value ?? '')}
+          options={[
+            { value: 'success', label: t('admin.auditOutcomeSuccess') },
+            { value: 'denied', label: t('admin.auditOutcomeDenied') },
+          ]}
+        />
+        <Input
+          allowClear
+          aria-label={t('admin.auditRequestId')}
+          placeholder={t('admin.auditRequestId')}
+          value={filterValue(filters, 'requestId')}
+          onChange={(event) => updateFilter('requestId', event.target.value)}
+        />
+        <Button className={styles.auditClear} onClick={() => list.setFilters(undefined)}>
+          {t('admin.auditClearFilters')}
+        </Button>
+      </div>
       <Table
         rowKey="id"
         columns={columns}
         dataSource={list.data.items}
         loading={list.loading}
         size={screens.md ? 'middle' : 'small'}
-        scroll={screens.md ? { x: 750 } : undefined}
+        scroll={screens.md ? { x: 900 } : undefined}
         locale={{ emptyText: t('admin.auditEmpty') }}
+        onRow={(entry) => ({
+          onClick: () => setSelected(entry),
+          style: { cursor: 'pointer' },
+        })}
         pagination={{
           current: list.query.page,
           pageSize: list.query.pageSize,
@@ -83,6 +219,38 @@ export default function AuditPage() {
           onChange: (page, pageSize) => list.setQuery((current) => ({ ...current, page, pageSize })),
         }}
       />
+      <Drawer
+        title={t('admin.auditDetail')}
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        width={screens.md ? 560 : '100%'}
+      >
+        {selected && (
+          <>
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label={t('admin.time')}>
+                {new Date(selected.at).toLocaleString(i18n.resolvedLanguage)}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('admin.actor')}>{selected.actor}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.action')}>{selected.action}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.resource')}>{selected.resource}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.record')}>{selected.recordId || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.auditOutcome')}>{selected.outcome || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.auditRequestId')}>{selected.requestId || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.auditIp')}>{selected.ipAddress || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('admin.auditUserAgent')}>{selected.userAgent || '—'}</Descriptions.Item>
+            </Descriptions>
+            <Typography.Title level={5}>{t('admin.auditBefore')}</Typography.Title>
+            <pre className={styles.auditDiff}>
+              {selected.before == null ? t('admin.auditNoDiff') : JSON.stringify(selected.before, null, 2)}
+            </pre>
+            <Typography.Title level={5}>{t('admin.auditAfter')}</Typography.Title>
+            <pre className={styles.auditDiff}>
+              {selected.after == null ? t('admin.auditNoDiff') : JSON.stringify(selected.after, null, 2)}
+            </pre>
+          </>
+        )}
+      </Drawer>
     </ResourceWorkspace>
   )
 }

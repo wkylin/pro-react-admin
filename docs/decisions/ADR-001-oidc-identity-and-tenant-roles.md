@@ -6,7 +6,7 @@
 
 ## 当前事实
 
-schema v2 已将全局 `principals` 与租户内 `users`、`tenant_memberships` 分开。旧库升级时每条旧用户记录仍保留为独立 principal，不按邮箱合并。当前登录继续使用“组织 ID + 组织内邮箱 + 本地密码”；还没有 OIDC 回调、身份绑定 API 或组织成员运营页面。
+schema v2 已将全局 `principals` 与租户内 `users`、`tenant_memberships` 分开。旧库升级时每条旧用户记录仍保留为独立 principal，不按邮箱合并。当前登录继续使用“组织 ID + 组织内邮箱 + 本地密码”。仓库已提供默认关闭的 OIDC 回调和显式绑定/解绑 API；未配置 issuer 时不启用。组织成员运营页面仍未实现。
 
 在 issuer、账号关联责任人和角色来源未确认前，生产 SSO 必须保持关闭。不能通过浏览器传入的 `tenantId`、`principalId`、邮箱或 IdP group claim 自动创建身份关联、组织成员或角色。
 
@@ -34,4 +34,4 @@ schema v2 已将全局 `principals` 与租户内 `users`、`tenant_memberships` 
 
 ## 上线门禁
 
-决定签字后，才新增 schema migration、OIDC 依赖和登录/关联端点。实现验收包括 issuer/audience/nonce/state/code 重放错误、错误邮箱碰撞不合并、同一 subject 跨组织角色隔离、撤权和解绑、并行会话、IdP 暂停、密钥轮换、账号恢复以及完整审计。还需确认浏览器 bearer token 的保存策略；当前会话使用 localStorage bearer token，不应在未完成 XSS/会话威胁评审前直接增加 SSO 登录。
+决定签字后，才新增 schema migration、OIDC 依赖和登录/关联端点。实现验收包括 issuer/audience/nonce/state/code 重放错误、错误邮箱碰撞不合并、同一 subject 跨组织角色隔离、撤权和解绑、并行会话、IdP 暂停、密钥轮换、账号恢复以及完整审计。浏览器企业会话已改为 HttpOnly Cookie 与 CSRF。ADR 签字前，生产 SSO 仍保持关闭；即使配置了 OIDC 环境变量，也不得按邮箱自动合并账号，也不得从 IdP claims 创建成员或角色。

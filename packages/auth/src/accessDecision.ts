@@ -1,23 +1,45 @@
 /** The same grant and resource-scope rules are used by the browser and enterprise API. */
-export type ScopedResource = 'user' | 'role'
+export type ScopedResource = 'user' | 'role' | 'customer' | 'opportunity'
 export type ScopeMode = 'global' | 'restricted' | 'deny'
+export const SCOPED_RESOURCES: readonly ScopedResource[] = ['user', 'role', 'customer', 'opportunity']
 
 export interface ResourceScope {
   mode: ScopeMode
   ids: readonly string[]
+  owner?: 'self'
 }
 
 export type ResourceScopes = Partial<Record<ScopedResource, ResourceScope>>
 
+export function isScopedResource(resource: string): resource is ScopedResource {
+  return (SCOPED_RESOURCES as readonly string[]).includes(resource)
+}
+
+function denied(grants: readonly string[], permission: string): boolean {
+  const resource = permission.split(':', 1)[0]
+  return grants.includes(`deny:${permission}`) || grants.includes(`deny:${resource}:*`) || grants.includes('deny:*:*')
+}
+
 export function permits(grants: readonly string[], permission: string): boolean {
+  if (denied(grants, permission)) return false
   const resource = permission.split(':', 1)[0]
   // Tenant administration is platform-wide; a tenant's *:* must never grant it.
   if (resource === 'tenant') return grants.includes(permission) || grants.includes('tenant:*')
+  if (permission === 'crm:email')
+    return (
+      grants.includes('*:*') || grants.includes('crm:*') || grants.includes('crm:read') || grants.includes('crm:email')
+    )
   return grants.includes('*:*') || grants.includes(permission) || grants.includes(`${resource}:*`)
 }
 
 export function canDelegate(grants: readonly string[], requested: readonly string[]): boolean {
-  return requested.every((permission) => permits(grants, permission))
+  return requested.every((permission) => {
+    if (permission.startsWith('deny:')) {
+      const positive = permission.slice(5)
+      return grants.includes(permission) || permits(grants, positive)
+    }
+    return permits(grants, permission)
+  })
 }
 
 export function scopeFor(scopes: ResourceScopes | undefined, resource: ScopedResource): ResourceScope {
@@ -32,6 +54,7 @@ export function canUseScope(scope: ResourceScope, recordId?: string): boolean {
 
 export function canDelegateScope(actor: ResourceScope, requested: ResourceScope): boolean {
   if (requested.mode === 'deny') return true
+  if (actor.owner === 'self' && requested.owner !== 'self') return false
   if (actor.mode === 'global') return true
   if (actor.mode === 'deny' || requested.mode === 'global') return false
   return requested.ids.every((id) => actor.ids.includes(id))
@@ -45,7 +68,7 @@ export function scopedDecision(
 ): { allowed: boolean; reason: 'missing_permission' | 'scope_denied' | 'outside_scope' | 'allowed' } {
   if (!permits(grants, permission)) return { allowed: false, reason: 'missing_permission' }
   const resource = permission.split(':', 1)[0]
-  if (resource !== 'user' && resource !== 'role') return { allowed: true, reason: 'allowed' }
+  if (!isScopedResource(resource)) return { allowed: true, reason: 'allowed' }
   const scope = scopeFor(scopes, resource)
   if (scope.mode === 'deny') return { allowed: false, reason: 'scope_denied' }
   if (scope.mode === 'restricted' && !canUseScope(scope, recordId)) return { allowed: false, reason: 'outside_scope' }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { BusinessPage } from '@pro-react-admin/business-ui'
 import { useActivate } from '@platform/keep-alive'
 import { useNotificationsStore } from '../model/notificationsStore'
+import { localizeNotification } from '../model/localizeNotification'
 import { formatNotificationTime } from '../model/notificationList'
 import styles from './notifications.module.less'
 
@@ -13,18 +14,21 @@ export default function NotificationDetail() {
   const { search } = useLocation()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const notificationId = Number(id)
-  const notification = useNotificationsStore((state) => state.notifications.find((item) => item.id === notificationId))
+  const notificationId = id
+  const stored = useNotificationsStore((state) =>
+    state.notifications.find((item) => String(item.id) === notificationId)
+  )
+  const notification = stored ? localizeNotification(stored, t) : undefined
   const markRead = useNotificationsStore((state) => state.markRead)
 
   // Layouts without cached tabs still need the initial read transition.
   useEffect(() => {
-    if (Number.isSafeInteger(notificationId) && notificationId > 0) markRead(notificationId)
+    if (notificationId) markRead(notificationId)
   }, [markRead, notificationId])
 
   // Cached details must mark read again only when they become visible.
   useActivate(() => {
-    if (Number.isSafeInteger(notificationId) && notificationId > 0) markRead(notificationId)
+    if (notificationId) markRead(notificationId)
   })
 
   return (

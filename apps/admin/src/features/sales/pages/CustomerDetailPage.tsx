@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Button, Descriptions, Empty, Input, Pagination, Skeleton, Tag, Timeline } from 'antd'
+import { Button, Empty, Input, Pagination, Skeleton, Tag, Timeline } from 'antd'
 import { LeftOutlined, PlusOutlined } from '@ant-design/icons'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BusinessPage } from '@pro-react-admin/business-ui'
+import { ResourceDetailPage } from '@pro-react-admin/business-ui'
+import { FieldGuard } from '@pro-react-admin/app-shell'
 import { sales } from '../api/sales'
 import { useListFilters, useSales, useSalesAccess } from '../model/useSales'
 import { LoadError } from '../components/Common'
@@ -85,7 +86,7 @@ function Detail({ id }: { id: string }) {
   const { data: customer, error } = useSales(sales.customer, id)
   const [editor, setEditor] = useState<'edit' | 'followUp'>()
   return (
-    <BusinessPage
+    <ResourceDetailPage
       title={customer?.company || t('crm.customerDetailTitle')}
       eyebrow={
         <Link to="/sales/customers">
@@ -104,53 +105,51 @@ function Detail({ id }: { id: string }) {
           </>
         )
       }
-    >
-      {error ? (
-        <LoadError error={error} />
-      ) : !customer ? (
-        <Skeleton active />
-      ) : (
-        <>
-          <div className={styles.detail}>
-            <section className={styles.profile}>
-              <h2>{t('crm.customerProfile')}</h2>
-              <Descriptions
-                column={1}
-                size="small"
-                items={[
-                  {
-                    key: 'status',
-                    label: t('crm.status'),
-                    children: (
-                      <Tag color={customer.status === 'customer' ? 'success' : 'blue'}>
-                        {t(`crm.statuses.${customer.status}`)}
-                      </Tag>
-                    ),
-                  },
-                  { key: 'contact', label: t('crm.contact'), children: customer.contact },
-                  {
-                    key: 'email',
-                    label: t('crm.email'),
-                    children: <span className={styles.wrap}>{customer.email}</span>,
-                  },
-                  { key: 'owner', label: t('crm.owner'), children: customer.ownerName || t('sales.unassigned') },
-                  {
-                    key: 'next',
-                    label: t('crm.nextFollowUp'),
-                    children: customer.nextFollowUpOn || t('crm.notScheduled'),
-                  },
-                ]}
-              />
-            </section>
+      loading={!customer && !error}
+      error={error ? t(error) : undefined}
+      items={
+        customer
+          ? [
+              {
+                key: 'status',
+                label: t('crm.status'),
+                children: (
+                  <Tag color={customer.status === 'customer' ? 'success' : 'blue'}>
+                    {t(`crm.statuses.${customer.status}`)}
+                  </Tag>
+                ),
+              },
+              { key: 'contact', label: t('crm.contact'), children: customer.contact },
+              {
+                key: 'email',
+                label: t('crm.email'),
+                children: (
+                  <FieldGuard permission="crm:email" fallback={<span>{t('crm.emailHidden')}</span>}>
+                    <span className={styles.wrap}>{customer.email || t('crm.emailHidden')}</span>
+                  </FieldGuard>
+                ),
+              },
+              { key: 'owner', label: t('crm.owner'), children: customer.ownerName || t('sales.unassigned') },
+              {
+                key: 'next',
+                label: t('crm.nextFollowUp'),
+                children: customer.nextFollowUpOn || t('crm.notScheduled'),
+              },
+            ]
+          : undefined
+      }
+      extra={
+        customer && (
+          <>
             <History customerId={id} />
-          </div>
-          <Opportunities customer={customer} />
-          {editor === 'edit' && update && <CustomerEditor customer={customer} onClose={() => setEditor(undefined)} />}
-          {editor === 'followUp' && create && (
-            <FollowUpEditor customer={customer} onClose={() => setEditor(undefined)} />
-          )}
-        </>
-      )}
-    </BusinessPage>
+            <Opportunities customer={customer} />
+            {editor === 'edit' && update && <CustomerEditor customer={customer} onClose={() => setEditor(undefined)} />}
+            {editor === 'followUp' && create && (
+              <FollowUpEditor customer={customer} onClose={() => setEditor(undefined)} />
+            )}
+          </>
+        )
+      }
+    />
   )
 }

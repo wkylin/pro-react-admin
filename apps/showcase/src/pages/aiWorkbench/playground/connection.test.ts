@@ -63,7 +63,11 @@ it('uses the configured API and sends only service credentials without changing 
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Session-Transport': 'bearer',
+      },
     })
     expect(init.headers).not.toHaveProperty('Authorization')
     expect(JSON.parse(init.body as string)).toEqual(credentials)

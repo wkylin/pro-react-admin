@@ -39,6 +39,9 @@ test('data browser runtime injects token and tenant and handles authentication f
   assert.equal(typeof browser.configureRequestRuntime, 'function')
   assert.equal(typeof browser.apiClient?.get, 'function')
   assert.equal(typeof browser.fetchClient?.get, 'function')
+  assert.equal(typeof browser.useResourceList, 'function')
+  assert.equal(typeof browser.useResourceDetail, 'function')
+  assert.equal(typeof browser.useResourceMutation, 'function')
 
   const seen = []
   const failures = []
@@ -82,7 +85,7 @@ test('data browser runtime injects token and tenant and handles authentication f
   try {
     const payload = await browser.apiClient.get(`${origin}/api/public`, {}, { showError: false, addTimestamp: false })
     assert.deepEqual(payload, { ok: true })
-    assert.equal(seen[0]?.authorization, 'Bearer session-token')
+    assert.equal(seen[0]?.authorization, undefined)
     assert.equal(seen[0]?.tenantId, 'demo')
 
     await assert.rejects(() =>

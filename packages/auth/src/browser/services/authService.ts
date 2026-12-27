@@ -138,7 +138,7 @@ class AuthService {
             avatar_url: '',
             html_url: '',
           },
-          token: enterprise.token,
+          token: `enterprise:${enterprise.tenantId}:${enterprise.user.id}`,
           isAuthenticated: true,
           isLoading: false,
         }
@@ -321,7 +321,7 @@ class AuthService {
           '/api/auth/session',
           {},
           {
-            headers: { Authorization: `Bearer ${enterprise.token}` },
+            headers: { 'X-Tenant-ID': enterprise.tenantId },
             showError: false,
             encrypt: false,
           }

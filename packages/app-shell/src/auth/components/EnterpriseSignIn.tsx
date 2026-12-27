@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button, Form, Input, Space, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
-import { loginEnterprise, requestPasswordReset } from '@pro-react-admin/auth/browser'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  completeOidcTotp,
+  getOidcStatus,
+  loginEnterprise,
+  requestPasswordReset,
+  startOidcLogin,
+} from '@pro-react-admin/auth/browser'
 import { authService } from '@pro-react-admin/auth/browser'
 import { useCredentialAutofillGuard } from '@pro-react-admin/auth/browser'
 import { isRecord } from '@pro-react-admin/data/browser'
@@ -15,9 +21,12 @@ type ResetRequest = { tenantId: string; email: string }
 export default function EnterpriseSignIn() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [needsTotp, setNeedsTotp] = useState(false)
+  const [oidcTotp, setOidcTotp] = useState(false)
+  const [oidcEnabled, setOidcEnabled] = useState(false)
   const [useRecovery, setUseRecovery] = useState(false)
   const [pendingCredentials, setPendingCredentials] = useState<Pick<Credentials, 'tenantId' | 'email' | 'password'>>()
   const [forgot, setForgot] = useState(false)
@@ -33,6 +42,38 @@ export default function EnterpriseSignIn() {
   const showDemoAccount = Boolean(
     localDemoCredentials.tenantId && localDemoCredentials.email && localDemoCredentials.password
   )
+  useEffect(() => {
+    let active = true
+    void getOidcStatus().then((status) => {
+      if (active) setOidcEnabled(status.enabled)
+    })
+    const oidcError = searchParams.get('oidc')
+    const code = searchParams.get('code')
+    if (searchParams.get('oidcTotp') === '1') {
+      setOidcTotp(true)
+      setNeedsTotp(true)
+    } else if (oidcError === 'error') {
+      setError(t(code === 'oidc_unbound' ? 'identity.oidcUnbound' : 'identity.oidcFailed'))
+    }
+    return () => {
+      active = false
+    }
+  }, [searchParams, t])
+  const startSso = async () => {
+    const tenantId = String(form.getFieldValue('tenantId') || '').trim()
+    if (!/^[a-z][a-z0-9_-]*$/.test(tenantId)) {
+      setError(t('identity.invalidTenant'))
+      return
+    }
+    setBusy(true)
+    setError(undefined)
+    try {
+      window.location.assign(await startOidcLogin(tenantId))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('identity.oidcFailed'))
+      setBusy(false)
+    }
+  }
   const submitReset = async (values: ResetRequest) => {
     setBusy(true)
     setError(undefined)
@@ -55,6 +96,14 @@ export default function EnterpriseSignIn() {
     setBusy(true)
     setError(undefined)
     try {
+      if (oidcTotp) {
+        const result = await completeOidcTotp(
+          useRecovery ? { recoveryCode: credentials.recoveryCode?.trim() } : { totpCode: credentials.totpCode?.trim() }
+        )
+        await authService.setEnterpriseAuthenticated(result)
+        navigate('/', { replace: true })
+        return
+      }
       const base = needsTotp && pendingCredentials ? pendingCredentials : credentials
       const result = await loginEnterprise({
         tenantId: base.tenantId,
@@ -201,40 +250,49 @@ export default function EnterpriseSignIn() {
               initialValues={showDemoAccount ? localDemoCredentials : undefined}
               onFinish={(values) => void submit(values)}
             >
-              <Form.Item
-                name="tenantId"
-                label={t('identity.tenant')}
-                rules={[
-                  { required: true, message: t('identity.enterTenant') },
-                  { pattern: /^[a-z][a-z0-9_-]*$/, max: 64, message: t('identity.invalidTenant') },
-                ]}
-              >
-                <Input autoComplete="off" {...credentialGuard('tenantId')} disabled={busy || needsTotp} />
-              </Form.Item>
-              <Form.Item
-                name="email"
-                label={t('admin.email')}
-                rules={[
-                  { required: true, message: t('identity.enterEmail') },
-                  { type: 'email', message: t('identity.invalidEmail') },
-                  { max: 254, message: t('identity.emailTooLong') },
-                ]}
-              >
-                <Input type="email" autoComplete="off" {...credentialGuard('email')} disabled={busy || needsTotp} />
-              </Form.Item>
-              <Form.Item
-                name="password"
-                label={t('identity.password')}
-                rules={[
-                  { required: true, message: t('identity.enterPassword') },
-                  { max: 256, message: t('identity.passwordTooLong') },
-                ]}
-              >
-                <Input.Password autoComplete="off" {...credentialGuard('password')} disabled={busy || needsTotp} />
-              </Form.Item>
+              {!oidcTotp && (
+                <>
+                  <Form.Item
+                    name="tenantId"
+                    label={t('identity.tenant')}
+                    rules={[
+                      { required: true, message: t('identity.enterTenant') },
+                      { pattern: /^[a-z][a-z0-9_-]*$/, max: 64, message: t('identity.invalidTenant') },
+                    ]}
+                  >
+                    <Input autoComplete="off" {...credentialGuard('tenantId')} disabled={busy || needsTotp} />
+                  </Form.Item>
+                  <Form.Item
+                    name="email"
+                    label={t('admin.email')}
+                    rules={[
+                      { required: true, message: t('identity.enterEmail') },
+                      { type: 'email', message: t('identity.invalidEmail') },
+                      { max: 254, message: t('identity.emailTooLong') },
+                    ]}
+                  >
+                    <Input type="email" autoComplete="off" {...credentialGuard('email')} disabled={busy || needsTotp} />
+                  </Form.Item>
+                  <Form.Item
+                    name="password"
+                    label={t('identity.password')}
+                    rules={[
+                      { required: true, message: t('identity.enterPassword') },
+                      { max: 256, message: t('identity.passwordTooLong') },
+                    ]}
+                  >
+                    <Input.Password autoComplete="off" {...credentialGuard('password')} disabled={busy || needsTotp} />
+                  </Form.Item>
+                </>
+              )}
               {needsTotp && (
                 <>
-                  <Alert type="info" showIcon title={t('identity.secondFactorRequired')} style={{ marginBottom: 16 }} />
+                  <Alert
+                    type="info"
+                    showIcon
+                    title={t(oidcTotp ? 'identity.oidcTotpRequired' : 'identity.secondFactorRequired')}
+                    style={{ marginBottom: 16 }}
+                  />
                   {useRecovery ? (
                     <Form.Item
                       name="recoveryCode"
@@ -275,6 +333,11 @@ export default function EnterpriseSignIn() {
                 {t(needsTotp ? 'identity.verifyAndSignIn' : 'identity.signIn')}
               </Button>
             </Form>
+          )}
+          {oidcEnabled && !forgot && !needsTotp && (
+            <Button block disabled={busy} onClick={() => void startSso()} style={{ marginTop: 12 }}>
+              {t('identity.oidcSignIn')}
+            </Button>
           )}
           {!forgot && !needsTotp && (
             <Button

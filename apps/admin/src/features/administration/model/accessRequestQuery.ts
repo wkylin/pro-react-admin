@@ -1,6 +1,6 @@
 import type { AccessStatus } from '../api/accessRequests'
 
-const statuses: AccessStatus[] = ['pending', 'approved', 'rejected', 'stale']
+const statuses: AccessStatus[] = ['pending', 'approved', 'rejected', 'stale', 'cancelled', 'expired']
 
 export function readAccessRequestQuery(params: URLSearchParams): { page: number; status?: AccessStatus } {
   const rawPage = Number(params.get('page'))

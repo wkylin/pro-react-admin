@@ -31,6 +31,20 @@ function fixture() {
     },
   }
 }
+test('cache treats different list filters as separate results', async () => {
+  const f = fixture()
+  f.list
+    .mockResolvedValueOnce({ items: [{ id: '1', name: 'Original' }], total: 1 })
+    .mockResolvedValueOnce({ items: [{ id: '2', name: 'Filtered' }], total: 1 })
+  const unfiltered = await f.cache.list('records', query)
+  const filtered = await f.cache.list('records', { ...query, filters: { actor: 'hidden' } })
+  const sameFilter = await f.cache.list('records', { ...query, filters: { actor: 'hidden' } })
+  expect(unfiltered.items[0].name).toBe('Original')
+  expect(filtered.items[0].name).toBe('Filtered')
+  expect(sameFilter.items[0].name).toBe('Filtered')
+  expect(f.list).toHaveBeenCalledTimes(2)
+})
+
 test('cache deduplicates equivalent queries and returns isolated values', async () => {
   const f = fixture()
   const [a, b] = await Promise.all([f.cache.list('records', query), f.cache.list('records', { pageSize: 10, page: 1 })])

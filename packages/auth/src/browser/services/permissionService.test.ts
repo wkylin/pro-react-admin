@@ -142,13 +142,12 @@ describe('showcase workbench cache upgrade', () => {
 
   test('does not refresh a real enterprise permission cache', () => {
     const session = {
-      token: 'a'.repeat(43),
       tenantId: 'acme',
       expiresAt: Date.now() + 60000,
       user: { id: '1', name: 'User', email: 'user@example.test' },
     }
     localStorage.setItem('enterprise_session', JSON.stringify(session))
-    localStorage.setItem('permissions_auth_key', `tenant:acme|token:${session.token}`)
+    localStorage.setItem('permissions_auth_key', `tenant:acme|user:${session.user.id}`)
     localStorage.setItem('permissions_fetch_time', String(Date.now()))
     localStorage.setItem('user_permissions', JSON.stringify(stale))
     const { permissionService } = require('./permissionService')

@@ -1,5 +1,6 @@
 import { useMemo, useState, type Key } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useActiveSearchParams } from '@platform/keep-alive'
 import {
   Alert,
   App,
@@ -41,7 +42,7 @@ export default function NotificationsPage() {
   const { message, modal } = App.useApp()
   const { current } = usePermission()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useActiveSearchParams()
   const items = useNotificationsStore((state) => state.notifications)
   const add = useNotificationsStore((state) => state.add)
   const update = useNotificationsStore((state) => state.update)
