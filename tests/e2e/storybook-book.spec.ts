@@ -2428,6 +2428,8 @@ test('the inline tilt slider shares the jacket toolbar and updates its angle dur
   const toolbar = page.getByRole('group', { name: '书籍阅读控制' })
   const slider = toolbar.getByRole('slider', { name: '调整阅读倾角' })
   await expect(slider).toBeVisible()
+  await expect(slider).toHaveAttribute('min', '0')
+  await expect(slider).toHaveAttribute('max', '36')
   await expect(toolbar.getByRole('switch', { name: '护封' })).toBeVisible()
   const bar = (await slider.boundingBox())!
   await page.mouse.move(bar.x + 4, bar.y + bar.height / 2)
@@ -2437,7 +2439,13 @@ test('the inline tilt slider shares the jacket toolbar and updates its angle dur
   await page.mouse.up()
   await slider.press('ArrowRight')
   await expect(slider).toHaveAttribute('aria-valuetext', '19°')
+  await slider.press('Home')
+  await expect(slider).toHaveValue('0')
+  await slider.press('End')
+  await expect(slider).toHaveValue('36')
+  await slider.fill('19')
   await expect(toolbar.getByText('19°', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-interactive-book]')).toHaveAttribute('data-open-3d', 'true')
   await expect(page.locator('[data-book-animating]')).toHaveCount(0)
   for (const width of [1400, 481, 401, 320]) {
     await page.setViewportSize({ width, height: 900 })
@@ -2451,6 +2459,137 @@ test('the inline tilt slider shares the jacket toolbar and updates its angle dur
     const close = (await toolbar.getByTitle('合上书籍').boundingBox())!
     expect(close.x + close.width).toBeLessThanOrEqual(width)
   }
+})
+
+test('the reading tilt story uses the 0 to 36 degree range', async ({ page }) => {
+  await page.goto(tiltedStory)
+  const slider = page.getByRole('slider', { name: '调整阅读倾角' })
+  await expect(slider).toHaveAttribute('min', '0')
+  await expect(slider).toHaveAttribute('max', '36')
+  await expect(slider).toHaveValue('16')
+  await slider.press('Home')
+  await expect(slider).toHaveValue('0')
+  await slider.press('End')
+  await expect(slider).toHaveValue('36')
+})
+
+test('custom reading angle ranges expose their bounds to the slider', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--custom-open-tilt-range&viewMode=story')
+  const slider = page.getByRole('slider', { name: '调整阅读倾角' })
+  await expect(slider).toHaveValue('12')
+  await expect(slider).toHaveAttribute('min', '8')
+  await expect(slider).toHaveAttribute('max', '24')
+  await slider.press('Home')
+  await expect(slider).toHaveValue('8')
+  await slider.press('End')
+  await expect(slider).toHaveValue('24')
+
+  await page.evaluate(() => {
+    const channel = (
+      window as unknown as { __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void } }
+    ).__STORYBOOK_ADDONS_CHANNEL__
+    channel.emit('updateStoryArgs', {
+      storyId: 'components-stateless-interactivebook--custom-open-tilt-range',
+      updatedArgs: { openTilt: 0, openTiltRange: [-0.5, 1.5] },
+    })
+  })
+  await expect(slider).toHaveAttribute('step', 'any')
+  await expect(slider).toHaveValue('0')
+  await slider.fill('0.25')
+  await expect(slider).toHaveAttribute('aria-valuetext', '0.25°')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('1.25')
+})
+
+test('a horizontal cover starts at its configured angle and drags past one turn', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--horizontal-cover&viewMode=story')
+  const cover = page.getByRole('button', { name: /拖动旋转封面或点击打开/ })
+  const surface = page.locator('[data-book-preview-surface]')
+  await expect(cover).toBeVisible()
+  await expect(surface).toHaveCSS('--book-preview-pitch', '-90deg')
+  await expect(surface).toHaveCSS('--book-preview-yaw', '-135deg')
+  const box = (await cover.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 500, y + 300, { steps: 12 })
+  await page.mouse.up()
+  await expect(surface).toHaveCSS('--book-preview-pitch', '75deg')
+  await expect(surface).toHaveCSS('--book-preview-yaw', '240deg')
+})
+
+test('the horizontal rotation example switches poses and plays a full turn', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--horizontal-spin-360&viewMode=story')
+  const surface = page.locator('[data-book-preview-surface]')
+  const rotation = page.getByRole('slider', { name: '合书旋转角' })
+  const tilt = page.getByRole('slider', { name: '合书俯仰角' })
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await expect(tilt).toHaveValue('-60')
+  await expect(surface).toHaveCSS('--book-preview-pitch', '-60deg')
+  await page.getByRole('button', { name: '水平 −90°' }).click()
+  await expect(tilt).toHaveValue('-90')
+  await expect(surface).toHaveCSS('--book-preview-pitch', '-90deg')
+  await page.getByRole('button', { name: '斜视 −60°' }).click()
+  await rotation.fill('90')
+  await expect(surface).toHaveCSS('--book-preview-yaw', '-90deg')
+  await page.getByRole('button', { name: '旋转一圈' }).click()
+  await expect(page.getByRole('button', { name: '正在旋转…' })).toBeDisabled()
+  await expect
+    .poll(async () => {
+      const angle = Number(await rotation.inputValue())
+      return angle > 0 && angle < 360
+    })
+    .toBe(true)
+  await expect(rotation).toHaveValue('360', { timeout: 10000 })
+  await expect(surface).toHaveCSS('--book-preview-yaw', '-360deg')
+  await expect(page.getByRole('button', { name: '旋转一圈' })).toBeEnabled()
+})
+
+test('a negatively tilted page can still be dragged from its projected corner', async ({ page }) => {
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--custom-open-tilt-range&viewMode=story&args=defaultPage:2'
+  )
+  const book = page.locator('[data-book-pagination-ready="true"]')
+  await expect(book).toBeVisible()
+  await page.evaluate(() => {
+    const channel = (
+      window as unknown as { __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void } }
+    ).__STORYBOOK_ADDONS_CHANNEL__
+    channel.emit('updateStoryArgs', {
+      storyId: 'components-stateless-interactivebook--custom-open-tilt-range',
+      updatedArgs: { openTilt: -16, openTiltRange: [-45, 45] },
+    })
+  })
+  const stage = book.locator('.bookFlipStage')
+  await expect(book.locator('[data-book-preview-surface]')).toHaveCSS('--book-open-tilt', '-16deg')
+  await expect(book).toHaveAttribute('data-open-3d', 'true')
+  const { x, y, width, height } = (await stage.boundingBox())!
+  await page.mouse.move(x + width - 16, y + height - 22)
+  await page.mouse.down()
+  await page.mouse.move(x + width * 0.52, y + height * 0.72, { steps: 12 })
+  await expect(stage.locator('.bookFlipMirrorContent')).toBeVisible()
+  await page.mouse.up()
+  await expect(book.locator('[data-book-animating]')).toHaveCount(0)
+})
+
+test('returning from the back cover restores a multi-turn initial rotation', async ({ page }) => {
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--default&viewMode=story&args=defaultOpen:true;rotation:1080'
+  )
+  const book = page.locator('[data-interactive-book]')
+  await expect(book).toHaveAttribute('data-book-pagination-ready', 'true')
+  await expect(book).toHaveAttribute('aria-busy', 'false')
+  await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
+  await book.focus()
+  await page.keyboard.press('End')
+  await page.getByRole('button', { name: '翻到封底', exact: true }).click()
+  await page.getByRole('button', { name: '封面', exact: true }).click()
+  await expect(page.getByRole('button', { name: /拖动旋转封面或点击打开/ })).toBeVisible()
+  await expect(page.locator('[data-book-preview-surface]')).toHaveCSS('--book-preview-yaw', '-1080deg')
 })
 
 test('a tilted spread seats both boards, the woven band and the original bookmark on one trim', async ({ page }) => {
@@ -2476,7 +2615,7 @@ test('a tilted spread seats both boards, the woven band and the original bookmar
 
   const slider = page.getByRole('slider', { name: '调整阅读倾角' })
   const bar = (await slider.boundingBox())!
-  await slider.press('End')
+  await slider.fill('36')
   await expect(slider).toHaveValue('36')
   await expect(root.getByText('36°', { exact: true })).toBeVisible()
   expect((await slider.boundingBox())!.y).toBeCloseTo(bar.y, 0)
@@ -2502,7 +2641,7 @@ test('a tilted spread seats both boards, the woven band and the original bookmar
   expect(tail.y + tail.height).toBeGreaterThan(right.bottom)
   expect(tail.y + tail.height).toBeLessThan(bar.y)
   expect(await strand.evaluate((node) => getComputedStyle(node).getPropertyValue('--ribbon-tail'))).toBe('18px')
-  await slider.press('Home')
+  await slider.fill('0')
   await expect(root.locator('[data-open-page-blocks]')).toHaveCount(0)
   await expect(root.locator('[data-book-ribbon="strand"]')).toHaveCount(1)
   await expect(root.getByText('0°', { exact: true })).toBeVisible()

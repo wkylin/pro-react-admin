@@ -172,7 +172,7 @@
   &:not(.open, [data-cover-turning], [data-book-animating]):hover,
   &:not(.open, [data-cover-turning], [data-book-animating]):focus-within {
     transform: translateX(calc(var(--page-width) / -2)) translateY(-4px)
-      rotateX(calc(var(--book-preview-pitch, var(--book-tilt)) / 2))
+      rotateX(var(--book-preview-pitch, var(--book-tilt)))
       rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
   }
 
@@ -2090,7 +2090,7 @@
 
   &:not(.open, [data-cover-turning], [data-book-animating]):hover,
   &:not(.open, [data-cover-turning], [data-book-animating]):focus-within {
-    transform: translateY(-4px) rotateX(calc(var(--book-preview-pitch, var(--book-tilt)) / 2))
+    transform: translateY(-4px) rotateX(var(--book-preview-pitch, var(--book-tilt)))
       rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
   }
 

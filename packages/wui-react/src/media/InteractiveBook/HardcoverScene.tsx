@@ -24,6 +24,12 @@ const DEG = Math.PI / 180
 const CAMERA_DISTANCE = 1800
 const JACKET_CLEARANCE = 0.35
 
+/** Shortest equivalent rotation, used when settling after an unrestricted drag. */
+export function shortestAngleDelta(target: number, current: number) {
+  const fullTurn = 2 * Math.PI
+  return ((((target - current + Math.PI) % fullTurn) + fullTurn) % fullTurn) - Math.PI
+}
+
 function makeRibbonTexture(ribbon: ResolvedBookRibbon, height: number) {
   if (!ribbon.gradient) return null
   const canvasWidth = ribbon.width + 20
@@ -747,8 +753,9 @@ function HardcoverModel({
     const group = groupRef.current
     if (!group) return
     const from = group.rotation.y
-    let to = (frontYaw ?? 0) * DEG
-    while (to < from) to += 2 * Math.PI
+    const fullTurn = 2 * Math.PI
+    const target = (frontYaw ?? 0) * DEG
+    const to = from + ((((target - from) % fullTurn) + fullTurn) % fullTurn)
     turnRef.current = { start: performance.now(), from, to }
     completedRef.current = false
     invalidate()
@@ -762,7 +769,7 @@ function HardcoverModel({
       const progress = Math.min(1, (performance.now() - turn.start) / 850)
       const eased = 1 - (1 - progress) ** 3
       group.rotation.y = turn.from + (turn.to - turn.from) * eased
-      group.rotation.x += (targetPitch - group.rotation.x) * Math.min(1, delta * 12)
+      group.rotation.x += shortestAngleDelta(targetPitch, group.rotation.x) * Math.min(1, delta * 12)
       group.position.y = 8 * Math.sin(Math.PI * progress)
       if (progress < 1) state.invalidate()
       else if (!completedRef.current) {
@@ -774,11 +781,12 @@ function HardcoverModel({
     // A demand-rendered scene can resume after seconds of idle time.
     // Treat that first frame as an animation frame, not time to skip through.
     const factor = dragging ? 1 : 1 - Math.exp(-6 * Math.min(delta, 1 / 30))
-    group.rotation.x += (targetPitch - group.rotation.x) * factor
-    group.rotation.y += (targetYaw - group.rotation.y) * factor
+    const pitchDelta = dragging ? targetPitch - group.rotation.x : shortestAngleDelta(targetPitch, group.rotation.x)
+    const yawDelta = dragging ? targetYaw - group.rotation.y : shortestAngleDelta(targetYaw, group.rotation.y)
+    group.rotation.x += pitchDelta * factor
+    group.rotation.y += yawDelta * factor
     group.position.y = 0
-    if (Math.abs(group.rotation.x - targetPitch) > 0.001 || Math.abs(group.rotation.y - targetYaw) > 0.001)
-      state.invalidate()
+    if (Math.abs(pitchDelta) > 0.001 || Math.abs(yawDelta) > 0.001) state.invalidate()
   })
 
   const innerLeft = getBindingLeft(width, binding) + 2

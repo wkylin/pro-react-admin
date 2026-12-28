@@ -1,6 +1,6 @@
 import pageTurnSound from '@assets/audio/page-turn.mp3'
 import type { Meta, StoryObj } from '@storybook/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import InteractiveBook, { type InteractiveBookProps } from './index'
 import AiCover from '@assets/images/ai-cover.webp'
 import hardcoverDemo from './hardcoverDemo.module.less'
@@ -256,31 +256,20 @@ const meta: Meta<typeof InteractiveBook> = {
       description: '书页高度（px）',
     },
     tilt: {
-      control: {
-        type: 'range',
-        min: 0,
-        max: 30,
-        step: 1,
-      },
+      control: 'number',
       description: '合起时的垂直倾斜角（deg）',
     },
     rotation: {
-      control: {
-        type: 'range',
-        min: 0,
-        max: 60,
-        step: 1,
-      },
+      control: 'number',
       description: '合起时的水平旋转角（deg）',
     },
     openTilt: {
-      control: {
-        type: 'range',
-        min: 0,
-        max: 36,
-        step: 1,
-      },
+      control: { type: 'range', min: 0, max: 36, step: 1 },
       description: '翻开阅读时的垂直俯仰角（deg）',
+    },
+    openTiltRange: {
+      control: 'object',
+      description: '阅读倾角滑块范围 [最小角度, 最大角度]，默认 [0, 36]',
     },
     enable3DViewControls: {
       control: 'boolean',
@@ -1704,6 +1693,122 @@ export const OpenTiltReading: Story = {
       },
     },
   },
+}
+
+export const HorizontalCover: Story = {
+  ...Default,
+  name: '水平放置与自由旋转',
+  args: { ...Default.args, tilt: -90, rotation: 135 },
+}
+
+function HorizontalRotationExample(args: InteractiveBookProps) {
+  const [tilt, setTilt] = useState(args.tilt ?? -60)
+  const [rotation, setRotation] = useState(args.rotation ?? 0)
+  const [rotating, setRotating] = useState(false)
+
+  useEffect(() => {
+    if (!rotating) return
+    const start = performance.now()
+    let frame = 0
+    let lastAngle = -3
+    const animate = (now: number) => {
+      const angle = Math.min(360, Math.round(((now - start) / 4800) * 360))
+      if (angle - lastAngle >= 3 || angle === 360) {
+        setRotation(angle)
+        lastAngle = angle
+      }
+      if (angle < 360) frame = requestAnimationFrame(animate)
+      else setRotating(false)
+    }
+    frame = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(frame)
+  }, [rotating])
+
+  return (
+    <div className={hardcoverDemo.angleDemo}>
+      <div className={hardcoverDemo.anglePanel}>
+        <p className={hardcoverDemo.angleEyebrow}>INTERACTIVE BOOK / 3D VIEW</p>
+        <h2>水平放置与 360° 旋转</h2>
+        <p className={hardcoverDemo.angleDescription}>
+          调整俯仰角，或让书本旋转一圈。水平时正面视角看到的是书边；切换斜视可以看清封面。
+        </p>
+        <label className={hardcoverDemo.angleSlider}>
+          <span>
+            俯仰角 <strong>{tilt}°</strong>
+          </span>
+          <input
+            aria-label="合书俯仰角"
+            type="range"
+            min="-90"
+            max="0"
+            step="1"
+            value={tilt}
+            onChange={(event) => setTilt(Number(event.currentTarget.value))}
+          />
+        </label>
+        <div className={hardcoverDemo.angleButtons}>
+          <button type="button" aria-pressed={tilt === -90} onClick={() => setTilt(-90)}>
+            水平 −90°
+          </button>
+          <button type="button" aria-pressed={tilt === -60} onClick={() => setTilt(-60)}>
+            斜视 −60°
+          </button>
+        </div>
+        <label className={hardcoverDemo.angleSlider}>
+          <span>
+            旋转角 <strong>{rotation}°</strong>
+          </span>
+          <input
+            aria-label="合书旋转角"
+            type="range"
+            min="0"
+            max="360"
+            step="1"
+            value={rotation}
+            onChange={(event) => {
+              setRotating(false)
+              setRotation(Number(event.currentTarget.value))
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className={hardcoverDemo.anglePlay}
+          disabled={rotating}
+          onClick={() => {
+            setRotation(0)
+            setRotating(true)
+          }}
+        >
+          {rotating ? '正在旋转…' : '旋转一圈'}
+        </button>
+        <p className={hardcoverDemo.angleHint}>拖动旋转角滑块也可查看 0°–360° 的任意角度。</p>
+      </div>
+      <div className={hardcoverDemo.anglePreview}>
+        <InteractiveBook
+          {...args}
+          tilt={tilt}
+          rotation={rotation}
+          enable3DViewControls={false}
+          showViewControls={false}
+        />
+      </div>
+    </div>
+  )
+}
+
+export const HorizontalSpin360: Story = {
+  name: '水平放置与 360° 旋转演示',
+  render: (args) => <HorizontalRotationExample {...args} />,
+  args: { ...Default.args, tilt: -60, rotation: 0 },
+  argTypes: { tilt: { control: false }, rotation: { control: false } },
+}
+
+export const CustomOpenTiltRange: Story = {
+  ...OpenTiltReading,
+  name: '自定义阅读倾角范围',
+  args: { ...OpenTiltReading.args, openTilt: 12, openTiltRange: [8, 24] },
+  argTypes: { openTilt: { control: 'number' } },
 }
 
 export const KeyboardScope: Story = {

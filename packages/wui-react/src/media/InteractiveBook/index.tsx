@@ -46,7 +46,7 @@ export type {
   BookFrontMatterSection,
 } from './BookMatter'
 import { bookRise } from './bookBend'
-import { clampOpenTilt, resolveOpenStackDepth } from './bookOpenGeometry'
+import { clampOpenTilt, resolveOpenStackDepth, resolveOpenTiltRange } from './bookOpenGeometry'
 import { createBookLayout, resolveBookBinding, type BookBindingOptions } from './bookStructure'
 export type { BookBindingOptions, BookRibbonOptions } from './bookStructure'
 import {
@@ -186,12 +186,14 @@ export interface InteractiveBookProps {
   showJacketRulers?: boolean
   /** 通过刻度尺调整时通知调用方完整护封配置。 */
   onDustJacketChange?: (jacket: BookDustJacketOptions) => void
-  /** 合起时的垂直倾斜角（deg），默认 4，范围 0–30 */
+  /** 合起时的初始垂直倾斜角（deg），默认 4；支持任意有限角度。 */
   tilt?: number
-  /** 合起时的水平旋转角（deg），默认 24，范围 0–60 */
+  /** 合起时的初始水平旋转角（deg），默认 24；支持任意有限角度。 */
   rotation?: number
-  /** 翻开阅读时的垂直俯仰角（deg），默认 0，范围 0–36 */
+  /** 翻开阅读时的垂直俯仰角（deg），默认 0；限制在 openTiltRange 内。 */
   openTilt?: number
+  /** 阅读倾角滑块的最小值和最大值（deg），默认 [0, 36]。 */
+  openTiltRange?: readonly [number, number]
   /** 工具栏调节翻开倾角时通知调用方 */
   onOpenTiltChange?: (tilt: number) => void
   /** 是否在翻开态底部工具栏显示倾角调节；默认随 showNavigation 开启 */
@@ -831,6 +833,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     tilt = 4,
     rotation = 24,
     openTilt,
+    openTiltRange,
     onOpenTiltChange,
     showOpenTiltControl: showOpenTiltControlProp,
     enable3DViewControls = true,
@@ -913,17 +916,24 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const rawCoverTitleSize = typeof coverTitleSize === 'number' ? `${coverTitleSize}px` : coverTitleSize?.trim()
   const coverTitleSizeValue =
     rawCoverTitleSize && /^\d+(?:\.\d+)?$/.test(rawCoverTitleSize) ? `${rawCoverTitleSize}px` : rawCoverTitleSize
-  const bookTilt = Number.isFinite(tilt) ? Math.min(30, Math.max(0, tilt)) : 4
-  const bookRotation = Number.isFinite(rotation) ? Math.min(60, Math.max(0, rotation)) : 24
-  const seededOpenTilt = clampOpenTilt(openTilt)
-  const [openTiltValue, setOpenTiltValue] = useState(seededOpenTilt)
+  const bookTilt = Number.isFinite(tilt) ? tilt : 4
+  const bookRotation = Number.isFinite(rotation) ? rotation : 24
+  const [minOpenTilt, maxOpenTilt] = resolveOpenTiltRange(openTiltRange)
+  const [openTiltValue, setOpenTiltValue] = useState(() => clampOpenTilt(openTilt, [minOpenTilt, maxOpenTilt]))
+  const previousOpenTilt = useRef(openTilt)
+  const userAdjustedOpenTilt = useRef(false)
   useEffect(() => {
-    setOpenTiltValue(clampOpenTilt(openTilt))
-  }, [openTilt])
+    const changed = !Object.is(previousOpenTilt.current, openTilt)
+    previousOpenTilt.current = openTilt
+    if (changed) userAdjustedOpenTilt.current = false
+    const preserveCurrent = userAdjustedOpenTilt.current
+    setOpenTiltValue((current) => clampOpenTilt(preserveCurrent ? current : openTilt, [minOpenTilt, maxOpenTilt]))
+  }, [openTilt, minOpenTilt, maxOpenTilt])
   const showOpenTiltControl = showOpenTiltControlProp ?? showNavigation
   const openStackDepth = resolveOpenStackDepth(bookDepth)
   const applyOpenTilt = (next: number) => {
-    const tiltValue = clampOpenTilt(next)
+    const tiltValue = clampOpenTilt(next, [minOpenTilt, maxOpenTilt])
+    userAdjustedOpenTilt.current = true
     setOpenTiltValue(tiltValue)
     onOpenTiltChange?.(tiltValue)
   }
@@ -1486,8 +1496,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     drag.moved = true
     setIsDraggingView(true)
     setPreviewAngles({
-      yaw: normalizeAngle(drag.startYaw + deltaX * (atBackCover ? -0.75 : 0.75)),
-      pitch: Math.max(-65, Math.min(65, drag.startPitch + deltaY * 0.55)),
+      yaw: drag.startYaw + deltaX * (atBackCover ? -0.75 : 0.75),
+      pitch: drag.startPitch + deltaY * 0.55,
     })
   }
   const handleCoverPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -1834,8 +1844,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     () => resolveBookBinding(binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor ?? '#f6f3eb'),
     [binding, effectiveWidth, bookDepth, resolvedSpineAccentColor, paperColor]
   )
-  const tilted = openTiltValue > 0 && view === 'pages'
-  const openRise = tilted ? bookRise(openStackDepth, openTiltValue) : 0
+  const tilted = Math.abs(Math.sin((openTiltValue * Math.PI) / 180)) > 1e-6 && view === 'pages'
+  const openRise = tilted ? Math.abs(bookRise(openStackDepth, openTiltValue)) : 0
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
   const jacketRevisionMountedRef = useRef(false)
   useEffect(() => {
@@ -2619,7 +2629,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             showViewControls &&
             anglePresets.map((preset) => {
               const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
-              const isSelected = Math.abs(yawDifference) < 2 && Math.abs(previewAngles.pitch - preset.pitch) < 2
+              const isSelected =
+                Math.abs(yawDifference) < 2 && Math.abs(normalizeAngle(previewAngles.pitch - preset.pitch)) < 2
               return (
                 <button
                   key={preset.label}
@@ -2790,13 +2801,28 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                   <input
                     className={rulerStyles.slider}
                     type="range"
-                    min={0}
-                    max={36}
-                    step={1}
+                    min={minOpenTilt}
+                    max={maxOpenTilt}
+                    step={
+                      Number.isInteger(minOpenTilt) && Number.isInteger(maxOpenTilt) && Number.isInteger(openTiltValue)
+                        ? 1
+                        : 'any'
+                    }
                     value={openTiltValue}
                     aria-label="调整阅读倾角"
                     aria-valuetext={`${openTiltValue}°`}
-                    onChange={(event) => applyOpenTilt(Number(event.currentTarget.value))}
+                    onChange={(event) => applyOpenTilt(event.currentTarget.valueAsNumber)}
+                    onKeyDown={(event) => {
+                      const direction =
+                        event.key === 'ArrowRight' || event.key === 'ArrowUp'
+                          ? 1
+                          : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+                            ? -1
+                            : 0
+                      if (!direction) return
+                      event.preventDefault()
+                      applyOpenTilt(openTiltValue + direction)
+                    }}
                   />
                 </label>
               )}

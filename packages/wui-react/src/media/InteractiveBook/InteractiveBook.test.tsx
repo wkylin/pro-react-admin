@@ -224,6 +224,35 @@ test('preview angle buttons can be hidden while the configured rotatable cover r
   expect(meshProps.pitch).toBe(4)
   expect(meshProps.yaw).toBe(-32)
 })
+test('closed preview accepts arbitrary initial angles and dragging continues past a full turn', async () => {
+  const { rerender } = render(<InteractiveBook pages={pages} tilt={90} rotation={-450} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  expect(meshProps.pitch).toBe(90)
+  expect(meshProps.yaw).toBe(450)
+
+  const cover = screen.getByRole('button', { name: /拖动旋转封面/ })
+  cover.setPointerCapture = jest.fn()
+  cover.hasPointerCapture = jest.fn().mockReturnValue(true)
+  cover.releasePointerCapture = jest.fn()
+  const pointer = (type: string, x: number, y: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+    act(() => cover.dispatchEvent(event))
+  }
+  pointer('pointerdown', 100, 100)
+  pointer('pointermove', 600, 300)
+  expect(meshProps.yaw).toBe(825)
+  expect(meshProps.pitch).toBeCloseTo(200)
+  pointer('pointerup', 600, 300)
+
+  rerender(<InteractiveBook pages={pages} tilt={-120} rotation={725} />)
+  expect(meshProps.pitch).toBe(-120)
+  expect(meshProps.yaw).toBe(-725)
+  rerender(<InteractiveBook pages={pages} tilt={Number.NaN} rotation={Infinity} />)
+  expect(meshProps.pitch).toBe(4)
+  expect(meshProps.yaw).toBe(-24)
+})
 test('a controlled closed preview does not report closing on mount', async () => {
   const onClose = jest.fn()
   render(
@@ -1920,7 +1949,7 @@ test('paper gutter lighting tokens are clamped without changing page geometry', 
   expect(flatRoot.style.getPropertyValue('--book-gutter-depth')).toBe('0')
 })
 
-test('open reading tilt defaults to a flat spread and can be seeded or clamped', async () => {
+test('open reading tilt defaults to flat and stays within the default reading range', async () => {
   const { rerender } = render(<InteractiveBook pages={pages} defaultOpen />)
   await screen.findByTestId('hardcover')
   const wrapper = document.querySelector<HTMLElement>('[data-book-preview-surface]')!
@@ -1931,10 +1960,71 @@ test('open reading tilt defaults to a flat spread and can be seeded or clamped',
     document.querySelector<HTMLElement>('[data-book-preview-surface]')!.style.getPropertyValue('--book-open-tilt')
   ).toBe('16deg')
 
-  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={48} />)
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={-48} />)
   expect(
     document.querySelector<HTMLElement>('[data-book-preview-surface]')!.style.getPropertyValue('--book-open-tilt')
-  ).toBe('36deg')
+  ).toBe('0deg')
+  expect(flipProps.pitch).toBe(0)
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={360} />)
+  expect(flipProps.pitch).toBe(36)
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={-48} openTiltRange={[-360, 360]} />)
+  expect(flipProps.pitch).toBe(-48)
+  expect(flipProps.rise).toBeGreaterThan(0)
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={360} openTiltRange={[-360, 360]} />)
+  expect(flipProps.pitch).toBe(360)
+  expect(flipProps.rise).toBe(0)
+  expect(document.querySelector('[data-interactive-book]')).not.toHaveAttribute('data-open-3d')
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={400} openTiltRange={[-360, 360]} />)
+  expect(flipProps.pitch).toBe(360)
+})
+
+test('custom reading tilt ranges clamp values and preserve adjustments when the range changes', async () => {
+  const onOpenTiltChange = jest.fn()
+  const { rerender } = render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      openTilt={60}
+      openTiltRange={[-45, 45]}
+      onOpenTiltChange={onOpenTiltChange}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const slider = screen.getByRole('slider', { name: '调整阅读倾角' })
+  expect(slider).toHaveAttribute('min', '-45')
+  expect(slider).toHaveAttribute('max', '45')
+  expect(slider).toHaveValue('45')
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={60} openTiltRange={[-90, 90]} />)
+  expect(slider).toHaveValue('60')
+  rerender(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      openTilt={60}
+      openTiltRange={[-45, 45]}
+      onOpenTiltChange={onOpenTiltChange}
+    />
+  )
+  expect(slider).toHaveValue('45')
+  fireEvent.change(slider, { target: { value: '-30' } })
+  expect(onOpenTiltChange).toHaveBeenLastCalledWith(-30)
+  expect(flipProps.rise).toBeGreaterThan(0)
+
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={60} openTiltRange={[-20, 20]} />)
+  expect(slider).toHaveValue('-20')
+  expect(flipProps.pitch).toBe(-20)
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={-12} openTiltRange={[-20, 20]} />)
+  expect(slider).toHaveValue('-12')
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={-600} openTiltRange={[-720, 720]} />)
+  expect(slider).toHaveValue('-600')
+  rerender(<InteractiveBook pages={pages} defaultOpen openTilt={10} openTiltRange={[20, -20]} />)
+  expect(slider).toHaveAttribute('min', '0')
+  expect(slider).toHaveAttribute('max', '36')
+  expect(slider).toHaveValue('10')
 })
 
 test('the reading toolbar shows the slider and current angle without opening a panel', async () => {
@@ -1943,6 +2033,8 @@ test('the reading toolbar shows the slider and current angle without opening a p
   await screen.findByTestId('hardcover')
   const slider = screen.getByRole('slider', { name: '调整阅读倾角' })
   expect(screen.queryByRole('button', { name: '阅读倾角' })).not.toBeInTheDocument()
+  expect(slider).toHaveAttribute('min', '0')
+  expect(slider).toHaveAttribute('max', '36')
   expect(slider).toHaveValue('16')
   expect(screen.getByText('16°')).toBeVisible()
   for (const value of [0, 2, 4, 16, 32, 36]) {
@@ -1955,6 +2047,30 @@ test('the reading toolbar shows the slider and current angle without opening a p
   expect(stopCalls).not.toHaveBeenCalled()
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(stopCalls).toHaveBeenCalledTimes(1)
+})
+
+test('fractional reading angles and ranges stay consistent with the slider', async () => {
+  const onOpenTiltChange = jest.fn()
+  render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      openTilt={0}
+      openTiltRange={[-0.5, 1.5]}
+      onOpenTiltChange={onOpenTiltChange}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const slider = screen.getByRole('slider', { name: '调整阅读倾角' })
+  expect(slider).toHaveAttribute('step', 'any')
+  expect(slider).toHaveValue('0')
+  fireEvent.change(slider, { target: { value: '0.25' } })
+  expect(slider).toHaveValue('0.25')
+  expect(slider).toHaveAttribute('aria-valuetext', '0.25°')
+  expect(onOpenTiltChange).toHaveBeenLastCalledWith(0.25)
+  fireEvent.keyDown(slider, { key: 'ArrowRight' })
+  expect(slider).toHaveValue('1.25')
+  expect(onOpenTiltChange).toHaveBeenLastCalledWith(1.25)
 })
 
 test('the open tilt control can be hidden without removing navigation', async () => {

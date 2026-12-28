@@ -30,9 +30,18 @@ interface Point3 {
 }
 
 const ZERO_PITCH = 0.05
+const DEFAULT_OPEN_TILT_RANGE: readonly [number, number] = [0, 36]
 
-export function clampOpenTilt(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.min(36, Math.max(0, value)) : 0
+export function resolveOpenTiltRange(range?: readonly [number, number]): readonly [number, number] {
+  if (!range || !Number.isFinite(range[0]) || !Number.isFinite(range[1]) || range[0] >= range[1]) {
+    return DEFAULT_OPEN_TILT_RANGE
+  }
+  return range
+}
+
+export function clampOpenTilt(value: unknown, range: readonly [number, number] = DEFAULT_OPEN_TILT_RANGE): number {
+  const angle = typeof value === 'number' && Number.isFinite(value) ? value : 0
+  return Math.min(range[1], Math.max(range[0], angle))
 }
 
 export function resolveOpenStackDepth(bookDepth: number): number {
@@ -216,7 +225,7 @@ export function unprojectPointerFromStage(stage: HTMLElement, clientX: number, c
     translateX: single ? 0 : -0.5 * css('--page-width') * (1 - openness) * (1 - 2 * side),
   })
   const pageWidth = css('--page-width')
-  if (pageWidth && css('--book-open-tilt') > 0) {
+  if (pageWidth && Math.abs(Math.sin((css('--book-open-tilt') * Math.PI) / 180)) > 1e-6) {
     const x = local.x / pageWidth - (single ? 0 : 1)
     const lift = css(x < 0 ? '--book-left-rise' : '--book-right-rise')
     local.y += lift * paperProfile(Math.abs(x))

@@ -105,6 +105,123 @@
   gap: 20px;
 }
 
+.angleDemo {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  min-height: 760px;
+  padding: clamp(20px, 4vw, 48px);
+  background: #e8e6dd;
+}
+
+.anglePanel {
+  color: #283a3b;
+
+  h2 {
+    margin: 10px 0 14px;
+    font-size: 24px;
+    line-height: 1.35;
+  }
+}
+
+.angleEyebrow {
+  margin: 0;
+  color: #6c7772;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.angleDescription,
+.angleHint {
+  color: #5b6a65;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.angleSlider {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 26px;
+  font-size: 13px;
+  font-weight: 600;
+
+  span {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input {
+    width: 100%;
+    accent-color: #315b55;
+  }
+}
+
+.angleButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+
+  button {
+    padding: 7px 10px;
+    border: 1px solid #b5c0b8;
+    border-radius: 6px;
+    color: #315b55;
+    background: transparent;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: #315b55;
+      background: #d7e2d9;
+    }
+  }
+}
+
+.anglePlay {
+  width: 100%;
+  margin-top: 22px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: #315b55;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+}
+
+.angleHint {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+.anglePreview {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  border: 1px solid #d3d8cd;
+  border-radius: 16px;
+  background: #f5f4ee;
+}
+
+@media (width <= 820px) {
+  .angleDemo {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
 .jacketControls {
   display: flex;
   flex-wrap: wrap;

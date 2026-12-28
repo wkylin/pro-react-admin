@@ -357,7 +357,17 @@ mode 支持 single/double/auto；auto 在窄屏或容器放不下完整双页时
 
 书架预览可设置 `open={false}` 并传入 `onOpenRequest`：点击封面时交给调用方打开独立阅读层，预览保持合起；拖动旋转仍由组件处理。`showViewControls={false}` 只隐藏视角快捷按钮，保留拖动交互；`tilt` 和 `rotation` 设置预览的初始角度。阅读层不设置该回调即可使用默认的开书行为。
 
-`tilt` 只控制合起预览的俯仰，默认 4°，范围 0–30。`openTilt` 控制翻开后的阅读倾角，默认 0° 保持平面阅读，范围 0°–36°。当前角度居中显示在底部工具栏的滑条上方。拖动滑条或聚焦后按方向键即可调节，每步 1°。倾角大于 0 时，纸芯和地脚书帖沿同一条弧线向书脊收拢。柔性翻页时，即使阅读倾角为 0°，纸边与文字仍沿折痕弯曲。拖过中缝后，纸页随手势逐渐放平，阴影跟随折痕收拢。硬封内面平贴封板，左右飘口宽度保持不变。
+`tilt` 和 `rotation` 分别设置合起预览的初始俯仰和水平旋转，默认 4° 和 24°，接受任意有限角度；例如 `tilt={-90}` 可以让书水平放置。两个轴均可持续拖动旋转，不限制圈数。`openTilt` 控制翻开后的阅读倾角，默认 0° 保持平面阅读，底部滑块默认范围为 0°–36°。通过 `openTiltRange={[min, max]}` 可以自定义范围，初始值和交互值会限制在该范围内；范围须为递增的有限数字，否则使用默认范围。未设置 `openTilt` 时，初始值为范围内最接近 0° 的角度。当前角度居中显示在底部工具栏的滑条上方。拖动滑条或聚焦后按方向键即可调节，方向键每步 1°；小数角度或小数范围可通过滑条细调。特殊场景自定义更大范围时，书页转到侧面或背面会因透视和背面遮挡而无法正常阅读。柔性翻页时，即使阅读倾角为 0°，纸边与文字仍沿折痕弯曲。拖过中缝后，纸页随手势逐渐放平，阴影跟随折痕收拢。硬封内面平贴封板，左右飘口宽度保持不变。
+
+```tsx
+<InteractiveBook {...book} tilt={-90} rotation={135} />
+<InteractiveBook {...book} defaultOpen openTilt={12} openTiltRange={[8, 24]} />
+```
+
+“水平放置与 360° 旋转演示”提供水平、斜视切换和一键旋转；也可以通过滑块逐角度查看。
+
+<Canvas of={Stories.HorizontalSpin360} />
+<Canvas of={Stories.CustomOpenTiltRange} />
 
 合起的书由独立封壳和内缩书芯组成，封板、书槽与书脊共用一套装订尺寸。圆脊曲率随厚度增加，方脊保持平直；天头与地脚可见真实编织堵头布，书背与书芯之间留出空隙。护封使用单独的薄纸几何，封壳与护封的六个表面在同一轮准备后一起呈现；取下护封保留原封壳图文。书脊过薄时不显示文字。无法使用 WebGL 时保留 CSS 封壳、纸边与装订细节。合起时可水平或垂直拖动封面或封底查看角度，也可用视角快捷按钮切换正面、3/4、书脊、封底和俯视；enable3DViewControls 默认 true，可关闭该交互。tilt 和 rotation 配置初始俯仰与侧转角，默认分别为 4° 和 24°。design.frontCover.style 支持插画、黑金精装、酒红皮革、金色插画书衣和橙白编辑风五种装帧；design.frontCover.layout 支持标准、居中和出版物排版。design.frontCover.imagePosition 可调整封面图片裁切位置；design.frontCover.label、design.frontCover.title、design.frontCover.subtitle、design.frontCover.content、design.frontCover.author 和 design.frontCover.publisher 可分别设置封面标签、标题、副标题、简介、作者与出版信息。design.frontCover.fontFamily、design.frontCover.titleSize、design.frontCover.titleColor、design.frontCover.textColor、design.frontCover.accentColor、design.frontCover.textAlign 和 design.frontCover.titleStyle 可继续微调字体、颜色、对齐方式与标题位置。design.spine.title 默认使用 bookTitle，可单独设置 design.spine.subtitle、design.spine.author、design.spine.color、design.spine.textColor 和 design.spine.accentColor；design.spine.style 可选 auto、smooth、ribbed、banded、ornate 或 minimal，设置书脊的光滑、压纹、横带、古典装饰或极简效果。design.frontCover.textured 可启用封面纸纹（默认 false），复用本地噪点资源。
 

@@ -5,6 +5,7 @@ import {
   interpolateOpenPitch,
   projectStagePoint,
   resolveOpenStackDepth,
+  resolveOpenTiltRange,
   unprojectStagePoint,
 } from './bookOpenGeometry'
 
@@ -18,11 +19,24 @@ const STAGE = {
   stageHeight: 300,
 }
 
-test('clamps open tilt and stack depth to the spec ranges', () => {
+test('resolves the default or custom open tilt range and clamps its values', () => {
+  expect(resolveOpenTiltRange()).toEqual([0, 36])
+  expect(resolveOpenTiltRange([-45, 90])).toEqual([-45, 90])
+  expect(resolveOpenTiltRange([-720, 720])).toEqual([-720, 720])
+  expect(resolveOpenTiltRange([90, -45])).toEqual([0, 36])
+  expect(resolveOpenTiltRange([0, 0])).toEqual([0, 36])
+  expect(resolveOpenTiltRange([Number.NaN, 90])).toEqual([0, 36])
   expect(clampOpenTilt(undefined)).toBe(0)
   expect(clampOpenTilt(16)).toBe(16)
-  expect(clampOpenTilt(-4)).toBe(0)
-  expect(clampOpenTilt(48)).toBe(36)
+  expect(clampOpenTilt(-360)).toBe(0)
+  expect(clampOpenTilt(360)).toBe(36)
+  expect(clampOpenTilt(-360, [-360, 360])).toBe(-360)
+  expect(clampOpenTilt(360, [-360, 360])).toBe(360)
+  expect(clampOpenTilt(-400, [-360, 360])).toBe(-360)
+  expect(clampOpenTilt(400, [-360, 360])).toBe(360)
+  expect(clampOpenTilt(-50, [-45, 90])).toBe(-45)
+  expect(clampOpenTilt(100, [-45, 90])).toBe(90)
+  expect(clampOpenTilt(undefined, [20, 90])).toBe(20)
   expect(clampOpenTilt(Number.NaN)).toBe(0)
   expect(resolveOpenStackDepth(6)).toBe(10)
   expect(resolveOpenStackDepth(28)).toBe(18)
@@ -154,7 +168,7 @@ test('falls back to linear mapping at 0 degrees and zero geometry', () => {
   ).toEqual({ x: 40, y: 30 })
 })
 
-for (const pitchDeg of [16, 36]) {
+for (const pitchDeg of [-330, -145, -36, -16, 16, 36, 145, 220, 330]) {
   test(`unprojects ${pitchDeg} degree top, bottom and corner hits back onto the page plane`, () => {
     const samples = [
       { x: 200, y: 0 },

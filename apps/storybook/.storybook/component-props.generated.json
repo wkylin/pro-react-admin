@@ -5191,22 +5191,29 @@
       "name": "tilt",
       "type": "number",
       "required": false,
-      "sourceDescription": "合起时的垂直倾斜角（deg），默认 4，范围 0–30",
+      "sourceDescription": "合起时的初始垂直倾斜角（deg），默认 4；支持任意有限角度。",
       "description": "书籍立体展示时的倾斜角度。"
     },
     {
       "name": "rotation",
       "type": "number",
       "required": false,
-      "sourceDescription": "合起时的水平旋转角（deg），默认 24，范围 0–60",
+      "sourceDescription": "合起时的初始水平旋转角（deg），默认 24；支持任意有限角度。",
       "description": "初始或当前旋转角度。"
     },
     {
       "name": "openTilt",
       "type": "number",
       "required": false,
-      "sourceDescription": "翻开阅读时的垂直俯仰角（deg），默认 0，范围 0–36",
+      "sourceDescription": "翻开阅读时的垂直俯仰角（deg），默认 0；限制在 openTiltRange 内。",
       "description": "翻开阅读时的垂直俯仰角。"
+    },
+    {
+      "name": "openTiltRange",
+      "type": "readonly [number, number]",
+      "required": false,
+      "sourceDescription": "阅读倾角滑块的最小值和最大值（deg），默认 [0, 36]。",
+      "description": "阅读倾角滑块的最小值和最大值，单位为度；默认 [0, 36]。"
     },
     {
       "name": "onOpenTiltChange",

@@ -16,8 +16,16 @@ jest.mock('three', () => {
   return module.exports
 })
 
-const { makeCaseGeometry } = require('./HardcoverScene') as typeof import('./HardcoverScene')
+const { makeCaseGeometry, shortestAngleDelta } = require('./HardcoverScene') as typeof import('./HardcoverScene')
 const { resolveBookBinding } = require('./bookStructure') as typeof import('./bookStructure')
+
+test('settling chooses the nearest equivalent pose after multiple rotations', () => {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180
+  expect(shortestAngleDelta(radians(-1080), radians(360))).toBeCloseTo(0)
+  expect(shortestAngleDelta(radians(-179), radians(179))).toBeCloseTo(radians(2))
+  expect(shortestAngleDelta(radians(179), radians(-179))).toBeCloseTo(radians(-2))
+  expect(shortestAngleDelta(radians(90), radians(720))).toBeCloseTo(radians(90))
+})
 
 test.each(['round', 'flat'] as const)(
   'spine artwork covers the sloped joints of a %s binding only when enabled',
