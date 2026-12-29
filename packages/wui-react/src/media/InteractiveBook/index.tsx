@@ -29,7 +29,18 @@ import { useBookArchive } from './useBookArchive'
 import type { BookArchiveFormat, BookChapter } from './bookArchive'
 export type { BookArchiveFormat } from './bookArchive'
 import { BookTurnAudio } from './BookTurnAudio'
-import { BookReadingSettings, bookReadingFonts, type BookReadingPreferences } from './BookReadingSettings'
+import {
+  BookReadingSettingsPanel,
+  bookReadingFonts,
+  type BookReadingPreferences,
+  type BookReadingSettings,
+  type BookReadingSettingsExtraContext,
+} from './BookReadingSettings'
+export type {
+  BookReadingPreferences,
+  BookReadingSettings,
+  BookReadingSettingsExtraContext,
+} from './BookReadingSettings'
 import type { BookTurnSoundEvent } from './BookFlipEngine'
 import { loadHardcoverEngine } from './hardcoverEngine'
 import type { HardcoverSnapshot } from './HardcoverScene'
@@ -285,6 +296,20 @@ export interface InteractiveBookProps {
   showNavigation?: boolean
   /** 展开时在阅读工具栏提供排版、纸张与工具栏显示设置，默认 true。 */
   showReadingSettings?: boolean
+  /** 受控阅读设置覆盖项；未传时由组件内部状态维护。 */
+  readingSettings?: BookReadingSettings
+  /** 阅读设置面板修改时触发；参数为本次变更的字段。 */
+  onReadingSettingsChange?: (patch: BookReadingSettings) => void
+  /** 翻页渲染方式变化（工具栏切换）时通知调用方。 */
+  onPageTurnStyleChange?: (style: 'fold' | 'rotate' | 'slide') => void
+  /** 翻页音效开关变化（工具栏切换）时通知调用方。 */
+  onSoundChange?: (enabled: boolean) => void
+  /** 是否减少翻页与开合动画；系统 prefers-reduced-motion 始终生效。 */
+  reducedMotion?: boolean
+  /** 阅读设置面板底部扩展内容，用于注入宿主应用级设置。 */
+  readingSettingsExtra?: React.ReactNode | ((context: BookReadingSettingsExtraContext) => React.ReactNode)
+  /** 阅读设置面板打开/关闭时通知调用方。 */
+  onReadingSettingsOpenChange?: (open: boolean) => void
   /** 是否启用悬停书角的预卷页效果，默认 true */
   showCornerFlip?: boolean
   /**
@@ -330,6 +355,10 @@ export interface InteractiveBookHandle {
   prevPage: () => void
   /** 翻到正文页。page 与 onPageChange 一样，0 是第一张正文。 */
   flipTo: (page: number) => void
+  /** 打开组件内置阅读设置面板（仅在正文阅读态可用）。 */
+  openReadingSettings: () => void
+  /** 关闭组件内置阅读设置面板。 */
+  closeReadingSettings: () => void
 }
 
 /** @internal Values resolved from design for rendering. */
@@ -970,6 +999,13 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     enableKeyboard = true,
     showNavigation = true,
     showReadingSettings = true,
+    readingSettings,
+    onReadingSettingsChange,
+    onPageTurnStyleChange,
+    onSoundChange,
+    reducedMotion: reducedMotionProp,
+    readingSettingsExtra,
+    onReadingSettingsOpenChange,
     showCornerFlip = true,
     clipLeaves = true,
     enableSound = true,
@@ -985,19 +1021,44 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     onOpenRequest,
     onClose,
   } = resolvedProps
-  const reducedMotion = usePrefersReducedMotion()
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const [reducedMotionOverride, setReducedMotionOverride] = useState(reducedMotionProp ?? false)
+  useEffect(() => {
+    setReducedMotionOverride(reducedMotionProp ?? false)
+  }, [reducedMotionProp])
+  const reducedMotion = prefersReducedMotion || reducedMotionOverride
   const [readerOverrides, setReaderOverrides] = useState<Partial<BookReadingPreferences>>({})
   const [readingSample, setReadingSample] = useState<Partial<BookReadingPreferences>>({})
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsId = useId()
   const settingsTrigger = useRef<HTMLButtonElement>(null)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const activeReadingSettings = readingSettings ?? readerOverrides
+  const applyReadingSettings = useCallback(
+    (patch: BookReadingSettings) => {
+      if (readingSettings === undefined) {
+        setReaderOverrides((overrides) => ({ ...overrides, ...patch }))
+      }
+      onReadingSettingsChange?.(patch)
+    },
+    [readingSettings, onReadingSettingsChange]
+  )
+  const previousSettingsOpen = useRef(settingsOpen)
+  useEffect(() => {
+    if (previousSettingsOpen.current === settingsOpen) return
+    previousSettingsOpen.current = settingsOpen
+    onReadingSettingsOpenChange?.(settingsOpen)
+  }, [settingsOpen, onReadingSettingsOpenChange])
   const paperDesign = props.design?.paper
-  const bodyFont = readerOverrides.font ? bookReadingFonts[readerOverrides.font] : fontFamily
-  const bodyFontSize = boundedSetting(readerOverrides.fontSize ?? paperDesign?.fontSize, 12, 32)
-  const bodyLineHeight = boundedSetting(readerOverrides.lineHeight ?? paperDesign?.lineHeight, 1.2, 2.4)
-  const bodyParagraphSpacing = boundedSetting(readerOverrides.paragraphSpacing ?? paperDesign?.paragraphSpacing, 0, 32)
-  const bodyAlign = readerOverrides.align ?? paperDesign?.textAlign
+  const bodyFont = activeReadingSettings.font ? bookReadingFonts[activeReadingSettings.font] : fontFamily
+  const bodyFontSize = boundedSetting(activeReadingSettings.fontSize ?? paperDesign?.fontSize, 12, 32)
+  const bodyLineHeight = boundedSetting(activeReadingSettings.lineHeight ?? paperDesign?.lineHeight, 1.2, 2.4)
+  const bodyParagraphSpacing = boundedSetting(
+    activeReadingSettings.paragraphSpacing ?? paperDesign?.paragraphSpacing,
+    0,
+    32
+  )
+  const bodyAlign = activeReadingSettings.align ?? paperDesign?.textAlign
   const bodyTypography = {
     fontFamily: bodyFont,
     fontSize: bodyFontSize,
@@ -1010,7 +1071,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     .map(([key]) => key)
     .join(' ')
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
-  const resolvedPaperCurvature = boundedSetting(readerOverrides.curvature ?? paperCurvature, 0, 1) ?? 0.55
+  const resolvedPaperCurvature = boundedSetting(activeReadingSettings.curvature ?? paperCurvature, 0, 1) ?? 0.55
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
   // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
   const paperEdgeSpace = Math.ceil(Math.min(36, bookDepth * 0.65)) + 20
@@ -1086,6 +1147,16 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   useEffect(() => {
     setSoundEnabled(enableSound)
   }, [enableSound])
+  const changePageTurn = (next: 'fold' | 'rotate' | 'slide') => {
+    setPageTurn(next)
+    onPageTurnStyleChange?.(next)
+  }
+  const changeSound = (next: boolean) => {
+    if (next) bookAudio.unlock()
+    else bookAudio.stop()
+    setSoundEnabled(next)
+    onSoundChange?.(next)
+  }
   const [jacketUpdating, setJacketUpdating] = useState(false)
   /* Set synchronously by the jacket controls: the texture MutationObserver fires
      before React re-renders, so state alone is too late to keep the case painted. */
@@ -1250,7 +1321,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       (mobile || (layout.outerWidth > 0 && (layout.outerWidth < 640 || layout.outerWidth < layout.pageWidth * 2 + 48))))
   const singlePageGutterDepth = props.design?.paper?.singlePageGutterDepth
   const gutterDepth = isSinglePage && Number.isFinite(singlePageGutterDepth) ? singlePageGutterDepth : paperGutterDepth
-  const resolvedGutterDepth = boundedSetting(readerOverrides.gutterDepth ?? gutterDepth, 0, 1) ?? 0.7
+  const resolvedGutterDepth = boundedSetting(activeReadingSettings.gutterDepth ?? gutterDepth, 0, 1) ?? 0.7
   const effectiveWidth = Math.max(
     1,
     Math.floor(
@@ -1275,7 +1346,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     Math.abs(frontCoverSnapshot.height + 2 * frontCoverSnapshot.top - effectiveHeight) < 0.1
       ? frontCoverSnapshot
       : null
-  const normalizedPagePadding = normalizePagePaddingValue(readerOverrides.padding ?? pagePadding, '')
+  const normalizedPagePadding = normalizePagePaddingValue(activeReadingSettings.padding ?? pagePadding, '')
   const pagePaddingTop = scalePagePadding(effectiveWidth, 0.055, 20, 30)
   const defaultPagePaddingOuter = scalePagePadding(effectiveWidth, 0.08, 28, 42)
   const pagePaddingBottom = pagePaddingTop
@@ -1755,8 +1826,20 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (isClosing || isTurningBook) return
     flipRef.current?.goTo(firstFacePage + Math.max(0, Math.floor(index)) * 2)
   }
+  const openReadingSettings = () => {
+    if (!showNavigation || !showReadingSettings || view !== 'pages' || isClosing) return
+    if (!settingsOpen && containerRef.current) setReadingSample(sampleReadingStyle(containerRef.current))
+    setSettingsOpen(true)
+  }
+  const closeReadingSettings = () => setSettingsOpen(false)
   // The handle is rebuilt on every render so it always closes over fresh state.
-  useImperativeHandle(ref, () => ({ nextPage, prevPage: previousPage, flipTo }))
+  useImperativeHandle(ref, () => ({
+    nextPage,
+    prevPage: previousPage,
+    flipTo,
+    openReadingSettings,
+    closeReadingSettings,
+  }))
 
   const controlledActionsRef = useRef({ openBook, closeBook })
   const previousControlledOpen = useRef(controlledOpen)
@@ -2350,13 +2433,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     }
   }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage, lastOpenPage])
 
-  const toggleSound = () => {
-    setSoundEnabled((enabled) => {
-      if (enabled) bookAudio.stop()
-      else bookAudio.unlock()
-      return !enabled
-    })
-  }
+  const toggleSound = () => changeSound(!soundEnabled)
   const toggleJacket = () => {
     if (jacketAttached) {
       // Taking the jacket off also drops its ruler to the far left.
@@ -2397,16 +2474,17 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   /* The closed back cover keeps only the 3D view bar; it carries the close action. */
   const hideNavigationOnBackCover = atBackCover && showClosedControls
   const settingsAvailable = showNavigation && showReadingSettings && view === 'pages' && !isClosing
-  const toolbarHidden = settingsAvailable && !!readerOverrides.hideToolbar
+  const toolbarHidden = settingsAvailable && !!activeReadingSettings.hideToolbar
   useEffect(() => {
     if (!settingsAvailable) setSettingsOpen(false)
   }, [settingsAvailable])
   const toggleReadingSettings = () => {
     if (toolbarHidden && !settingsOpen) {
-      setReaderOverrides((overrides) => ({ ...overrides, hideToolbar: false }))
+      applyReadingSettings({ hideToolbar: false })
+    } else if (settingsOpen) {
+      setSettingsOpen(false)
     } else {
-      if (!settingsOpen && containerRef.current) setReadingSample(sampleReadingStyle(containerRef.current))
-      setSettingsOpen(!settingsOpen)
+      openReadingSettings()
     }
   }
   // startPage is already anchored to the left face of a double spread.
@@ -2955,7 +3033,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                   <button
                     type="button"
                     onClick={() =>
-                      setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
+                      changePageTurn(pageTurn === 'rotate' ? 'fold' : pageTurn === 'fold' ? 'slide' : 'rotate')
                     }
                     className={styles.navButton}
                     aria-pressed={pageTurn === 'rotate'}
@@ -3041,24 +3119,26 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                 </button>
               )}
               {settingsOpen && settingsAvailable && (
-                <BookReadingSettings
+                <BookReadingSettingsPanel
                   id={settingsId}
                   triggerRef={settingsTrigger}
                   values={{
-                    font: readerOverrides.font ?? readingSample.font ?? (fontFamily ? undefined : 'song'),
+                    font: activeReadingSettings.font ?? readingSample.font ?? (fontFamily ? undefined : 'song'),
                     fontSize: bodyFontSize ?? readingSample.fontSize ?? 14,
                     lineHeight: bodyLineHeight ?? readingSample.lineHeight ?? 1.9,
                     paragraphSpacing: bodyParagraphSpacing ?? readingSample.paragraphSpacing ?? 0,
-                    padding: readerOverrides.padding ?? readingSample.padding ?? Math.round(verticalPagePadding / 2),
+                    padding:
+                      activeReadingSettings.padding ?? readingSample.padding ?? Math.round(verticalPagePadding / 2),
                     align: bodyAlign ?? readingSample.align ?? 'left',
                     curvature: resolvedPaperCurvature,
                     gutterDepth: resolvedGutterDepth,
                     hideToolbar: toolbarHidden,
                   }}
-                  onChange={(patch) => setReaderOverrides((overrides) => ({ ...overrides, ...patch }))}
+                  onChange={applyReadingSettings}
                   onClose={closeSettings}
                   textEnabled={!isImageMode && !isPdfMode}
                   paddingEnabled={!isImageMode || mediaLayout !== 'full'}
+                  extra={readingSettingsExtra}
                 />
               )}
               {!toolbarHidden && (

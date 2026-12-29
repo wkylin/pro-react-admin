@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import styles from './bookReadingSettings.module.less'
 
@@ -14,6 +14,14 @@ export interface BookReadingPreferences {
   hideToolbar: boolean
 }
 
+export type BookReadingSettings = Partial<BookReadingPreferences>
+
+export interface BookReadingSettingsExtraContext {
+  close: () => void
+  textEnabled: boolean
+  paddingEnabled: boolean
+}
+
 interface BookReadingSettingsProps {
   id: string
   values: BookReadingPreferences
@@ -22,6 +30,7 @@ interface BookReadingSettingsProps {
   triggerRef: RefObject<HTMLButtonElement | null>
   textEnabled: boolean
   paddingEnabled?: boolean
+  extra?: ReactNode | ((context: BookReadingSettingsExtraContext) => ReactNode)
 }
 
 const fonts = { song: '宋体', hei: '黑体', kai: '楷体' } as const
@@ -104,7 +113,7 @@ function Slider({
   )
 }
 
-export function BookReadingSettings({
+export function BookReadingSettingsPanel({
   id,
   values,
   onChange,
@@ -112,6 +121,7 @@ export function BookReadingSettings({
   triggerRef,
   textEnabled,
   paddingEnabled = true,
+  extra,
 }: BookReadingSettingsProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -126,6 +136,7 @@ export function BookReadingSettings({
     const contains = (node: EventTarget | null) =>
       node instanceof Node && (panelRef.current?.contains(node) || triggerRef.current?.contains(node))
     const dismissOutside = (event: PointerEvent | FocusEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-book-reading-settings-trigger]')) return
       if (!contains(event.target)) onClose()
     }
     const dismissOnEscape = (event: KeyboardEvent) => {
@@ -247,6 +258,11 @@ export function BookReadingSettings({
           onChange={(event) => onChange({ hideToolbar: event.currentTarget.checked })}
         />
       </label>
+      {extra != null && (
+        <div className={styles.extra} data-book-reading-settings-extra>
+          {typeof extra === 'function' ? extra({ close, textEnabled, paddingEnabled }) : extra}
+        </div>
+      )}
     </div>
   )
 }

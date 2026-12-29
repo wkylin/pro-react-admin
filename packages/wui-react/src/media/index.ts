@@ -35,6 +35,9 @@ export type {
   BookSpineDesign,
   BookPaperDesign,
   BookBindingPageDesignDefaults,
+  BookReadingPreferences,
+  BookReadingSettings,
+  BookReadingSettingsExtraContext,
 } from './InteractiveBook'
 export { default as SoundBar } from './SoundBar'
 export type { SoundBarProps } from './SoundBar'

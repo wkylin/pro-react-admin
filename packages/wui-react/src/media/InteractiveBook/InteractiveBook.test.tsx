@@ -2259,3 +2259,169 @@ test('an open spread mounts the 3D page block and marks hard-cover sides', async
   rerender(<InteractiveBook pages={pages} defaultOpen openTilt={16} design={{ binding: { ribbon: false } }} />)
   expect(root.querySelector('[data-book-ribbon]')).not.toBeInTheDocument()
 })
+
+test('panel edits update typography immediately and report patches without a controlled prop', async () => {
+  const onReadingSettingsChange = jest.fn()
+  render(<InteractiveBook pages={pages} defaultOpen onReadingSettingsChange={onReadingSettingsChange} />)
+  await screen.findByTestId('hardcover')
+  fireEvent.click(screen.getByTitle('阅读设置'))
+  const dialog = screen.getByRole('dialog', { name: '阅读设置' })
+  fireEvent.change(within(dialog).getByRole('slider', { name: /字号/ }), { target: { value: '20' } })
+  expect(onReadingSettingsChange).toHaveBeenCalledWith({ fontSize: 20 })
+  expect(document.querySelector('[data-interactive-book]')?.getAttribute('data-book-typography')).toContain('fontSize')
+  fireEvent.change(within(dialog).getByRole('slider', { name: /字号/ }), { target: { value: '24' } })
+  expect(within(dialog).getByRole('slider', { name: /字号/ })).toHaveValue('24')
+  expect(document.querySelector('[data-interactive-book]')?.getAttribute('data-book-typography')).toContain('fontSize')
+})
+
+test('controlled reading settings drive panel values and typography when the prop changes', async () => {
+  const onReadingSettingsChange = jest.fn()
+  const { rerender } = render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      readingSettings={{ fontSize: 22, align: 'justify' }}
+      onReadingSettingsChange={onReadingSettingsChange}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  fireEvent.click(screen.getByTitle('阅读设置'))
+  const dialog = screen.getByRole('dialog', { name: '阅读设置' })
+  expect(within(dialog).getByRole('slider', { name: /字号/ })).toHaveValue('22')
+  expect(within(dialog).getByRole('radio', { name: '两端对齐' })).toBeChecked()
+  expect(document.querySelector('[data-interactive-book]')?.getAttribute('data-book-typography')).toContain('textAlign')
+
+  rerender(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      readingSettings={{ fontSize: 26, font: 'kai' }}
+      onReadingSettingsChange={onReadingSettingsChange}
+    />
+  )
+  expect(within(dialog).getByRole('slider', { name: /字号/ })).toHaveValue('26')
+  expect(within(dialog).getByRole('radio', { name: '楷体' })).toBeChecked()
+  expect(document.querySelector('[data-interactive-book]')?.getAttribute('data-book-typography')).not.toContain(
+    'textAlign'
+  )
+
+  fireEvent.change(within(dialog).getByRole('slider', { name: /字号/ }), { target: { value: '18' } })
+  expect(onReadingSettingsChange).toHaveBeenCalledWith({ fontSize: 18 })
+  expect(within(dialog).getByRole('slider', { name: /字号/ })).toHaveValue('26')
+})
+
+test('reading settings extra renders node or render-prop content inside the built-in panel', async () => {
+  const { rerender } = render(
+    <InteractiveBook pages={pages} defaultOpen readingSettingsExtra={<span>Theme section</span>} />
+  )
+  await screen.findByTestId('hardcover')
+  fireEvent.click(screen.getByTitle('阅读设置'))
+  const dialog = screen.getByRole('dialog', { name: '阅读设置' })
+  expect(within(dialog).getByText('Theme section')).toBeVisible()
+  expect(dialog.querySelector('[data-book-reading-settings-extra]')).toBeInTheDocument()
+
+  const onClose = jest.fn()
+  rerender(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      onReadingSettingsOpenChange={onClose}
+      readingSettingsExtra={({ close, textEnabled, paddingEnabled }) => (
+        <button type="button" onClick={close}>
+          {`${textEnabled}-${paddingEnabled}`}
+        </button>
+      )}
+    />
+  )
+  const extraButton = within(dialog).getByRole('button', { name: 'true-true' })
+  fireEvent.click(extraButton)
+  expect(screen.queryByRole('dialog', { name: '阅读设置' })).not.toBeInTheDocument()
+  expect(onClose).toHaveBeenLastCalledWith(false)
+})
+
+test('toolbar turn-style and sound buttons notify controlled callbacks', async () => {
+  const onPageTurnStyleChange = jest.fn()
+  const onSoundChange = jest.fn()
+  render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      pageTurnStyle="fold"
+      enableSound
+      onPageTurnStyleChange={onPageTurnStyleChange}
+      onSoundChange={onSoundChange}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  fireEvent.click(screen.getByTitle('切换为整页平移'))
+  expect(onPageTurnStyleChange).toHaveBeenLastCalledWith('slide')
+  expect(flipProps.turnStyle).toBe('slide')
+  fireEvent.click(screen.getByTitle('关闭音效'))
+  expect(onSoundChange).toHaveBeenLastCalledWith(false)
+  expect(screen.getByTitle('开启音效')).toBeInTheDocument()
+})
+
+test('reducedMotion prop and system preference reduce page flip motion', async () => {
+  const { rerender } = render(<InteractiveBook pages={pages} defaultOpen reducedMotion />)
+  await screen.findByTestId('hardcover')
+  expect(flipProps.reducedMotion).toBe(true)
+  rerender(<InteractiveBook pages={pages} defaultOpen reducedMotion={false} />)
+  expect(flipProps.reducedMotion).toBe(false)
+  const matchMedia = window.matchMedia as jest.Mock
+  matchMedia.mockImplementation(() => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  rerender(<InteractiveBook pages={pages} defaultOpen reducedMotion={false} key="system" />)
+  await waitFor(() => expect(flipProps.reducedMotion).toBe(true))
+})
+
+test('imperative handle opens and closes the reading settings panel and reports state', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onReadingSettingsOpenChange = jest.fn()
+  render(
+    <InteractiveBook ref={ref} pages={pages} defaultOpen onReadingSettingsOpenChange={onReadingSettingsOpenChange} />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => ref.current?.openReadingSettings())
+  expect(screen.getByRole('dialog', { name: '阅读设置' })).toBeInTheDocument()
+  expect(onReadingSettingsOpenChange).toHaveBeenLastCalledWith(true)
+  act(() => ref.current?.closeReadingSettings())
+  expect(screen.queryByRole('dialog', { name: '阅读设置' })).not.toBeInTheDocument()
+  expect(onReadingSettingsOpenChange).toHaveBeenLastCalledWith(false)
+})
+
+test('a host settings trigger does not dismiss the panel on pointerdown', async () => {
+  render(<InteractiveBook pages={pages} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  const hostTrigger = document.createElement('button')
+  hostTrigger.setAttribute('data-book-reading-settings-trigger', 'true')
+  hostTrigger.textContent = 'Host settings'
+  document.body.appendChild(hostTrigger)
+  try {
+    fireEvent.click(screen.getByTitle('阅读设置'))
+    const dialog = screen.getByRole('dialog', { name: '阅读设置' })
+    fireEvent.pointerDown(hostTrigger)
+    expect(dialog).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('dialog', { name: '阅读设置' })).not.toBeInTheDocument()
+  } finally {
+    hostTrigger.remove()
+  }
+})
+
+test('hide toolbar stays available from the panel and reports the restore patch', async () => {
+  const onReadingSettingsChange = jest.fn()
+  render(<InteractiveBook pages={pages} defaultOpen onReadingSettingsChange={onReadingSettingsChange} />)
+  await screen.findByTestId('hardcover')
+  fireEvent.click(screen.getByTitle('阅读设置'))
+  const dialog = screen.getByRole('dialog', { name: '阅读设置' })
+  fireEvent.click(within(dialog).getByRole('switch', { name: '隐藏阅读工具栏' }))
+  expect(onReadingSettingsChange).toHaveBeenLastCalledWith({ hideToolbar: true })
+  expect(dialog).toBeInTheDocument()
+  fireEvent.click(screen.getByTitle('阅读设置'))
+  expect(screen.queryByRole('dialog', { name: '阅读设置' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByTitle('显示阅读工具栏'))
+  expect(onReadingSettingsChange).toHaveBeenLastCalledWith({ hideToolbar: false })
+})
