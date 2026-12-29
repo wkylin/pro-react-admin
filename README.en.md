@@ -36,7 +36,7 @@ Separately deployed Vercel entries are also available: [Shell](https://pro-react
 | Delivery | 21 workspace projects. Apps default to Vite 8; `BUILD_TOOL=webpack` selects Webpack 5. `ci:quality` runs 19 checks, including import boundaries, the route contract, and the assistant knowledge pack. |
 | Data | Single-instance SQLite, or a separate Vercel API plus Neon PostgreSQL. Page patterns and the in-memory CRM stay in the current session and never write the enterprise database. |
 
-React 19, Ant Design 6, React Router 7, Zustand 5, TypeScript 6. Requires Node.js `>=22.22.2` and pnpm `>=11`. Repository version [`7.2.0`](docs/releases/v7.2.0.md). The workspace currently has 109 root scripts and 236 test/spec files.
+React 19, Ant Design 6, React Router 7, Zustand 5, TypeScript 6. Requires Node.js `>=22.22.2` and pnpm `>=11`. Repository version [`7.3.0`](docs/releases/v7.3.0.md). The workspace currently has 109 root scripts and 236 test/spec files.
 
 ## Pick an entry
 

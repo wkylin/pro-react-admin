@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.3.0](docs/releases/v7.3.0.md) (2026-12-29)
+
+### Features
+
+- Add controlled InteractiveBook reading settings (`readingSettings` / `onReadingSettingsChange`), toolbar callbacks (`onPageTurnStyleChange` / `onSoundChange`), `reducedMotion`, and an extension slot `readingSettingsExtra` with imperative panel open/close methods.
+- Add native source-location APIs (`readingLocation` / `onReadingLocationChange` / `flipToSource`), source attributes, `data-book-selectable` / `data-book-pan` pointer guards, lazy cover scene loading, stable design resolution, and `design.spine.jointArtwork: "cover"`.
+
+### Bug Fixes
+
+- Stop lazy InteractiveBook chunks from requesting omitted async CSS chunks; all styles ship in `style.css`.
+
 ## [7.2.0](docs/releases/v7.2.0.md) (2026-12-29)
 
 ### Features
