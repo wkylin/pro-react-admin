@@ -2425,3 +2425,128 @@ test('hide toolbar stays available from the panel and reports the restore patch'
   fireEvent.click(screen.getByTitle('显示阅读工具栏'))
   expect(onReadingSettingsChange).toHaveBeenLastCalledWith({ hideToolbar: false })
 })
+
+test('a trailing BookPage without backContent does not create a blank face', async () => {
+  const { rerender } = render(
+    <InteractiveBook
+      pages={[{ pageNumber: 1, content: <p>只有正面</p> }]}
+      defaultOpen
+      design={{ generatedPages: false }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.pages.map((page) => page.key).filter((key) => key.startsWith('page-'))).toEqual(['page-0'])
+  rerender(
+    <InteractiveBook
+      pages={[{ pageNumber: 1, content: <p>正面</p>, backContent: null }]}
+      defaultOpen
+      design={{ generatedPages: false }}
+    />
+  )
+  expect(flipProps.pages.map((page) => page.key).filter((key) => key.startsWith('page-'))).toEqual(['page-0', 'page-1'])
+})
+
+test('rendered text faces expose native source index, offset and end attributes', async () => {
+  render(<InteractiveBook pages={pages} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  const body = renderInnerPages()
+  const face = body.container.querySelector('[data-book-source-index="0"]')!
+  expect(face).toHaveAttribute('data-book-source-face', '1')
+  expect(face).toHaveAttribute('data-book-source-offset', '0')
+  expect(face).toHaveAttribute('data-book-source-end', '3')
+})
+
+test('readingLocation anchors the initial spread and reports source locations', async () => {
+  const onReadingLocationChange = jest.fn()
+  const readingLocation = { index: 2, offset: 0 }
+  render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      mode="single"
+      design={{ generatedPages: false }}
+      readingLocation={readingLocation}
+      onReadingLocationChange={onReadingLocationChange}
+    />
+  )
+  await waitFor(() => expect(flipProps.startPage).toBe(3))
+  finishFlip(3)
+  expect(onReadingLocationChange).toHaveBeenLastCalledWith(readingLocation, false)
+  finishFlip(4)
+  expect(onReadingLocationChange).toHaveBeenLastCalledWith({ index: 3, offset: 0 }, true)
+})
+
+test('changing readingLocation externally navigates the page engine', async () => {
+  const { rerender } = render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      mode="single"
+      design={{ generatedPages: false }}
+      readingLocation={{ index: 0, offset: 0 }}
+    />
+  )
+  requestedPage = 0
+  enginePageOverride = 0
+  rerender(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      mode="single"
+      design={{ generatedPages: false }}
+      readingLocation={{ index: 2, offset: 0 }}
+    />
+  )
+  await waitFor(() => expect(requestedPage).toBe(3))
+})
+
+test('flipToSource jumps between source faces and preserves exact locations within the current spread', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onReadingLocationChange = jest.fn()
+  render(
+    <InteractiveBook
+      ref={ref}
+      pages={pages}
+      defaultOpen
+      mode="single"
+      design={{ generatedPages: false }}
+      readingLocation={{ index: 0, offset: 0 }}
+      onReadingLocationChange={onReadingLocationChange}
+    />
+  )
+  requestedPage = 0
+  enginePageOverride = 2
+  const exact = { index: 1, offset: 2 }
+  act(() => expect(ref.current?.flipToSource(exact)).toBe(true))
+  expect(requestedPage).toBe(2)
+  expect(onReadingLocationChange).toHaveBeenLastCalledWith(exact, false)
+
+  requestedPage = 0
+  enginePageOverride = 0
+  act(() => expect(ref.current?.flipToSource({ index: 2, offset: 0 })).toBe(true))
+  expect(requestedPage).toBe(3)
+})
+
+test('a controlled readingLocation skips loading the cover scene until it is needed', async () => {
+  const { rerender } = render(
+    <InteractiveBook
+      pages={pages}
+      defaultOpen
+      mode="single"
+      design={{ generatedPages: false }}
+      readingLocation={{ index: 2, offset: 0 }}
+    />
+  )
+  await act(async () => {
+    await Promise.resolve()
+  })
+  expect(screen.queryByTestId('hardcover')).not.toBeInTheDocument()
+  rerender(<InteractiveBook pages={pages} defaultOpen mode="single" design={{ generatedPages: false }} />)
+  expect(await screen.findByTestId('hardcover')).toBeInTheDocument()
+})
+
+test('cover joint artwork option is passed through to the hardcover renderer', async () => {
+  render(<InteractiveBook pages={pages} design={{ spine: { jointArtwork: 'cover' } }} />)
+  await screen.findByTestId('hardcover')
+  expect(meshProps.spineJointArtwork).toBe('cover')
+})

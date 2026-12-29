@@ -38,6 +38,7 @@ export type {
   BookReadingPreferences,
   BookReadingSettings,
   BookReadingSettingsExtraContext,
+  BookSourceLocation,
 } from './InteractiveBook'
 export { default as SoundBar } from './SoundBar'
 export type { SoundBarProps } from './SoundBar'

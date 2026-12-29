@@ -1,4 +1,4 @@
-import { resolveBookDesign } from './bookDesign'
+import { resolveBookDesign, resolveBookDesignFields } from './bookDesign'
 import { resolveBookJacketArtwork } from './BookDustJacket'
 import type { InteractiveBookProps } from './index'
 
@@ -100,4 +100,14 @@ test('paper gutter lighting options resolve from design.paper', () => {
   expect(props.paperCurvature).toBe(0.8)
   expect(props.paperGutterDepth).toBe(0.4)
   expect(resolveBookDesign({ pages: [] }).paperCurvature).toBeUndefined()
+})
+
+test('design resolution can be memoized independently from interaction props', () => {
+  const design = { paper: { fontSize: 18 }, spine: { jointArtwork: 'cover' as const } }
+  const fields = resolveBookDesignFields(design)
+  expect(fields).not.toHaveProperty('pages')
+  expect(fields.paperColor).toBeUndefined()
+  expect(fields.spineJointArtwork).toBe('cover')
+  const resolved = resolveBookDesign({ pages: [], design })
+  expect(resolved.spineJointArtwork).toBe('cover')
 })

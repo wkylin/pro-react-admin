@@ -81,7 +81,7 @@ interface HardcoverSceneProps {
   coverColor: string
   backCoverColor: string
   spineColor: string
-  spineJointArtwork?: boolean
+  spineJointArtwork?: boolean | 'spine' | 'cover'
   jacket?: {
     front: ReactNode
     back: ReactNode
@@ -290,7 +290,7 @@ export function makeCaseGeometry(
   spineColor: string,
   jacketFlapWidth?: number,
   jacketHeight?: number,
-  spineJointArtwork = false,
+  spineJointArtwork: boolean | 'spine' | 'cover' = false,
   texturedFlaps: { front: boolean; back: boolean } = { front: false, back: false }
 ) {
   const jacket = jacketFlapWidth !== undefined
@@ -395,7 +395,7 @@ export function makeCaseGeometry(
     // The recessed front/back joint is a separate sloped surface. It can reuse the spine's artwork
     // without changing the plain board edges or any book that leaves this option off.
     const onJoint =
-      spineJointArtwork &&
+      Boolean(spineJointArtwork) &&
       !jacket &&
       isSide &&
       [0, 1, 2].every(
@@ -453,7 +453,9 @@ export function makeCaseGeometry(
                 : jacket && surface === 5
                   ? 0.01
                   : surface === 4
-                    ? Math.max(0, Math.min(1, (x - shoulder) / (jointWidth + 1)))
+                    ? spineJointArtwork === 'cover'
+                      ? Math.max(0, Math.min(1, (x - left) / (right - left)))
+                      : Math.max(0, Math.min(1, (x - shoulder) / (jointWidth + 1)))
                     : Math.max(0, Math.min(1, (z + outerZ) / (2 * outerZ)))
       uvs.setXY(vertex, u, (y + shellHeight / 2) / shellHeight)
     }
@@ -665,13 +667,14 @@ function HardcoverModel({
         side: DoubleSide,
       }),
       new MeshStandardMaterial({
-        map: spineTexture,
-        color: spineTexture ? '#fff' : spineColor,
+        map: spineJointArtwork === 'cover' ? frontTexture : spineTexture,
+        color:
+          spineJointArtwork === 'cover' ? (frontTexture ? '#fff' : coverColor) : spineTexture ? '#fff' : spineColor,
         roughness: 0.92,
         side: DoubleSide,
       }),
     ],
-    [coverColor, spineColor, frontTexture, backTexture, spineTexture]
+    [coverColor, spineColor, frontTexture, backTexture, spineTexture, spineJointArtwork]
   )
   useEffect(() => () => coverMaterials.forEach((material) => material.dispose()), [coverMaterials])
 

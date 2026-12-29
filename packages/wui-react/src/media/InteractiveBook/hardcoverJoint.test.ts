@@ -119,3 +119,32 @@ test.each([true, false])('illustrated page edges retain layered paper lines (ver
     else Reflect.deleteProperty(globalThis, 'document')
   }
 })
+
+test('cover joint artwork maps joint UVs with the same coordinates as the front face', () => {
+  const binding = resolveBookBinding({ spine: 'round', jointWidth: 8 }, 340, 30, '#a37c48', '#ead9b2')
+  const geometry = makeCaseGeometry(
+    340,
+    500,
+    30,
+    binding,
+    '#493025',
+    '#493025',
+    '#493025',
+    undefined,
+    undefined,
+    'cover'
+  )
+  const left = -340 / 2 - 8 / 2
+  const right = 340 / 2 + binding.overhang
+  const positions = geometry.getAttribute('position')
+  const uv = geometry.getAttribute('uv')
+  const joints = geometry.groups.filter((group) => group.materialIndex === 4)
+  expect(joints.length).toBeGreaterThan(0)
+  for (const group of joints) {
+    for (let vertex = group.start; vertex < group.start + group.count; vertex++) {
+      const expected = Math.max(0, Math.min(1, (positions.getX(vertex) - left) / (right - left)))
+      expect(uv.getX(vertex)).toBeCloseTo(expected, 6)
+    }
+  }
+  geometry.dispose()
+})

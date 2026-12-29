@@ -848,7 +848,12 @@ export class BookFlipEngine {
   private excludedTarget(event: PointerEvent): boolean {
     const target = event.target
     if (!(target instanceof Element)) return false
-    if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return true
+    if (
+      target.closest(
+        'button, a, input, textarea, select, [contenteditable="true"], [data-book-selectable], [data-book-pan="true"]'
+      )
+    )
+      return true
     return event.pointerType !== 'touch' && this.scrollableTarget(event.target)
   }
 

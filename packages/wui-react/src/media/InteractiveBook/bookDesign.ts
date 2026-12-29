@@ -37,7 +37,8 @@ export interface BookSpineDesign {
   textColor?: string
   accentColor?: string
   style?: BookSpineStyle
-  jointArtwork?: boolean
+  /** 书槽纹样来源：false 关闭，true/'spine' 沿用书脊，'cover' 使用封面边缘纹样。 */
+  jointArtwork?: boolean | 'spine' | 'cover'
 }
 
 /** 书芯纸张与阅读排版；单页背景可通过 BookPage 覆盖。 */
@@ -118,9 +119,8 @@ export interface BookDesignOptions {
   }
 }
 
-/** @internal Resolve the unified design into the renderer's internal values. */
-export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookRenderProps {
-  const design = props.design
+/** @internal Resolve only the design-derived render values so callers can memoize on `design`. */
+export function resolveBookDesignFields(design?: BookDesignOptions): Partial<InteractiveBookRenderProps> {
   const front = design?.frontCover
   const back = design?.backCover
   const spine = design?.spine
@@ -157,7 +157,6 @@ export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookR
           }
         : design?.backMatter
   return {
-    ...props,
     coverImage: front?.image,
     coverImagePosition: front?.imagePosition,
     coverLabel: front?.label,
@@ -221,4 +220,9 @@ export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookR
     frontMatter,
     backMatter,
   }
+}
+
+/** @internal Resolve the unified design into the renderer's internal values. */
+export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookRenderProps {
+  return { ...props, ...resolveBookDesignFields(props.design) } as InteractiveBookRenderProps
 }

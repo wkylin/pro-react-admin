@@ -93,7 +93,7 @@ export type { BookDustJacketOptions, BookJacketFlapOptions } from './BookDustJac
 import styles from './index.module.less'
 import { PageFlow, useBookPagination, type PageSlice, type PaginationSource } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
-import { resolveBookDesign, type BookDesignOptions } from './bookDesign'
+import { resolveBookDesignFields, type BookDesignOptions } from './bookDesign'
 import { resolvePageBackground } from './bookPageBackground'
 import { isDarkPaperColor } from './bookPaperTone'
 export type {
@@ -225,6 +225,12 @@ export interface BookPage {
   backBackground?: string | readonly string[]
 }
 
+/** 0 基源页索引与源页流内容中的字符偏移。 */
+export interface BookSourceLocation {
+  index: number
+  offset: number
+}
+
 export interface InteractiveBookProps {
   /** 可选的调用方 Worker；默认自动加载与 PDF.js 同版本的 Worker。 */
   pdfWorker?: InstanceType<typeof pdfjs.PDFWorker>
@@ -310,6 +316,10 @@ export interface InteractiveBookProps {
   readingSettingsExtra?: React.ReactNode | ((context: BookReadingSettingsExtraContext) => React.ReactNode)
   /** 阅读设置面板打开/关闭时通知调用方。 */
   onReadingSettingsOpenChange?: (open: boolean) => void
+  /** 受控精确源位置（源页索引 + 字符偏移）；传入后按该位置换页与重排定位。 */
+  readingLocation?: BookSourceLocation
+  /** 可见页变化时汇报源位置；completed 表示当前跨页已到正文末尾。 */
+  onReadingLocationChange?: (location: BookSourceLocation, completed: boolean) => void
   /** 是否启用悬停书角的预卷页效果，默认 true */
   showCornerFlip?: boolean
   /**
@@ -359,6 +369,8 @@ export interface InteractiveBookHandle {
   openReadingSettings: () => void
   /** 关闭组件内置阅读设置面板。 */
   closeReadingSettings: () => void
+  /** 按精确源位置跳转；成功返回 true。 */
+  flipToSource: (location: BookSourceLocation) => boolean
 }
 
 /** @internal Values resolved from design for rendering. */
@@ -421,7 +433,7 @@ export interface InteractiveBookRenderProps extends InteractiveBookProps {
   /** 书脊装饰：auto 按装帧匹配，也可选光滑、压纹、横带、古典或极简 */
   spineStyle?: BookSpineStyle
   /** 将书脊纹样延伸到精装书槽，默认关闭。 */
-  spineJointArtwork?: boolean
+  spineJointArtwork?: boolean | 'spine' | 'cover'
   /** 合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。 */
   foreEdgeImage?: string
   /** 合起时的纸张厚度（px），默认 28，范围 6–64 */
@@ -900,7 +912,11 @@ function ArchiveReader({ source, options }: { source: File | string; options: In
 
 function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[] }) {
   const { epubChapters } = props
-  const resolvedProps = useMemo(() => resolveBookDesign(props), [props])
+  const resolvedDesign = useMemo(() => resolveBookDesignFields(props.design), [props.design])
+  const resolvedProps: InteractiveBookRenderProps & { epubChapters?: BookChapter[] } = {
+    ...props,
+    ...resolvedDesign,
+  }
   const mediaLayout = props.design?.paper?.mediaLayout ?? 'inset'
   const mediaFit = props.design?.paper?.mediaFit ?? (mediaLayout === 'full' ? 'cover' : 'contain')
   const matterBackgrounds = props.design?.paper?.matterBackgrounds
@@ -1006,6 +1022,8 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     reducedMotion: reducedMotionProp,
     readingSettingsExtra,
     onReadingSettingsOpenChange,
+    readingLocation,
+    onReadingLocationChange,
     showCornerFlip = true,
     clipLeaves = true,
     enableSound = true,
@@ -1246,8 +1264,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   } | null>(null)
   const suppressCoverClickRef = useRef(false)
   const [bookAudio] = useState(() => new BookTurnAudio())
+  const needsCoverScene = !readingLocation || isClosedCover || isClosing || isTurningBook || atEnd
   useEffect(() => {
-    if (HardcoverRenderer) return
+    if (HardcoverRenderer || !needsCoverScene) return
     let active = true
     loadHardcoverEngine()
       .then(({ HardcoverScene }) => {
@@ -1259,7 +1278,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     return () => {
       active = false
     }
-  }, [HardcoverRenderer])
+  }, [HardcoverRenderer, needsCoverScene])
   useEffect(() => {
     if (!soundEnabled) bookAudio.stop()
     return () => bookAudio.stop()
@@ -1401,15 +1420,24 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (epubChapters) {
       return epubChapters.map((chapter, index) => ({ ...chapter, pageNumber: index + 1 }))
     }
-    return pages.flatMap((page, index) => [
-      { title: page.title, content: page.content, pageNumber: index * 2 + 1, background: page.background },
-      {
-        title: undefined,
-        content: page.backContent,
-        pageNumber: index * 2 + 2,
-        background: page.backBackground ?? page.background,
-      },
-    ])
+    return pages.flatMap((page, index) => {
+      const front = {
+        title: page.title,
+        content: page.content,
+        pageNumber: index * 2 + 1,
+        background: page.background,
+      }
+      if (page.backContent === undefined) return [front]
+      return [
+        front,
+        {
+          title: undefined,
+          content: page.backContent,
+          pageNumber: index * 2 + 2,
+          background: page.backBackground ?? page.background,
+        },
+      ]
+    })
   }, [isImageMode, imageCount, pages, epubChapters])
   const displayTitle = bookTitleParts(bookTitle)
   const matterProps = useMemo(
@@ -1441,11 +1469,18 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     ]
   )
   const renderTextFace = useCallback(
-    (face: (typeof rawFaces)[number] & { start?: number }, content: React.ReactNode, pageNumber: number, scale = 1) => (
+    (
+      face: (typeof rawFaces)[number] & { start?: number; end?: number; sourceIndex?: number },
+      content: React.ReactNode,
+      pageNumber: number,
+      scale = 1
+    ) => (
       <div
         className={styles.pageSurface}
         data-book-source-face={face.pageNumber}
+        data-book-source-index={face.sourceIndex}
         data-book-source-offset={face.start ?? 0}
+        data-book-source-end={face.end}
         data-book-page-artwork={face.background ? 'true' : undefined}
         style={
           face.background
@@ -1605,6 +1640,27 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     single: isSinglePage,
   })
   const spreadWidth = isSinglePage ? 1 : 2
+  const resolveSourceFace = (location: BookSourceLocation) => {
+    let match = 0
+    for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+      const part = faces[faceIndex]
+      if (part.sourceIndex > location.index) break
+      if (part.sourceIndex === location.index && (part.start ?? 0) > location.offset) break
+      match = faceIndex
+    }
+    return match
+  }
+  const reportReadingLocation = (faceIndex: number) => {
+    const part = faces[faceIndex]
+    if (!onReadingLocationChange || !part) return
+    const preferred = readingLocation ? resolveSourceFace(readingLocation) : -1
+    onReadingLocationChange(
+      readingLocation && preferred >= faceIndex && preferred < faceIndex + spreadWidth
+        ? readingLocation
+        : { index: part.sourceIndex, offset: part.start ?? 0 },
+      faceIndex + spreadWidth >= faces.length
+    )
+  }
   const visibleFaceStart = Math.max(firstFacePage, currentEnginePage)
   const visibleFaceEnd = Math.min(bodyEndPage, currentEnginePage + spreadWidth)
   const visibleStartPage = visibleFaceStart - firstFacePage + 1
@@ -1675,6 +1731,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       // If the first body page is on the right, the next logical page also starts on the right.
       const bodyAnchor = !isSinglePage && firstFacePage % 2 === 0 ? page + 1 : page
       const bodyFace = Math.min(faceCount - 1, Math.max(0, bodyAnchor - firstFacePage))
+      reportReadingLocation(bodyFace)
       const index = Math.floor((faces[bodyFace]?.sourceIndex ?? bodyFace) / 2)
       if (index !== lastReportedPage.current) {
         lastReportedPage.current = index
@@ -1826,6 +1883,18 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (isClosing || isTurningBook) return
     flipRef.current?.goTo(firstFacePage + Math.max(0, Math.floor(index)) * 2)
   }
+  const flipToSource = (location: BookSourceLocation) => {
+    if (isClosing || isTurningBook || !hasContent || !flipRef.current || faces.length === 0) return false
+    const target = firstFacePage + resolveSourceFace(location)
+    const current = flipRef.current.getPage()
+    if (target >= current && target < current + spreadWidth && current > 0) {
+      flipRef.current.goTo(current, false)
+      onReadingLocationChange?.(location, current - firstFacePage + spreadWidth >= faces.length)
+      return true
+    }
+    flipRef.current.goTo(target, Math.abs(target - current) <= spreadWidth)
+    return true
+  }
   const openReadingSettings = () => {
     if (!showNavigation || !showReadingSettings || view !== 'pages' || isClosing) return
     if (!settingsOpen && containerRef.current) setReadingSample(sampleReadingStyle(containerRef.current))
@@ -1837,6 +1906,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     nextPage,
     prevPage: previousPage,
     flipTo,
+    flipToSource,
     openReadingSettings,
     closeReadingSettings,
   }))
@@ -1918,6 +1988,18 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (flipRef.current?.getPage() === target) return
     flipRef.current?.goTo(target)
   }, [controlledPage, isOpen, isClosing, firstFacePage])
+  const readingLocationIndex = readingLocation?.index
+  const readingLocationOffset = readingLocation?.offset
+  useEffect(() => {
+    if (readingLocation === undefined || !isOpen || isClosing || faces.length === 0) return
+    const target = firstFacePage + resolveSourceFace(readingLocation)
+    const current = flipRef.current?.getPage()
+    if (current === undefined || current === target) return
+    if (current > 0 && target >= current && target < current + spreadWidth) return
+    flipRef.current?.goTo(target)
+    // The location fields are the external intent; faces/firstFacePage are read for the current pagination.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readingLocationIndex, readingLocationOffset, isOpen, isClosing, firstFacePage, faces.length, spreadWidth])
 
   const renderContentsPage = (pageChapters: typeof chapters, contentsIndex: number) => (
     <div
@@ -2257,6 +2339,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       ) : (
         <div
           className={cn(styles.pageSurface, mediaLayout === 'full' && styles.fullMediaPage)}
+          data-book-source-index={face.sourceIndex}
           data-book-media-layout={mediaLayout}
           data-book-page-artwork="true"
         >
@@ -2415,9 +2498,11 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     isOpen && !isClosing
       ? atBackCover
         ? backCoverPage
-        : openingSeed !== undefined
-          ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
-          : Math.min(anchoredPage || (atEnd ? lastOpenPage : firstOpenPage), lastOpenPage)
+        : readingLocation && faces.length > 0
+          ? Math.min(firstFacePage + resolveSourceFace(readingLocation), lastOpenPage)
+          : openingSeed !== undefined
+            ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
+            : Math.min(anchoredPage || (atEnd ? lastOpenPage : firstOpenPage), lastOpenPage)
       : 0
   // Match the engine's spread anchor when a single right-hand page becomes part of a double spread.
   const startPage =

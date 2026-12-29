@@ -266,6 +266,22 @@ describe('BookFlipEngine', () => {
     book.engine.destroy()
   })
 
+  test('host selectable and pan regions do not start page turns', () => {
+    const book = createBook({ single: true, startPage: 3 })
+    const input = pointerInput(book.host)
+    for (const attribute of ['data-book-selectable', 'data-book-pan'] as const) {
+      const zone = document.createElement('div')
+      if (attribute === 'data-book-selectable') zone.dataset.bookSelectable = 'true'
+      else zone.dataset.bookPan = 'true'
+      book.pages[3].appendChild(zone)
+      input('pointerdown', 350, 300, zone)
+      input('pointerup', 350, 300, zone)
+    }
+    expect(book.engine.getPage()).toBe(3)
+    expect(frames.size).toBe(0)
+    book.engine.destroy()
+  })
+
   test('slow swipes turn in both directions from scrollable text without a position jump', () => {
     const book = createBook({ single: true, startPage: 3 })
     const input = pointerInput(book.host, 'touch')
