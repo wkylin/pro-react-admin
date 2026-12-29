@@ -160,6 +160,9 @@ const createConfig = ({ format, entries, includeStyleEntry = false, analyze = fa
       new MiniCssExtractPlugin({
         filename: ({ chunk }) => (chunk?.name === 'style' ? 'style.css' : `${format}-styles/[name].css`),
         chunkFilename: `${format}-styles/[id].css`,
+        /* Consumers import the single style.css entry; lazy JS chunks must not request
+           per-chunk CSS assets that are already bundled there and omitted from the package. */
+        runtime: false,
       }),
       ...(analyze && useAnalyze
         ? [

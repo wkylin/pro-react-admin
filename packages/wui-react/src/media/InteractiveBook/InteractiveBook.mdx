@@ -62,6 +62,30 @@ import * as Stories from './InteractiveBook.stories'
 />
 ```
 
+需要与站点自己的设置面板共享状态时，传入受控 `readingSettings` 并监听 `onReadingSettingsChange`（参数为本次修改的字段）。工具栏的翻页样式、音效切换分别通过 `onPageTurnStyleChange`、`onSoundChange` 回传；减少动画由公开 `reducedMotion` prop 控制，并与系统 `prefers-reduced-motion` 叠加。
+
+`readingSettingsExtra` 可把宿主专属设置（主题、范围、缩放、全屏、重置等）注入同一个设置面板，支持 ReactNode 或 `(context) => ReactNode`，`context` 提供 `{ close, textEnabled, paddingEnabled }`。宿主可用 `InteractiveBookHandle` 的 `openReadingSettings()` / `closeReadingSettings()` 控制面板，配合 `onReadingSettingsOpenChange` 同步状态；宿主触发按钮加上 `data-book-reading-settings-trigger="true"` 可避免 pointerdown 先关闭面板。
+
+```tsx
+const [settings, setSettings] = useState({ fontSize: 18, align: 'left' })
+const bookRef = useRef<InteractiveBookHandle>(null)
+
+<InteractiveBook
+  ref={bookRef}
+  pages={pages}
+  readingSettings={settings}
+  onReadingSettingsChange={(patch) => setSettings((current) => ({ ...current, ...patch }))}
+  onPageTurnStyleChange={(pageTurnStyle) => setPageTurnStyle(pageTurnStyle)}
+  onSoundChange={(enabled) => setSoundEnabled(enabled)}
+  reducedMotion={reducedMotion}
+  readingSettingsExtra={({ close }) => (
+    <button type="button" onClick={close}>
+      应用宿主设置
+    </button>
+  )}
+/>
+```
+
 <div className="wui-doc-section-heading">
   <span className="wui-doc-section-index">02</span>
   <div>
@@ -183,7 +207,7 @@ import * as Stories from './InteractiveBook.stories'
 
 `design.paper.foreEdgeImage` 可为合书时的前口、上书口和下书口添加插画，并保留纸页纹理；未提供或图片加载失败时使用默认纸张。
 
-`design.binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`design.spine.jointArtwork` 可将书脊纹样延伸到 3D 书槽，默认关闭。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度等于书脊宽度（`design.paper.thickness` 加两侧封板厚度），位于纸页层之下，翻页时被纸页自然遮挡；单页模式同样呈现完整书脊宽度。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭；丝带默认显示，位于翻页纸层之下，被纸页遮挡时自然隐藏、书口外的两端保持可见，`true` 恢复默认样式。
+`design.binding` 可设置圆脊或方脊、封板厚度、飘口和书槽宽度。`design.spine.jointArtwork` 可将纹样延伸到 3D 书槽，默认关闭；传 `true` 或 `'spine'` 使用书脊纹样，传 `'cover'` 使用封面边缘纹样。尺寸单位为 px，范围分别为 1–5、0–10 和 3–16，书槽会按窄页进一步收敛；非有限数值使用默认值。`headband` 设置堵头布的两种织线颜色，展开时织带横跨书沟，宽度等于书脊宽度（`design.paper.thickness` 加两侧封板厚度），位于纸页层之下，翻页时被纸页自然遮挡；单页模式同样呈现完整书脊宽度。`ribbon` 设置书签带颜色、宽度（3–10px）和多色渐变，二者均可传 `false` 关闭；丝带默认显示，位于翻页纸层之下，被纸页遮挡时自然隐藏、书口外的两端保持可见，`true` 恢复默认样式。
 
 丝带的 `gradient.colors` 接受两个或更多颜色，按顺序等距过渡；空白颜色会被忽略，不足两个时使用 `color` 纯色。`gradient.angle` 沿用 CSS 角度：0 向上、90 向右、180 向下（默认），支持任意有限角度。渐变贯穿完整丝带，展开、合书与 WebGL 降级预览共用颜色和方向。尾端只露出约 18px，在书口轻折后向下垂落，翻到其他页面后仍由纸页遮挡中段。
 
@@ -398,6 +422,10 @@ import * as Stories from './InteractiveBook.stories'
 <Canvas of={Stories.OpenSpread} />
 
 <Canvas of={Stories.BackCover} />
+
+精确阅读位置可通过 `readingLocation={{ index, offset }}` 传入（`index` 为从 0 开始的源页索引，`offset` 为源页内容中的字符偏移），可见页变化时由 `onReadingLocationChange(location, completed)` 汇报，并可用 `ref.flipToSource(location)` 跳转；重排版后仍会按源偏移定位。源页元素原生输出 `data-book-source-index`、`data-book-source-offset`、`data-book-source-end`，媒体源页同样带 `data-book-source-index`。文字可选中区域可标记 `data-book-selectable`，自行处理拖拽或缩放滚动的区域可标记 `data-book-pan="true"`，组件不会在这些区域启动翻页。
+
+传入 `readingLocation` 且书籍直接打开在正文时，组件会按需延迟加载封面 3D 场景，直到需要显示封面、封底或翻回封面时再加载。
 
 <div className="wui-doc-callout">
   <strong>运行依赖：</strong>合起的书使用 Three.js 与 React Three Fiber 渲染；无法使用 WebGL 时回退到原有封面视图。PDF

@@ -1,10 +1,12 @@
 import pageTurnSound from '@assets/audio/page-turn.mp3'
 import type { Meta, StoryObj } from '@storybook/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import InteractiveBook, {
   type BookBackMatterSection,
   type BookFrontMatterSection,
+  type BookReadingSettings,
   type InteractiveBookProps,
+  type InteractiveBookHandle,
 } from './index'
 import { matterLabels } from './BookMatter'
 import AiCover from '@assets/images/ai-cover.webp'
@@ -450,6 +452,69 @@ export const ReadingSettings: Story = {
         ),
       },
     ],
+  },
+}
+
+function ControlledReadingSettingsExample(args: InteractiveBookProps) {
+  const ref = useRef<InteractiveBookHandle>(null)
+  const [settings, setSettings] = useState<BookReadingSettings>({
+    font: 'song',
+    fontSize: 18,
+    lineHeight: 1.7,
+    paragraphSpacing: 12,
+    padding: 28,
+    align: 'left',
+    curvature: 0.55,
+    gutterDepth: 0.7,
+  })
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button
+          type="button"
+          data-book-reading-settings-trigger="true"
+          onClick={() => (open ? ref.current?.closeReadingSettings() : ref.current?.openReadingSettings())}
+        >
+          {open ? '关闭组件设置' : '打开组件设置'}
+        </button>
+        <span>外部字号：{settings.fontSize ?? 18}px</span>
+      </div>
+      <InteractiveBook
+        {...args}
+        ref={ref}
+        readingSettings={settings}
+        onReadingSettingsChange={(patch) => setSettings((current) => ({ ...current, ...patch }))}
+        onReadingSettingsOpenChange={setOpen}
+        readingSettingsExtra={({ close }) => (
+          <div style={{ display: 'grid', gap: 8 }}>
+            <strong>宿主扩展设置</strong>
+            <button type="button" onClick={() => setSettings((current) => ({ ...current, fontSize: 22 }))}>
+              外部设为 22px
+            </button>
+            <button type="button" onClick={close}>
+              关闭面板
+            </button>
+          </div>
+        )}
+      />
+    </div>
+  )
+}
+
+export const ControlledReadingSettings: Story = {
+  name: '受控阅读设置与扩展',
+  render: (args: InteractiveBookProps) => <ControlledReadingSettingsExample {...args} />,
+  args: {
+    bookTitle: '潮线手记',
+    bookAuthor: '潮线观察组',
+    defaultOpen: true,
+    showReadingSettings: true,
+    design: {
+      generatedPages: false,
+      paper: { fontSize: 16, lineHeight: 1.65, paragraphSpacing: 12, padding: 24, textAlign: 'left' },
+    },
+    pages: bookPages.slice(0, 2),
   },
 }
 

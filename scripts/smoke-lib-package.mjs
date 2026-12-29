@@ -452,6 +452,16 @@ console.log(JSON.stringify({ok:true}))`,
     }
   }
 
+  const distFiles = await fs.readdir(path.join(packageDir, 'dist'), { recursive: true })
+  for (const relativePath of distFiles.filter((entry) => /\.(?:js|cjs)$/.test(entry))) {
+    const source = await fs.readFile(path.join(packageDir, 'dist', relativePath), 'utf8')
+    if (/miniCssF|esm-styles\/|cjs-styles\//.test(source))
+      throw new Error(`Built ${relativePath} still requests omitted async CSS chunks`)
+  }
+  const publishedCss = await fs.readFile(path.join(packageDir, 'dist/style.css'), 'utf8')
+  if (!publishedCss.includes('.wui-hardcoverScene-module__scene'))
+    throw new Error('Published stylesheet is missing HardcoverScene styles')
+
   log(
     `Consumer smoke passed for public types, ESM/CJS root exports and ${libraryComponents.length} component subpaths and ${libraryGroups.length} named groups.`
   )

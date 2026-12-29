@@ -5351,6 +5351,69 @@
       "description": "在展开的书籍中提供阅读设置入口，可调整正文排版、纸张外观与工具栏显示。"
     },
     {
+      "name": "readingSettings",
+      "type": "BookReadingSettings",
+      "required": false,
+      "sourceDescription": "受控阅读设置覆盖项；未传时由组件内部状态维护。",
+      "description": "受控阅读设置覆盖项；留空时由组件内部维护。"
+    },
+    {
+      "name": "onReadingSettingsChange",
+      "type": "(patch: BookReadingSettings) => void",
+      "required": false,
+      "sourceDescription": "阅读设置面板修改时触发；参数为本次变更的字段。",
+      "description": "阅读设置面板修改时回调，参数为本次修改的字段。"
+    },
+    {
+      "name": "onPageTurnStyleChange",
+      "type": "(style: 'fold' | 'rotate' | 'slide') => void",
+      "required": false,
+      "sourceDescription": "翻页渲染方式变化（工具栏切换）时通知调用方。",
+      "description": "工具栏切换翻页渲染方式时回调。"
+    },
+    {
+      "name": "onSoundChange",
+      "type": "(enabled: boolean) => void",
+      "required": false,
+      "sourceDescription": "翻页音效开关变化（工具栏切换）时通知调用方。",
+      "description": "工具栏切换翻页音效时回调。"
+    },
+    {
+      "name": "reducedMotion",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "是否减少翻页与开合动画；系统 prefers-reduced-motion 始终生效。",
+      "description": "是否减少翻页与开合动画；系统减少动态效果偏好始终生效。"
+    },
+    {
+      "name": "readingSettingsExtra",
+      "type": "React.ReactNode | ((context: BookReadingSettingsExtraContext) => React.ReactNode)",
+      "required": false,
+      "sourceDescription": "阅读设置面板底部扩展内容，用于注入宿主应用级设置。",
+      "description": "在组件阅读设置面板底部渲染宿主专属设置，支持节点或渲染函数。"
+    },
+    {
+      "name": "onReadingSettingsOpenChange",
+      "type": "(open: boolean) => void",
+      "required": false,
+      "sourceDescription": "阅读设置面板打开/关闭时通知调用方。",
+      "description": "阅读设置面板打开或关闭时回调。"
+    },
+    {
+      "name": "readingLocation",
+      "type": "BookSourceLocation",
+      "required": false,
+      "sourceDescription": "受控精确源位置（源页索引 + 字符偏移）；传入后按该位置换页与重排定位。",
+      "description": "受控的精确源位置，由源页索引与字符偏移组成。"
+    },
+    {
+      "name": "onReadingLocationChange",
+      "type": "(location: BookSourceLocation, completed: boolean) => void",
+      "required": false,
+      "sourceDescription": "可见页变化时汇报源位置；completed 表示当前跨页已到正文末尾。",
+      "description": "可见页变化时回调源位置及是否到达正文末尾。"
+    },
+    {
       "name": "showCornerFlip",
       "type": "boolean",
       "required": false,
