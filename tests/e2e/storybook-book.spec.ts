@@ -2116,6 +2116,88 @@ test('switching from single to double keeps the opening spread aligned', async (
   await expect(page.getByRole('button', { name: '进入目录', exact: true })).toBeVisible()
 })
 
+test('a narrow auto reader opens on the first page when its initial spread repaginates', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--reading-settings&viewMode=story')
+  // Both body faces fit the initial spread before the reader measures its narrow container.
+  const faces = page.locator('.bookFlipStage [data-book-source-face]')
+  await expect.poll(() => faces.count()).toBeGreaterThan(2)
+  const visible = page.locator('.bookFlipStage > [aria-hidden="false"] [data-book-source-face]')
+  await expect(visible).toHaveAttribute('data-book-source-face', '1')
+  await expect(visible).toHaveAttribute('data-book-source-offset', '0')
+  await expect(page.getByRole('button', { name: '上一页', exact: true })).toBeDisabled()
+})
+
+test('reader settings change printed text and repaginate the same source page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--reading-settings&viewMode=story&args=mode:single'
+  )
+  const face = page.locator('.bookFlipStage > [aria-hidden="false"] [data-book-source-face]')
+  const paragraph = face.locator('[data-book-flow] p').first()
+  await expect(paragraph).toContainText('渡口的石阶')
+  const allFaces = page.locator('.bookFlipStage [data-book-source-face]')
+  const pageCount = await allFaces.count()
+  const settings = page.getByRole('button', { name: '阅读设置', exact: true })
+  await settings.click()
+  const panel = page.getByRole('dialog', { name: '阅读设置' })
+  await expect(panel.getByRole('slider', { name: '字号' })).toHaveValue('16')
+  await expect(panel.getByRole('slider', { name: '行间距' })).toHaveValue('1.65')
+  await expect(panel.getByRole('slider', { name: '段间距' })).toHaveValue('12')
+  await expect(panel.getByRole('slider', { name: '纸张留白' })).toHaveValue('24')
+  await expect(panel.getByRole('radio', { name: '左对齐' })).toBeChecked()
+  await panel.getByText('楷体', { exact: true }).click()
+  await expect(panel.getByRole('radio', { name: '楷体' })).toBeChecked()
+  await expect(paragraph).toHaveCSS('font-family', /kai|楷/i)
+  await panel.getByRole('radio', { name: '两端对齐' }).press('Space')
+  await expect(paragraph).toHaveCSS('text-align', 'justify')
+  await panel.getByRole('slider', { name: '段间距' }).press('End')
+  await expect(face.locator('[data-book-flow] p + p').first()).toHaveCSS('margin-block-start', '32px')
+  await panel.getByRole('slider', { name: '纸张留白' }).press('End')
+  await expect(face).toHaveCSS('padding', '64px')
+  await panel.getByRole('slider', { name: '字号' }).press('End')
+  await expect(paragraph).toHaveCSS('font-size', '32px')
+  await panel.getByRole('slider', { name: '行间距' }).press('Home')
+  await expect(paragraph).toHaveCSS('line-height', '38.4px')
+  await expect.poll(() => allFaces.count()).toBeGreaterThan(pageCount)
+  await expect(face).toHaveAttribute('data-book-source-face', '1')
+  await expect(face).toHaveAttribute('data-book-source-offset', '0')
+  await panel.getByRole('slider', { name: '纸张曲面' }).press('Home')
+  await expect(face).toHaveCSS('--book-curvature', '0')
+  await panel.getByRole('slider', { name: '中缝阴影' }).press('Home')
+  await expect(face).toHaveCSS('--book-gutter-depth', '0')
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(settings).toBeFocused()
+  await expect(paragraph).toContainText('渡口的石阶')
+})
+
+test('a narrow comic reader can hide and recover its toolbar from reading settings', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--cbz-book&viewMode=story')
+  const settings = page.getByRole('button', { name: '阅读设置', exact: true })
+  await settings.click()
+  const panel = page.getByRole('dialog', { name: '阅读设置' })
+  await expect(panel.getByRole('slider', { name: '字号' })).toBeDisabled()
+  await expect(panel.getByRole('slider', { name: '纸张留白' })).toBeDisabled()
+  await expect(panel.getByRole('slider', { name: '中缝阴影' })).toBeEnabled()
+  const hideToolbar = panel.getByRole('switch', { name: '隐藏阅读工具栏' })
+  await hideToolbar.check()
+  await expect(hideToolbar).toBeChecked()
+  await expect(page.getByRole('button', { name: '下一页', exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const restore = page.getByRole('button', { name: '显示阅读工具栏', exact: true })
+  await expect(restore).toBeFocused()
+  await restore.click()
+  await expect(settings).toBeVisible()
+  const image = page.locator('.bookFlipStage > [aria-hidden="false"] img')
+  await expect(image).toHaveAttribute('alt', '第 1 页')
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  await expect(image).toHaveAttribute('alt', '第 2 页')
+})
+
 test('reflow preserves the source chapter and updates its contents destination', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(
@@ -2318,6 +2400,117 @@ test('both PDF covers reach the case rim at the hinge and fore-edge', async ({ p
   }
 })
 
+test('optional reading guides preserve mixed spreads and keyboard navigation to the back cover', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const storyId = 'components-stateless-interactivebook--few-pages'
+  await page.goto(
+    `/iframe.html?id=${storyId}&viewMode=story&args=mode:double;defaultOpen:true;enable3DViewControls:false`
+  )
+  const controls = page.getByRole('group', { name: '书籍阅读控制' })
+  const label = controls.locator('[aria-live="polite"]')
+  const visible = page.locator('.bookFlipStage > [aria-hidden="false"]')
+  await expect(label).toHaveText('封面内页 · 前环衬')
+  await updateBookDesign(page, storyId, {
+    frontMatter: { sections: [] },
+    backMatter: { sections: [] },
+    bindingPages: { frontInsideCover: false, frontEndpaper: false, backEndpaper: false, backInsideCover: false },
+    actions: { startReading: false },
+  })
+
+  // Without a guide, a single contents page shares its spread with the first body face.
+  await expect(label).toHaveText('目录 1/1 · 1 / 4')
+  await expect(visible.getByText('这本短篇手册支持正文、末页与封底之间的连续翻页。')).toBeVisible()
+  await expect(page.getByRole('button', { name: '开始阅读', exact: true })).toHaveCount(0)
+  await visible.getByRole('button', { name: '跳转至第 3 页：结束' }).click()
+  await expect(label).toHaveText('2–3 / 4')
+  await expect(visible.getByText('背面内容')).toBeVisible()
+  await controls.getByRole('button', { name: '上一页' }).click()
+  await expect(label).toHaveText('目录 1/1 · 1 / 4')
+
+  await updateBookDesign(page, storyId, { contents: false })
+  await expect(label).toHaveText('1–2 / 4')
+  await expect(visible.locator('[data-book-contents-page]')).toHaveCount(0)
+  await page.keyboard.press('End')
+  await expect(label).toHaveText('3–4 / 4')
+  await expect(visible.getByText('最后一页后继续翻动，即可显示封底；也可以从封底返回阅读。')).toBeVisible()
+  await controls.getByRole('button', { name: '翻到封底' }).click()
+  await expect(label).toHaveText('封底')
+  await controls.getByRole('button', { name: '上一页' }).click()
+  await expect(label).toHaveText('3–4 / 4')
+  await controls.getByRole('button', { name: '合上书籍' }).click()
+  await expect(page.getByRole('button', { name: '打开《简短手册》', exact: true })).toBeVisible()
+})
+
+test('EPUB keeps the chapter, illustration, caption and following paragraph in reading order', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--epub-book&viewMode=story&args=mode:single')
+  const reading = page.locator('.bookFlipStage > [aria-hidden="false"] [data-book-flow]')
+  const illustration = reading.getByRole('img', { name: '小舟驶过灯塔前的潮线' })
+  await expect(illustration).toBeVisible()
+  await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(360)
+  await expect(reading.locator('strong')).toHaveText('浅色的潮痕')
+  await expect(reading.locator('figure figcaption')).toHaveText('图一　东堤观测点')
+  await expect(reading).toHaveText(/清晨靠岸时.*图一\s*东堤观测点.*沿着图中的石阶向下数/s)
+
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  await expect(reading).toContainText('傍晚，浮标贴近了第三阶')
+  await page.getByLabel('打开本地书籍').setInputFiles('apps/showcase/src/assets/books/tide-log.cbr')
+  const localPage = page.locator('.bookFlipStage > [aria-hidden="false"] img[alt="第 1 页"]')
+  await expect(localPage).toBeVisible()
+  await expect.poll(() => localPage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(390)
+})
+
+test('a short EPUB page moves the illustration and its caption together', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(
+    '/iframe.html?id=components-stateless-interactivebook--epub-book&viewMode=story&args=mode:single;width:275;height:320'
+  )
+  const reading = page.locator('.bookFlipStage > [aria-hidden="false"] [data-book-flow]')
+  await expect(reading).toContainText('浅色的潮痕')
+  await expect(reading.locator('figure')).toHaveCount(0)
+  await page.getByRole('button', { name: '下一页', exact: true }).click()
+  const figure = reading.locator('figure')
+  await expect(figure.getByRole('img', { name: '小舟驶过灯塔前的潮线' })).toBeVisible()
+  await expect(figure.locator('figcaption')).toHaveText('图一　东堤观测点')
+  await expect(reading).toContainText('沿着图中的石阶向下数')
+  expect(await reading.evaluate((flow) => flow.scrollHeight - flow.clientHeight)).toBeLessThanOrEqual(1)
+  // The last line can flow onto a third page with different font metrics.
+  let text = await reading.innerText()
+  if (!text.includes('第三阶刚露出水面')) {
+    await page.getByRole('button', { name: '下一页', exact: true }).click()
+    await expect(reading).not.toContainText('东堤观测点')
+    text += await reading.innerText()
+  }
+  expect(text.replace(/\s+/g, '')).toContain('沿着图中的石阶向下数，第三阶刚露出水面。')
+})
+
+for (const format of ['cbz', 'cbr']) {
+  test(`${format.toUpperCase()} presents the three comic pages in numeric filename order`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(
+      `/iframe.html?id=components-stateless-interactivebook--${format}-book&viewMode=story&args=mode:single`
+    )
+    // The archive stores 10, 2, 1. The sky on pages 1, 2 and 10 changes from dawn to dusk.
+    const skies = ['242,188,130', '155,191,193', '48,63,91']
+    for (const [index, sky] of skies.entries()) {
+      const image = page.locator(`.bookFlipStage > [aria-hidden="false"] img[alt="第 ${index + 1} 页"]`)
+      await expect(image).toBeVisible()
+      await expect
+        .poll(() =>
+          image.evaluate(async (img: HTMLImageElement) => {
+            await img.decode()
+            const context = document.createElement('canvas').getContext('2d')!
+            context.drawImage(img, 20, 55, 1, 1, 0, 0, 1, 1)
+            return context.getImageData(0, 0, 1, 1).data.slice(0, 3).join(',')
+          })
+        )
+        .toBe(sky)
+      if (index < skies.length - 1) await page.getByRole('button', { name: '下一页', exact: true }).click()
+    }
+  })
+}
+
 test('PDF files render real pages with a local worker and no external worker setup', async ({ page }) => {
   const worker = page.waitForResponse((response) => /pdf\.worker.*\.mjs/.test(response.url()) && response.ok())
   const pdf = page.waitForResponse((response) => response.url().endsWith('/assets/pdf/sample.pdf') && response.ok())
@@ -2385,6 +2578,59 @@ test('a multi-page journey keeps one rustling voice until its last turn', async 
 })
 
 const tiltedStory = '/iframe.html?id=components-stateless-interactivebook--open-tilt-reading&viewMode=story'
+
+test('paper lighting settings reach the visible tilted sheet', async ({ page }) => {
+  const storyId = 'components-stateless-interactivebook--default'
+  await page.goto(`/iframe.html?id=${storyId}&viewMode=story&args=defaultOpen:true;defaultPage:0;openTilt:36`)
+  const sheet = page.locator('.bookFlipStage > [aria-hidden="false"][data-density="soft"]').first()
+  await expect(sheet).toBeVisible()
+  const lighting = () => sheet.evaluate((node) => getComputedStyle(node, '::before').backgroundImage)
+  const original = await lighting()
+  await updateBookDesign(page, storyId, { paper: { curvature: 0, gutterDepth: 0 } })
+  await expect(sheet).toHaveCSS('--book-curvature', '0')
+  await expect(sheet).toHaveCSS('--book-gutter-depth', '0')
+  expect(await lighting()).not.toEqual(original)
+})
+
+for (const mode of ['single', 'double'] as const) {
+  test(`the ${mode}-page pastedown responds to the single-page gutter setting`, async ({ page }) => {
+    const storyId = 'components-stateless-interactivebook--default'
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`/iframe.html?id=${storyId}&viewMode=story&args=mode:${mode};defaultOpen:true;openTilt:0`)
+    const binding = page.getByRole('region', { name: '封面内页', exact: true })
+    await expect(binding).toBeVisible()
+    const plainPaper = { pattern: 'plain', backgroundColor: '#dddddd' }
+    await updateBookDesign(page, storyId, { bindingPages: { frontInsideCover: plainPaper } })
+    await expect(binding).toHaveAttribute('data-binding-pattern', 'plain')
+    const innerEdge = async () => {
+      const { data, info } = await sharp(await binding.screenshot({ scale: 'css' }))
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      // The first 22 px of this unprinted margin include the binding overlay and contact line.
+      return [1, 4, 12, 21].map((distance) => {
+        const x = mode === 'single' ? distance : info.width - 1 - distance
+        return data[(Math.floor(info.height / 2) * info.width + x) * info.channels]
+      })
+    }
+    const original = await innerEdge()
+    expect(original[0]).toBeLessThan(221 - 4)
+    await updateBookDesign(page, storyId, {
+      paper: { singlePageGutterDepth: 0 },
+      bindingPages: { frontInsideCover: { ...plainPaper, accentColor: '#123456' } },
+    })
+    await expect(binding).toHaveCSS('--binding-accent', '#123456')
+    const off = await innerEdge()
+    if (mode === 'single') {
+      expect(Math.abs(original[2] - 221)).toBeLessThanOrEqual(2)
+      expect(Math.abs(original[3] - 221)).toBeLessThanOrEqual(2)
+      for (const value of off) expect(Math.abs(value - 221)).toBeLessThanOrEqual(2)
+    } else {
+      expect(off).toEqual(original)
+      expect(original[1]).toBeLessThan(221 - 10)
+    }
+  })
+}
 
 test('previewing either raised corner keeps the rest of the printed page still', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1000 })
@@ -2979,6 +3225,47 @@ test('tilting keeps both case rims at the flat book thickness', async ({ page })
   }
 })
 
+test('both upper fore-edges slope from the raised sheet down to the board', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${tiltedStory}&args=openTilt:36;defaultPage:2`)
+  const edges = page.locator('[data-book-pagination-ready="true"] [data-open-fore-edge]')
+  await expect(edges).toHaveCount(2)
+  // Isolate the edge ink from the nearly identical paper and backdrop colors.
+  await page.addStyleTag({
+    content: '[data-open-fore-edge] { --book-edge-paper: magenta; --book-edge-line: magenta; }',
+  })
+  const samples = await edges.evaluateAll((nodes) =>
+    nodes.map((edge) => {
+      const rise = -parseFloat(getComputedStyle(edge).top)
+      const point = document.createElement('i')
+      Object.assign(point.style, { position: 'absolute', width: '0', height: '0' })
+      edge.append(point)
+      const result = [
+        [65, 0.08],
+        [45, 1.05],
+      ].map(([across, depth]) => {
+        point.style.left = `${across}%`
+        point.style.top = `${depth * rise}px`
+        const { x, y } = point.getBoundingClientRect()
+        return { x, y }
+      })
+      point.remove()
+      return result
+    })
+  )
+  const { data, info } = await sharp(await page.screenshot({ scale: 'css' }))
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  for (const pair of samples) {
+    const ink = pair.map(({ x, y }) => {
+      const offset = (Math.round(y) * info.width + Math.round(x)) * info.channels
+      return data[offset] - data[offset + 1]
+    })
+    expect(ink[0]).toBeLessThan(25)
+    expect(ink[1]).toBeGreaterThan(80)
+  }
+})
+
 test('the curved head retains its margin above the copyright and contents and meets the outer edge', async ({
   page,
 }) => {
@@ -3001,7 +3288,9 @@ test('the curved head retains its margin above the copyright and contents and me
       .raw()
       .toBuffer({ resolveWithObject: true })
     const topAt = (fraction: number) => {
-      const col = Math.round(x + width * (0.5 + fraction / 2))
+      // The far edge is narrower in perspective than the stage's bounding box.
+      const spineX = x + width / 2
+      const col = Math.round(spineX + (edge.x - spineX) * fraction)
       // The warm sheet and the neutral backdrop can have the same red
       // channel. Detect the paper tint across the full width.
       const paperTint = (row: number) => {
@@ -3013,8 +3302,8 @@ test('the curved head retains its margin above the copyright and contents and me
       }
       return y + 3
     }
-    const shoulder = topAt(0.2)
-    const outer = topAt(0.7)
+    const shoulder = topAt(0.45)
+    const outer = topAt(0.97)
     expect(shoulder).toBeLessThan(outer - 1)
     expect(outer).toBeLessThan(y - 4)
     expect(Math.abs(outer - edge.y)).toBeLessThan(2)

@@ -5138,8 +5138,22 @@
     {
       "name": "pages",
       "type": "BookPage[]",
-      "required": true,
-      "description": "传入自定义页内容；也可从 pageImages 或 pdfUrl 构建页面。"
+      "required": false,
+      "description": "传入自定义 React 书页内容。文件阅读使用 pdfUrl 或 bookFile，逐页图片使用 pageImages。"
+    },
+    {
+      "name": "bookFile",
+      "type": "File | string",
+      "required": false,
+      "sourceDescription": "EPUB 图文书或 CBZ/CBR 漫画包，接受本地文件或 URL。",
+      "description": "要阅读的 EPUB、CBZ 或 CBR 文件，接受 URL 或浏览器 File。"
+    },
+    {
+      "name": "bookFormat",
+      "type": "BookArchiveFormat",
+      "required": false,
+      "sourceDescription": "地址没有文件扩展名时指定格式。默认从文件名或 URL 路径识别。",
+      "description": "源地址没有扩展名时指定 EPUB、CBZ 或 CBR 格式。"
     },
     {
       "name": "pageImages",
@@ -5152,7 +5166,7 @@
       "name": "pdfUrl",
       "type": "string",
       "required": false,
-      "sourceDescription": "PDF 模式：传入 PDF 文件的 URL。\n使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。\n优先级：pdfUrl > pageImages > pages（JSX 内容）。",
+      "sourceDescription": "PDF 模式：传入 PDF 文件的 URL。\n使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。\n优先级：pdfUrl > bookFile > pageImages > pages（JSX 内容）。",
       "description": "要加载为书页的 PDF 文件地址。"
     },
     {
@@ -5328,6 +5342,13 @@
       "required": false,
       "sourceDescription": "是否显示底部导航栏，默认 true",
       "description": "是否显示页面导航控件。"
+    },
+    {
+      "name": "showReadingSettings",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "展开时在阅读工具栏提供排版、纸张与工具栏显示设置，默认 true。",
+      "description": "在展开的书籍中提供阅读设置入口，可调整正文排版、纸张外观与工具栏显示。"
     },
     {
       "name": "showCornerFlip",

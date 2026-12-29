@@ -687,9 +687,11 @@ export const libraryRuntimeDependencies = Object.freeze({
   '@ant-design/icons': '^6.3.4',
   clsx: '^2.1.1',
   dompurify: '^3.5.0',
+  fflate: '0.8.3',
   'html-to-image': '^1.11.13',
   'isomorphic-dompurify': '^4.5.0',
   'lucide-react': '^1.54.0',
+  unrarit: '0.0.6',
 })
 
 export const libraryExternalPackages = Object.freeze([

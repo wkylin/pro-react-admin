@@ -1,7 +1,6 @@
 import type { StorybookConfig } from '@storybook/react-webpack5'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import webpack from 'webpack'
 import { createPathAliases } from '../../../build/aliases.js'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -44,7 +43,12 @@ const config: StorybookConfig = {
   webpackFinal: async (webpackConfig) => {
     const storybookEnv = { NODE_ENV: process.env.NODE_ENV || 'development', REACT_APP_USE_MOCK: 'true' }
     webpackConfig.plugins ??= []
-    webpackConfig.plugins.push(new webpack.DefinePlugin({ __APP_ENV__: JSON.stringify(storybookEnv) }))
+    webpackConfig.plugins.push({
+      apply(compiler) {
+        // Use the builder's Webpack instance so its filesystem cache recognizes the injected dependencies.
+        new compiler.webpack.DefinePlugin({ __APP_ENV__: JSON.stringify(storybookEnv) }).apply(compiler)
+      },
+    })
     webpackConfig.resolve ??= {}
     webpackConfig.resolve.alias = {
       ...webpackConfig.resolve.alias,
@@ -68,6 +72,13 @@ const config: StorybookConfig = {
       }
     }
     addPostcss(webpackConfig.module.rules)
+    // Give PDF.js a same-origin worker URL when previewing the reader with Webpack.
+    webpackConfig.module.rules.push({
+      test: /pdf\.worker(?:\.min)?\.mjs$/,
+      dependency: 'url',
+      type: 'asset/resource',
+      generator: { filename: 'assets/[name].[contenthash:8][ext]' },
+    })
     webpackConfig.module.rules.push({
       test: /\.svg$/i,
       issuer: /\.[jt]sx?$/,

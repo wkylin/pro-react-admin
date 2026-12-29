@@ -1,7 +1,12 @@
 import pageTurnSound from '@assets/audio/page-turn.mp3'
 import type { Meta, StoryObj } from '@storybook/react'
 import { useEffect, useState } from 'react'
-import InteractiveBook, { type InteractiveBookProps } from './index'
+import InteractiveBook, {
+  type BookBackMatterSection,
+  type BookFrontMatterSection,
+  type InteractiveBookProps,
+} from './index'
+import { matterLabels } from './BookMatter'
 import AiCover from '@assets/images/ai-cover.webp'
 import hardcoverDemo from './hardcoverDemo.module.less'
 
@@ -313,6 +318,10 @@ const meta: Meta<typeof InteractiveBook> = {
       control: 'boolean',
       description: '是否显示底部导航栏',
     },
+    showReadingSettings: {
+      control: 'boolean',
+      description: '在阅读工具栏提供排版和纸张设置',
+    },
     showCornerFlip: {
       control: 'boolean',
       description: '是否启用悬停书角的预卷页效果',
@@ -349,6 +358,15 @@ const meta: Meta<typeof InteractiveBook> = {
     pdfUrl: {
       control: 'text',
       description: 'PDF 模式：PDF 文件 URL',
+    },
+    bookFile: {
+      control: 'text',
+      description: 'EPUB、CBZ 或 CBR 的文件 URL，也可以在组件中直接传入浏览器 File。',
+    },
+    bookFormat: {
+      control: 'select',
+      options: ['epub', 'cbz', 'cbr'],
+      description: '文件名没有扩展名时，指定书籍格式。',
     },
   },
   parameters: {
@@ -392,6 +410,46 @@ export const Default: Story = {
         thickness: 36,
       },
     },
+  },
+}
+
+export const ReadingSettings: Story = {
+  name: '阅读设置',
+  args: {
+    bookTitle: '潮线手记',
+    bookAuthor: '潮线观察组',
+    defaultOpen: true,
+    defaultPage: 0,
+    showReadingSettings: true,
+    design: {
+      generatedPages: false,
+      paper: { fontSize: 16, lineHeight: 1.65, paragraphSpacing: 12, padding: 24, textAlign: 'left' },
+    },
+    pages: [
+      {
+        pageNumber: 1,
+        title: '渡口的水尺',
+        content: (
+          <>
+            <p>
+              天刚亮，渡口的石阶还湿着。昨夜留下的潮线横在第三阶上，细细的一绺海草挂在那里。拿纸笔的人先把那条线画下来，等太阳照到石面，它就会慢慢变浅。
+            </p>
+            <p>
+              水尺钉在靠岸的一根木桩上。小船经过时，水面盖住一道刻痕，又退回去。我们等船尾的波纹散尽，再把读数和时刻写在同一行。
+            </p>
+            <p>这一页留给清晨。到了傍晚，还要带着这本手记回来，看早晨搁在沙地上的缆绳有没有浮起来。</p>
+          </>
+        ),
+        backContent: (
+          <>
+            <p>回到渡口时，最下面两级石阶已经浸在水里。木桩的影子一直伸到船边，缆绳贴着水面轻轻摆动。</p>
+            <p>
+              我们把傍晚的刻度添在清晨的记录下方，又沿岸画出一条细线。明天来的人，顺着两条线就能找到这一天潮水走过的地方。
+            </p>
+          </>
+        ),
+      },
+    ],
   },
 }
 
@@ -1472,6 +1530,156 @@ export const FullPagePdfBook: Story = {
     ...PdfBook.args,
     design: { ...PdfBook.args?.design, paper: { mediaLayout: 'full', mediaFit: 'contain' } },
   },
+}
+
+function ArchiveBookExample(args: InteractiveBookProps) {
+  const [file, setFile] = useState<File>()
+  return (
+    <div className="flex flex-col items-center gap-4 p-4">
+      <label>
+        打开本地书籍{' '}
+        <input type="file" accept=".epub,.cbz,.cbr" onChange={(event) => setFile(event.target.files?.[0])} />
+      </label>
+      <InteractiveBook {...args} bookFile={file ?? args.bookFile} bookFormat={file ? undefined : args.bookFormat} />
+    </div>
+  )
+}
+
+export const EpubBook: Story = {
+  name: 'EPUB 图文混排',
+  render: (args) => <ArchiveBookExample {...args} />,
+  args: {
+    bookFile: new URL('./assets/books/tide-log.epub', window.location.href).href,
+    defaultOpen: true,
+    defaultPage: 0,
+    width: 350,
+    height: 500,
+  },
+}
+
+const bindingPageLabels = {
+  frontInsideCover: '封面内页',
+  frontEndpaper: '前环衬',
+  backEndpaper: '后环衬',
+  backInsideCover: '封底内页',
+}
+type OptionalPagesArgs = InteractiveBookProps & {
+  generatedPages: boolean
+  bindingPages: (keyof typeof bindingPageLabels)[]
+  frontSections: BookFrontMatterSection[]
+  backSections: BookBackMatterSection[]
+  contents: boolean
+  actions: ('startReading' | 'contents' | 'restart')[]
+}
+
+export const OptionalBookPages: StoryObj<OptionalPagesArgs> = {
+  name: '可选装帧页与阅读入口',
+  parameters: {
+    controls: { include: ['生成附页', '内封与环衬', '卷首页', '卷末页', '生成目录', '页内按钮'] },
+  },
+  argTypes: {
+    generatedPages: { name: '生成附页', control: 'boolean' },
+    bindingPages: {
+      name: '内封与环衬',
+      options: Object.keys(bindingPageLabels),
+      control: { type: 'inline-check', labels: bindingPageLabels },
+      if: { arg: 'generatedPages' },
+    },
+    frontSections: {
+      name: '卷首页',
+      options: ['half-title', 'frontispiece', 'title', 'copyright', 'preface'],
+      control: { type: 'inline-check', labels: matterLabels },
+      if: { arg: 'generatedPages' },
+    },
+    backSections: {
+      name: '卷末页',
+      options: ['text-end', 'afterword', 'colophon', 'back-title'],
+      control: { type: 'inline-check', labels: matterLabels },
+      if: { arg: 'generatedPages' },
+    },
+    contents: { name: '生成目录', control: 'boolean', if: { arg: 'generatedPages' } },
+    actions: {
+      name: '页内按钮',
+      options: ['startReading', 'contents', 'restart'],
+      control: {
+        type: 'inline-check',
+        labels: { startReading: '开始阅读', contents: '进入／返回目录', restart: '从头阅读' },
+      },
+      if: { arg: 'generatedPages' },
+    },
+  },
+  args: {
+    bookTitle: 'AI Agent 完全指南',
+    bookAuthor: 'AI 专家',
+    pages: bookPages.slice(0, 2),
+    defaultOpen: true,
+    generatedPages: true,
+    bindingPages: ['frontInsideCover', 'frontEndpaper', 'backEndpaper', 'backInsideCover'],
+    frontSections: ['half-title', 'frontispiece', 'title', 'copyright'],
+    backSections: ['back-title'],
+    contents: true,
+    actions: ['startReading', 'contents', 'restart'],
+  },
+  render: ({ generatedPages, bindingPages = [], frontSections, backSections, contents, actions = [], ...args }) => (
+    <InteractiveBook
+      {...args}
+      design={{
+        frontCover: { image: AiCover },
+        generatedPages,
+        contents,
+        bindingPages: {
+          frontInsideCover: bindingPages.includes('frontInsideCover') ? {} : false,
+          frontEndpaper: bindingPages.includes('frontEndpaper') ? {} : false,
+          backEndpaper: bindingPages.includes('backEndpaper') ? {} : false,
+          backInsideCover: bindingPages.includes('backInsideCover') ? {} : false,
+        },
+        frontMatter: { sections: frontSections },
+        backMatter: { sections: backSections },
+        actions: {
+          startReading: actions.includes('startReading'),
+          contents: actions.includes('contents'),
+          restart: actions.includes('restart'),
+        },
+      }}
+    />
+  ),
+}
+
+export const GenerativeAiEpub: Story = {
+  name: 'EPUB 整本预览 · Generative AI',
+  render: (args) => (
+    <figure className="m-0 flex flex-col items-center gap-4 p-4">
+      <InteractiveBook {...args} />
+      <figcaption>
+        <cite>Generative AI</cite> © 2026 Moody Amakobe ·{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </figcaption>
+    </figure>
+  ),
+  args: {
+    bookFile: new URL('./assets/books/generative-ai-2026.epub', window.location.href).href,
+    design: { generatedPages: false },
+    defaultOpen: true,
+    defaultPage: 0,
+    width: 440,
+    height: 640,
+  },
+}
+
+export const CbzBook: Story = {
+  ...EpubBook,
+  name: 'CBZ 漫画',
+  args: {
+    ...EpubBook.args,
+    bookFile: new URL('./assets/books/tide-log.cbz', window.location.href).href,
+    design: { paper: { mediaLayout: 'full', mediaFit: 'contain' } },
+  },
+}
+
+export const CbrBook: Story = {
+  ...CbzBook,
+  name: 'CBR 漫画',
+  args: { ...CbzBook.args, bookFile: new URL('./assets/books/tide-log.cbr', window.location.href).href },
 }
 
 // ─── 隐藏导航栏 ─────────────────────────────────────

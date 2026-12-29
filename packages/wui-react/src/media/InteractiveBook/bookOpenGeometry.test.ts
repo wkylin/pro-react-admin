@@ -1,4 +1,13 @@
-import { archProfile, bookRise, foldContact, foldRoll, paperProfile, rollProfile, stackRise } from './bookBend'
+import {
+  archProfile,
+  bookRise,
+  foldContact,
+  foldRoll,
+  MAX_CURL_LIFT_RATIO,
+  paperProfile,
+  rollProfile,
+  stackRise,
+} from './bookBend'
 import { calculateBookCurl } from './bookCurlGeometry'
 import {
   clampOpenTilt,
@@ -94,6 +103,25 @@ test('the lifted trim turns most at the crease and never dips below the chord', 
     const travel = Math.abs(Math.cos(shadow!.angle)) * (350 - shadow!.end.x) * 2
     expect(Math.abs(lift) * Math.max(...profile)).toBeLessThan(travel)
   }
+})
+
+test.each([
+  { progress: 0.1, inset: 25, minimumLift: 7 },
+  { progress: 0.5, inset: 100, minimumLift: 26 },
+])('a corner pull at $progress raises a rounded arch inside the painted margin', ({ progress, inset, minimumLift }) => {
+  const width = 350
+  const height = 500
+  const margin = Math.ceil(width * MAX_CURL_LIFT_RATIO)
+  const { shadow } = calculateBookCurl({
+    pageWidth: width,
+    pageHeight: height,
+    pointer: { x: width * (1 - 2 * progress), y: height - inset },
+    corner: 'bottom',
+  })
+  const roll = foldRoll(shadow!, width, height, false, progress, margin + 18, margin)
+  const lift = Number(roll.displacement.split(/\s+/)[6]) * roll.scale
+  expect(lift).toBeGreaterThan(minimumLift)
+  expect(lift).toBeLessThanOrEqual(margin)
 })
 
 test('the broad arch reaches the free edge on both trims without resizing the print', () => {
@@ -202,4 +230,13 @@ test('both shoulders converge smoothly at the sewing and the stack transfers wit
   for (const p of [0.05, 0.3, 0.65, 0.95]) {
     expect(stackRise(p, max) + stackRise(1 - p, max)).toBeCloseTo(2 * stackRise(0.5, max))
   }
+})
+
+test('the page rolls back toward the fore-edge without clipping the displacement map at the crown', () => {
+  const heights = Array.from({ length: 101 }, (_, index) => paperProfile(index / 100))
+  const crown = Math.max(...heights)
+  expect(crown).toBeLessThanOrEqual(1)
+  expect(heights[35]).toBeGreaterThan(heights[15])
+  expect(heights[75] - heights[100]).toBeGreaterThan(0.08)
+  expect(Math.abs(heights[100] - heights[99])).toBeLessThan(0.002)
 })

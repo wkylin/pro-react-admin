@@ -104,8 +104,6 @@
   --book-read-progress: 0;
   --book-block-visibility: clamp(0, calc((var(--book-openness) - 0.02) / 0.3), 1);
   --book-reading-visibility: clamp(0, calc((var(--book-openness) - 0.5) / 0.3), 1);
-  --book-curvature: 0.55;
-  --book-gutter-depth: 0.7;
   --book-spine-width: calc(var(--book-depth) + var(--book-board-thickness) * 2);
   // The joint adds to the paper valley, even on a thick text block.
   --book-gutter-width: clamp(
@@ -117,6 +115,7 @@
     90px
   );
   --book-gutter-shade: 33 35 30;
+  --book-spread-gutter-depth: var(--book-gutter-depth);
   --book-gutter-sheen: 255 255 255;
   --book-paper-shade: 28 25 20;
   --book-paper-sheen: 255 255 255;
@@ -1057,17 +1056,6 @@
   left: -2px;
 }
 
-.singlePage .readingBinding {
-  &::before {
-    left: 0;
-  }
-
-  &::after {
-    left: 0;
-    transform: translateX(-50%);
-  }
-}
-
 .container[data-book-spine-shape='flat'] .bindingSpine {
   border-radius: 1px;
 }
@@ -1126,18 +1114,18 @@
     background:
       radial-gradient(
         ellipse 88% 30% at var(--book-page-spine-x) 0%,
-        rgb(var(--book-paper-shade) / calc(0.22 * var(--book-gutter-depth))) 0%,
+        rgb(var(--book-paper-shade) / calc(0.22 * var(--book-spread-gutter-depth))) 0%,
         transparent 70%
       ),
       radial-gradient(
         ellipse 88% 30% at var(--book-page-spine-x) 100%,
-        rgb(var(--book-paper-shade) / calc(0.18 * var(--book-gutter-depth))) 0%,
+        rgb(var(--book-paper-shade) / calc(0.18 * var(--book-spread-gutter-depth))) 0%,
         transparent 70%
       ),
       linear-gradient(
         var(--book-gutter-angle),
-        rgb(var(--book-paper-shade) / calc(0.14 * var(--book-gutter-depth))) 0%,
-        rgb(var(--book-paper-shade) / calc(0.05 * var(--book-gutter-depth))) 5%,
+        rgb(var(--book-paper-shade) / calc(0.14 * var(--book-spread-gutter-depth))) 0%,
+        rgb(var(--book-paper-shade) / calc(0.05 * var(--book-spread-gutter-depth))) 5%,
         transparent 13%,
         rgb(var(--book-paper-sheen) / calc(0.2 * var(--book-curvature))) 36%,
         rgb(var(--book-paper-sheen) / calc(0.04 * var(--book-curvature))) 58%,
@@ -1169,18 +1157,18 @@
   background:
     radial-gradient(
       ellipse 88% 30% at var(--book-page-spine-x) 0%,
-      rgb(24 21 17 / calc(0.24 * var(--book-gutter-depth))) 0%,
+      rgb(24 21 17 / calc(0.24 * var(--book-spread-gutter-depth))) 0%,
       transparent 70%
     ),
     radial-gradient(
       ellipse 88% 30% at var(--book-page-spine-x) 100%,
-      rgb(24 21 17 / calc(0.2 * var(--book-gutter-depth))) 0%,
+      rgb(24 21 17 / calc(0.2 * var(--book-spread-gutter-depth))) 0%,
       transparent 70%
     ),
     linear-gradient(
       var(--book-gutter-angle),
-      rgb(24 21 17 / calc(0.22 * var(--book-gutter-depth))) 0%,
-      rgb(24 21 17 / calc(0.09 * var(--book-gutter-depth))) 8%,
+      rgb(24 21 17 / calc(0.22 * var(--book-spread-gutter-depth))) 0%,
+      rgb(24 21 17 / calc(0.09 * var(--book-spread-gutter-depth))) 8%,
       transparent 28%
     );
 }
@@ -1444,17 +1432,14 @@
   border: 1px solid var(--reading-border, rgb(35 45 56 / 12%));
 }
 
-/* Full-bleed artwork carries its own light: keep the contact shadow at the spine
-   and drop the paper highlight, which otherwise reads as a bright band in the gutter. */
-.pageSurface[data-book-page-artwork='true'] {
-  --book-left-gutter: linear-gradient(270deg, rgb(24 21 17 / 34%) 0, rgb(24 21 17 / 10%) 6%, transparent 26%);
-  --book-right-gutter: linear-gradient(90deg, rgb(24 21 17 / 34%) 0, rgb(24 21 17 / 10%) 6%, transparent 26%);
-}
-
 /* Crop the artwork's paper margin only where two pages meet at the spine; a
    single-page spread keeps its artwork framed. */
 .bookWrapper:not(.singlePage) {
   .pageSurface[data-book-page-artwork='true'] {
+    // Full-bleed artwork carries its own light. Only add the shadow where the pages meet.
+    --book-left-gutter: linear-gradient(270deg, rgb(24 21 17 / 34%) 0, rgb(24 21 17 / 10%) 6%, transparent 26%);
+    --book-right-gutter: linear-gradient(90deg, rgb(24 21 17 / 34%) 0, rgb(24 21 17 / 10%) 6%, transparent 26%);
+
     background-size:
       auto,
       auto,
@@ -1505,7 +1490,10 @@
 .pageTitle {
   flex-shrink: 0;
   margin: 0 0 18px;
-  font-family: var(--book-font-family, 'Avenir Next', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-family: var(
+    --book-body-font-family,
+    var(--book-font-family, 'Avenir Next', 'PingFang SC', 'Microsoft YaHei', sans-serif)
+  );
   font-size: 19px;
   font-weight: 600;
   text-align: left;
@@ -1513,15 +1501,23 @@
   letter-spacing: -0.025em;
   line-height: 1.55;
   text-wrap: pretty;
+
+  [data-book-typography~='fontSize'] & {
+    font-size: calc(var(--book-body-font-size) * 1.35);
+  }
 }
 
 .pageText {
   flex: 1;
   min-height: 0;
-  font-family: var(--book-font-family, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif);
+  font-family: var(
+    --book-body-font-family,
+    var(--book-font-family, 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif)
+  );
   color: var(--reading-body, #3d4650);
-  line-height: 1.9;
-  font-size: 0.875rem;
+  line-height: var(--book-body-line-height, 1.9);
+  font-size: var(--book-body-font-size, 0.875rem);
+  text-align: var(--book-body-text-align, inherit);
   max-width: none;
   overflow-wrap: break-word;
   overflow: hidden;
@@ -1533,6 +1529,41 @@
   ul,
   ol {
     margin-block: 0;
+  }
+
+  // Apply explicit reader choices to prose even when the source JSX has inline styles.
+  // Keep heading sizes, captions, code and controls in the document's own typography.
+  :where(div, section, article, p, li, blockquote) {
+    [data-book-typography~='fontFamily'] & {
+      font-family: var(--book-body-font-family) !important;
+    }
+
+    [data-book-typography~='fontSize'] & {
+      font-size: var(--book-body-font-size) !important;
+    }
+
+    [data-book-typography~='lineHeight'] & {
+      line-height: var(--book-body-line-height) !important;
+    }
+
+    [data-book-typography~='textAlign'] & {
+      text-align: var(--book-body-text-align) !important;
+    }
+  }
+
+  [data-book-typography~='paragraphSpacing'] & {
+    // A column's row-gap and its paragraphs' margins would otherwise add together.
+    :where(div, section, article, blockquote):has(> p) {
+      row-gap: 0 !important;
+    }
+
+    p {
+      margin-block: 0 !important;
+    }
+
+    :is(p + *, * + p) {
+      margin-block-start: var(--book-body-paragraph-spacing) !important;
+    }
   }
 }
 
@@ -1805,11 +1836,13 @@
 
   .sheet[data-density='soft'] {
     --stack-progress: calc(1 - var(--book-read-progress));
+    --book-surface-light: var(--book-right-surface-light);
 
     clip-path: inset(calc(-1 * var(--book-headroom)) var(--stack-depth) 0 0);
 
     &:global(.--left) {
       --stack-progress: var(--book-read-progress);
+      --book-surface-light: var(--book-left-surface-light);
 
       clip-path: inset(calc(-1 * var(--book-headroom)) 0 0 var(--stack-depth));
       filter: var(--book-left-bend);
@@ -1818,10 +1851,17 @@
     &:global(.--right) {
       filter: var(--book-right-bend);
     }
+
+    &:not(:has(.pageSurface[data-book-page-artwork='true']))::before {
+      background: var(--book-surface-light);
+    }
   }
 
   .sheet[data-density='soft']::after {
-    background: linear-gradient(180deg, rgb(var(--book-paper-sheen) / 12%), transparent 3px);
+    // A hairline on the sheet itself follows its curved silhouette at the head.
+    background:
+      linear-gradient(180deg, rgb(var(--book-paper-edge-shade) / 18%), transparent 1px),
+      linear-gradient(180deg, rgb(var(--book-paper-sheen) / 12%), transparent 3px);
   }
 
   .spreadBoards > div {
@@ -1945,7 +1985,11 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, rgb(var(--book-gutter-shade) / 20%), transparent var(--book-gutter-width)),
+      linear-gradient(
+        90deg,
+        rgb(var(--book-gutter-shade) / var(--book-edge-contact-opacity, 20%)),
+        transparent var(--book-gutter-width)
+      ),
       linear-gradient(0deg, rgb(var(--book-paper-edge-shade) / 7%), transparent 30%);
   }
 }
@@ -1975,9 +2019,21 @@
 
 .openForeEdge {
   position: absolute;
+  top: calc(-1 * var(--open-fore-rise));
   right: 0;
   bottom: calc(var(--open-side-depth) - 0.5px);
   width: var(--stack-depth);
+  // Each exposed leaf ends lower than its neighbour, from the raised reading
+  // surface at the inner corner to the lowest sheet resting on the board.
+  clip-path: polygon(0 0, 100% var(--open-fore-rise), 100% 100%, 0 100%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--open-fore-rise);
+    background: linear-gradient(to top right, transparent calc(50% - 1px), rgb(var(--book-paper-edge-shade) / 18%) 50%);
+  }
 }
 
 .openCorner {
@@ -2074,6 +2130,14 @@
 }
 
 .singlePage {
+  // One exposed leaf has a bound edge. Paint its contact shadow once on the
+  // stationary binding so the paper, pastedown and illustrations share it.
+  --book-left-gutter: none;
+  --book-right-gutter: none;
+  --book-spread-gutter-depth: 0;
+  --book-gutter-width: clamp(7px, calc(var(--page-width) * 0.032), 14px);
+  --book-edge-contact-opacity: calc(0.23 * var(--book-gutter-depth));
+
   transform-origin: center center calc(var(--book-depth) / -2);
   transform: rotateX(
       calc(
@@ -2096,6 +2160,22 @@
 
   .spreadBoards > div:first-child {
     display: none;
+  }
+
+  .readingBinding {
+    &::before {
+      content: none;
+    }
+
+    &::after {
+      left: 0;
+      width: var(--book-gutter-width);
+      transform: none;
+      filter: none;
+      background: var(--book-spine-shadow, rgb(var(--book-gutter-shade)));
+      mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / 38%) 32%, transparent);
+      opacity: var(--book-edge-contact-opacity);
+    }
   }
 
   .spreadBoards > div:last-child {
@@ -2226,7 +2306,7 @@
   }
 
   .pageText {
-    line-height: 1.85;
+    line-height: var(--book-body-line-height, 1.85);
   }
 
   .hint {

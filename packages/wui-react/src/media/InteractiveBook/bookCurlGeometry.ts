@@ -281,7 +281,7 @@ export function calculateBookCurl({
   const progress = clamp(dx / (2 * pageWidth), 0, 1)
   let flapTransform = `matrix(${matrix.map(cssNumber).join(', ')})`
   if (pitch > 0 && progress < 1) {
-    const lift = 0.32 * Math.sin((pitch * Math.PI) / 180) * Math.sin(progress * Math.PI)
+    const lift = 0.4 * Math.sin((pitch * Math.PI) / 180) * Math.sin(progress * Math.PI)
     flapTransform += projectFlap(
       toPagePoint({ x: pageWidth - foreEdge, y: cornerY }),
       toPagePoint(midpoint),

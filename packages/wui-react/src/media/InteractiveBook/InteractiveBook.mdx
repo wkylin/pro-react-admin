@@ -9,9 +9,8 @@ import * as Stories from './InteractiveBook.stories'
 <header className="wui-doc-hero">
   <span className="wui-doc-eyebrow">APPLICATION / READING EXPERIENCE</span>
   <h1>InteractiveBook</h1>
-  <p>以立体封面、柔性翻页和阅读进度呈现的交互书。内容可以来自 JSX、图片或 PDF；窄屏时可切换成单页。</p>
+  <p>以立体封面、柔性翻页和阅读进度呈现的交互书。可阅读 JSX、图片、PDF、EPUB 和 CBZ／CBR 漫画，窄屏时可切换成单页。</p>
   <div className="wui-doc-badges">
-    <span>3 种内容来源</span>
     <span>单页 / 双页</span>
     <span>装帧与翻页</span>
   </div>
@@ -20,7 +19,7 @@ import * as Stories from './InteractiveBook.stories'
 <div className="wui-doc-grid" aria-label="组件使用指南">
   <div className="wui-doc-card">
     <strong>适用场景</strong>
-    <p>图片、JSX 或 PDF 内容需要用翻页书形式展示时。</p>
+    <p>以翻页书形式展示内容、阅读图文电子书或逐页浏览漫画时。</p>
   </div>
   <div className="wui-doc-card">
     <strong>在示例中试试</strong>
@@ -42,11 +41,26 @@ import * as Stories from './InteractiveBook.stories'
 
 ### 打开一本书
 
-点击封面先翻开藏书票与前环衬，再依次进入前扉页、插画衬页、正式扉页、出版信息、目录和正文。可点“进入目录”连续翻过开卷页，使用页角、导航按钮或拖动翻页。左右书口（含书口外沿约 28px 的空白）也能按住拖动，悬停时光标变为抓手、拖动时变为握紧的手，行程超过 30% 或快速甩动即判定翻页。`pageTurnStyle` 选择翻页渲染方式：`'rotate'`（默认）为整页绕书脊 3D 翻转，`'fold'` 为原来的柔性折页；页角拖动始终使用柔性折角。
+默认点击封面先翻开藏书票与前环衬，再依次进入前扉页、插画衬页、正式扉页、出版信息、目录和正文。可点“进入目录”连续翻过开卷页，使用页角、导航按钮或拖动翻页。左右书口（含书口外沿约 28px 的空白）也能按住拖动，悬停时光标变为抓手、拖动时变为握紧的手，行程超过 30% 或快速甩动即判定翻页。`pageTurnStyle` 选择翻页渲染方式：`'rotate'`（默认）为整页绕书脊 3D 翻转，`'fold'` 为原来的柔性折页；页角拖动始终使用柔性折角。
 
 完整分页及封面准备期间会保留加载提示，就绪后平滑显示书籍。可用 `loadingContent` 提供封面缩略图等占位内容，并在自定义内容中包含 `role="status"` 提示。`open` 或 `defaultOpen` 在挂载时为 `true` 会直接进入内页。
 
 <Canvas of={Stories.Default} />
+
+### 阅读设置
+
+展开书籍后，点击工具栏中的“阅读设置”。正文来自 `pages` 或 EPUB 时，读者可以切换宋体、黑体、楷体，调整字号、行间距、段间距、纸张留白，并选择左对齐或两端对齐。调整排版后，组件会按当前书页大小重新分页。<a href="./?path=/story/components-stateless-interactivebook--reading-settings" target="_top">试读《潮线手记》并调整排版</a>
+
+纸张曲面与中缝阴影可分别调节。PDF、图片和漫画保留原页排版，带页边的媒体页可以调整纸张留白。打开“隐藏阅读工具栏”后，点击“显示阅读工具栏”即可恢复翻页按钮。
+
+应用可通过 `design.paper` 设置书籍的初始排版，读者随后在这本书的设置面板中微调。阅读设置默认随工具栏显示，传入 `showReadingSettings={false}` 可单独关闭入口。
+
+```tsx
+<InteractiveBook
+  pages={pages}
+  design={{ paper: { fontSize: 16, lineHeight: 1.65, paragraphSpacing: 12, padding: 24, textAlign: 'left' } }}
+/>
+```
 
 <div className="wui-doc-section-heading">
   <span className="wui-doc-section-index">02</span>
@@ -75,11 +89,18 @@ import * as Stories from './InteractiveBook.stories'
       <td>最高</td>
     </tr>
     <tr>
+      <td>EPUB / CBZ / CBR</td>
+      <td>
+        <code>bookFile</code> 接受文件 URL 或浏览器 <code>File</code>
+      </td>
+      <td>第二</td>
+    </tr>
+    <tr>
       <td>图片页</td>
       <td>
         <code>pageImages</code>
       </td>
-      <td>其次</td>
+      <td>第三</td>
     </tr>
     <tr>
       <td>React 内容</td>
@@ -90,6 +111,32 @@ import * as Stories from './InteractiveBook.stories'
     </tr>
   </tbody>
 </table>
+
+**EPUB 图文混排**按书内指定的章节顺序读取，保留段落、行内强调和插图的位置。普通段落可跨页。`figure` 内的插图与图注会一起换页，超过整页高度时一起缩放。在示例《潮线手记》中缩小书页即可看到这个效果，也可以打开自己的 EPUB 试读。
+
+阅读器使用组件的字体和可用页宽重新排版。依赖原书 CSS 精确定位的固定版式可能与原版有差异。
+
+```tsx
+<InteractiveBook bookFile="./assets/books/tide-log.epub" defaultOpen />
+```
+
+<Canvas of={Stories.EpubBook} />
+
+《Generative AI》示例使用 `design={{ generatedPages: false }}`。打开后从 EPUB 自带的封面和扉页开始，按原书顺序翻阅。<a href="./?path=/story/components-stateless-interactivebook--generative-ai-epub" target="_top">打开 Moody Amakobe 的《Generative AI》整本预览</a>
+
+**CBZ / CBR 漫画**按文件名自然排序，示例中的图片依次为 `1.png`、`2.png`、`10.png`。设置 `mediaLayout: 'full'` 和 `mediaFit: 'contain'` 可完整呈现整张漫画的分镜和对白。无扩展名的下载地址可以用 `bookFormat` 指定格式。
+
+归档在浏览器内解包，可打开正文和图片未加密的文件。单本书解包的内容上限为 512 MiB。
+
+```tsx
+<InteractiveBook
+  bookFile="/api/books/42/download"
+  bookFormat="cbz"
+  design={{ paper: { mediaLayout: 'full', mediaFit: 'contain' } }}
+/>
+```
+
+<Canvas of={Stories.CbrBook} />
 
 <table className="wui-doc-table">
   <thead>
@@ -119,6 +166,8 @@ import * as Stories from './InteractiveBook.stories'
     </tr>
   </tbody>
 </table>
+
+单页阅读时，左侧装订边保留一条窄阴影，向纸面逐渐淡出。`design.paper.singlePageGutterDepth` 可在 0–1 之间调整浓淡，默认沿用 `gutterDepth`。设为 `0` 可关闭单页的装订边阴影，自动切换到双页时仍使用双页的中缝设置。
 
 <Canvas of={Stories.SinglePageMode} />
 
@@ -280,6 +329,29 @@ import * as Stories from './InteractiveBook.stories'
 
 <Canvas of={Stories.MultiAngle3D} />
 
+### 选择一本书需要的附页
+
+在示例的 **Controls** 面板中勾选前后环衬、扉页、目录和阅读按钮。关闭“生成附页”可直接从原书第一页开始，适用于自带目录、版权页的 EPUB、PDF 或漫画。<a href="./?path=/story/components-stateless-interactivebook--optional-book-pages" target="_top">试选装帧页与阅读入口</a>
+
+```tsx
+<InteractiveBook
+  pages={pages}
+  design={{
+    bindingPages: { frontEndpaper: false, backEndpaper: false },
+    frontMatter: { sections: ['title', 'copyright'] },
+    backMatter: { sections: ['back-title'] },
+    contents: true,
+    actions: { startReading: false, contents: true, restart: false },
+  }}
+/>
+```
+
+示例保留正式扉页、版权页、自动目录和后扉页。各项可独立配置。
+
+- **内封与环衬**在 `bindingPages` 中按页配置。将 `frontInsideCover`、`frontEndpaper`、`backEndpaper` 或 `backInsideCover` 设为 `false`，该页会从翻页序列移除。
+- **卷首和卷末**由各自的 `sections` 数组选择，传 `[]` 可清空该组。卷首依次可选 `half-title`（前扉页）、`frontispiece`（插画衬页）、`title`（正式扉页）、`copyright`（版权页）和 `preface`（献词或卷首语）。卷末可选 `text-end`（需对齐跨页时印上“全书完”）、`afterword`（后记）、`colophon`（版本记录）和 `back-title`（后扉页）。后扉页默认关闭。
+- **目录和按钮**分别配置。`contents: false` 移除阅读器生成的目录及其跳转入口。`actions.startReading: false` 隐藏“开始阅读”按钮和正文引导页。`actions.contents` 与 `actions.restart` 分别控制页内的目录快捷按钮和“从头阅读”。
+
 ### 内封与前后环衬
 
 封面内页默认呈现藏书票、书名、作者及藏书人留白；前环衬使用配套纹样。后环衬留出阅读札记，封底内页显示实际传入的出版者、版本和日期。双页模式下，前后各形成一组完整跨页；单页模式依次呈现四个装帧页面。
@@ -339,13 +411,13 @@ import * as Stories from './InteractiveBook.stories'
 
 #### 组件概览
 
-应用内部翻页书组件。可传 design.frontCover.image 与 pages，可选 bookTitle/bookAuthor、pdfUrl 和 pageImages。显示优先级为 PDF > 图片 > pages JSX，每两面组成一个书页。目录从 pages 的 title 自动生成；contentsPerPage 控制每张目录页的章节数上限（默认 6，页面较矮时会自动减少），目录超出后会分页，点击目录条目会逐页翻至对应正文页。
+应用内部翻页书组件。可传 design.frontCover.image 与 pages，可选 bookTitle/bookAuthor、pdfUrl、bookFile 和 pageImages。显示优先级为 PDF > EPUB／漫画归档 > 图片 > pages JSX，每两面组成一个书页。目录从 pages 的 title 自动生成；contentsPerPage 控制每张目录页的章节数上限（默认 6，页面较矮时会自动减少），目录超出后会分页，点击目录条目会逐页翻至对应正文页。
 
 design.frontMatter 默认启用封面内页、前环衬、前扉页、插画衬页、正式扉页、版权信息及献词或卷首语，可传 `{ dedication, preface }` 设置献词或卷首语；有献词时优先展示献词，卷首语未设置时沿用封底简介。书名、作者、副标题和出版者沿用封面配置。publication 可设置 `publisher`、`date`、`edition`、`isbn`、`copyright` 及 `details: [{ label, value }]`，只显示实际传入的信息，不生成 ISBN 或版权声明。
 
-`design.frontMatter.sections` 可从 `half-title`、`frontispiece`、`title`、`copyright`、`preface` 选择前置内容，按上述顺序排列并去重。省略时保留全部默认内容，空数组只保留内封和环衬；选择范围不改变正文源内容与章节链接。正文末尾需要对齐跨页时使用带书名和目录入口的“全书完”页。
+`design.frontMatter.sections` 可从 `half-title`、`frontispiece`、`title`、`copyright`、`preface` 选择前置内容，按上述顺序排列并去重。省略时保留全部默认内容，空数组仅保留已启用的内封和环衬；选择范围不改变正文源内容与章节链接。正文末尾需要对齐跨页时使用带书名和目录入口的“全书完”页。
 
-design.backMatter 默认在正文后增加后记、版本记录、后环衬和封底内页，可传 `{ title, content, acknowledgments }` 配置后记标题、正文与致谢；版本记录显示书籍信息和正文页数，并保留“从头阅读”“返回目录”。Home 合上书籍，“从头阅读”返回封面内页，End 打开封底内页，双页时同时展示后环衬；封底内页同样提供重读和目录入口。“进入目录”、章节跳转、“返回目录”和“从头阅读”均连续翻过中间页到达目标；远距离翻页会适当加快，最后一页放缓落定，系统减少动态效果时直接切换。目录仍按正文页码定位。已有完整前置页的 PDF 可设置 `design.frontMatter: false`；`design.backMatter: false` 可恢复简略结束页。版权信息、卷首语、正文、后记与版本记录按实际页面尺寸和字体自动续页，保留文字、格式与链接，不显示页内滚动条。分页优先在段落、词语或标点处分开；图片、SVG 和自定义组件保持完整，超出一页时等比缩放。窗口尺寸或字体加载变化时重新分页，并尽量保留当前阅读位置。
+design.backMatter 默认在正文后增加后记、版本记录、后环衬和封底内页，可传 `{ title, content, acknowledgments }` 配置后记标题、正文与致谢；版本记录显示书籍信息和正文页数，并保留“从头阅读”“返回目录”。Home 合上书籍，“从头阅读”返回首个阅读跨页，End 打开最后一个阅读跨页，默认可见后环衬和封底内页；封底内页同样提供重读和目录入口。“进入目录”、章节跳转、“返回目录”和“从头阅读”均连续翻过中间页到达目标；远距离翻页会适当加快，最后一页放缓落定，系统减少动态效果时直接切换。目录仍按正文页码定位。已有完整前置页的 PDF 可设置 `design.frontMatter: false`；`design.backMatter: false` 可恢复简略结束页。版权信息、卷首语、正文、后记与版本记录按实际页面尺寸和字体自动续页，保留文字、格式与链接，不显示页内滚动条。分页优先在段落、词语或标点处分开；图片、SVG 和自定义组件保持完整，超出一页时等比缩放。窗口尺寸或字体加载变化时重新分页，并尽量保留当前阅读位置。
 
 <Canvas of={Stories.BookMatterDesign} />
 

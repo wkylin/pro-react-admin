@@ -93,32 +93,39 @@ export function resolveBookBinding(
 
 /** All indices refer to flip-engine faces, including hard pastedowns. */
 export function createBookLayout({
-  frontMatter,
-  backMatter,
+  frontInsideCover,
+  rearBindingCount,
   frontCount,
   closingCount,
   contentsCount,
+  alignBody = true,
+  alignRear = true,
   faceCount,
   single,
 }: {
-  frontMatter: boolean
-  backMatter: boolean
+  frontInsideCover: boolean
+  rearBindingCount: number
   frontCount: number
   closingCount: number
   contentsCount: number
+  alignBody?: boolean
+  alignRear?: boolean
   faceCount: number
   single: boolean
 }) {
-  const innerCoverCount = frontMatter ? 1 : 0
+  const innerCoverCount = frontInsideCover ? 1 : 0
   const firstFrontMatterPage = 1 + innerCoverCount
   const firstContentsPage = firstFrontMatterPage + frontCount
-  const contentsBlankCount = (firstContentsPage + contentsCount + 1) % 2
+  const contentsBlankCount = alignBody && contentsCount > 0 ? (firstContentsPage + contentsCount + 1) % 2 : 0
   const firstFacePage = firstContentsPage + contentsCount + contentsBlankCount
   const bodyEndPage = firstFacePage + faceCount
-  const endBlankPageCount = backMatter ? (bodyEndPage + closingCount - 1) % 2 : !single && bodyEndPage % 2 === 1 ? 1 : 0
+  // Double spreads have an even number of inside faces, leaving the back cover alone.
+  // A complete rear binding also keeps its original facing-page alignment in single mode.
+  const pagesBeforeBackCover = bodyEndPage + closingCount + rearBindingCount
+  const endBlankPageCount = !single || (alignRear && rearBindingCount === 2) ? (pagesBeforeBackCover - 1) % 2 : 0
   const afterwordPage = bodyEndPage + endBlankPageCount
-  const lastClosingPage = afterwordPage + Math.max(0, closingCount - 1)
-  const endPage = lastClosingPage + (backMatter ? 2 : 0)
+  const firstRearBindingPage = afterwordPage + closingCount
+  const backCoverPage = firstRearBindingPage + rearBindingCount
   return {
     innerCoverCount,
     firstFrontMatterPage,
@@ -129,9 +136,8 @@ export function createBookLayout({
     bodyEndPage,
     endBlankPageCount,
     afterwordPage,
-    endPage,
-    backEndpaperPage: lastClosingPage + 1,
-    lastOpenPage: single ? endPage : endPage - 1,
-    backCoverPage: endPage + 1,
+    firstRearBindingPage,
+    lastOpenPage: backCoverPage - (single ? 1 : 2),
+    backCoverPage,
   }
 }

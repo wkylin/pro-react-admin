@@ -4,10 +4,13 @@ import type { BookCurlShadow } from './bookCurlGeometry'
 // drives the ink, moving leaf, cut paper and pointer hit testing.
 export function paperProfile(x: number) {
   const t = Math.max(0, Math.min(1, x))
-  // A horizontal tangent at the sewing keeps the two shoulders rounded.
-  const radius = 0.018
-  const run = Math.hypot(t, radius) - radius
-  return (1 - Math.exp(-18 * run)) * (0.72 + 0.33 * Math.exp(-(((t - 0.16) / 0.28) ** 2)))
+  // Round the turn out of the sewing, then let the unsupported sheet bow
+  // above the stack and settle tangent to it at the fore-edge. Keep the
+  // whole profile inside the displacement map's encodable range [0, 1].
+  const radius = 0.032
+  const run = (Math.hypot(t, radius) - radius) / (Math.hypot(1, radius) - radius)
+  const remaining = 1 - run
+  return 0.64 * (1 - remaining ** 3) + 3.35 * run * remaining ** 2
 }
 
 export function bookRise(depth: number, tilt: number) {
@@ -15,7 +18,24 @@ export function bookRise(depth: number, tilt: number) {
 }
 
 export function stackRise(progress: number, maximum: number) {
-  return maximum * (0.18 + 0.82 * progress)
+  // Even a few leaves spring out of the binding. The remainder transfers
+  // between stacks as pages turn, keeping their combined rise constant.
+  return maximum * (0.27 + 0.64 * progress)
+}
+
+// Sample the slope of the same sheet that displaces the ink. A light on
+// the left illuminates opposite slopes on the two halves of the spread.
+export function paperLighting(side: 'left' | 'right') {
+  const intervals = 32
+  const stops = Array.from({ length: intervals + 1 }, (_, index) => {
+    const x = index / intervals
+    const slope = (paperProfile(x + 0.001) - paperProfile(x - 0.001)) / 0.002
+    const lit = side === 'right' ? slope >= 0 : slope <= 0
+    const tone = lit ? '--book-paper-sheen' : '--book-paper-shade'
+    const alpha = `calc(${Math.abs(slope).toFixed(3)} * var(--book-${side}-incline, 0) * var(--book-curvature))`
+    return `rgb(var(${tone}) / ${alpha}) ${100 * x}%`
+  })
+  return `linear-gradient(${side === 'left' ? 270 : 90}deg, ${stops.join(', ')})`
 }
 
 // The reflected trim crosses the sewing at twice the crease angle.
@@ -58,6 +78,7 @@ export const rollProfile = Array.from({ length: 129 }, (_, i) => {
 // A quarter ellipse in projection, minus the chord already produced by
 // reflection. The tangent flattens towards the loose edge without an inflection.
 const arcPeak = Math.SQRT2 - 1
+export const MAX_CURL_LIFT_RATIO = 0.08
 export const archProfile = Array.from({ length: 129 }, (_, i) => {
   const t = i / 128
   return ((Math.sqrt(t * (2 - t)) - t) / arcPeak).toFixed(5)
@@ -81,23 +102,25 @@ export function foldRoll(
   const nx = sign * Math.sin(angle)
   const ny = -sign * Math.cos(angle)
   const free = back ? center.x : width - center.x
-  const envelope = Math.sqrt(Math.max(0, Math.sin(Math.PI * progress)))
+  const distanceFromRest = Math.min(progress, 1 - progress)
+  const envelope = Math.max(0, Math.sin(Math.PI * distanceFromRest)) ** 0.4
   // Both channels measure perpendicular distance from exactly the same
   // crease. Red only rounds the nearby ink. Green lifts the entire sheet.
   const span = Math.max(1, free * Math.abs(nx))
-  const radius = Math.min(42, width * 0.12, span)
+  const radius = Math.min(56, width * 0.16, span)
   const filterHeight = height + headroom + footroom
   const offset = -(center.x * nx + (center.y + headroom) * ny)
   const outer = offset + (back ? 0 : width * nx)
   const extent = Math.max(1, outer, outer + filterHeight * ny)
   const project = (length: number) => `${(width * nx) / length} ${(filterHeight * ny) / length} 0 0 ${offset / length}`
   const rowWidth = `0 ${(filterHeight * ny) / extent} 0 0 ${outer / extent}`
-  const compression = radius * 0.05 * envelope
+  // Spread the rounding over more paper while keeping the printed strokes legible.
+  const compression = Math.min(2, radius * 0.05) * envelope
   // Reflection moves the loose corner vertically by 2 * ny * distance.
   // Apply a fraction of that travel as lift, never pushing the trim past
   // the corner. The filter multiplies this peak by each row's own width.
   const travel = 2 * ny * extent
-  const arch = Math.sign(travel) * Math.min(Math.abs(travel) * arcPeak * 0.86, width * 0.06) * envelope
+  const arch = Math.sign(travel) * Math.min(Math.abs(travel) * arcPeak, width * MAX_CURL_LIFT_RATIO) * envelope
   const scale = 2 * Math.max(compression, Math.abs(arch))
   const unit = scale || 1
   return {

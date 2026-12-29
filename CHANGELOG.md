@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.2.0](docs/releases/v7.2.0.md) (2026-12-29)
+
+### Features
+
+- Add EPUB, CBZ and CBR archive reading support to InteractiveBook via `bookFile` and `bookFormat`, powered by `fflate` and `unrarit`.
+- Add reading settings (`showReadingSettings`) for typography, paper appearance and toolbar visibility, with automatic repagination.
+- Support fine-grained front/back matter, binding pages, actions and `design.generatedPages` controls, plus expanded hardcover rotation and reading angle controls.
+
+### Bug Fixes
+
+- Use the Storybook builder's Webpack instance for `DefinePlugin` so filesystem caching preserves injected env vars, and bundle the PDF.js worker asset for Webpack previews.
+- Refine InteractiveBook page bending, curl geometry, matter rendering and reading layout spacing.
+
 ## [7.1.0](docs/releases/v7.1.0.md) (2026-12-28)
 
 ### Features

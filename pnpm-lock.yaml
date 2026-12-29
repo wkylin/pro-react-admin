@@ -4258,6 +4258,9 @@ importers:
       echarts:
         specifier: '>=6.1.0 <7.0.0'
         version: 6.1.0
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       framer-motion:
         specifier: '>=12.0.0 <15.0.0'
         version: 14.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4348,6 +4351,9 @@ importers:
       turndown:
         specifier: ^7.2.4
         version: 7.2.4
+      unrarit:
+        specifier: 0.0.6
+        version: 0.0.6
       video.js:
         specifier: '>=8.24.1 <9.0.0'
         version: 8.24.2
@@ -18838,6 +18844,10 @@ packages:
   unplugin@2.3.11:
     resolution: {integrity: sha512-5uKD0nqiYVzlmCRs01Fhs2BdkEgBS3SAVP6ndrBsuK42iC2+JHyxM05Rm9G8+5mkmRtzMZGY8Ct5+mliZxU/Ww==}
     engines: {node: '>=18.12.0'}
+
+  unrarit@0.0.6:
+    resolution: {integrity: sha512-DXnx083FZ+DweXcyEvrQvdw2r30vSmX02vjGWBt1x0yW8cCMmIzFZ+o5u8O0D1PufoDmJf1vgptXU+NY2sc2+A==}
+    engines: {node: '>=18'}
 
   unrs-resolver@1.12.2:
     resolution: {integrity: sha512-dmlRxBJJayXjqTwC+JtF1HhJmgf3ftQ3YejFcZrf4+KKtJv0qDsK1pjqaaVjG7wJ5NJ6UVP1OqRMQ71Z4C3rxQ==}
@@ -38269,6 +38279,8 @@ snapshots:
       acorn: 8.19.0
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
+
+  unrarit@0.0.6: {}
 
   unrs-resolver@1.12.2:
     dependencies:

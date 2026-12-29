@@ -56,6 +56,20 @@ test('unified design can disable front matter, back matter and jacket', () => {
   expect(props.dustJacket).toBe(false)
 })
 
+test('disabled binding pages stay absent when other pages inherit shared styling', () => {
+  const props = resolveBookDesign({
+    design: {
+      bindingPages: {
+        defaults: { color: '#123456' },
+        frontEndpaper: false,
+        backInsideCover: false,
+      },
+    },
+  })
+  expect(props.frontMatter).toMatchObject({ insideCover: { color: '#123456' }, endpaper: false })
+  expect(props.backMatter).toMatchObject({ insideCover: false, endpaper: { color: '#123456' } })
+})
+
 test('old top-level appearance fields no longer configure the renderer', () => {
   const oldInput = {
     pages: [],

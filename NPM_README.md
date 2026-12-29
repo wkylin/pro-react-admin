@@ -79,7 +79,7 @@ export function CodeInput() {
 | `animation`                 |     64 | 文字、背景与交互动效        | `FlipLink`、`MagicTrail`、`Sparkles`            |
 | `data-display`              |     30 | 列表、状态、导出与水印      | `TreeList`、`PDFExport`、`Watermark`            |
 | `forms`                     |      9 | 输入、签名与聊天交互        | `IntervalInput`、`ReactSignature`、`SmartChat`  |
-| `media`                     |     11 | 音乐、视频、轮播与 PDF 阅读 | `MusicPlayer`、`Video`、`InteractiveBook`       |
+| `media`                     |     11 | 音视频、轮播与电子书 / 漫画 | `MusicPlayer`、`Video`、`InteractiveBook`       |
 | `visualization`             |     11 | 图表、思维导图与 Mermaid    | `EChart`、`MarkmapHooks`、`MermaidHooks`        |
 | `editor`                    |      7 | Markdown、代码与在线编辑    | `MdxEditor`、`CodeHighlighter`、`SandpackBasic` |
 
@@ -191,6 +191,8 @@ pnpm add katex@^0.19.0
 - **VirtualKeyboard 接入约定：**`VirtualKeyboard` 只发出 `input`、`paste`、`backspace`、`next` 和 `close` 动作，不会直接修改 DOM 输入框。接入页面负责当前焦点、受控值、光标选区和校验；仅在该键盘显示时把目标输入框设为 `inputMode="none"`。密码遮挡仍由输入框的 `type="password"` 控制。
 - **交互语义：**`RadioInput` 是只读的视觉指示器；需要用户选择时使用可交互的表单控件。
 - **内容与资源：**`SafeHtml` 会清理 HTML，但仍需按业务检查允许的标签、属性和 URL。`Watermark` 是会返回清理函数的命令式 API，使用后应调用该函数移除水印。
+- **EPUB、CBZ 和 CBR** 可通过 `<InteractiveBook bookFile={fileOrUrl} />` 打开。EPUB 章节按书页尺寸排版，保留段落间的插图和图注。漫画图片按文件名自然排序。`fflate` 和 `unrarit` 随组件包安装，在读取相应格式时加载。
+- **书籍附页**可通过 `design.frontMatter.sections`、`design.backMatter.sections` 选择。前后环衬和内封可在 `design.bindingPages` 中逐页设为 `false`，页内导航按钮由 `design.actions` 控制。已有扉页和目录的电子书可用 `design={{ generatedPages: false }}` 直接阅读原书。
 - **PDF 阅读与 3D 封面：**`InteractiveBook` 的 PDF worker 由应用创建或沿用宿主配置，worker 文件版本应与 `pdfjs-dist` 版本一致；卸载后由创建方销毁。3D 精装封面会按需加载 `@react-three/fiber` 和 `three`，运行时动态加载失败时会自动回退。配置示例见 [InteractiveBook 文档](https://github.com/wkylin/pro-react-admin/blob/main/packages/wui-react/src/media/InteractiveBook/InteractiveBook.mdx)。
 - **编辑器内容与样式：**`MdxEditor` 编辑的是 Markdown，并不执行 MDX 组件代码。示例和更多边界见 [MdxEditor 文档](https://github.com/wkylin/pro-react-admin/blob/main/packages/wui-react/src/editor/MdxEditor/MdxEditor.mdx)。`ReMarkdown` 使用 `rehype-katex` 渲染公式时，请在应用入口引入 `katex/dist/katex.min.css`。
 

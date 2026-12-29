@@ -516,9 +516,12 @@ const componentExact = {
   InteractiveBook: {
     mode: '书籍展示与翻页模式。',
     open: '受控模式下书籍是否打开。',
-    pages: '传入自定义页内容；也可从 pageImages 或 pdfUrl 构建页面。',
+    pages: '传入自定义 React 书页内容。文件阅读使用 pdfUrl 或 bookFile，逐页图片使用 pageImages。',
+    bookFile: '要阅读的 EPUB、CBZ 或 CBR 文件，接受 URL 或浏览器 File。',
+    bookFormat: '源地址没有扩展名时指定 EPUB、CBZ 或 CBR 格式。',
     design: '按部位统一配置封面、封底、书脊、书芯、内封、环衬、装订、护封和前后内容。',
     openTiltRange: '阅读倾角滑块的最小值和最大值，单位为度；默认 [0, 36]。',
+    showReadingSettings: '在展开的书籍中提供阅读设置入口，可调整正文排版、纸张外观与工具栏显示。',
     loadingContent: '分页或封面准备期间显示的占位内容；自定义内容应包含 role="status" 加载提示。',
   },
   ResponsiveTable: {

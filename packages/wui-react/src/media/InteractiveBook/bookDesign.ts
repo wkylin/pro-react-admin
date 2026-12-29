@@ -48,6 +48,14 @@ export interface BookPaperDesign {
   mutedColor?: string
   ruleColor?: string
   fontFamily?: string
+  /** 可重排正文的字号，单位为 px。 */
+  fontSize?: number
+  /** 可重排正文的行高倍数。 */
+  lineHeight?: number
+  /** 正文段落之间的距离，单位为 px。 */
+  paragraphSpacing?: number
+  /** 正文段落左对齐或两端对齐。 */
+  textAlign?: 'left' | 'justify'
   padding?: string | number
   sidePadding?: { outer?: string | number; gutter?: string | number }
   /** 图片和 PDF 页面保留页眉页脚与边距，或铺满书页。默认 inset。 */
@@ -68,6 +76,8 @@ export interface BookPaperDesign {
   curvature?: number
   /** 中缝沟槽的阴影与高光强度（0–1，默认 0.7）；0 关闭中缝明暗。 */
   gutterDepth?: number
+  /** 单页装订边的接触阴影强度（0–1）。默认沿用 gutterDepth，设为 0 可单独关闭。 */
+  singlePageGutterDepth?: number
 }
 
 export type BookBindingPageDesignDefaults = Pick<
@@ -83,14 +93,28 @@ export interface BookDesignOptions {
   paper?: BookPaperDesign
   binding?: BookBindingOptions
   jacket?: false | BookDustJacketOptions
+  /** 是否添加阅读器生成的附页。设为 false 时直接打开书籍自身的内容。 */
+  generatedPages?: boolean
+  /** 是否生成目录页（无章节标题时显示书名页）。默认 true。 */
+  contents?: boolean
   frontMatter?: false | BookFrontMatterOptions
   backMatter?: false | BookBackMatterOptions
+  /** 书页内的导航按钮。各项默认显示，传 false 隐藏对应按钮。 */
+  actions?: {
+    /** 开始阅读。 */
+    startReading?: boolean
+    /** 进入目录、返回目录。 */
+    contents?: boolean
+    /** 从头阅读。 */
+    restart?: boolean
+  }
+  /** 将任一装帧页设为 false 可从翻页序列移除该页。 */
   bindingPages?: {
     defaults?: BookBindingPageDesignDefaults
-    frontInsideCover?: BookBindingPageOptions
-    frontEndpaper?: BookBindingPageOptions
-    backEndpaper?: BookBindingPageOptions
-    backInsideCover?: BookBindingPageOptions
+    frontInsideCover?: false | BookBindingPageOptions
+    frontEndpaper?: false | BookBindingPageOptions
+    backEndpaper?: false | BookBindingPageOptions
+    backInsideCover?: false | BookBindingPageOptions
   }
 }
 
@@ -102,7 +126,8 @@ export function resolveBookDesign(props: InteractiveBookProps): InteractiveBookR
   const spine = design?.spine
   const paper = design?.paper
   const pages = design?.bindingPages
-  const pageOptions = (specific: BookBindingPageOptions | undefined) => {
+  const pageOptions = (specific?: false | BookBindingPageOptions): false | BookBindingPageOptions | undefined => {
+    if (specific === false) return false
     if (!pages?.defaults && !specific) return undefined
     const result = { ...pages?.defaults }
     if (specific?.backgroundColor !== undefined && specific.background === undefined) delete result.background

@@ -18,7 +18,9 @@ import {
   foldContact,
   foldRoll,
   inverseWidth,
+  MAX_CURL_LIFT_RATIO,
   pageCoordinates,
+  paperLighting,
   paperProfile,
   rollProfile,
   stackRise,
@@ -26,6 +28,8 @@ import {
 
 // Flat reading still needs a bend for the moving leaf.
 const profiles = { left: bendMap('left'), right: bendMap('right'), fold: bendMap('fold') }
+const leftLighting = paperLighting('left')
+const rightLighting = paperLighting('right')
 const spreadFilters = ['left', 'right', 'fold'] as const
 const flatFilters = ['fold'] as const
 
@@ -97,7 +101,7 @@ export default function PageFlipRenderer({
   // that displacement without resizing the page or its layout box.
   const headroom = Math.ceil(rise)
   // A diagonal roll may clear either trim, even with the book at 0°.
-  const rollMargin = Math.ceil(width * 0.06)
+  const rollMargin = Math.ceil(width * MAX_CURL_LIFT_RATIO)
   const foldTop = headroom + rollMargin
   const filterHeight = height + foldTop + rollMargin
   const paperBounds = useRef({ headroom, edgeDepth, pitch })
@@ -165,6 +169,8 @@ export default function PageFlipRenderer({
       const right = interpolate(false)
       book.style.setProperty('--book-left-rise', `${left}px`)
       book.style.setProperty('--book-right-rise', `${right}px`)
+      book.style.setProperty('--book-left-incline', String(left / width))
+      book.style.setProperty('--book-right-incline', String(right / width))
       leftMap.current?.setAttribute('scale', String(2 * left))
       rightMap.current?.setAttribute('scale', String(2 * right))
       // Both sides of the folded leaf must meet at the crease. Follow
@@ -449,6 +455,8 @@ export default function PageFlipRenderer({
         style={
           {
             '--book-headroom': `${headroom}px`,
+            '--book-left-surface-light': leftLighting,
+            '--book-right-surface-light': rightLighting,
             '--book-left-bend': `url(#${filterId}-left)`,
             '--book-right-bend': `url(#${filterId}-right)`,
             '--book-fold-bend': `url(#${filterId}-fold)`,

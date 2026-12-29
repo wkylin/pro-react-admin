@@ -1,7 +1,8 @@
-import { useImperativeHandle, type ComponentProps } from 'react'
+import { createRef, useImperativeHandle, type ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type PageFlipRenderer from './PageFlipRenderer'
 import type { HardcoverScene } from './HardcoverScene'
+import type { InteractiveBookHandle } from './index'
 let flipProps: ComponentProps<typeof PageFlipRenderer>
 let meshProps: ComponentProps<typeof HardcoverScene>
 let requestedPage = 0
@@ -106,6 +107,15 @@ function finishFlip(page: number) {
     flipProps.onFlip(page)
     flipProps.onTurning(false)
   })
+}
+function renderInnerPages() {
+  return render(
+    <>
+      {flipProps.pages.slice(1, -1).map(({ key, content }) => (
+        <div key={key}>{content}</div>
+      ))}
+    </>
+  )
 }
 test('a closed preview can delegate opening to a reader without opening in place', async () => {
   const onOpenRequest = jest.fn()
@@ -692,6 +702,158 @@ test('generated matter can be disabled for books that already include it', async
   expect(flipProps.pages[1].key).toBe('contents-0')
   expect(flipProps.pages.some((page) => page.key === 'title' || page.key === 'afterword')).toBe(false)
   expect(flipProps.pages.at(-2)?.key).toBe('end')
+})
+test.each(['single', 'double'] as const)(
+  'original content opens directly and reaches the back cover in %s mode',
+  async (mode) => {
+    render(
+      <InteractiveBook
+        pageImages={['/cover-of-original.png', '/title-of-original.png', '/last-page.png']}
+        mode={mode}
+        defaultOpen
+        design={{ generatedPages: false }}
+      />
+    )
+    await screen.findByTestId('hardcover')
+    const keys = flipProps.pages.map((page) => page.key)
+    expect(keys.slice(0, 4)).toEqual(['cover', 'page-0', 'page-1', 'page-2'])
+    expect(keys.at(-1)).toBe('back-cover')
+    expect(flipProps.startPage).toBe(1)
+    if (mode === 'single') {
+      expect(keys).toHaveLength(5)
+    } else {
+      // An odd number of faces leaves the right side of the last spread empty.
+      expect(keys).toHaveLength(6)
+      const filler = render(flipProps.pages[4].content).container
+      expect(filler.textContent).toBe('')
+      expect(filler.querySelector('[data-book-matter], button')).toBeNull()
+    }
+    finishFlip(keys.length - 1)
+    expect(document.querySelector('[data-book-view]')).toHaveAttribute('data-book-view', 'back')
+  }
+)
+test('independent binding and section choices remove unselected pages and links to a disabled contents page', async () => {
+  render(
+    <InteractiveBook
+      pages={pages}
+      mode="single"
+      defaultOpen
+      design={{
+        contents: false,
+        bindingPages: { frontInsideCover: false, backEndpaper: false },
+        frontMatter: { sections: ['copyright'] },
+        backMatter: { sections: ['back-title', 'colophon'] },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const keys = flipProps.pages.map((page) => page.key)
+  expect(keys.slice(0, 4)).toEqual(['cover', 'endpaper', 'copyright', 'page-0'])
+  expect(keys).toEqual(expect.arrayContaining(['colophon', 'back-title']))
+  expect(keys.at(-2)).toBe('back-inner-cover')
+  expect(keys).not.toContain('back-endpaper')
+  expect(keys).not.toContain('afterword')
+  expect(keys).not.toContain('contents-end')
+  expect(keys).not.toContain('contents-0')
+  const sheets = renderInnerPages()
+  expect(sheets.getByRole('region', { name: '后扉页' })).toBeVisible()
+  expect(sheets.queryByRole('button', { name: /进入目录|返回目录/ })).not.toBeInTheDocument()
+  expect(sheets.getAllByRole('button', { name: '从头阅读' }).length).toBeGreaterThan(0)
+})
+test('hiding the other binding faces preserves the selected pastedown, back endpaper and chapter targets', async () => {
+  render(
+    <InteractiveBook
+      pages={pages}
+      mode="double"
+      defaultOpen
+      design={{
+        bindingPages: { frontEndpaper: false, backInsideCover: false },
+        frontMatter: { sections: [] },
+        backMatter: { sections: [] },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const keys = flipProps.pages.map((page) => page.key)
+  expect(keys.slice(0, 3)).toEqual(['cover', 'inner-cover', 'contents-0'])
+  expect(keys).toContain('back-endpaper')
+  expect(keys).not.toContain('back-inner-cover')
+  expect(keys).not.toContain('afterword')
+  expect(keys).not.toContain('colophon')
+  expect(keys).not.toContain('back-title')
+  expect((keys.length - 1) % 2).toBe(1)
+  const contents = render(flipProps.pages[2].content)
+  fireEvent.click(contents.getByRole('button', { name: '跳转至第 3 页：第二章' }))
+  expect(requestedPage).toBe(keys.indexOf('page-2'))
+})
+test('a source entry that starts on the right side of a spread reports the index requested by flipTo', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onPageChange = jest.fn()
+  render(
+    <InteractiveBook
+      ref={ref}
+      pages={pages}
+      mode="double"
+      defaultOpen
+      onPageChange={onPageChange}
+      design={{
+        contents: false,
+        frontMatter: { sections: ['title'] },
+        bindingPages: { frontInsideCover: false, frontEndpaper: false },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const keys = flipProps.pages.map((page) => page.key)
+  expect(keys.slice(1, 5)).toEqual(['title', 'page-0', 'page-1', 'page-2'])
+  finishFlip(1)
+  expect(onPageChange).toHaveBeenLastCalledWith(0)
+  act(() => ref.current!.flipTo(1))
+  expect(requestedPage).toBe(4)
+  // The engine reports the left face of the landed spread, even when targeting the right face.
+  finishFlip(3)
+  expect(onPageChange.mock.calls).toEqual([[0], [1]])
+})
+test.each([true, false])(
+  'a required double-page filler uses the selected text-end treatment: %s',
+  async (showTextEnd) => {
+    render(
+      <InteractiveBook
+        pageImages={['/solo.png']}
+        mode="double"
+        defaultOpen
+        design={{ backMatter: { sections: showTextEnd ? ['text-end'] : [] } }}
+      />
+    )
+    await screen.findByTestId('hardcover')
+    const body = flipProps.pages.findIndex((page) => page.key === 'page-0')
+    const filler = render(flipProps.pages[body + 1].content)
+    if (showTextEnd) {
+      expect(filler.getByRole('region', { name: '终卷' })).toBeVisible()
+    } else {
+      expect(filler.container.textContent).toBe('')
+    }
+    expect(flipProps.pages[body + 2].key).toBe('back-endpaper')
+  }
+)
+test.each([true, false])('in-page actions can be hidden with front matter enabled: %s', async (frontMatter) => {
+  render(
+    <InteractiveBook
+      pageImages={['/first.png', '/second.png']}
+      mode="single"
+      defaultOpen
+      design={{
+        frontMatter: frontMatter ? undefined : false,
+        backMatter: frontMatter ? undefined : false,
+        actions: { startReading: false, contents: false, restart: false },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  const sheets = renderInnerPages()
+  expect(sheets.container.querySelector('[data-book-contents-page]')).not.toBeNull()
+  expect(within(sheets.container).queryByRole('button', { name: /开始阅读|进入目录|返回目录|从头阅读/ })).toBeNull()
+  expect(screen.getByRole('button', { name: '下一页' })).toBeEnabled()
 })
 test('selected preliminaries follow book order while paired endpapers and chapter links remain intact', async () => {
   render(

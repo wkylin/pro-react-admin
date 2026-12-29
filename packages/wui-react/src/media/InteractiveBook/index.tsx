@@ -3,6 +3,7 @@ import React, {
   useEffect,
   useRef,
   useCallback,
+  useId,
   useMemo,
   useLayoutEffect,
   useImperativeHandle,
@@ -10,10 +11,25 @@ import React, {
 } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
-import { ChevronLeft, ChevronRight, RefreshCcw, Rotate3D, Volume2, VolumeX, X, BookOpen } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  RefreshCcw,
+  Rotate3D,
+  SlidersHorizontal,
+  PanelBottomOpen,
+  Volume2,
+  VolumeX,
+  X,
+  BookOpen,
+} from 'lucide-react'
 import type * as pdfjs from 'pdfjs-dist'
 import { loadPdfEngine } from './pdfEngine'
+import { useBookArchive } from './useBookArchive'
+import type { BookArchiveFormat, BookChapter } from './bookArchive'
+export type { BookArchiveFormat } from './bookArchive'
 import { BookTurnAudio } from './BookTurnAudio'
+import { BookReadingSettings, bookReadingFonts, type BookReadingPreferences } from './BookReadingSettings'
 import type { BookTurnSoundEvent } from './BookFlipEngine'
 import { loadHardcoverEngine } from './hardcoverEngine'
 import type { HardcoverSnapshot } from './HardcoverScene'
@@ -44,6 +60,7 @@ export type {
   BookBackMatterOptions,
   BookBindingPageOptions,
   BookFrontMatterSection,
+  BookBackMatterSection,
 } from './BookMatter'
 import { bookRise } from './bookBend'
 import { clampOpenTilt, resolveOpenStackDepth, resolveOpenTiltRange } from './bookOpenGeometry'
@@ -148,6 +165,45 @@ function normalizePagePaddingValue(value: string | number | undefined, fallback:
   return value?.trim() || fallback
 }
 
+function boundedSetting(value: number | undefined, min: number, max: number) {
+  return value !== undefined && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined
+}
+
+// Custom JSX and responsive paper styles can have different defaults. Read the
+// printed page (or its measurement copy) when opening the controls.
+function sampleReadingStyle(container: HTMLElement) {
+  const selector = '[data-book-source-face] [data-book-flow]'
+  const flow =
+    container.querySelector(`.bookFlipStage > [aria-hidden="false"] ${selector}`) ?? container.querySelector(selector)
+  const paragraph = flow?.querySelector('p + p') ?? flow?.querySelector('p')
+  const sample = paragraph ?? flow
+  const result: Partial<BookReadingPreferences> = {}
+  if (sample) {
+    const css = getComputedStyle(sample)
+    const px = Number.parseFloat(css.fontSize)
+    const leading = Number.parseFloat(css.lineHeight)
+    if (px > 0) result.fontSize = Math.round(px)
+    if (px > 0 && leading > 0) result.lineHeight = Number((leading / px).toFixed(2))
+    const family = css.fontFamily.split(',')[0]
+    if (/songti|simsun|宋体|noto serif|source han serif/i.test(family)) result.font = 'song'
+    else if (/kaiti|kai ti|楷体/i.test(family)) result.font = 'kai'
+    else if (/pingfang|yahei|heiti|黑体|noto sans/i.test(family)) result.font = 'hei'
+    if (css.textAlign === 'justify') result.align = 'justify'
+    if (paragraph?.parentElement) {
+      const gap = Number.parseFloat(getComputedStyle(paragraph.parentElement).rowGap) || 0
+      result.paragraphSpacing = Math.round(gap + (Number.parseFloat(css.marginBlockStart) || 0))
+    }
+  }
+  const surface =
+    flow?.closest('[data-book-source-face]') ??
+    container.querySelector('.bookFlipStage [aria-hidden="false"] [data-book-media-layout]')
+  if (surface) {
+    const padding = Number.parseFloat(getComputedStyle(surface).paddingTop)
+    if (Number.isFinite(padding)) result.padding = padding
+  }
+  return result
+}
+
 export interface BookPage {
   title?: string
   content: React.ReactNode
@@ -166,7 +222,11 @@ export interface InteractiveBookProps {
   design?: BookDesignOptions
   bookTitle?: string
   bookAuthor?: string
-  pages: BookPage[]
+  pages?: BookPage[]
+  /** EPUB 图文书或 CBZ/CBR 漫画包，接受本地文件或 URL。 */
+  bookFile?: File | string
+  /** 地址没有文件扩展名时指定格式。默认从文件名或 URL 路径识别。 */
+  bookFormat?: BookArchiveFormat
   /**
    * 图片模式：传入图片 URL 数组，每张图片对应书的一面。
    * 两张图片组成一个书页（正面 + 背面），即 pageImages[0] 和 pageImages[1] 是第一个书页，以此类推。
@@ -176,7 +236,7 @@ export interface InteractiveBookProps {
   /**
    * PDF 模式：传入 PDF 文件的 URL。
    * 使用 PDF.js 渲染，每两页 PDF 组成一个书页（正面 + 背面）。
-   * 优先级：pdfUrl > pageImages > pages（JSX 内容）。
+   * 优先级：pdfUrl > bookFile > pageImages > pages（JSX 内容）。
    */
   pdfUrl?: string
   className?: string
@@ -223,6 +283,8 @@ export interface InteractiveBookProps {
   enableKeyboard?: boolean
   /** 是否显示底部导航栏，默认 true */
   showNavigation?: boolean
+  /** 展开时在阅读工具栏提供排版、纸张与工具栏显示设置，默认 true。 */
+  showReadingSettings?: boolean
   /** 是否启用悬停书角的预卷页效果，默认 true */
   showCornerFlip?: boolean
   /**
@@ -768,6 +830,47 @@ function useImagePreloader(images: string[] | undefined, currentPageIndex: numbe
 }
 
 export default function InteractiveBook(props: InteractiveBookProps) {
+  if (props.bookFile !== undefined && !props.pdfUrl) return <ArchiveReader source={props.bookFile} options={props} />
+  return <BookReader {...props} />
+}
+
+function ArchiveReader({ source, options }: { source: File | string; options: InteractiveBookProps }) {
+  const result = useBookArchive(source, options.bookFormat)
+  if (!result?.data) {
+    return (
+      <div className={cn(styles.container, options.className)} data-interactive-book aria-busy={!result}>
+        <div
+          className={styles.emptyState}
+          role={result ? 'alert' : 'status'}
+          style={{ minHeight: options.height ?? 500 }}
+        >
+          {result ? (
+            <>
+              <strong>书籍加载失败</strong>
+              <small>{result.error}</small>
+            </>
+          ) : (
+            (options.loadingContent ?? '正在读取书籍…')
+          )}
+        </div>
+      </div>
+    )
+  }
+  const { title, author, chapters, pageImages } = result.data
+  return (
+    <BookReader
+      {...options}
+      pages={EMPTY_PAGES}
+      epubChapters={chapters}
+      pageImages={pageImages}
+      bookTitle={options.bookTitle ?? title}
+      bookAuthor={options.bookAuthor ?? author}
+    />
+  )
+}
+
+function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[] }) {
+  const { epubChapters } = props
   const resolvedProps = useMemo(() => resolveBookDesign(props), [props])
   const mediaLayout = props.design?.paper?.mediaLayout ?? 'inset'
   const mediaFit = props.design?.paper?.mediaFit ?? (mediaLayout === 'full' ? 'cover' : 'contain')
@@ -848,8 +951,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     ruleColor,
     contentsPerPage = 6,
     publication,
-    frontMatter,
-    backMatter,
+    frontMatter: configuredFrontMatter,
+    backMatter: configuredBackMatter,
     textured = false,
     loadingContent,
     pageImages,
@@ -866,6 +969,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     onPageChange,
     enableKeyboard = true,
     showNavigation = true,
+    showReadingSettings = true,
     showCornerFlip = true,
     clipLeaves = true,
     enableSound = true,
@@ -882,15 +986,31 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     onClose,
   } = resolvedProps
   const reducedMotion = usePrefersReducedMotion()
+  const [readerOverrides, setReaderOverrides] = useState<Partial<BookReadingPreferences>>({})
+  const [readingSample, setReadingSample] = useState<Partial<BookReadingPreferences>>({})
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsId = useId()
+  const settingsTrigger = useRef<HTMLButtonElement>(null)
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const paperDesign = props.design?.paper
+  const bodyFont = readerOverrides.font ? bookReadingFonts[readerOverrides.font] : fontFamily
+  const bodyFontSize = boundedSetting(readerOverrides.fontSize ?? paperDesign?.fontSize, 12, 32)
+  const bodyLineHeight = boundedSetting(readerOverrides.lineHeight ?? paperDesign?.lineHeight, 1.2, 2.4)
+  const bodyParagraphSpacing = boundedSetting(readerOverrides.paragraphSpacing ?? paperDesign?.paragraphSpacing, 0, 32)
+  const bodyAlign = readerOverrides.align ?? paperDesign?.textAlign
+  const bodyTypography = {
+    fontFamily: bodyFont,
+    fontSize: bodyFontSize,
+    lineHeight: bodyLineHeight,
+    paragraphSpacing: bodyParagraphSpacing,
+    textAlign: bodyAlign,
+  }
+  const activeTypography = Object.entries(bodyTypography)
+    .filter(([, value]) => value !== undefined)
+    .map(([key]) => key)
+    .join(' ')
   const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
-  const resolvedPaperCurvature =
-    typeof paperCurvature === 'number' && Number.isFinite(paperCurvature)
-      ? Math.min(1, Math.max(0, paperCurvature))
-      : 0.55
-  const resolvedGutterDepth =
-    typeof paperGutterDepth === 'number' && Number.isFinite(paperGutterDepth)
-      ? Math.min(1, Math.max(0, paperGutterDepth))
-      : 0.7
+  const resolvedPaperCurvature = boundedSetting(readerOverrides.curvature ?? paperCurvature, 0, 1) ?? 0.55
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
   // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
   const paperEdgeSpace = Math.ceil(Math.min(36, bookDepth * 0.65)) + 20
@@ -1128,6 +1248,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     mode === 'single' ||
     (mode === 'auto' &&
       (mobile || (layout.outerWidth > 0 && (layout.outerWidth < 640 || layout.outerWidth < layout.pageWidth * 2 + 48))))
+  const singlePageGutterDepth = props.design?.paper?.singlePageGutterDepth
+  const gutterDepth = isSinglePage && Number.isFinite(singlePageGutterDepth) ? singlePageGutterDepth : paperGutterDepth
+  const resolvedGutterDepth = boundedSetting(readerOverrides.gutterDepth ?? gutterDepth, 0, 1) ?? 0.7
   const effectiveWidth = Math.max(
     1,
     Math.floor(
@@ -1152,7 +1275,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     Math.abs(frontCoverSnapshot.height + 2 * frontCoverSnapshot.top - effectiveHeight) < 0.1
       ? frontCoverSnapshot
       : null
-  const normalizedPagePadding = typeof pagePadding === 'number' ? `${Math.max(0, pagePadding)}px` : pagePadding?.trim()
+  const normalizedPagePadding = normalizePagePaddingValue(readerOverrides.padding ?? pagePadding, '')
   const pagePaddingTop = scalePagePadding(effectiveWidth, 0.055, 20, 30)
   const defaultPagePaddingOuter = scalePagePadding(effectiveWidth, 0.08, 28, 42)
   const pagePaddingBottom = pagePaddingTop
@@ -1177,29 +1300,46 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     pdfWorker
   )
   const isPdfMode = !!pdfUrl
+  const generatePages = props.design?.generatedPages !== false
+  const frontMatter = generatePages ? configuredFrontMatter : false
+  const backMatter = generatePages ? configuredBackMatter : false
+  const showContents = generatePages && props.design?.contents !== false
+  const showContentsAction = showContents && props.design?.actions?.contents !== false
+  const showStartReading = showContents && props.design?.actions?.startReading !== false
+  const showRestart = generatePages && props.design?.actions?.restart !== false
+  const compactEnd = generatePages && backMatter === false
+  const showTextEnd =
+    generatePages && (backMatter === false || !backMatter?.sections || backMatter.sections.includes('text-end'))
+  const frontInsideCover = frontMatter !== false && frontMatter?.insideCover !== false
+  const frontEndpaper = frontMatter !== false && frontMatter?.endpaper !== false
+  const rearBindingKinds = (['back-endpaper', 'back-inside-cover'] as const).filter(
+    (kind) =>
+      backMatter !== false &&
+      (kind === 'back-endpaper' ? backMatter?.endpaper !== false : backMatter?.insideCover !== false)
+  )
   const resolvedImages = isPdfMode ? pdfImages : pageImages
   const imageCount = isPdfMode ? pdfPageCount : (pageImages?.length ?? 0)
   const isImageMode = imageCount > 0
-  const rawFaces = useMemo(
-    () =>
-      isImageMode
-        ? Array.from({ length: imageCount }, (_, index) => ({
-            pageNumber: index + 1,
-            content: null,
-            title: undefined as string | undefined,
-            background: undefined as string | readonly string[] | undefined,
-          }))
-        : pages.flatMap((page, index) => [
-            { title: page.title, content: page.content, pageNumber: index * 2 + 1, background: page.background },
-            {
-              title: undefined,
-              content: page.backContent,
-              pageNumber: index * 2 + 2,
-              background: page.backBackground ?? page.background,
-            },
-          ]),
-    [isImageMode, imageCount, pages]
-  )
+  const rawFaces = useMemo<BookPage[]>(() => {
+    if (isImageMode) {
+      return Array.from({ length: imageCount }, (_, index) => ({
+        pageNumber: index + 1,
+        content: null,
+      }))
+    }
+    if (epubChapters) {
+      return epubChapters.map((chapter, index) => ({ ...chapter, pageNumber: index + 1 }))
+    }
+    return pages.flatMap((page, index) => [
+      { title: page.title, content: page.content, pageNumber: index * 2 + 1, background: page.background },
+      {
+        title: undefined,
+        content: page.backContent,
+        pageNumber: index * 2 + 2,
+        background: page.backBackground ?? page.background,
+      },
+    ])
+  }, [isImageMode, imageCount, pages, epubChapters])
   const displayTitle = bookTitleParts(bookTitle)
   const matterProps = useMemo(
     () => ({
@@ -1245,7 +1385,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         <div className={styles.pageLayout}>
           <div className={styles.runningHead}>{bookTitleParts(bookTitle).short}</div>
           <div className={styles.pageContent}>
-            {face.title && <h3 className={styles.pageTitle}>{face.title}</h3>}
+            {face.title && !epubChapters && <h3 className={styles.pageTitle}>{face.title}</h3>}
             <div className={styles.pageText} data-book-flow>
               <PageFlow scale={scale}>{content}</PageFlow>
             </div>
@@ -1257,23 +1397,29 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         </div>
       </div>
     ),
-    [bookTitle, bookAuthor]
+    [bookTitle, bookAuthor, epubChapters]
   )
   const selectedFrontKinds = useMemo(
     () =>
       frontMatter === false
         ? []
-        : frontMatterKinds.filter(
-            (kind) => kind === 'endpaper' || !frontMatter?.sections || frontMatter.sections.includes(kind)
+        : frontMatterKinds.filter((kind) =>
+            kind === 'endpaper' ? frontEndpaper : !frontMatter?.sections || frontMatter.sections.includes(kind)
           ),
-    [frontMatter]
+    [frontMatter, frontEndpaper]
+  )
+  const selectedClosingKinds = useMemo(
+    () =>
+      (['afterword', 'colophon', 'back-title'] as const).filter(
+        (kind) =>
+          backMatter !== false && (backMatter?.sections ? backMatter.sections.includes(kind) : kind !== 'back-title')
+      ),
+    [backMatter]
   )
   const paginationSources = useMemo<PaginationSource[]>(
     () => [
-      ...(['copyright', 'preface', 'afterword', 'colophon'] as BookMatterKind[])
-        .filter((kind) =>
-          kind === 'copyright' || kind === 'preface' ? selectedFrontKinds.includes(kind) : backMatter !== false
-        )
+      ...[...selectedFrontKinds, ...selectedClosingKinds]
+        .filter((kind) => kind === 'copyright' || kind === 'preface' || kind === 'afterword' || kind === 'colophon')
         .map((kind) => ({
           key: kind,
           content: getMatterContent(kind, matterProps),
@@ -1283,9 +1429,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 {...matterProps}
                 kind={kind}
                 flowContent={content}
-                onContents={noop}
-                onRestart={noop}
-                onRead={noop}
+                onContents={showContentsAction ? noop : undefined}
+                onRestart={showRestart ? noop : undefined}
               />
             </div>
           ),
@@ -1298,7 +1443,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
             render: (content: React.ReactNode) => renderTextFace(face, content, 1),
           }))),
     ],
-    [selectedFrontKinds, backMatter, matterProps, isImageMode, rawFaces, renderTextFace]
+    [
+      selectedFrontKinds,
+      selectedClosingKinds,
+      matterProps,
+      isImageMode,
+      rawFaces,
+      renderTextFace,
+      showContentsAction,
+      showRestart,
+    ]
   )
   const {
     parts: pageParts,
@@ -1308,7 +1462,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     paginationSources,
     effectiveWidth,
     effectiveHeight,
-    `${resolvedPagePadding}|${resolvedLeftPagePadding}|${fontFamily}|${coverFontFamily}`
+    JSON.stringify([resolvedPagePadding, resolvedLeftPagePadding, bodyTypography, fontFamily, coverFontFamily])
   )
   const slices = (key: string, content: React.ReactNode): PageSlice[] =>
     pageParts[key] ?? [{ start: 0, end: 0, content, scale: 1 }]
@@ -1333,12 +1487,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const frontEntries = selectedFrontKinds.flatMap((kind) =>
     slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
   )
-  const closingEntries =
-    backMatter === false
-      ? []
-      : (['afterword', 'colophon'] as BookMatterKind[]).flatMap((kind) =>
-          slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
-        )
+  const closingEntries = selectedClosingKinds.flatMap((kind) =>
+    slices(kind, undefined).map((part, index, all) => ({ kind, part, index, count: all.length }))
+  )
   const hasContent = faces.length > 0 && (!isPdfMode || isImageMode) && paginationReady
   const preparingPagination = faces.length > 0 && (!isPdfMode || isImageMode) && !paginationReady
   const keepRulerPreview = showJacketRulers && jacketAttached && jacketRulerUsed && preparedMeshRef.current
@@ -1352,10 +1503,8 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         face.chapterTitle ? [{ title: face.chapterTitle, pageNumber: faceIndex + 1, faceIndex }] : []
       )
   const contentsPages: Array<typeof chapters> = []
-  if (chapters.length === 0) {
-    contentsPages.push([])
-  } else {
-    for (let index = 0; index < chapters.length; index += chapterLimit) {
+  if (showContents) {
+    for (let index = 0; index < Math.max(1, chapters.length); index += chapterLimit) {
       contentsPages.push(chapters.slice(index, index + chapterLimit))
     }
   }
@@ -1370,30 +1519,25 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     bodyEndPage,
     endBlankPageCount,
     afterwordPage,
-    backEndpaperPage,
+    firstRearBindingPage,
     lastOpenPage,
     backCoverPage,
   } = createBookLayout({
-    frontMatter: frontMatter !== false,
-    backMatter: backMatter !== false,
+    frontInsideCover,
+    rearBindingCount: rearBindingKinds.length,
     frontCount: frontEntries.length,
-    closingCount: closingEntries.length,
+    closingCount: compactEnd ? 1 : closingEntries.length,
     contentsCount: contentsPageCount,
+    alignBody: showStartReading,
+    alignRear: showTextEnd,
     faceCount,
     single: isSinglePage,
   })
-  const visibleStartPage = Math.min(faceCount, currentFace + 1)
+  const spreadWidth = isSinglePage ? 1 : 2
   const visibleFaceStart = Math.max(firstFacePage, currentEnginePage)
-  const visibleFaceEnd = Math.min(bodyEndPage, currentEnginePage + (isSinglePage ? 1 : 2))
-  const visibleFaceCount = Math.max(0, visibleFaceEnd - visibleFaceStart)
-  const visibleEndPage = Math.min(faceCount, visibleStartPage + Math.max(0, visibleFaceCount - 1))
-  const readingFrontMatter = currentEnginePage >= firstFrontMatterPage && currentEnginePage < firstContentsPage
-  const readingContents =
-    currentEnginePage + (isSinglePage ? 1 : 2) > firstContentsPage && currentEnginePage < firstFacePage
-  const readingBackMatter =
-    backMatter !== false && currentEnginePage >= bodyEndPage && currentEnginePage < backCoverPage
-  const readingRearBinding =
-    backMatter !== false && currentEnginePage >= backEndpaperPage && currentEnginePage < backCoverPage
+  const visibleFaceEnd = Math.min(bodyEndPage, currentEnginePage + spreadWidth)
+  const visibleStartPage = visibleFaceStart - firstFacePage + 1
+  const visibleEndPage = Math.max(0, visibleFaceEnd - firstFacePage)
   const contentsStartPage = Math.min(contentsPageCount, Math.max(1, currentEnginePage - firstContentsPage + 1))
   const contentsEndPage = Math.min(
     contentsPageCount,
@@ -1403,15 +1547,32 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     contentsPageCount > 1 && contentsStartPage !== contentsEndPage
       ? `目录 ${contentsStartPage}–${contentsEndPage}`
       : `目录 ${contentsStartPage}/${contentsPageCount}`
-  const frontMatterLabel = frontEntries
-    .slice(
-      Math.max(0, currentEnginePage - firstFrontMatterPage),
-      Math.max(0, currentEnginePage - firstFrontMatterPage) + (isSinglePage ? 1 : 2)
-    )
-    .map(({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`)
-    .join(' · ')
-  const readingProgress =
-    faceCount && currentEnginePage >= firstFacePage ? Math.round((visibleEndPage / faceCount) * 100) : 0
+  const bodyLabel = (
+    <>
+      {visibleStartPage === visibleEndPage ? visibleStartPage : `${visibleStartPage}–${visibleEndPage}`}
+      <span className={styles.navTotal}> / {faceCount}</span>
+    </>
+  )
+  const labelAt = (page: number) => {
+    if (page === backCoverPage) return '封底'
+    if (innerCoverCount && page === 1) return matterLabels['front-inside-cover']
+    if (page >= firstContentsPage && page < firstFacePage) return contentsPageLabel
+    if (page >= firstFacePage && page < bodyEndPage) return bodyLabel
+    if (page === bodyEndPage && endBlankPageCount) return showTextEnd ? matterLabels['text-end'] : null
+    if (compactEnd && page === afterwordPage) return '阅读结束'
+    const bindingKind = rearBindingKinds[page - firstRearBindingPage]
+    if (bindingKind) return matterLabels[bindingKind]
+    const entry =
+      page < firstContentsPage ? frontEntries[page - firstFrontMatterPage] : closingEntries[page - afterwordPage]
+    if (entry) return `${matterLabels[entry.kind]}${entry.count > 1 ? ` ${entry.index + 1}/${entry.count}` : ''}`
+    return null
+  }
+  const visibleLabels = [
+    ...new Set(
+      (isSinglePage || atBackCover ? [currentEnginePage] : [currentEnginePage, currentEnginePage + 1]).map(labelAt)
+    ),
+  ].filter((label) => label != null)
+  const readingProgress = faceCount ? Math.round((visibleEndPage / faceCount) * 100) : 0
   useImagePreloader(isPdfMode ? undefined : pageImages, currentFace, true)
 
   const reportPage = (page: number) => {
@@ -1439,10 +1600,15 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     const face = Math.max(0, Math.min(faceCount - 1, page - firstFacePage))
     setCurrentFace(face)
     setAtEnd(page >= lastOpenPage)
-    const index = Math.floor((faces[face]?.sourceIndex ?? face) / 2)
-    if (page >= firstFacePage && page < bodyEndPage && index !== lastReportedPage.current) {
-      lastReportedPage.current = index
-      onPageChange?.(index)
+    if (page + spreadWidth > firstFacePage && page < bodyEndPage) {
+      // If the first body page is on the right, the next logical page also starts on the right.
+      const bodyAnchor = !isSinglePage && firstFacePage % 2 === 0 ? page + 1 : page
+      const bodyFace = Math.min(faceCount - 1, Math.max(0, bodyAnchor - firstFacePage))
+      const index = Math.floor((faces[bodyFace]?.sourceIndex ?? bodyFace) / 2)
+      if (index !== lastReportedPage.current) {
+        lastReportedPage.current = index
+        onPageChange?.(index)
+      }
     }
   }
   const reportTurning = (turning: boolean) => {
@@ -1620,7 +1786,11 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     keyboardBooks.add(container)
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))
+      if (
+        event.defaultPrevented ||
+        (event.target instanceof Element &&
+          event.target.closest('input, textarea, select, [contenteditable="true"], [data-book-reading-settings]'))
+      )
         return
       const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
         .reverse()
@@ -1712,7 +1882,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       )}
       <div className={styles.frontMatterFooter}>
         <span>{chapters.length ? `目录 第 ${contentsIndex + 1} 页` : '图文阅读'}</span>
-        {chapters.length === 0 && contentsBlankCount === 0 && (
+        {showStartReading && chapters.length === 0 && contentsBlankCount === 0 && (
           <button type="button" className={styles.startReading} onClick={() => flipRef.current?.goTo(firstFacePage)}>
             开始阅读
           </button>
@@ -1754,9 +1924,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         faceCount={faceCount}
         chapterCount={chapters.length}
         single={isSinglePage}
-        onContents={() => flipRef.current?.goTo(firstContentsPage)}
-        onRestart={restartBook}
-        onRead={() => flipRef.current?.goTo(firstFacePage)}
+        onContents={showContentsAction ? () => flipRef.current?.goTo(firstContentsPage) : undefined}
+        onRestart={showRestart ? restartBook : undefined}
+        onRead={showStartReading ? () => flipRef.current?.goTo(firstFacePage) : undefined}
         jacketFlap={
           jacketAttached && dustJacket && (kind === 'front-inside-cover' || kind === 'back-inside-cover') ? (
             <BookJacketFlap
@@ -1946,7 +2116,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
   const visibleFrontArtwork = jacket ? jacketOverlay(frontArtwork, jacket.front) : frontArtwork
   const visibleBackArtwork = jacket ? jacketOverlay(backArtwork, jacket.back) : backArtwork
   const visibleSpineArtwork = jacket ? jacketOverlay(spineArtwork, jacket.spine) : undefined
-  const ribbonPage = frontMatter === false ? firstFacePage : firstFrontMatterPage
+  const ribbonPage = frontEndpaper ? firstFrontMatterPage : firstFacePage
   const flipPages: FlipPage[] = [
     {
       key: 'cover',
@@ -2041,8 +2211,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
         </div>
       ),
     })),
-    ...(endBlankPageCount ? [{ key: 'blank', className: styles.sheet, content: renderMatterPage('text-end') }] : []),
-    ...(backMatter === false
+    ...(endBlankPageCount
+      ? [
+          {
+            key: 'blank',
+            className: styles.sheet,
+            content: showTextEnd ? renderMatterPage('text-end') : <div className={styles.pageSurface} />,
+          },
+        ]
+      : []),
+    ...(compactEnd
       ? [
           {
             key: 'end',
@@ -2053,10 +2231,12 @@ export default function InteractiveBook(props: InteractiveBookProps) {
                 <BookOpen className={styles.endIcon} size={28} aria-hidden="true" />
                 <p className={styles.endText}>读完了</p>
                 <p className={styles.endTitle}>{bookTitle}</p>
-                <button onClick={restartBook} className={styles.restartButton}>
-                  <RefreshCcw size={14} />
-                  从头阅读
-                </button>
+                {showRestart && (
+                  <button onClick={restartBook} className={styles.restartButton}>
+                    <RefreshCcw size={14} />
+                    从头阅读
+                  </button>
+                )}
               </div>
             ),
           },
@@ -2066,21 +2246,16 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           className: styles.sheet,
           content: renderMatterPage(kind, part, index, count),
         }))),
-    ...(backMatter === false
-      ? []
-      : [
-          {
-            key: 'back-endpaper',
-            className: styles.sheet,
-            content: renderMatterPage('back-endpaper'),
-          },
-          {
+    ...rearBindingKinds.map((kind) =>
+      kind === 'back-inside-cover'
+        ? {
             key: 'back-inner-cover',
             density: 'hard' as const,
             className: cn(styles.sheet, styles.innerCoverSheet),
-            content: renderMatterPage('back-inside-cover'),
-          },
-        ]),
+            content: renderMatterPage(kind),
+          }
+        : { key: kind, className: styles.sheet, content: renderMatterPage(kind) }
+    ),
     {
       key: 'back-cover',
       density: 'hard' as const,
@@ -2152,15 +2327,14 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     currentEnginePage === 0 && isOpen && !isClosing && (controlledPage !== undefined || defaultPage !== undefined)
       ? Math.max(0, Math.floor(controlledPage ?? defaultPage ?? 0))
       : undefined
+  // A short book's first spread is also its last. Keep the text anchor when that spread splits.
   const requestedStartPage =
     isOpen && !isClosing
       ? atBackCover
         ? backCoverPage
-        : atEnd
-          ? lastOpenPage
-          : openingSeed !== undefined
-            ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
-            : Math.min(anchoredPage || firstOpenPage, lastOpenPage)
+        : openingSeed !== undefined
+          ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
+          : Math.min(anchoredPage || (atEnd ? lastOpenPage : firstOpenPage), lastOpenPage)
       : 0
   // Match the engine's spread anchor when a single right-hand page becomes part of a double spread.
   const startPage =
@@ -2172,8 +2346,9 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     if (layoutChanged && currentEnginePage > 0) {
       setCurrentEnginePage(startPage)
       setCurrentFace(Math.max(0, Math.min(faceCount - 1, startPage - firstFacePage)))
+      setAtEnd(startPage >= lastOpenPage)
     }
-  }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage])
+  }, [layoutPages, layoutChanged, currentEnginePage, startPage, faceCount, firstFacePage, lastOpenPage])
 
   const toggleSound = () => {
     setSoundEnabled((enabled) => {
@@ -2221,6 +2396,19 @@ export default function InteractiveBook(props: InteractiveBookProps) {
     (meshReady || meshFailed || jacketUpdating || keepRulerPreview)
   /* The closed back cover keeps only the 3D view bar; it carries the close action. */
   const hideNavigationOnBackCover = atBackCover && showClosedControls
+  const settingsAvailable = showNavigation && showReadingSettings && view === 'pages' && !isClosing
+  const toolbarHidden = settingsAvailable && !!readerOverrides.hideToolbar
+  useEffect(() => {
+    if (!settingsAvailable) setSettingsOpen(false)
+  }, [settingsAvailable])
+  const toggleReadingSettings = () => {
+    if (toolbarHidden && !settingsOpen) {
+      setReaderOverrides((overrides) => ({ ...overrides, hideToolbar: false }))
+    } else {
+      if (!settingsOpen && containerRef.current) setReadingSample(sampleReadingStyle(containerRef.current))
+      setSettingsOpen(!settingsOpen)
+    }
+  }
   // startPage is already anchored to the left face of a double spread.
   const openLeftHard = !isSinglePage && flipPages[startPage]?.density === 'hard'
   const openRightHard = flipPages[startPage + (isSinglePage ? 0 : 1)]?.density === 'hard'
@@ -2233,6 +2421,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       tabIndex={-1}
       className={cn(styles.container, isSinglePage && styles.singlePageContainer, className)}
       data-interactive-book
+      data-book-typography={activeTypography || undefined}
       data-book-paper={isDarkPaperColor(paperColor) ? 'dark' : undefined}
       data-book-spine-shape={resolvedBinding.spine}
       data-book-jacket={dustJacket ? (jacketAttached ? 'attached' : 'removed') : undefined}
@@ -2307,6 +2496,11 @@ export default function InteractiveBook(props: InteractiveBookProps) {
           ...(mutedColor ? { '--reading-muted': mutedColor } : {}),
           ...(ruleColor ? { '--reading-rule': ruleColor, '--reading-border': ruleColor } : {}),
           ...(fontFamily ? { '--book-font-family': fontFamily } : {}),
+          '--book-body-font-family': bodyFont,
+          '--book-body-font-size': bodyFontSize === undefined ? undefined : `${bodyFontSize}px`,
+          '--book-body-line-height': bodyLineHeight,
+          '--book-body-paragraph-spacing': bodyParagraphSpacing === undefined ? undefined : `${bodyParagraphSpacing}px`,
+          '--book-body-text-align': bodyAlign,
           '--book-curvature': String(resolvedPaperCurvature),
           '--book-gutter-depth': String(resolvedGutterDepth),
           '--book-page-padding': resolvedPagePadding,
@@ -2319,7 +2513,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       <div className={styles.previewLoading} aria-hidden={!preparingBook} inert={!preparingBook}>
         {loadingContent ?? <span role="status">{preparingPagination ? '正在整理书页…' : '正在准备书籍…'}</span>}
       </div>
-      {!hasContent && (!pages.length || (isPdfMode && (pdfError || !pdfPageCount))) ? (
+      {!hasContent && ((!pages.length && !epubChapters?.length) || (isPdfMode && (pdfError || !pdfPageCount))) ? (
         <div
           className={styles.emptyState}
           style={{
@@ -2696,7 +2890,7 @@ export default function InteractiveBook(props: InteractiveBookProps) {
       )}
       {!hideNavigationOnBackCover && (
         <AnimatePresence>
-          {hasContent && showNavigation && isOpen && (
+          {(hasContent || (settingsOpen && rawFaces.length > 0)) && showNavigation && isOpen && (
             <motion.div
               initial={{ opacity: 0, y: 12, x: '-50%' }}
               animate={{ opacity: 1, y: 0, x: '-50%' }}
@@ -2706,151 +2900,172 @@ export default function InteractiveBook(props: InteractiveBookProps) {
               role="group"
               aria-label="书籍阅读控制"
             >
-              <button
-                onClick={previousPage}
-                disabled={isTurning || isTurningBook || (currentEnginePage <= firstOpenPage && !atEnd && !atBackCover)}
-                className={styles.navButton}
-                title="上一页"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <div className={styles.navInfo}>
-                <span className={styles.navPage} aria-live="polite" aria-atomic="true">
-                  {atBackCover ? (
-                    '封底'
-                  ) : innerCoverCount && currentEnginePage === 1 ? (
-                    isSinglePage ? (
-                      '封面内页'
-                    ) : (
-                      '封面内页 · 前环衬'
-                    )
-                  ) : readingRearBinding ? (
-                    isSinglePage ? (
-                      matterLabels[currentEnginePage === backEndpaperPage ? 'back-endpaper' : 'back-inside-cover']
-                    ) : (
-                      '后环衬 · 封底内页'
-                    )
-                  ) : readingFrontMatter ? (
-                    [frontMatterLabel, readingContents ? contentsPageLabel : null].filter(Boolean).join(' · ')
-                  ) : readingBackMatter ? (
-                    closingEntries
-                      .slice(
-                        Math.max(0, currentEnginePage - afterwordPage),
-                        Math.max(0, currentEnginePage - afterwordPage) + (isSinglePage ? 1 : 2)
-                      )
-                      .map(
-                        ({ kind, index, count }) => `${matterLabels[kind]}${count > 1 ? ` ${index + 1}/${count}` : ''}`
-                      )
-                      .join(' · ')
-                  ) : readingContents ? (
-                    contentsPageLabel
-                  ) : (
-                    <>
-                      {visibleStartPage === visibleEndPage ? visibleStartPage : `${visibleStartPage}–${visibleEndPage}`}
-                      <span className={styles.navTotal}> / {faceCount}</span>
-                    </>
-                  )}
-                </span>
-                <div
-                  className={styles.readingProgress}
-                  role="progressbar"
-                  aria-label="阅读进度"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={readingProgress}
-                >
-                  <span style={{ width: `${readingProgress}%` }} />
-                </div>
-              </div>
-              {atBackCover ? (
-                <button
-                  onClick={(event) => turnToFrontCover(event.currentTarget)}
-                  disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
-                  className={styles.returnCoverButton}
-                >
-                  <Rotate3D size={17} />
-                  翻到封面
-                </button>
-              ) : (
-                <button
-                  onClick={nextPage}
-                  disabled={isTurning || isTurningBook}
-                  className={styles.navButton}
-                  title={atEnd ? '翻到封底' : '下一页'}
-                >
-                  <ChevronRight size={20} />
-                </button>
-              )}
-              <div className={styles.navDivider} />
-              <button
-                type="button"
-                onClick={() =>
-                  setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
-                }
-                className={styles.navButton}
-                aria-pressed={pageTurn === 'rotate'}
-                title={
-                  pageTurn === 'rotate' ? '切换为柔性折页' : pageTurn === 'fold' ? '切换为整页平移' : '切换为整页翻转'
-                }
-              >
-                {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
-              </button>
-              {showOpenTiltControl && (
-                <label className={styles.openTiltControl} title="阅读倾角">
-                  <span aria-hidden="true">{openTiltValue}°</span>
-                  <input
-                    className={rulerStyles.slider}
-                    type="range"
-                    min={minOpenTilt}
-                    max={maxOpenTilt}
-                    step={
-                      Number.isInteger(minOpenTilt) && Number.isInteger(maxOpenTilt) && Number.isInteger(openTiltValue)
-                        ? 1
-                        : 'any'
+              {!toolbarHidden && (
+                <>
+                  <button
+                    onClick={previousPage}
+                    disabled={
+                      isTurning || isTurningBook || (currentEnginePage <= firstOpenPage && !atEnd && !atBackCover)
                     }
-                    value={openTiltValue}
-                    aria-label="调整阅读倾角"
-                    aria-valuetext={`${openTiltValue}°`}
-                    onChange={(event) => applyOpenTilt(event.currentTarget.valueAsNumber)}
-                    onKeyDown={(event) => {
-                      const direction =
-                        event.key === 'ArrowRight' || event.key === 'ArrowUp'
-                          ? 1
-                          : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
-                            ? -1
-                            : 0
-                      if (!direction) return
-                      event.preventDefault()
-                      applyOpenTilt(openTiltValue + direction)
-                    }}
-                  />
-                </label>
+                    className={styles.navButton}
+                    title="上一页"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <div className={styles.navInfo}>
+                    <span className={styles.navPage} aria-live="polite" aria-atomic="true">
+                      {visibleLabels.map((label, index) => (
+                        <React.Fragment key={index}>
+                          {index > 0 && ' · '}
+                          {label}
+                        </React.Fragment>
+                      ))}
+                    </span>
+                    <div
+                      className={styles.readingProgress}
+                      role="progressbar"
+                      aria-label="阅读进度"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={readingProgress}
+                    >
+                      <span style={{ width: `${readingProgress}%` }} />
+                    </div>
+                  </div>
+                  {atBackCover ? (
+                    <button
+                      onClick={(event) => turnToFrontCover(event.currentTarget)}
+                      disabled={isTurning || isTurningBook || (!meshReady && !meshFailed)}
+                      className={styles.returnCoverButton}
+                    >
+                      <Rotate3D size={17} />
+                      翻到封面
+                    </button>
+                  ) : (
+                    <button
+                      onClick={nextPage}
+                      disabled={isTurning || isTurningBook}
+                      className={styles.navButton}
+                      title={atEnd ? '翻到封底' : '下一页'}
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+                  )}
+                  <div className={styles.navDivider} />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPageTurn((style) => (style === 'rotate' ? 'fold' : style === 'fold' ? 'slide' : 'rotate'))
+                    }
+                    className={styles.navButton}
+                    aria-pressed={pageTurn === 'rotate'}
+                    title={
+                      pageTurn === 'rotate'
+                        ? '切换为柔性折页'
+                        : pageTurn === 'fold'
+                          ? '切换为整页平移'
+                          : '切换为整页翻转'
+                    }
+                  >
+                    {pageTurn === 'rotate' ? '整页' : pageTurn === 'fold' ? '柔性' : '平移'}
+                  </button>
+                  {showOpenTiltControl && (
+                    <label className={styles.openTiltControl} title="阅读倾角">
+                      <span aria-hidden="true">{openTiltValue}°</span>
+                      <input
+                        className={rulerStyles.slider}
+                        type="range"
+                        min={minOpenTilt}
+                        max={maxOpenTilt}
+                        step={
+                          Number.isInteger(minOpenTilt) &&
+                          Number.isInteger(maxOpenTilt) &&
+                          Number.isInteger(openTiltValue)
+                            ? 1
+                            : 'any'
+                        }
+                        value={openTiltValue}
+                        aria-label="调整阅读倾角"
+                        aria-valuetext={`${openTiltValue}°`}
+                        onChange={(event) => applyOpenTilt(event.currentTarget.valueAsNumber)}
+                        onKeyDown={(event) => {
+                          const direction =
+                            event.key === 'ArrowRight' || event.key === 'ArrowUp'
+                              ? 1
+                              : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+                                ? -1
+                                : 0
+                          if (!direction) return
+                          event.preventDefault()
+                          applyOpenTilt(openTiltValue + direction)
+                        }}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={toggleSound}
+                    className={styles.navButton}
+                    aria-pressed={soundEnabled}
+                    title={soundEnabled ? '关闭音效' : '开启音效'}
+                  >
+                    {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                  </button>
+                  {hasContent && dustJacket && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={jacketAttached}
+                      className={styles.jacketControl}
+                      title={jacketAttached ? '取下护封' : '装上护封'}
+                      onClick={toggleJacket}
+                    >
+                      护封
+                      <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+                    </button>
+                  )}
+                </>
               )}
-              <button
-                type="button"
-                onClick={toggleSound}
-                className={styles.navButton}
-                aria-pressed={soundEnabled}
-                title={soundEnabled ? '关闭音效' : '开启音效'}
-              >
-                {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-              </button>
-              {hasContent && dustJacket && (
+              {settingsAvailable && (
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={jacketAttached}
-                  className={styles.jacketControl}
-                  title={jacketAttached ? '取下护封' : '装上护封'}
-                  onClick={toggleJacket}
+                  ref={settingsTrigger}
+                  className={styles.navButton}
+                  onClick={toggleReadingSettings}
+                  title={toolbarHidden && !settingsOpen ? '显示阅读工具栏' : '阅读设置'}
+                  aria-expanded={toolbarHidden && !settingsOpen ? undefined : settingsOpen}
+                  aria-haspopup={toolbarHidden && !settingsOpen ? undefined : 'dialog'}
+                  aria-controls={settingsOpen ? settingsId : undefined}
                 >
-                  护封
-                  <span className={styles.jacketSwitchTrack} aria-hidden="true" />
+                  {toolbarHidden && !settingsOpen ? <PanelBottomOpen size={18} /> : <SlidersHorizontal size={18} />}
                 </button>
               )}
-              <button onClick={closeBook} disabled={isTurningBook} className={styles.closeNavButton} title="合上书籍">
-                <X size={18} />
-              </button>
+              {settingsOpen && settingsAvailable && (
+                <BookReadingSettings
+                  id={settingsId}
+                  triggerRef={settingsTrigger}
+                  values={{
+                    font: readerOverrides.font ?? readingSample.font ?? (fontFamily ? undefined : 'song'),
+                    fontSize: bodyFontSize ?? readingSample.fontSize ?? 14,
+                    lineHeight: bodyLineHeight ?? readingSample.lineHeight ?? 1.9,
+                    paragraphSpacing: bodyParagraphSpacing ?? readingSample.paragraphSpacing ?? 0,
+                    padding: readerOverrides.padding ?? readingSample.padding ?? Math.round(verticalPagePadding / 2),
+                    align: bodyAlign ?? readingSample.align ?? 'left',
+                    curvature: resolvedPaperCurvature,
+                    gutterDepth: resolvedGutterDepth,
+                    hideToolbar: toolbarHidden,
+                  }}
+                  onChange={(patch) => setReaderOverrides((overrides) => ({ ...overrides, ...patch }))}
+                  onClose={closeSettings}
+                  textEnabled={!isImageMode && !isPdfMode}
+                  paddingEnabled={!isImageMode || mediaLayout !== 'full'}
+                />
+              )}
+              {!toolbarHidden && (
+                <button onClick={closeBook} disabled={isTurningBook} className={styles.closeNavButton} title="合上书籍">
+                  <X size={18} />
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

@@ -43,6 +43,7 @@ allowBuilds:
   node-pty: false
   sharp: true
   sonar-scanner: true
+  unrarit: false
   unrs-resolver: true
 
 peerDependencyRules:

@@ -17,6 +17,7 @@ export type { MusicTrack, MusicPlayerLabels, MusicPlayerProps } from './MusicPla
 export { default as InteractiveBook } from './InteractiveBook'
 export type {
   BookPage,
+  BookArchiveFormat,
   InteractiveBookProps,
   InteractiveBookHandle,
   BookPublicationInfo,
@@ -24,6 +25,7 @@ export type {
   BookBackMatterOptions,
   BookBindingPageOptions,
   BookFrontMatterSection,
+  BookBackMatterSection,
   BookBindingOptions,
   BookRibbonOptions,
   BookDustJacketOptions,

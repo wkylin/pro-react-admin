@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
+import { promisify } from 'node:util'
 import { transformFileAsync } from '@babel/core'
 import webpack from 'webpack'
 import { experimental_loadStorybook } from 'storybook/internal/core-server'
@@ -68,6 +69,29 @@ test('Storybook Babel from the docs package cwd still compiles TypeScript storie
   )
   assert.match(result.code, /AnimatedIcon/)
   assert.doesNotMatch(result.code, /import type/)
+})
+
+test('Storybook restores the module with its injected environment from the Webpack filesystem cache', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pro-react-admin-storybook-cache-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const entry = path.resolve('packages/data/src/browser/env.ts')
+  const options = await config.webpackFinal({
+    mode: 'development',
+    entry,
+    output: { path: dir, filename: 'env.cjs', library: { type: 'commonjs2' } },
+    cache: { type: 'filesystem', cacheDirectory: path.join(dir, 'cache') },
+    module: { rules: [{ test: /\.ts$/, use: { loader: 'babel-loader', options: { envName: 'storybook' } } }] },
+  })
+  const compile = promisify(webpack)
+  const cold = await compile(options)
+  assert.equal(cold.hasErrors(), false, cold.toString({ all: false, errors: true }))
+  const { getEnv } = createRequire(import.meta.url)(path.join(dir, 'env.cjs'))
+  assert.equal(getEnv('REACT_APP_USE_MOCK'), 'true')
+
+  const warm = await compile(options)
+  assert.equal(warm.hasErrors(), false, warm.toString({ all: false, errors: true }))
+  const { modules } = warm.toJson({ all: false, modules: true, cachedModules: true })
+  assert.equal(modules.find((mod) => mod.nameForCondition === entry)?.cached, true)
 })
 
 test('Storybook CSS Modules expose the default export used by current components', async () => {

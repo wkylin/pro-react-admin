@@ -30,6 +30,8 @@ export interface BookFrontMatterOptions {
 }
 
 export interface BookBackMatterOptions {
+  /** 按书籍顺序选用卷末页面。默认显示后记、版本记录，并在双页排版需要时添加终卷页。 */
+  sections?: BookBackMatterSection[]
   title?: ReactNode
   content?: ReactNode
   acknowledgments?: ReactNode
@@ -37,19 +39,20 @@ export interface BookBackMatterOptions {
 
 /** @internal Binding pages are resolved from design.bindingPages. */
 export type BookResolvedFrontMatterOptions = BookFrontMatterOptions & {
-  insideCover?: BookBindingPageOptions
-  endpaper?: BookBindingPageOptions
+  insideCover?: false | BookBindingPageOptions
+  endpaper?: false | BookBindingPageOptions
 }
 /** @internal Binding pages are resolved from design.bindingPages. */
 export type BookResolvedBackMatterOptions = BookBackMatterOptions & {
-  insideCover?: BookBindingPageOptions
-  endpaper?: BookBindingPageOptions
+  insideCover?: false | BookBindingPageOptions
+  endpaper?: false | BookBindingPageOptions
 }
 
 export const frontMatterKinds = ['endpaper', 'half-title', 'frontispiece', 'title', 'copyright', 'preface'] as const
 export type BookFrontMatterSection = Exclude<(typeof frontMatterKinds)[number], 'endpaper'>
+export type BookBackMatterSection = 'afterword' | 'colophon' | 'back-title' | 'text-end'
 export type BookMatterKind =
-  (typeof frontMatterKinds)[number] | BookBindingPageKind | 'afterword' | 'colophon' | 'contents-end' | 'text-end'
+  (typeof frontMatterKinds)[number] | BookBindingPageKind | BookBackMatterSection | 'contents-end'
 export const matterLabels: Record<BookMatterKind, string> = {
   ...bindingMatterLabels,
   'half-title': '前扉页',
@@ -59,6 +62,7 @@ export const matterLabels: Record<BookMatterKind, string> = {
   preface: '卷首',
   afterword: '后记',
   colophon: '版本记录',
+  'back-title': '后扉页',
   'contents-end': '目录',
   'text-end': '终卷',
 }
@@ -77,9 +81,9 @@ export interface BookMatterPageProps {
   faceCount: number
   chapterCount: number
   single?: boolean
-  onContents: () => void
-  onRestart: () => void
-  onRead: () => void
+  onContents?: () => void
+  onRestart?: () => void
+  onRead?: () => void
   flowContent?: ReactNode
   flowScale?: number
   part?: number
@@ -186,6 +190,8 @@ export function BookMatterPage({
     const rear = kind === 'back-endpaper' || kind === 'back-inside-cover'
     const inside = kind === 'front-inside-cover' || kind === 'back-inside-cover'
     const binding = rear ? back : front
+    const options = inside ? binding?.insideCover : binding?.endpaper
+    if (options === false) return null
     return (
       <BookBindingPage
         kind={kind}
@@ -195,7 +201,7 @@ export function BookMatterPage({
         publisher={publication.publisher}
         edition={publication.edition}
         date={publication.date}
-        options={inside ? binding?.insideCover : binding?.endpaper}
+        options={options}
         jacketFlap={inside ? jacketFlap : undefined}
         onContents={
           kind === 'endpaper' || kind === 'back-inside-cover' || (single && kind === 'front-inside-cover')
@@ -215,7 +221,7 @@ export function BookMatterPage({
     </PageFlow>
   )
   const folio = partCount > 1 ? `${part + 1} / ${partCount}` : null
-  const contentsButton = (
+  const contentsButton = onContents && (
     <button type="button" className={styles.textButton} onClick={onContents}>
       进入目录 <ArrowRight size={13} aria-hidden="true" />
     </button>
@@ -228,7 +234,7 @@ export function BookMatterPage({
       data-book-matter-part={part}
       aria-label={matterLabels[kind]}
     >
-      {kind === 'half-title' && (
+      {(kind === 'half-title' || kind === 'back-title') && (
         <>
           <div className={styles.quietTitle}>
             <h2>{heading.title}</h2>
@@ -275,7 +281,12 @@ export function BookMatterPage({
           </div>
           <div className={styles.footer}>
             {contentsButton}
-            {folio && <span className={styles.folio}>{folio}</span>}
+            {/* Reserve the folio line while measuring a preface that may span pages. */}
+            {(folio || !contentsButton) && (
+              <span className={styles.folio} aria-hidden={folio ? undefined : true}>
+                {folio ?? '\u00a0'}
+              </span>
+            )}
           </div>
         </>
       )}
@@ -285,11 +296,13 @@ export function BookMatterPage({
             <p className={styles.eyebrow}>正文</p>
             <h2>{heading.title}</h2>
           </div>
-          <div className={styles.footer}>
-            <button type="button" className={styles.textButton} onClick={onRead}>
-              开始阅读 <ArrowRight size={13} aria-hidden="true" />
-            </button>
-          </div>
+          {onRead && (
+            <div className={styles.footer}>
+              <button type="button" className={styles.textButton} onClick={onRead}>
+                开始阅读 <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </>
       )}
       {kind === 'text-end' && (
@@ -298,7 +311,7 @@ export function BookMatterPage({
             <p className={styles.eyebrow}>全书完</p>
             <h2>{heading.title}</h2>
           </div>
-          <div className={styles.footer}>{contentsButton}</div>
+          {contentsButton && <div className={styles.footer}>{contentsButton}</div>}
         </>
       )}
       {kind === 'afterword' && (
@@ -324,16 +337,20 @@ export function BookMatterPage({
           </div>
           <div className={styles.closing}>
             <span className={styles.completion}>{part === partCount - 1 ? '读完了' : '版本记录 · 续'}</span>
-            {part === partCount - 1 && (
+            {part === partCount - 1 && (onRestart || onContents) && (
               <div className={styles.actions}>
-                <button type="button" className={styles.textButton} onClick={onRestart}>
-                  <RefreshCcw size={13} aria-hidden="true" />
-                  从头阅读
-                </button>
-                <button type="button" className={styles.textButton} onClick={onContents}>
-                  <List size={14} aria-hidden="true" />
-                  返回目录
-                </button>
+                {onRestart && (
+                  <button type="button" className={styles.textButton} onClick={onRestart}>
+                    <RefreshCcw size={13} aria-hidden="true" />
+                    从头阅读
+                  </button>
+                )}
+                {onContents && (
+                  <button type="button" className={styles.textButton} onClick={onContents}>
+                    <List size={14} aria-hidden="true" />
+                    返回目录
+                  </button>
+                )}
               </div>
             )}
           </div>

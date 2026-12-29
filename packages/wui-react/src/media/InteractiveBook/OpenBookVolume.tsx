@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { paperProfile } from './bookBend'
 import styles from './index.module.less'
 
@@ -30,7 +31,7 @@ function OpenPageBlock({ side }: { side: 'left' | 'right' }) {
     <div className={styles.openPageBlock} data-open-stack={side}>
       <span
         className={styles.openForeEdge}
-        style={{ top: `calc(${-paperProfile(1)} * var(--open-side-depth))` }}
+        style={{ '--open-fore-rise': `calc(${paperProfile(1)} * var(--open-side-depth))` } as CSSProperties}
         data-open-fore-edge
       />
       <div className={styles.openTailEdge} data-open-tail-edge>
