@@ -203,7 +203,7 @@ test('a reader returned from the back cover to the front can still be dismissed'
   await expect(book).toHaveAttribute('data-book-view', 'pages')
   await expect(visiblePage(page).locator('[data-book-matter="endpaper"]')).toBeVisible()
   await expect(dialog.getByTitle('下一页')).toBeEnabled()
-  await page.keyboard.press('End')
+  await book.press('End')
   await expect(dialog.getByTitle('翻到封底')).toBeEnabled()
   await dialog.getByTitle('翻到封底').click()
   await expect(dialog.locator('[data-book-view]')).toHaveAttribute('data-book-view', 'back')

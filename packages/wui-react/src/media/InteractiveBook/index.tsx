@@ -130,9 +130,6 @@ function usePrefersReducedMotion() {
   return reducedMotion
 }
 
-const keyboardBooks = new Set<HTMLElement>()
-let activeKeyboardBook: HTMLElement | null = null
-
 function normalizeAngle(angle: number) {
   return ((((angle + 180) % 360) + 360) % 360) - 180
 }
@@ -365,8 +362,8 @@ export interface InteractiveBookHandle {
   prevPage: () => void
   /** 翻到正文页。page 与 onPageChange 一样，0 是第一张正文。 */
   flipTo: (page: number) => void
-  /** 打开组件内置阅读设置面板（仅在正文阅读态可用）。 */
-  openReadingSettings: () => void
+  /** 在正文中打开阅读设置。可传入触发元素，在面板关闭后恢复焦点。 */
+  openReadingSettings: (trigger?: HTMLElement) => void
   /** 关闭组件内置阅读设置面板。 */
   closeReadingSettings: () => void
   /** 按精确源位置跳转；成功返回 true。 */
@@ -1050,7 +1047,16 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsId = useId()
   const settingsTrigger = useRef<HTMLButtonElement>(null)
-  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const settingsOpener = useRef<HTMLElement | null>(null)
+  const closeSettings = useCallback((restoreFocus = false) => {
+    if (restoreFocus) {
+      const opener = settingsOpener.current
+      const target = opener?.isConnected && !opener.closest('[inert], :disabled') ? opener : settingsTrigger.current
+      target?.focus({ preventScroll: true })
+    }
+    settingsOpener.current = null
+    setSettingsOpen(false)
+  }, [])
   const activeReadingSettings = readingSettings ?? readerOverrides
   const applyReadingSettings = useCallback(
     (patch: BookReadingSettings) => {
@@ -1226,6 +1232,8 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const flapWidth =
     dustJacket && Number.isFinite(dustJacket.flapWidth) ? Math.min(0.46, Math.max(0.24, dustJacket.flapWidth!)) : 0.34
   const [isDraggingView, setIsDraggingView] = useState(false)
+  const [freeTouchRotation, setFreeTouchRotation] = useState(false)
+  const touchRotatesFreely = enable3DViewControls && showViewControls && freeTouchRotation
   const requestedChapterLimit = Number.isFinite(contentsPerPage) ? Math.max(1, Math.floor(contentsPerPage)) : 6
   const [view, setView] = useState<'front' | 'pages' | 'back'>((controlledOpen ?? defaultOpen) ? 'pages' : 'front')
   const isOpen = view !== 'front'
@@ -1246,8 +1254,11 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const showHardcover = (isClosedCover && !isTurning && !isClosing) || isTurningBook
   const turnoverRef = useRef(false)
   const turnoverFrameRef = useRef(0)
-  const turnoverFocusRef = useRef(false)
+  const focusClosedCover = useRef(false)
+  const turnButtonFocus = useRef<HTMLButtonElement | null>(null)
   const lastReportedPage = useRef(-1)
+  const hasOpened = useRef(false)
+  const requestedEntry = useRef<number | undefined>(undefined)
   const turningRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const sizeProbeRef = useRef<HTMLDivElement>(null)
@@ -1260,7 +1271,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     startY: number
     startPitch: number
     startYaw: number
-    moved: boolean
+    intent: 'pending' | 'rotate' | 'native'
   } | null>(null)
   const suppressCoverClickRef = useRef(false)
   const [bookAudio] = useState(() => new BookTurnAudio())
@@ -1410,21 +1421,27 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const resolvedImages = isPdfMode ? pdfImages : pageImages
   const imageCount = isPdfMode ? pdfPageCount : (pageImages?.length ?? 0)
   const isImageMode = imageCount > 0
-  const rawFaces = useMemo<BookPage[]>(() => {
+  const rawFaces = useMemo<Array<BookPage & { entryIndex: number }>>(() => {
     if (isImageMode) {
       return Array.from({ length: imageCount }, (_, index) => ({
         pageNumber: index + 1,
+        entryIndex: Math.floor(index / 2),
         content: null,
       }))
     }
     if (epubChapters) {
-      return epubChapters.map((chapter, index) => ({ ...chapter, pageNumber: index + 1 }))
+      return epubChapters.map((chapter, index) => ({
+        ...chapter,
+        pageNumber: index + 1,
+        entryIndex: Math.floor(index / 2),
+      }))
     }
     return pages.flatMap((page, index) => {
       const front = {
         title: page.title,
         content: page.content,
         pageNumber: index * 2 + 1,
+        entryIndex: index,
         background: page.background,
       }
       if (page.backContent === undefined) return [front]
@@ -1434,6 +1451,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
           title: undefined,
           content: page.backContent,
           pageNumber: index * 2 + 2,
+          entryIndex: index,
           background: page.backBackground ?? page.background,
         },
       ]
@@ -1574,6 +1592,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     pageParts[key] ?? [{ start: 0, end: 0, content, scale: 1 }]
   let previousFaceBackground: string | undefined
   const usedFaceBackgrounds = new Set<string>()
+  const firstFaceByEntry: number[] = []
   const faces = rawFaces
     .flatMap((face, sourceIndex) =>
       slices(`body-${sourceIndex}`, face.content).map((part, partIndex) => ({
@@ -1585,6 +1604,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       }))
     )
     .map((face, index) => {
+      firstFaceByEntry[face.entryIndex] ??= index
       const background = resolvePageBackground(face.background, index, previousFaceBackground, usedFaceBackgrounds)
       previousFaceBackground = background
       if (background) usedFaceBackgrounds.add(background)
@@ -1640,6 +1660,10 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     single: isSinglePage,
   })
   const spreadWidth = isSinglePage ? 1 : 2
+  const resolveEntryFace = (entry: number) => {
+    const index = Math.min(firstFaceByEntry.length - 1, Math.max(0, Math.floor(entry)))
+    return firstFaceByEntry[index] ?? 0
+  }
   const resolveSourceFace = (location: BookSourceLocation) => {
     let match = 0
     for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
@@ -1650,15 +1674,15 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     }
     return match
   }
-  const reportReadingLocation = (faceIndex: number) => {
+  const reportReadingLocation = (faceIndex: number, visibleStart: number, visibleEnd: number) => {
     const part = faces[faceIndex]
     if (!onReadingLocationChange || !part) return
     const preferred = readingLocation ? resolveSourceFace(readingLocation) : -1
     onReadingLocationChange(
-      readingLocation && preferred >= faceIndex && preferred < faceIndex + spreadWidth
+      readingLocation && preferred >= visibleStart && preferred < visibleEnd
         ? readingLocation
         : { index: part.sourceIndex, offset: part.start ?? 0 },
-      faceIndex + spreadWidth >= faces.length
+      visibleEnd >= faces.length
     )
   }
   const visibleFaceStart = Math.max(firstFacePage, currentEnginePage)
@@ -1702,9 +1726,47 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const readingProgress = faceCount ? Math.round((visibleEndPage / faceCount) * 100) : 0
   useImagePreloader(isPdfMode ? undefined : pageImages, currentFace, true)
 
+  const holdTurnButtonFocus = () => {
+    const focused = document.activeElement
+    if (
+      focused instanceof HTMLButtonElement &&
+      focused.hasAttribute('data-book-turn-control') &&
+      containerRef.current?.contains(focused)
+    ) {
+      turnButtonFocus.current = focused
+      containerRef.current.focus({ preventScroll: true })
+    }
+  }
+  // Keep focus on a stable element while controls are disabled or replaced.
+  // Returning focus only while the book itself is still focused respects Tab during a turn.
+  useLayoutEffect(() => {
+    if (isTurning || isTurningBook) return
+    if (focusClosedCover.current && coverTriggerRef.current && isClosedCover) {
+      focusClosedCover.current = false
+      if (document.activeElement === containerRef.current) coverTriggerRef.current.focus({ preventScroll: true })
+    }
+    const button = turnButtonFocus.current
+    turnButtonFocus.current = null
+    if (button?.isConnected && !button.disabled && document.activeElement === containerRef.current) {
+      button.focus({ preventScroll: true })
+    }
+  }, [isTurning, isTurningBook, isClosedCover, meshReady, meshFailed, currentEnginePage])
+
   const reportPage = (page: number) => {
+    // Reduced-motion turns update the visible spread without entering the turning state.
+    if (page !== currentEnginePage) holdTurnButtonFocus()
     setCurrentEnginePage(page)
+    if (
+      isOpen &&
+      !turnoverRef.current &&
+      (page === 0 || page === backCoverPage) &&
+      containerRef.current?.contains(document.activeElement)
+    ) {
+      focusClosedCover.current = true
+      containerRef.current.focus({ preventScroll: true })
+    }
     if (page === 0) {
+      requestedEntry.current = undefined
       if (isOpen && !turnoverRef.current) {
         setPreviewAngles({ pitch: 0, yaw: 0 })
       }
@@ -1714,6 +1776,10 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       setView('front')
       if (isOpen && !turnoverRef.current) onClose?.()
       return
+    }
+    if (!hasOpened.current) {
+      hasOpened.current = true
+      if (!readingLocation) requestedEntry.current ??= controlledPage ?? defaultPage
     }
     if (page === backCoverPage) {
       setPreviewAngles({ pitch: 0, yaw: 0 })
@@ -1728,11 +1794,27 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     setCurrentFace(face)
     setAtEnd(page >= lastOpenPage)
     if (page + spreadWidth > firstFacePage && page < bodyEndPage) {
-      // If the first body page is on the right, the next logical page also starts on the right.
-      const bodyAnchor = !isSinglePage && firstFacePage % 2 === 0 ? page + 1 : page
-      const bodyFace = Math.min(faceCount - 1, Math.max(0, bodyAnchor - firstFacePage))
-      reportReadingLocation(bodyFace)
-      const index = Math.floor((faces[bodyFace]?.sourceIndex ?? bodyFace) / 2)
+      const visibleStart = Math.max(0, page - firstFacePage)
+      const visibleEnd = Math.min(faceCount, page + spreadWidth - firstFacePage)
+      let bodyFace = visibleStart
+      // When a spread starts with the previous entry's back or continuation, report the new entry on the right.
+      if (
+        visibleStart + 1 < visibleEnd &&
+        firstFaceByEntry[faces[visibleStart].entryIndex] < visibleStart &&
+        faces[visibleStart + 1].entryIndex !== faces[visibleStart].entryIndex
+      ) {
+        bodyFace = visibleStart + 1
+      }
+      const wanted = requestedEntry.current ?? controlledPage
+      if (wanted !== undefined) {
+        const target = resolveEntryFace(wanted)
+        if (target >= visibleStart && target < visibleEnd) {
+          bodyFace = target
+          requestedEntry.current = undefined
+        }
+      }
+      reportReadingLocation(bodyFace, visibleStart, visibleEnd)
+      const index = faces[bodyFace].entryIndex
       if (index !== lastReportedPage.current) {
         lastReportedPage.current = index
         onPageChange?.(index)
@@ -1740,6 +1822,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     }
   }
   const reportTurning = (turning: boolean) => {
+    if (turning) holdTurnButtonFocus()
     const ended = turningRef.current && !turning
     turningRef.current = turning
     setIsTurning(turning)
@@ -1748,10 +1831,13 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   }
   const openBook = () => {
     if (controlledOpen === false || isTurningBook) return
+    if (document.activeElement === coverTriggerRef.current) containerRef.current?.focus({ preventScroll: true })
     bookAudio.unlock()
     if (soundEnabled) bookAudio.playBookOpen(openSound)
     setView('pages')
-    flipRef.current?.next()
+    const entry = controlledPage ?? (hasOpened.current ? undefined : defaultPage)
+    if (!readingLocation && entry !== undefined) flipTo(entry)
+    else flipRef.current?.next()
   }
   const anglePresets = atBackCover
     ? [
@@ -1769,46 +1855,63 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
         { label: '俯视', yaw: -bookRotation, pitch: -48 },
       ]
   const handleCoverPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!enable3DViewControls || event.button !== 0 || !event.isPrimary) return
+    if (!enable3DViewControls || event.button !== 0) return
+    if (!event.isPrimary) {
+      if (event.pointerType === 'touch' && viewDragRef.current) {
+        viewDragRef.current.intent = 'native'
+        suppressCoverClickRef.current = true
+        setIsDraggingView(false)
+      }
+      return
+    }
     suppressCoverClickRef.current = false
-    event.currentTarget.setPointerCapture(event.pointerId)
+    // Touch has implicit capture, and the browser can cancel it to pan or pinch.
+    if (event.pointerType !== 'touch') event.currentTarget.setPointerCapture(event.pointerId)
     viewDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startPitch: previewAngles.pitch,
       startYaw: previewAngles.yaw,
-      moved: false,
+      intent: 'pending',
     }
   }
   const handleCoverPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
     const drag = viewDragRef.current
-    if (!enable3DViewControls || !drag || drag.pointerId !== event.pointerId) return
+    if (!enable3DViewControls || !drag || drag.pointerId !== event.pointerId || drag.intent === 'native') return
     const deltaX = event.clientX - drag.startX
     const deltaY = event.clientY - drag.startY
-    if (!drag.moved && Math.hypot(deltaX, deltaY) < 5) return
-    drag.moved = true
-    setIsDraggingView(true)
+    const touch = event.pointerType === 'touch'
+    if (drag.intent === 'pending') {
+      if (Math.hypot(deltaX, deltaY) < (touch ? 8 : 5)) return
+      if (touch && !touchRotatesFreely && Math.abs(deltaY) >= Math.abs(deltaX)) {
+        drag.intent = 'native'
+        return
+      }
+      drag.intent = 'rotate'
+      setIsDraggingView(true)
+    }
     setPreviewAngles({
       yaw: drag.startYaw + deltaX * (atBackCover ? -0.75 : 0.75),
-      pitch: drag.startPitch + deltaY * 0.55,
+      pitch: touch && !touchRotatesFreely ? drag.startPitch : drag.startPitch + deltaY * 0.55,
     })
   }
   const handleCoverPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
     const drag = viewDragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
-    if (drag.moved) {
+    if (drag.intent !== 'pending') {
       suppressCoverClickRef.current = true
       event.preventDefault()
     }
     viewDragRef.current = null
     setIsDraggingView(false)
-    if (event.currentTarget.hasPointerCapture(event.pointerId))
+    if (event.pointerType !== 'touch' && event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId)
   }
   const handleCoverPointerCancel = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (viewDragRef.current?.pointerId !== event.pointerId) return
     viewDragRef.current = null
+    suppressCoverClickRef.current = true
     setIsDraggingView(false)
   }
   const finishTurnover = () => {
@@ -1823,12 +1926,6 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       bookWrapperRef.current?.getBoundingClientRect()
       turnoverFrameRef.current = requestAnimationFrame(() => {
         setIsTurningBook(false)
-        turnoverFrameRef.current = requestAnimationFrame(() => {
-          if (turnoverFocusRef.current && document.activeElement === containerRef.current) {
-            coverTriggerRef.current?.focus({ preventScroll: true })
-          }
-          turnoverFocusRef.current = false
-        })
       })
     })
   }
@@ -1836,8 +1933,8 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (isTurning || isTurningBook || !atBackCover || (!meshReady && !meshFailed)) return
     // The back-cover control disappears during turnover. Keep focus inside the
     // book while its front cover is being prepared, without moving unrelated focus.
-    turnoverFocusRef.current = document.activeElement === trigger
-    if (turnoverFocusRef.current) containerRef.current?.focus({ preventScroll: true })
+    focusClosedCover.current = document.activeElement === trigger
+    if (focusClosedCover.current) containerRef.current?.focus({ preventScroll: true })
     turnoverRef.current = true
     if (reducedMotion) finishTurnover()
     else setIsTurningBook(true)
@@ -1880,8 +1977,18 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     }
   }
   const flipTo = (index: number) => {
-    if (isClosing || isTurningBook) return
-    flipRef.current?.goTo(firstFacePage + Math.max(0, Math.floor(index)) * 2)
+    const engine = flipRef.current
+    if (isClosing || isTurningBook || !engine || !faceCount || !Number.isFinite(index)) return
+    requestedEntry.current = index
+    const target = firstFacePage + resolveEntryFace(index)
+    const current = engine.getPage()
+    if (current > 0 && target >= current && target < current + spreadWidth) {
+      // goTo skips an already visible spread. A host may still have selected its other entry.
+      engine.stop()
+      reportPage(current)
+    } else {
+      engine.goTo(target, Math.abs(target - current) <= spreadWidth)
+    }
   }
   const flipToSource = (location: BookSourceLocation) => {
     if (isClosing || isTurningBook || !hasContent || !flipRef.current || faces.length === 0) return false
@@ -1895,12 +2002,17 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     flipRef.current.goTo(target, Math.abs(target - current) <= spreadWidth)
     return true
   }
-  const openReadingSettings = () => {
+  const openReadingSettings = (opener = document.activeElement) => {
     if (!showNavigation || !showReadingSettings || view !== 'pages' || isClosing) return
-    if (!settingsOpen && containerRef.current) setReadingSample(sampleReadingStyle(containerRef.current))
+    if (settingsOpen || !containerRef.current) return
+    settingsOpener.current =
+      opener instanceof HTMLElement && opener !== document.body ? opener : settingsTrigger.current
+    setReadingSample(sampleReadingStyle(containerRef.current))
     setSettingsOpen(true)
   }
-  const closeReadingSettings = () => setSettingsOpen(false)
+  const closeReadingSettings = () => {
+    if (settingsOpen) closeSettings(document.activeElement?.closest('[data-book-reading-settings]')?.id === settingsId)
+  }
   // The handle is rebuilt on every render so it always closes over fresh state.
   useImperativeHandle(ref, () => ({
     nextPage,
@@ -1936,28 +2048,25 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (!enableKeyboard || !isOpen || !hasContent) return
     const container = containerRef.current
     if (!container) return
-    keyboardBooks.add(container)
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
+      if (
+        !(event.target instanceof Element) ||
+        event.target.closest('[data-interactive-book]') !== container ||
+        document.activeElement?.closest('[data-interactive-book]') !== container
+      )
+        return
       if (
         event.defaultPrevented ||
-        (event.target instanceof Element &&
-          event.target.closest('input, textarea, select, [contenteditable="true"], [data-book-reading-settings]'))
+        event.target.closest(
+          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-book-reading-settings]'
+        )
       )
         return
       const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
         .reverse()
         .find((element) => element.getClientRects().length && getComputedStyle(element).visibility === 'visible')
-      const availableBooks = [...keyboardBooks].filter((book) => !dialog || dialog.contains(book))
-      if (!availableBooks.includes(container)) return
-      const focusedBook = availableBooks.find((book) => book.contains(document.activeElement))
-      const selectedBook =
-        availableBooks.length === 1
-          ? availableBooks[0]
-          : activeKeyboardBook && availableBooks.includes(activeKeyboardBook)
-            ? activeKeyboardBook
-            : focusedBook
-      if (selectedBook !== container) return
+      if (dialog && !dialog.contains(container)) return
       const actions: Record<string, () => void> = {
         ArrowLeft: keyboardRef.current.previousPage,
         ArrowRight: keyboardRef.current.nextPage,
@@ -1975,19 +2084,25 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      keyboardBooks.delete(container)
-      if (activeKeyboardBook === container) activeKeyboardBook = null
-    }
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [enableKeyboard, isOpen, hasContent, soundEnabled, bookAudio])
 
+  const controlledFace = controlledPage === undefined ? undefined : resolveEntryFace(controlledPage)
   useEffect(() => {
-    if (controlledPage === undefined || !isOpen || isClosing) return
-    const target = firstFacePage + Math.max(0, Math.floor(controlledPage)) * 2
-    if (flipRef.current?.getPage() === target) return
-    flipRef.current?.goTo(target)
-  }, [controlledPage, isOpen, isClosing, firstFacePage])
+    if (controlledPage === undefined || controlledFace === undefined || !isOpen || isClosing || !hasContent) return
+    const current = flipRef.current?.getPage()
+    if (current === undefined) return
+    // A controlled host may echo the entry just reported while the reader is on one of its continuation faces.
+    const index = faces[controlledFace].entryIndex
+    const visible = faces.slice(
+      Math.max(0, current - firstFacePage),
+      Math.max(0, current + spreadWidth - firstFacePage)
+    )
+    if (lastReportedPage.current === index && visible.some((part) => part.entryIndex === index)) return
+    flipTo(controlledPage)
+    // Only a new external target or a changed layout should initiate navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controlledPage, controlledFace, isOpen, isClosing, hasContent, firstFacePage, spreadWidth])
   const readingLocationIndex = readingLocation?.index
   const readingLocationOffset = readingLocation?.offset
   useEffect(() => {
@@ -2183,13 +2298,34 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const openRise = tilted ? Math.abs(bookRise(openStackDepth, openTiltValue)) : 0
   const jacketLayout = resolveBookJacketLayout(dustJacket, effectiveHeight, resolvedBinding.overhang)
   const jacketRevisionMountedRef = useRef(false)
+  /* Position-only edits do not resize the jacket texture nodes. Keep the book
+     busy until the delayed texture revision has recaptured the cover snapshot. */
+  const jacketLayoutPendingRef = useRef(false)
+  const jacketSizeKey = jacketAttached
+    ? `${String(dustJacket?.height ?? '')}:${String(dustJacket?.position ?? '')}`
+    : ''
+  const jacketSizeSeenRef = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const previous = jacketSizeSeenRef.current
+    jacketSizeSeenRef.current = jacketSizeKey
+    /* Book resizes also change the resolved jacket pixels. Those still show
+       preview preparation; only an authored height or position edit waits here. */
+    if (previous === null || previous === '' || jacketSizeKey === '' || previous === jacketSizeKey) return
+    if (!preparedMeshRef.current || meshFailed) return
+    jacketLayoutPendingRef.current = true
+    jacketToggleRef.current = true
+    setJacketUpdating(true)
+  }, [jacketSizeKey, meshFailed])
   useEffect(() => {
     /* Skip the mount pass: the first capture already uses this layout. */
     if (!jacketRevisionMountedRef.current) {
       jacketRevisionMountedRef.current = true
       return
     }
-    const timer = window.setTimeout(() => setJacketTextureRevision((revision) => revision + 1), 180)
+    const timer = window.setTimeout(() => {
+      jacketLayoutPendingRef.current = false
+      setJacketTextureRevision((revision) => revision + 1)
+    }, 180)
     return () => window.clearTimeout(timer)
   }, [jacketLayout.height, jacketLayout.top])
   const jacketArtwork = resolveBookJacketArtwork(dustJacket)
@@ -2490,8 +2626,8 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
         )
       : currentEnginePage
   const openingSeed =
-    currentEnginePage === 0 && isOpen && !isClosing && (controlledPage !== undefined || defaultPage !== undefined)
-      ? Math.max(0, Math.floor(controlledPage ?? defaultPage ?? 0))
+    currentEnginePage === 0 && isOpen && !isClosing
+      ? (controlledPage ?? (hasOpened.current ? undefined : defaultPage))
       : undefined
   // A short book's first spread is also its last. Keep the text anchor when that spread splits.
   const requestedStartPage =
@@ -2501,7 +2637,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
         : readingLocation && faces.length > 0
           ? Math.min(firstFacePage + resolveSourceFace(readingLocation), lastOpenPage)
           : openingSeed !== undefined
-            ? Math.min(firstFacePage + openingSeed * 2, lastOpenPage)
+            ? firstFacePage + resolveEntryFace(openingSeed)
             : Math.min(anchoredPage || (atEnd ? lastOpenPage : firstOpenPage), lastOpenPage)
       : 0
   // Match the engine's spread anchor when a single right-hand page becomes part of a double spread.
@@ -2569,7 +2705,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     } else if (settingsOpen) {
       setSettingsOpen(false)
     } else {
-      openReadingSettings()
+      openReadingSettings(settingsTrigger.current)
     }
   }
   // startPage is already anchored to the left face of a double spread.
@@ -2581,7 +2717,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   return (
     <div
       ref={containerRef}
-      tabIndex={-1}
+      tabIndex={enableKeyboard && isOpen && hasContent ? 0 : -1}
+      role="group"
+      aria-label={bookTitle}
       className={cn(styles.container, isSinglePage && styles.singlePageContainer, className)}
       data-interactive-book
       data-book-typography={activeTypography || undefined}
@@ -2603,12 +2741,8 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
           event.stopPropagation()
         }
       }}
-      onPointerDownCapture={(event) => {
-        activeKeyboardBook = event.currentTarget
+      onPointerDownCapture={() => {
         if (soundEnabled) bookAudio.unlock()
-      }}
-      onFocusCapture={(event) => {
-        activeKeyboardBook = event.currentTarget
       }}
       style={
         {
@@ -2913,13 +3047,14 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                 else if (prepareBackCover || atBackCover) setBackCoverSnapshot(snapshot ?? null)
                 setMeshReady(true)
                 setMeshFailed(false)
-                setJacketUpdating(false)
+                if (!jacketLayoutPendingRef.current) setJacketUpdating(false)
                 jacketToggleRef.current = false
                 preparedMeshRef.current = true
               }}
               onFailure={() => {
                 setMeshReady(false)
                 setMeshFailed(true)
+                jacketLayoutPendingRef.current = false
                 setJacketUpdating(false)
                 jacketToggleRef.current = false
               }}
@@ -2933,7 +3068,11 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
               <button
                 ref={coverTriggerRef}
                 data-book-cover-trigger
-                className={cn(styles.closedCoverTrigger, enable3DViewControls && styles.rotatableCover)}
+                className={cn(
+                  styles.closedCoverTrigger,
+                  enable3DViewControls && styles.rotatableCover,
+                  touchRotatesFreely && styles.freeTouchRotation
+                )}
                 aria-label={
                   atBackCover
                     ? enable3DViewControls
@@ -2950,9 +3089,12 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                     return
                   }
                   suppressCoverClickRef.current = false
-                  if (atBackCover) previousPage()
-                  else if (onOpenRequest) onOpenRequest()
-                  else openBook()
+                  if (!atBackCover && onOpenRequest) onOpenRequest()
+                  else if (atBackCover || controlledOpen !== false) {
+                    containerRef.current?.focus({ preventScroll: true })
+                    if (atBackCover) previousPage()
+                    else openBook()
+                  }
                 }}
                 onPointerDown={handleCoverPointerDown}
                 onPointerMove={handleCoverPointerMove}
@@ -3008,6 +3150,20 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                 </button>
               )
             })}
+          {enable3DViewControls && showViewControls && (
+            <button
+              type="button"
+              className={cn(
+                styles.angleControl,
+                styles.touchRotateControl,
+                touchRotatesFreely && styles.angleControlActive
+              )}
+              aria-pressed={touchRotatesFreely}
+              onClick={() => setFreeTouchRotation(!touchRotatesFreely)}
+            >
+              自由旋转
+            </button>
+          )}
           <button
             type="button"
             className={styles.angleControl}
@@ -3048,7 +3204,11 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       {hasContent && view === 'front' && !isTurning && !isTurningBook && (meshReady || meshFailed) && (
         <div className={styles.hint}>
           <BookOpen size={15} aria-hidden="true" />
-          {enable3DViewControls ? '拖动封面旋转视角，点击封面打开' : '点击封面打开阅读'}
+          {enable3DViewControls
+            ? touchRotatesFreely
+              ? '拖动封面自由旋转，点击封面打开'
+              : '横拖封面旋转视角，点击封面打开'
+            : '点击封面打开阅读'}
         </div>
       )}
       {!hideNavigationOnBackCover && (
@@ -3066,6 +3226,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
               {!toolbarHidden && (
                 <>
                   <button
+                    data-book-turn-control
                     onClick={previousPage}
                     disabled={
                       isTurning || isTurningBook || (currentEnginePage <= firstOpenPage && !atEnd && !atBackCover)
@@ -3106,8 +3267,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                     </button>
                   ) : (
                     <button
+                      data-book-turn-control
                       onClick={nextPage}
-                      disabled={isTurning || isTurningBook}
+                      disabled={isTurning || isTurningBook || (atEnd && jacketUpdating)}
                       className={styles.navButton}
                       title={atEnd ? '翻到封底' : '下一页'}
                     >

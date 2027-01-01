@@ -1,6 +1,72 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
+test('controlled chapter selection follows entries through missing backs and text reflow', async ({ page }) => {
+  const storyId = 'components-stateless-interactivebook--controlled-mode'
+  await page.goto(`/iframe.html?id=${storyId}&viewMode=story&args=mode:single;reducedMotion:true`)
+  const book = page.locator('[data-interactive-book]')
+  await expect(book).toHaveAttribute('data-book-pagination-ready', 'true')
+  const update = (args: Record<string, unknown>) =>
+    page.evaluate(
+      ({ storyId, args }) => {
+        const channel = (
+          window as unknown as {
+            __STORYBOOK_ADDONS_CHANNEL__: { emit: (event: string, payload: unknown) => void }
+          }
+        ).__STORYBOOK_ADDONS_CHANNEL__
+        channel.emit('updateStoryArgs', { storyId, updatedArgs: args })
+      },
+      { storyId, args }
+    )
+  await update({
+    design: { generatedPages: false },
+    pages: [
+      { pageNumber: 1, title: '第一章', content: '一段较长的正文。'.repeat(400) },
+      { pageNumber: 2, title: '第二章', content: '第二章正面', backContent: '第二章背面' },
+      { pageNumber: 3, title: '第三章', content: '第三章正面' },
+    ],
+    page: 1,
+  })
+  const visible = book.locator('.bookFlipStage > [aria-hidden="false"]')
+  await expect(visible).toContainText(['第二章正面'])
+  await expect(book.locator('[data-book-animating]')).toHaveCount(0)
+  const sheets = book.locator('.bookFlipStage > [data-density]')
+  const previousCount = await sheets.count()
+  await update({ readingSettings: { fontSize: 28 } })
+  await expect.poll(() => sheets.count()).toBeGreaterThan(previousCount)
+  await expect(visible).toContainText(['第二章正面'])
+  await update({ page: 2 })
+  await expect(visible).toContainText(['第三章正面'])
+})
+
+test('keyboard navigation and reading settings respect the host focus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/iframe.html?id=components-stateless-interactivebook--controlled-reading-settings&viewMode=story')
+  const book = page.locator('[data-interactive-book]')
+  const trigger = page.getByRole('button', { name: '打开组件设置' })
+  const progress = book.getByRole('progressbar', { name: '阅读进度' })
+  await expect(progress).toBeVisible()
+  const initial = await progress.getAttribute('aria-valuenow')
+  await trigger.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Home')
+  await expect(book).toHaveAttribute('data-book-view', 'pages')
+  await expect(progress).toHaveAttribute('aria-valuenow', initial!)
+
+  await trigger.press('Enter')
+  await expect(page.getByRole('button', { name: '关闭阅读设置' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await book.press('ArrowRight')
+  await expect(progress).not.toHaveAttribute('aria-valuenow', initial!)
+  await page.keyboard.press('Home')
+  const cover = book.locator('[data-book-cover-trigger]')
+  await expect(cover).toBeFocused()
+  await cover.press('Enter')
+  await expect(book).toHaveAttribute('data-book-view', 'pages')
+  await expect.poll(() => book.evaluate((node) => node.contains(document.activeElement))).toBe(true)
+})
+
 async function updateBookDesign(page: Page, storyId: string, patch: Record<string, unknown>) {
   await page.waitForFunction((id) => {
     const preview = (
@@ -147,9 +213,9 @@ test('illustrated jacket stays behind the pages and the afterword keeps its back
   await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: '后勒口', exact: true })).not.toBeVisible()
 
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await expect(page.getByRole('region', { name: '后勒口', exact: true })).toBeVisible()
-  await page.keyboard.press('ArrowLeft')
+  await page.locator('[data-interactive-book]').press('ArrowLeft')
   const afterword = page.locator('[data-book-matter="afterword"]:visible')
   await expect(afterword).toBeVisible()
   const background = await afterword.evaluate((element) => getComputedStyle(element.parentElement!).backgroundImage)
@@ -239,7 +305,7 @@ for (const mode of ['double', 'single']) {
       })
     }
     for (const side of ['front', 'back']) {
-      if (side === 'back') await page.keyboard.press('End')
+      if (side === 'back') await page.locator('[data-interactive-book]').press('End')
       const inside = page.getByRole('region', { name: side === 'front' ? '封面内页' : '封底内页', exact: true })
       await expect(inside).toBeVisible()
       await expect(page.locator('[data-book-animating]')).toHaveCount(0)
@@ -385,7 +451,7 @@ test('jacket flap copy is printed without a scrolling container on its correspon
     jacket: { frontFlap: { content: copy }, backFlap: { content: copy } },
   })
   for (const side of ['front', 'back']) {
-    if (side === 'back') await page.keyboard.press('End')
+    if (side === 'back') await page.locator('[data-interactive-book]').press('End')
     const flap = page.locator(`[data-book-jacket-flap="${side}"]`)
     await expect(flap).toBeVisible()
     await expect(flap.locator('xpath=ancestor::*[@data-book-binding][1]')).toHaveAttribute(
@@ -415,7 +481,7 @@ test('a one-pixel jacket keeps both inner flaps inside the matching one-pixel ba
     jacket: { height: 1, position: 'bottom' },
   })
   for (const side of ['front', 'back']) {
-    if (side === 'back') await page.keyboard.press('End')
+    if (side === 'back') await page.locator('[data-interactive-book]').press('End')
     const flap = page.locator(`[data-book-jacket-flap="${side}"]`)
     await expect(flap).toBeVisible()
     await expect(flap).toHaveCSS('height', '1px')
@@ -532,7 +598,7 @@ for (const mode of ['double', 'single']) {
       const layout = await configure('36%', position)
       await assertReturn('front', layout)
     }
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
     const layout = await configure('36%', 'bottom')
     await assertReturn('back', layout)
@@ -720,7 +786,7 @@ for (const mode of ['double', 'single']) {
         expect(Math.abs(side.left - first.sides[index].boardLeft)).toBeLessThan(0.1)
         expect(Math.abs(side.right - first.sides[index].boardRight)).toBeLessThan(0.1)
       }
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
     const last = await settled()
     assertBounds(last)
@@ -731,7 +797,7 @@ for (const mode of ['double', 'single']) {
       for (const sample of [middle, last])
         expect(Math.abs(sample.sides[0].depth + sample.sides[1].depth - total)).toBeLessThan(1)
     }
-    await page.keyboard.press('Home')
+    await page.locator('[data-interactive-book]').press('Home')
     await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
     await expect(page.getByRole('region', { name: '封面内页', exact: true })).toBeVisible()
     assertBounds(await settled())
@@ -767,7 +833,7 @@ test('the single-page fore-edge fits a narrow reader and jacket spine copy has p
   await expect(page.getByRole('region', { name: '前环衬', exact: true })).toBeVisible()
   await expect(page.locator('[data-book-animating]')).toHaveCount(0)
   await assertFits()
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
   await expect(paperStack).toHaveCount(0)
   await page.getByRole('button', { name: '上一页', exact: true }).click()
@@ -949,7 +1015,7 @@ for (const mode of ['double', 'single']) {
     await checkRims()
     expect(await pixel(middleX, middleY)).toBeLessThan(30)
     expect(await pixel(tailX, tailY)).toBeGreaterThan(35)
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
     await checkWrap('back')
     await checkRims()
@@ -1014,7 +1080,7 @@ for (const mode of ['double', 'single']) {
     await page.getByRole('button', { name: '跳转至第 1 页：第一章 山行', exact: true }).click()
     await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/1(?:–2)?\s*\/\s*6/)
     await sameBook()
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('region', { name: '后勒口', exact: true })).toContainText('下一次出发的念头')
     await expectBindingToFit(page)
     await page.getByRole('button', { name: '翻到封底', exact: true }).click()
@@ -1238,7 +1304,7 @@ test('the jacket spine remains on the CSS book while turning from back to front 
   await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
   await expect(page.locator('[data-book-view="pages"]')).toHaveCount(1)
   await expect(page.locator('[data-book-animating]')).toHaveCount(0)
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await page.getByRole('button', { name: '翻到封底', exact: true }).click()
   await expect(page.getByRole('button', { name: '封面', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: '封面', exact: true }).click()
@@ -1319,7 +1385,7 @@ for (const mode of ['double', 'single']) {
         await expect(page.locator('[data-book-animating]')).toHaveCount(0)
       }
       // Home closes the cover. The contents link is on the free endpaper.
-      await page.keyboard.press('Home')
+      await page.locator('[data-interactive-book]').press('Home')
       await expect(page.locator('[data-book-mesh-ready="true"][data-book-mesh-active="true"]')).toHaveCount(1)
       await reopen()
       await contents.click()
@@ -1331,7 +1397,7 @@ for (const mode of ['double', 'single']) {
     })
 
     test('last-page actions work before and after reopening the back cover', async ({ page }) => {
-      await page.keyboard.press('End')
+      await page.locator('[data-interactive-book]').press('End')
       const restart = page.getByRole('button', { name: '从头阅读', exact: true })
       await expect(restart).toBeVisible()
       await expect(page.locator('[data-book-mesh-ready="true"][data-book-mesh-active="false"]')).toHaveCount(1)
@@ -1392,7 +1458,7 @@ for (const mode of ['double', 'single']) {
       }
       for (const back of [false, true]) {
         if (back) {
-          await page.keyboard.press('End')
+          await page.locator('[data-interactive-book]').press('End')
           await expect(page.getByRole('button', { name: '从头阅读', exact: true })).toBeVisible()
         }
         const closing = sampleHinge()
@@ -1445,7 +1511,7 @@ for (const mode of ['double', 'single']) {
         })
       for (const back of [false, true]) {
         if (back) {
-          await page.keyboard.press('End')
+          await page.locator('[data-interactive-book]').press('End')
           await expect(page.getByRole('button', { name: '从头阅读', exact: true })).toBeVisible()
         }
         for (const closing of [true, false]) {
@@ -1496,7 +1562,7 @@ for (const mode of ['double', 'single']) {
             })
             observer.observe(element, { attributes: true, attributeFilter: ['style'] })
           })
-          await page.keyboard.press(key)
+          await page.locator('[data-interactive-book]').press(key)
           await expect(book).toHaveAttribute('data-paper-layer-motion', '0')
         }
       })
@@ -1536,7 +1602,7 @@ for (const mode of ['double', 'single']) {
     await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText('目录 1/2')
     await contents.getByRole('button', { name: '跳转至第 3 页：第二章：AI Agent 的工作原理', exact: true }).click()
     await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/3(?:–4)?\s*\/\s*16/)
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
     if (mode === 'double') await expect(page.getByRole('region', { name: '后环衬', exact: true })).toBeVisible()
   })
@@ -1643,7 +1709,7 @@ for (const mode of ['double', 'single']) {
       if (side === 'front') {
         await cover.click()
         await expect(page.getByRole('button', { name: '下一页', exact: true })).toBeEnabled()
-        await page.keyboard.press('End')
+        await page.locator('[data-interactive-book]').press('End')
         await page.getByRole('button', { name: '翻到封底', exact: true }).click()
       }
     }
@@ -1666,7 +1732,7 @@ for (const mode of ['double', 'single']) {
     await expectSameCanvas()
     await expect(mesh).toHaveAttribute('data-book-mesh-active', 'false')
     await expect(mesh).toHaveCSS('opacity', '0')
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await page.getByRole('button', { name: '翻到封底', exact: true }).click()
     await expect(mesh).toHaveAttribute('data-book-mesh-active', 'true')
     await expectSameCanvas()
@@ -1685,7 +1751,7 @@ for (const mode of ['double', 'single']) {
     )
     await updateBookDesign(page, 'components-stateless-interactivebook--default', { frontCover: { style: 'classic' } })
     await expect(page.locator('.bookFlipStage')).toBeVisible()
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     const snapshot = page.locator('.bookFlipStage [data-book-back-snapshot]')
     await expect
       .poll(() => snapshot.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
@@ -1817,12 +1883,12 @@ for (const mode of ['double', 'single']) {
     }
     await page.getByRole('button', { name: '跳转至第 3 页：第二章：AI Agent 的工作原理', exact: true }).click()
     await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/3(?:–4)?\s*\/\s*16/)
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('button', { name: '返回目录', exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: '封底内页' })).toContainText('阅读示例版')
     await page.getByRole('button', { name: '返回目录', exact: true }).click()
     await expect(page.getByRole('button', { name: '跳转至第 1 页：第一章：AI Agent 简介' })).toBeVisible()
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await page.getByRole('button', { name: '翻到封底', exact: true }).click()
     await page.getByRole('button', { name: /点击返回.*末页/ }).click()
     await page.getByRole('button', { name: '从头阅读', exact: true }).click()
@@ -1849,7 +1915,7 @@ for (const mode of ['double', 'single']) {
     await frontEndpaper.getByRole('button', { name: '进入目录' }).click()
     await page.getByRole('button', { name: /跳转至第 .*第二章：AI Agent 的工作原理/ }).click()
     await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/3(?:–4)?\s*\/\s*16/)
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     const rearInside = page.getByRole('region', { name: '封底内页', exact: true })
     const rearEndpaper = page.getByRole('region', { name: '后环衬', exact: true })
     await expect(rearInside.getByRole('heading', { name: '技术阅读文库' })).toBeVisible()
@@ -1927,13 +1993,52 @@ test('reading rims and paper layers meet at the binding on the first, middle and
   await page.getByRole('button', { name: '跳转至第 9 页：第五章：AI Agent 的挑战', exact: true }).click()
   await expect(page.getByRole('group', { name: '书籍阅读控制' })).toContainText(/9–10\s*\/\s*16/)
   await checkBinding()
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await expect(page.getByRole('button', { name: '从头阅读', exact: true })).toBeVisible()
   await checkBinding()
 })
 
 test.describe('InteractiveBook touch reading', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('cover swipes scroll, rotate horizontally or freely, and a fresh tap opens the book', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/iframe.html?id=components-stateless-interactivebook--default&viewMode=story')
+    const cover = page.locator('[data-book-cover-trigger]')
+    const surface = page.locator('[data-book-preview-surface]')
+    const freeRotation = page.getByRole('button', { name: '自由旋转', exact: true })
+    await expect(cover).toBeVisible()
+    await expect(cover).toHaveCSS('touch-action', 'pan-y pinch-zoom')
+    const pitch = await surface.evaluate((el) => getComputedStyle(el).getPropertyValue('--book-preview-pitch'))
+    const yaw = await surface.evaluate((el) => getComputedStyle(el).getPropertyValue('--book-preview-yaw'))
+    const client = await page.context().newCDPSession(page)
+    const drag = async (dx: number, dy: number) => {
+      await cover.scrollIntoViewIfNeeded()
+      const bounds = (await cover.boundingBox())!
+      const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+      await swipe(client, center, { x: center.x + dx, y: center.y + dy })
+    }
+    await cover.scrollIntoViewIfNeeded()
+    const initialScroll = await page.evaluate(() => window.scrollY)
+    await drag(2, -90)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(initialScroll)
+    await expect(surface).toHaveCSS('--book-preview-pitch', pitch)
+    await expect(surface).toHaveCSS('--book-preview-yaw', yaw)
+
+    await drag(60, 6)
+    await expect(surface).not.toHaveCSS('--book-preview-yaw', yaw)
+    await expect(surface).toHaveCSS('--book-preview-pitch', pitch)
+    await freeRotation.tap()
+    await expect(freeRotation).toHaveAttribute('aria-pressed', 'true')
+    await drag(0, -50)
+    await expect(surface).not.toHaveCSS('--book-preview-pitch', pitch)
+    await freeRotation.tap()
+    await expect(cover).toHaveCSS('touch-action', 'pan-y pinch-zoom')
+    await cover.tap()
+    await expect(page.locator('[data-interactive-book]')).toHaveAttribute('data-book-view', 'pages')
+    await client.detach()
+  })
 
   test('a narrow hardcover keeps the pastedown accessible while long flap copy is clipped', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -1955,7 +2060,7 @@ test.describe('InteractiveBook touch reading', () => {
     await expect(page.getByRole('heading', { name: '山海书房', exact: true })).toBeVisible()
     await page.getByRole('button', { name: '进入目录', exact: true }).tap()
     await expect(page.getByRole('button', { name: '跳转至第 1 页：第一章 山行', exact: true })).toBeVisible()
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('region', { name: '后勒口', exact: true })).toBeVisible()
     await expectBindingToFit(page)
   })
@@ -1975,7 +2080,7 @@ test.describe('InteractiveBook touch reading', () => {
       await checkPage('封面内页')
       await page.getByRole('button', { name: '下一页', exact: true }).tap()
       await checkPage('前环衬')
-      await page.keyboard.press('End')
+      await page.locator('[data-interactive-book]').press('End')
       await checkPage('封底内页')
       await page.getByRole('button', { name: '上一页', exact: true }).tap()
       await checkPage('后环衬')
@@ -2030,7 +2135,7 @@ for (const mode of ['double', 'single']) {
       .locator('[inert] [data-book-matter="colophon"] [data-book-flow-content]')
       .first()
       .textContent()
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
     const parts = new Map<number, string>()
     const publicationParts = new Map<number, string>()
@@ -2214,7 +2319,7 @@ test('reflow preserves the source chapter and updates its contents destination',
   await expect.poll(() => page.locator('.bookFlipStage > [data-density]').count()).toBeGreaterThan(previousPageCount)
   await expect(source).toHaveAttribute('data-book-source-face', '3')
   await expect(page.locator('[data-book-pagination-ready="true"]')).toHaveCount(1)
-  await page.keyboard.press('Home')
+  await page.locator('[data-interactive-book]').press('Home')
   await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
   await page.getByRole('button', { name: '进入目录', exact: true }).click()
   // The narrow viewport splits the table of contents into one chapter per page.
@@ -2239,7 +2344,7 @@ test('preparing the back cover preserves the upright front preview after closing
     .toBuffer()
   await page.getByRole('button', { name: /拖动旋转封面或点击打开/ }).click()
   await expect(page.getByRole('button', { name: '合上书籍', exact: true })).toBeVisible()
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await expect(page.locator('.bookFlipStage [data-book-back-snapshot]')).toHaveCount(1)
   await page.getByRole('button', { name: '合上书籍', exact: true }).click()
   await expect(mesh).toBeVisible()
@@ -2265,7 +2370,7 @@ for (const mode of ['single', 'double']) {
       `/iframe.html?id=components-stateless-interactivebook--default&viewMode=story&args=mode:${mode};defaultOpen:true`
     )
     await expect(page.locator('[data-book-mesh-ready="true"]')).toHaveCount(1)
-    await page.keyboard.press('End')
+    await page.locator('[data-interactive-book]').press('End')
     await expect(page.getByRole('button', { name: '翻到封底', exact: true })).toBeVisible()
     await page.getByRole('button', { name: '合上书籍', exact: true }).click()
     await expect(page.locator('[data-cover-turning]')).toHaveCount(1)
@@ -2363,7 +2468,7 @@ test('both PDF covers reach the case rim at the hinge and fore-edge', async ({ p
   )
   const book = page.locator('[data-book-pagination-ready="true"]')
   for (const side of ['front', 'back']) {
-    if (side === 'back') await page.keyboard.press('End')
+    if (side === 'back') await page.locator('[data-interactive-book]').press('End')
     const snapshot = book.locator(`.bookFlipStage [data-book-${side}-snapshot]`)
     await expect(snapshot).toHaveAttribute('src', /^data:image/)
     await expect(book.locator('[data-book-animating]')).toHaveCount(0)
@@ -2418,25 +2523,25 @@ test('optional reading guides preserve mixed spreads and keyboard navigation to 
   })
 
   // Without a guide, a single contents page shares its spread with the first body face.
-  await expect(label).toHaveText('目录 1/1 · 1 / 4')
+  await expect(label).toHaveText('目录 1/1 · 1 / 3')
   await expect(visible.getByText('这本短篇手册支持正文、末页与封底之间的连续翻页。')).toBeVisible()
   await expect(page.getByRole('button', { name: '开始阅读', exact: true })).toHaveCount(0)
   await visible.getByRole('button', { name: '跳转至第 3 页：结束' }).click()
-  await expect(label).toHaveText('2–3 / 4')
+  await expect(label).toHaveText('2–3 / 3')
   await expect(visible.getByText('背面内容')).toBeVisible()
   await controls.getByRole('button', { name: '上一页' }).click()
-  await expect(label).toHaveText('目录 1/1 · 1 / 4')
+  await expect(label).toHaveText('目录 1/1 · 1 / 3')
 
   await updateBookDesign(page, storyId, { contents: false })
-  await expect(label).toHaveText('1–2 / 4')
+  await expect(label).toHaveText('1–2 / 3')
   await expect(visible.locator('[data-book-contents-page]')).toHaveCount(0)
-  await page.keyboard.press('End')
-  await expect(label).toHaveText('3–4 / 4')
+  await page.locator('[data-interactive-book]').press('End')
+  await expect(label).toHaveText('3 / 3')
   await expect(visible.getByText('最后一页后继续翻动，即可显示封底；也可以从封底返回阅读。')).toBeVisible()
   await controls.getByRole('button', { name: '翻到封底' }).click()
   await expect(label).toHaveText('封底')
   await controls.getByRole('button', { name: '上一页' }).click()
-  await expect(label).toHaveText('3–4 / 4')
+  await expect(label).toHaveText('3 / 3')
   await controls.getByRole('button', { name: '合上书籍' }).click()
   await expect(page.getByRole('button', { name: '打开《简短手册》', exact: true })).toBeVisible()
 })
@@ -2525,7 +2630,7 @@ test('PDF files render real pages with a local worker and no external worker set
   await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true)
   await expect(image).toBeVisible()
   await expect(page.locator('[data-book-animating]')).toHaveCount(0)
-  await page.keyboard.press('ArrowRight')
+  await page.locator('[data-interactive-book]').press('ArrowRight')
   const nextImage = page.locator('.bookFlipStage img[alt="第 3 页"]')
   await expect(nextImage).toBeVisible()
   await expect
@@ -2907,7 +3012,7 @@ for (const style of ['fold', 'rotate', 'slide']) {
     const position = await board.boundingBox()
     const stage = (await page.locator('.bookFlipStage').boundingBox())!
     if (style === 'fold') await page.mouse.click(stage.x + stage.width - 10, stage.y + stage.height - 22)
-    else await page.keyboard.press('ArrowRight')
+    else await page.locator('[data-interactive-book]').press('ArrowRight')
     await expect.poll(async () => (await stackHeights())[0]).toBeGreaterThan(before[0])
     await expect(book.locator('[data-book-animating]')).toHaveCount(0)
     const after = await stackHeights()
@@ -2943,7 +3048,7 @@ test('tilted endpapers keep a flat pastedown, matching outer corners and the sho
   }
   for (const side of ['left', 'right']) {
     if (side === 'right') {
-      await page.keyboard.press('End')
+      await page.locator('[data-interactive-book]').press('End')
       await expect(page.getByRole('region', { name: '封底内页', exact: true })).toBeVisible()
     }
     await expect(root.locator('[data-book-animating]')).toHaveCount(0)
@@ -2978,7 +3083,7 @@ for (const side of ['left', 'right']) {
     const front = side === 'left'
     if (!front) {
       await expect(book).toBeVisible()
-      await page.keyboard.press('End')
+      await page.locator('[data-interactive-book]').press('End')
     }
     await expect(book.locator('[data-book-preview-surface]')).toHaveAttribute('data-open-hard-side', side)
     await expect(book.locator('[data-book-animating]')).toHaveCount(0)
@@ -3021,10 +3126,10 @@ test('peeling the last corner reveals just the pastedown under it and keeps the 
   const stage = book.locator('.bookFlipStage')
   const wrapper = book.locator('[data-book-preview-surface]')
   await expect(stage).toBeVisible()
-  await page.keyboard.press('End')
+  await page.locator('[data-interactive-book]').press('End')
   await expect(wrapper).toHaveAttribute('data-open-hard-side', 'right')
   await expect(wrapper).not.toHaveAttribute('data-book-animating')
-  await page.keyboard.press('ArrowLeft')
+  await page.locator('[data-interactive-book]').press('ArrowLeft')
   await expect(wrapper).not.toHaveAttribute('data-open-hard-side')
   await expect(wrapper).not.toHaveAttribute('data-book-animating')
   const { x, y, width, height } = (await stage.boundingBox())!
@@ -3046,7 +3151,7 @@ test('peeling the last corner reveals just the pastedown under it and keeps the 
   await page.mouse.move(5, 5)
   await expect(flap).toHaveCount(0)
   await expect(cut).toBeVisible()
-  await page.keyboard.press('ArrowRight')
+  await page.locator('[data-interactive-book]').press('ArrowRight')
   await expect(wrapper).toHaveAttribute('data-open-hard-side', 'right')
   await expect(wrapper).not.toHaveAttribute('data-book-animating')
   await expect(cut).toBeHidden()
@@ -3060,7 +3165,7 @@ test('the suspended leaf clears the gutter before settling into the sewing', asy
   const book = page.locator('[data-book-pagination-ready="true"]')
   const stage = book.locator('.bookFlipStage')
   await expect(stage).toBeVisible()
-  await page.keyboard.press('ArrowRight')
+  await page.locator('[data-interactive-book]').press('ArrowRight')
   await expect(book.locator('.bookFlipStage > [aria-hidden="false"] [data-book-matter="half-title"]')).toBeVisible()
   await expect(book.locator('[data-book-animating]')).toHaveCount(0)
   const { x, y, width, height } = (await stage.boundingBox())!
@@ -3276,10 +3381,10 @@ test('the curved head retains its margin above the copyright and contents and me
   const book = page.locator('[data-book-pagination-ready="true"]')
   const stage = book.locator('.bookFlipStage')
   const { x, y, width } = (await stage.boundingBox())!
-  await page.keyboard.press('ArrowRight')
+  await page.locator('[data-interactive-book]').press('ArrowRight')
   await expect(stage.locator('[aria-hidden="false"] [data-book-matter="half-title"]')).toBeVisible()
   for (const title of ['版权与出版信息', '目录']) {
-    await page.keyboard.press('ArrowRight')
+    await page.locator('[data-interactive-book]').press('ArrowRight')
     await expect(stage.locator('[aria-hidden="false"]').getByText(title, { exact: true })).toBeVisible()
     await expect(book.locator('[data-book-animating]')).toHaveCount(0)
     const edge = (await book.locator('[data-open-stack="right"] [data-open-fore-edge]').boundingBox())!

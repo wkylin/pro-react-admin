@@ -64,7 +64,7 @@ import * as Stories from './InteractiveBook.stories'
 
 需要与站点自己的设置面板共享状态时，传入受控 `readingSettings` 并监听 `onReadingSettingsChange`（参数为本次修改的字段）。工具栏的翻页样式、音效切换分别通过 `onPageTurnStyleChange`、`onSoundChange` 回传；减少动画由公开 `reducedMotion` prop 控制，并与系统 `prefers-reduced-motion` 叠加。
 
-`readingSettingsExtra` 可把宿主专属设置（主题、范围、缩放、全屏、重置等）注入同一个设置面板，支持 ReactNode 或 `(context) => ReactNode`，`context` 提供 `{ close, textEnabled, paddingEnabled }`。宿主可用 `InteractiveBookHandle` 的 `openReadingSettings()` / `closeReadingSettings()` 控制面板，配合 `onReadingSettingsOpenChange` 同步状态；宿主触发按钮加上 `data-book-reading-settings-trigger="true"` 可避免 pointerdown 先关闭面板。
+`readingSettingsExtra` 可把宿主专属设置（主题、范围、缩放、全屏、重置等）注入同一个设置面板，支持 ReactNode 或 `(context) => ReactNode`，`context` 提供 `{ close, textEnabled, paddingEnabled }`。宿主可用 `InteractiveBookHandle` 的 `openReadingSettings()` 和 `closeReadingSettings()` 控制面板，并通过 `onReadingSettingsOpenChange` 同步状态。从外部按钮打开时可调用 `ref.current?.openReadingSettings(event.currentTarget)`，指定关闭后接收焦点的按钮。给按钮加上 `data-book-reading-settings-trigger="true"` 可避免 pointerdown 提前关闭面板。
 
 ```tsx
 const [settings, setSettings] = useState({ fontSize: 18, align: 'left' })
@@ -453,7 +453,11 @@ design.backMatter 默认在正文后增加后记、版本记录、后环衬和�
 
 <Canvas of={Stories.LongBookMatter} />
 
-mode 支持 single/double/auto；auto 在窄屏或容器放不下完整双页时使用单页，并按可用宽度等比缩放。defaultOpen 设置初始开合，open/onClose 为受控交互；onPageChange 接收原始 pages 的条目索引；自动续页不会改变该回调的索引含义。可关闭导航、悬停卷角预览和音效。
+`mode="auto"` 在容器放不下双页时切到单页并等比缩放。`defaultOpen` 设置初始开合状态，宿主可用 `open` 和 `onClose` 控制开合。
+
+使用 `pages` 时，`page`、`defaultPage`、`ref.flipTo(index)` 和 `onPageChange(index)` 共用从 0 开始的数组索引。例如，`flipTo(1)` 定位到第二个条目的起始面。省略背面或调整字号产生续页，条目索引都保持稳定。要恢复到条目内的具体段落，可使用 `readingLocation`。对于图片和 PDF，原有 `page` 接口仍将连续的两面计为一个条目；可用 `flipToSource({ index, offset: 0 })` 按原始图片或 PDF 页定位。
+
+键盘焦点位于书籍内时，可用左右方向键翻页、Home 合书、End 跳至末页。通过封面开书后即可用方向键阅读。使用宿主按钮打开阅读设置时，按 Esc 会把焦点还给该按钮。
 
 书架预览可设置 `open={false}` 并传入 `onOpenRequest`：点击封面时交给调用方打开独立阅读层，预览保持合起；拖动旋转仍由组件处理。`showViewControls={false}` 只隐藏视角快捷按钮，保留拖动交互；`tilt` 和 `rotation` 设置预览的初始角度。阅读层不设置该回调即可使用默认的开书行为。
 
@@ -469,7 +473,7 @@ mode 支持 single/double/auto；auto 在窄屏或容器放不下完整双页时
 <Canvas of={Stories.HorizontalSpin360} />
 <Canvas of={Stories.CustomOpenTiltRange} />
 
-合起的书由独立封壳和内缩书芯组成，封板、书槽与书脊共用一套装订尺寸。圆脊曲率随厚度增加，方脊保持平直；天头与地脚可见真实编织堵头布，书背与书芯之间留出空隙。护封使用单独的薄纸几何，封壳与护封的六个表面在同一轮准备后一起呈现；取下护封保留原封壳图文。书脊过薄时不显示文字。无法使用 WebGL 时保留 CSS 封壳、纸边与装订细节。合起时可水平或垂直拖动封面或封底查看角度，也可用视角快捷按钮切换正面、3/4、书脊、封底和俯视；enable3DViewControls 默认 true，可关闭该交互。tilt 和 rotation 配置初始俯仰与侧转角，默认分别为 4° 和 24°。design.frontCover.style 支持插画、黑金精装、酒红皮革、金色插画书衣和橙白编辑风五种装帧；design.frontCover.layout 支持标准、居中和出版物排版。design.frontCover.imagePosition 可调整封面图片裁切位置；design.frontCover.label、design.frontCover.title、design.frontCover.subtitle、design.frontCover.content、design.frontCover.author 和 design.frontCover.publisher 可分别设置封面标签、标题、副标题、简介、作者与出版信息。design.frontCover.fontFamily、design.frontCover.titleSize、design.frontCover.titleColor、design.frontCover.textColor、design.frontCover.accentColor、design.frontCover.textAlign 和 design.frontCover.titleStyle 可继续微调字体、颜色、对齐方式与标题位置。design.spine.title 默认使用 bookTitle，可单独设置 design.spine.subtitle、design.spine.author、design.spine.color、design.spine.textColor 和 design.spine.accentColor；design.spine.style 可选 auto、smooth、ribbed、banded、ornate 或 minimal，设置书脊的光滑、压纹、横带、古典装饰或极简效果。design.frontCover.textured 可启用封面纸纹（默认 false），复用本地噪点资源。
+合起的书由独立封壳和内缩书芯组成，封板、书槽与书脊共用一套装订尺寸。圆脊曲率随厚度增加，方脊保持平直；天头与地脚可见真实编织堵头布，书背与书芯之间留出空隙。护封使用单独的薄纸几何，封壳与护封的六个表面在同一轮准备后一起呈现；取下护封保留原封壳图文。书脊过薄时不显示文字。无法使用 WebGL 时保留 CSS 封壳、纸边与装订细节。合书时，鼠标可沿两个方向拖动封面或封底。触屏默认横拖旋转、纵滑滚动、轻点开书或返回末页。在视角工具栏开启「自由旋转」后，可纵向拖动调整俯仰角，再次点按即可恢复页面滚动。`enable3DViewControls` 默认开启。视角预设包括正面、3/4、书脊、封底和俯视。tilt 和 rotation 配置初始俯仰与侧转角，默认分别为 4° 和 24°。design.frontCover.style 支持插画、黑金精装、酒红皮革、金色插画书衣和橙白编辑风五种装帧；design.frontCover.layout 支持标准、居中和出版物排版。design.frontCover.imagePosition 可调整封面图片裁切位置；design.frontCover.label、design.frontCover.title、design.frontCover.subtitle、design.frontCover.content、design.frontCover.author 和 design.frontCover.publisher 可分别设置封面标签、标题、副标题、简介、作者与出版信息。design.frontCover.fontFamily、design.frontCover.titleSize、design.frontCover.titleColor、design.frontCover.textColor、design.frontCover.accentColor、design.frontCover.textAlign 和 design.frontCover.titleStyle 可继续微调字体、颜色、对齐方式与标题位置。design.spine.title 默认使用 bookTitle，可单独设置 design.spine.subtitle、design.spine.author、design.spine.color、design.spine.textColor 和 design.spine.accentColor；design.spine.style 可选 auto、smooth、ribbed、banded、ornate 或 minimal，设置书脊的光滑、压纹、横带、古典装饰或极简效果。design.frontCover.textured 可启用封面纸纹（默认 false），复用本地噪点资源。
 
 内页使用项目内的翻页引擎：封面与封底按硬板翻动，内页按软纸折叠，书角跟随鼠标或手指移动，折线与投影实时变化，未越过书槽的拖拽会回弹。开合时装帧底板与居中位置跟随引擎的封面翻转进度，拖拽回弹时同步复位；展开后左右纸层与底边保持平齐。design.paper.thickness 设置纸张厚度（默认 28px，范围 6–64px），书脊曲率与默认订口留白会随厚度增加；design.frontCover.color 设置封面、书脊和封底的基础装帧颜色（未设置时随 design.frontCover.style 变化）。design.paper.padding 接受数字 px 值或 CSS padding 简写，可一次设置完整边距；未设置时，上下边距均约为书页宽度的 5.5%、外侧边距约 8%、装订侧约 10%，上下边距统一限制在 20–30px、外侧边距为 28–42px，订口在普通厚度为 34–50px、厚书至多 60px。design.paper.sidePadding 可分别设置水平外侧与书脊侧边距，例如 `{ outer: 28, gutter: 40 }`；数字按 px 处理，也可传入 CSS 长度。显式设置 design.paper.padding 时优先使用 design.paper.padding。design.paper.fontFamily 设置内页字体；design.paper.color、design.paper.textColor、design.paper.mutedColor 和 design.paper.ruleColor 分别设置纸张、正文、辅助文字和分隔线颜色。正文使用独立字号，避免嵌套样式连续缩小。触屏与减少动态效果模式使用静态透视，系统启用减少动态效果时关闭旋转过渡、卷角预览与翻页动画。
 

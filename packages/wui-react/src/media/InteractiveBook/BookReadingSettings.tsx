@@ -26,7 +26,7 @@ interface BookReadingSettingsProps {
   id: string
   values: BookReadingPreferences
   onChange: (patch: Partial<BookReadingPreferences>) => void
-  onClose: () => void
+  onClose: (restoreFocus?: boolean) => void
   triggerRef: RefObject<HTMLButtonElement | null>
   textEnabled: boolean
   paddingEnabled?: boolean
@@ -125,10 +125,7 @@ export function BookReadingSettingsPanel({
 }: BookReadingSettingsProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const close = useCallback(() => {
-    triggerRef.current?.focus({ preventScroll: true })
-    onClose()
-  }, [onClose, triggerRef])
+  const close = useCallback(() => onClose(true), [onClose])
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true })
   }, [])
@@ -140,7 +137,7 @@ export function BookReadingSettingsPanel({
       if (!contains(event.target)) onClose()
     }
     const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && contains(event.target)) {
+      if (!event.defaultPrevented && event.key === 'Escape' && contains(event.target)) {
         event.preventDefault()
         event.stopPropagation()
         close()
@@ -166,6 +163,12 @@ export function BookReadingSettingsPanel({
       data-book-reading-settings
       aria-labelledby={`${id}-title`}
       onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault()
+          event.stopPropagation()
+          close()
+          return
+        }
         // Let native radios and ranges handle their arrows without also turning the book.
         if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) event.stopPropagation()
       }}

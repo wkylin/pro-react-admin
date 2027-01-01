@@ -637,18 +637,25 @@
   border-radius: 5px;
   background: transparent;
   cursor: pointer;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   transform: translateX(-50%);
 }
 
 .rotatableCover {
   cursor: grab;
   user-select: none;
-  touch-action: none;
 
   &:active {
     cursor: grabbing;
   }
+}
+
+.freeTouchRotation {
+  touch-action: pinch-zoom;
+}
+
+.touchRotateControl {
+  display: none;
 }
 
 .angleControls {
@@ -681,6 +688,16 @@
   flex-wrap: nowrap;
   gap: 1px;
   padding-right: 12px;
+}
+
+@media (any-pointer: coarse) {
+  .touchRotateControl {
+    display: inline-block;
+  }
+
+  .container[data-book-jacket-rulers='true'] .angleControls {
+    flex-wrap: wrap;
+  }
 }
 
 .jacketTools {
@@ -2378,6 +2395,13 @@
   .navPage {
     font-size: 11px;
     letter-spacing: 0;
+  }
+
+  /* The reading pill is wider than 320px while the jacket label stays beside the switch. */
+  .navigation .jacketControl {
+    gap: 0;
+    padding-inline: 4px;
+    font-size: 0;
   }
 }
 

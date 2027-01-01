@@ -1,4 +1,4 @@
-import { createRef, useImperativeHandle, type ComponentProps } from 'react'
+import { createRef, useImperativeHandle, useState, type ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type PageFlipRenderer from './PageFlipRenderer'
 import type { HardcoverScene } from './HardcoverScene'
@@ -6,6 +6,7 @@ import type { InteractiveBookHandle } from './index'
 let flipProps: ComponentProps<typeof PageFlipRenderer>
 let meshProps: ComponentProps<typeof HardcoverScene>
 let requestedPage = 0
+let mockBodySliceLength = Infinity
 const closeCalls = jest.fn()
 const stopCalls = jest.fn()
 let enginePageOverride: number | null = null
@@ -46,7 +47,7 @@ jest.mock('./hardcoverEngine', () => ({
     },
   }),
 }))
-// jsdom has no text layout. Exercise the component/engine contract with one measured slice per source.
+// jsdom has no text layout. Tests can set a body slice length to model a smaller page.
 jest.mock('./bookPagination', () => {
   const actual = jest.requireActual('./bookPagination')
   return {
@@ -58,17 +59,25 @@ jest.mock('./bookPagination', () => {
       }>
     ) => ({
       parts: Object.fromEntries(
-        sources.map((source) => [
-          source.key,
-          [
-            {
-              start: 0,
-              end: actual.createContentTree(source.content).end,
-              content: source.content,
-              scale: 1,
-            },
-          ],
-        ])
+        sources.map((source) => {
+          const tree = actual.createContentTree(source.content)
+          if (source.key.startsWith('body-') && tree.end > mockBodySliceLength) {
+            const ranges = actual.paginateContent(
+              tree,
+              (start: number, end: number) => end - start <= mockBodySliceLength
+            )
+            return [
+              source.key,
+              ranges.map(([start, end]: [number, number]) => ({
+                start,
+                end,
+                content: actual.sliceContent(tree, start, end),
+                scale: 1,
+              })),
+            ]
+          }
+          return [source.key, [{ start: 0, end: tree.end, content: source.content, scale: 1 }]]
+        })
       ),
       measurement: null,
       ready: true,
@@ -89,6 +98,7 @@ const pages = [
   },
 ]
 beforeEach(() => {
+  mockBodySliceLength = Infinity
   closeCalls.mockClear()
   stopCalls.mockClear()
   enginePageOverride = null
@@ -217,6 +227,107 @@ test.each(['book-pending', 'book-ready', 'other-ready'] as const)(
     }
   }
 )
+test('only the focused book handles navigation shortcuts', async () => {
+  const { container } = render(
+    <>
+      <button>Host control</button>
+      <InteractiveBook pages={pages} defaultOpen />
+      <InteractiveBook pages={pages} defaultOpen />
+    </>
+  )
+  await screen.findAllByTestId('hardcover')
+  const books = container.querySelectorAll<HTMLElement>('[data-interactive-book]')
+  const host = screen.getByRole('button', { name: 'Host control' })
+  host.focus()
+  fireEvent.keyDown(host, { key: 'Home' })
+  expect(stopCalls).not.toHaveBeenCalled()
+  books[0].focus()
+  fireEvent.keyDown(books[0], { key: 'ArrowRight' })
+  expect(within(books[0]).getByTitle('下一页')).toBeDisabled()
+  expect(within(books[1]).getByTitle('下一页')).toBeEnabled()
+  books[1].focus()
+  fireEvent.keyDown(books[1], { key: 'ArrowRight' })
+  expect(within(books[1]).getByTitle('下一页')).toBeDisabled()
+})
+
+test('opening places focus in the book and closing returns it to the cover', async () => {
+  const { container } = render(<InteractiveBook pages={pages} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  const book = container.querySelector<HTMLElement>('[data-interactive-book]')!
+  const cover = screen.getByRole('button', { name: /点击打开/ })
+  cover.focus()
+  fireEvent.click(cover)
+  expect(book).toHaveFocus()
+  finishFlip(1)
+  fireEvent.keyDown(book, { key: 'Home' })
+  act(() => meshProps.onReady?.())
+  finishFlip(0)
+  expect(screen.getByRole('button', { name: /点击打开/ })).toHaveFocus()
+})
+
+test('an animated turn holds and restores focus to the page button', async () => {
+  const { container } = render(<InteractiveBook pages={pages} defaultOpen />)
+  await screen.findByTestId('hardcover')
+  const next = screen.getByTitle('下一页')
+  next.focus()
+  fireEvent.click(next)
+  expect(container.querySelector('[data-interactive-book]')).toHaveFocus()
+  finishFlip(3)
+  expect(next).toHaveFocus()
+})
+
+test('an instant return to the first spread leaves focus in the book when Previous becomes disabled', async () => {
+  const { container } = render(<InteractiveBook pages={pages} defaultOpen reducedMotion />)
+  await screen.findByTestId('hardcover')
+  finishFlip(3)
+  const previous = screen.getByTitle('上一页')
+  previous.focus()
+  finishFlip(1)
+  expect(previous).toBeDisabled()
+  expect(container.querySelector('[data-interactive-book]')).toHaveFocus()
+})
+
+test('settings return to their host trigger on dismissal, while outside focus stays put', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  render(
+    <>
+      <button onClick={() => ref.current?.openReadingSettings()}>Host settings</button>
+      <button>Other action</button>
+      <InteractiveBook ref={ref} pages={pages} defaultOpen />
+    </>
+  )
+  await screen.findByTestId('hardcover')
+  const host = screen.getByRole('button', { name: 'Host settings' })
+  host.focus()
+  fireEvent.click(host)
+  fireEvent.keyDown(screen.getByRole('button', { name: '关闭阅读设置' }), { key: 'Escape' })
+  expect(host).toHaveFocus()
+  fireEvent.click(host)
+  act(() => ref.current?.closeReadingSettings())
+  expect(host).toHaveFocus()
+  fireEvent.click(host)
+  const other = screen.getByRole('button', { name: 'Other action' })
+  act(() => other.focus())
+  expect(screen.queryByRole('dialog', { name: '阅读设置' })).not.toBeInTheDocument()
+  expect(other).toHaveFocus()
+})
+
+test('settings can return to an explicit opener after a pointer click without browser focus', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  render(
+    <>
+      <button onClick={(event) => ref.current?.openReadingSettings(event.currentTarget)}>Host settings</button>
+      <InteractiveBook ref={ref} pages={pages} defaultOpen />
+    </>
+  )
+  await screen.findByTestId('hardcover')
+  const host = screen.getByRole('button', { name: 'Host settings' })
+  fireEvent.click(host)
+  fireEvent.click(screen.getByRole('button', { name: '关闭阅读设置' }))
+  expect(host).toHaveFocus()
+})
+
 test('preview angle buttons can be hidden while the configured rotatable cover remains available', async () => {
   render(<InteractiveBook pages={pages} showViewControls={false} tilt={4} rotation={32} />)
   await screen.findByTestId('hardcover')
@@ -262,6 +373,41 @@ test('closed preview accepts arbitrary initial angles and dragging continues pas
   rerender(<InteractiveBook pages={pages} tilt={Number.NaN} rotation={Infinity} />)
   expect(meshProps.pitch).toBe(4)
   expect(meshProps.yaw).toBe(-24)
+})
+test('touch on a cover with hidden controls distinguishes a tap from a vertical drag or pinch', async () => {
+  const onOpen = jest.fn()
+  render(<InteractiveBook pages={pages} showViewControls={false} onOpenRequest={onOpen} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  const cover = screen.getByRole('button', { name: /拖动旋转封面/ })
+  const yaw = meshProps.yaw
+  const pitch = meshProps.pitch
+  const touch = (type: string, x: number, y: number, id = 1) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, {
+      pointerId: { value: id },
+      pointerType: { value: 'touch' },
+      isPrimary: { value: id === 1 },
+    })
+    fireEvent(cover, event)
+  }
+  touch('pointerdown', 10, 10)
+  touch('pointermove', 10, 24)
+  touch('pointermove', 80, 35)
+  touch('pointerup', 80, 35)
+  fireEvent.click(cover, { detail: 1 })
+  expect(onOpen).not.toHaveBeenCalled()
+  touch('pointerdown', 10, 10)
+  touch('pointerdown', 30, 10, 2)
+  touch('pointermove', 60, 10)
+  touch('pointercancel', 60, 10)
+  expect(meshProps.yaw).toBe(yaw)
+  expect(meshProps.pitch).toBe(pitch)
+  touch('pointerdown', 10, 10)
+  touch('pointermove', 16, 11)
+  touch('pointerup', 16, 11)
+  fireEvent.click(cover, { detail: 1 })
+  expect(onOpen).toHaveBeenCalledTimes(1)
 })
 test('a controlled closed preview does not report closing on mount', async () => {
   const onClose = jest.fn()
@@ -347,13 +493,15 @@ test('repeated close requests do not cancel the active closing animation', async
   act(() => meshProps.onReady?.())
   fireEvent.click(screen.getByTitle('合上书籍'))
   act(() => meshProps.onReady?.())
-  fireEvent.keyDown(window, {
+  const book = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  book.focus()
+  fireEvent.keyDown(book, {
     key: 'Escape',
   })
-  fireEvent.keyDown(window, {
+  fireEvent.keyDown(book, {
     key: 'Escape',
   })
-  fireEvent.keyDown(window, {
+  fireEvent.keyDown(book, {
     key: 'End',
   })
   expect(requestedPage).toBe(0)
@@ -383,10 +531,7 @@ test.each([false, true])('closing during opening reaches the front (controlled: 
       })
     )
   if (controlled) book.rerender(<InteractiveBook {...props} open={false} />)
-  else
-    fireEvent.keyDown(window, {
-      key: 'Escape',
-    })
+  else fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   expect(closeCalls).toHaveBeenCalledTimes(1)
   expect(stopCalls).not.toHaveBeenCalled()
   finishFlip(0)
@@ -2205,9 +2350,12 @@ test('the reading toolbar shows the slider and current angle without opening a p
     expect(slider).toHaveAttribute('aria-valuetext', `${value}°`)
     expect(screen.getByText(`${value}°`)).toBeVisible()
   }
+  slider.focus()
   fireEvent.keyDown(slider, { key: 'Home' })
   expect(stopCalls).not.toHaveBeenCalled()
-  fireEvent.keyDown(window, { key: 'Escape' })
+  const book = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  book.focus()
+  fireEvent.keyDown(book, { key: 'Escape' })
   expect(stopCalls).toHaveBeenCalledTimes(1)
 })
 
@@ -2549,4 +2697,142 @@ test('cover joint artwork option is passed through to the hardcover renderer', a
   render(<InteractiveBook pages={pages} design={{ spine: { jointArtwork: 'cover' } }} />)
   await screen.findByTestId('hardcover')
   expect(meshProps.spineJointArtwork).toBe('cover')
+})
+
+test('entry navigation counts omitted backs, explicit blank backs and reflowed text', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onPageChange = jest.fn()
+  const onReadingLocationChange = jest.fn()
+  const props = {
+    ref,
+    pages: [{ content: 'abcdefgh' }, { content: 'entry 2', backContent: null }, { content: 'third' }],
+    mode: 'single' as const,
+    defaultOpen: true,
+    defaultPage: 1,
+    design: { generatedPages: false },
+    onPageChange,
+    onReadingLocationChange,
+  }
+  const { rerender } = render(<InteractiveBook {...props} />)
+  await screen.findByTestId('hardcover')
+  expect(flipProps.startPage).toBe(2)
+  finishFlip(2)
+  expect(onPageChange).toHaveBeenLastCalledWith(1)
+  act(() => ref.current!.flipTo(2))
+  expect(requestedPage).toBe(4)
+  finishFlip(4)
+  expect(onPageChange).toHaveBeenLastCalledWith(2)
+  expect(onReadingLocationChange).toHaveBeenLastCalledWith({ index: 3, offset: 0 }, true)
+
+  mockBodySliceLength = 4
+  rerender(<InteractiveBook {...props} page={1} readingSettings={{ fontSize: 28 }} />)
+  const keys = flipProps.pages.map((page) => page.key)
+  expect(keys.slice(1, 8)).toEqual([
+    'page-0',
+    'page-0-cont-4',
+    'page-1',
+    'page-1-cont-4',
+    'page-2',
+    'page-3',
+    'page-3-cont-4',
+  ])
+  expect(requestedPage).toBe(3)
+  finishFlip(3)
+  finishFlip(4)
+  finishFlip(5)
+  expect(onPageChange.mock.calls).toEqual([[1], [2], [1]])
+  act(() => ref.current!.flipTo(2))
+  expect(requestedPage).toBe(6)
+})
+
+test('selecting either entry in the same spread reports the requested entry', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onPageChange = jest.fn()
+  render(
+    <InteractiveBook
+      ref={ref}
+      pages={[{ content: 'one' }, { content: 'two' }, { content: 'three' }]}
+      mode="double"
+      defaultOpen
+      defaultPage={1}
+      onPageChange={onPageChange}
+      design={{ generatedPages: false }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.startPage).toBe(1)
+  finishFlip(1)
+  expect(onPageChange).toHaveBeenLastCalledWith(1)
+  act(() => ref.current!.flipTo(0))
+  expect(onPageChange).toHaveBeenLastCalledWith(0)
+})
+
+test('image books keep two source faces per logical entry in single-page mode', async () => {
+  const ref = createRef<InteractiveBookHandle>()
+  const onPageChange = jest.fn()
+  render(
+    <InteractiveBook
+      ref={ref}
+      pageImages={['/1.png', '/2.png', '/3.png']}
+      mode="single"
+      defaultOpen
+      defaultPage={1}
+      onPageChange={onPageChange}
+      design={{ generatedPages: false }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  expect(flipProps.startPage).toBe(3)
+  finishFlip(3)
+  expect(onPageChange).toHaveBeenLastCalledWith(1)
+})
+
+test('defaultPage is used on the first cover opening and gives way to the front matter on reopening', async () => {
+  render(
+    <InteractiveBook
+      pages={[{ content: 'one' }, { content: 'two' }, { content: 'three' }]}
+      mode="single"
+      defaultPage={2}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  const openCover = () => fireEvent.click(screen.getByRole('button', { name: /点击打开/ }))
+  openCover()
+  const third = flipProps.pages.findIndex((part) => part.key === 'page-2')
+  expect(requestedPage).toBe(third)
+  expect(flipProps.startPage).toBe(third)
+  finishFlip(0)
+  act(() => meshProps.onReady?.())
+  openCover()
+  expect(flipProps.startPage).toBe(1)
+})
+
+test('a controlled host receives only the distant requested entry when it echoes page changes', async () => {
+  const onPageChange = jest.fn()
+  function ControlledBook() {
+    const [page, setPage] = useState(0)
+    return (
+      <>
+        <button onClick={() => setPage(3)}>第四条</button>
+        <InteractiveBook
+          defaultOpen
+          page={page}
+          mode="single"
+          design={{ generatedPages: false }}
+          pages={[{ content: 'one' }, { content: 'two' }, { content: 'three' }, { content: 'four' }]}
+          onPageChange={(next: number) => {
+            onPageChange(next)
+            setPage(next)
+          }}
+        />
+      </>
+    )
+  }
+  render(<ControlledBook />)
+  await screen.findByTestId('hardcover')
+  expect(onPageChange).toHaveBeenLastCalledWith(0)
+  fireEvent.click(screen.getByText('第四条'))
+  expect(flipProps.startPage).toBe(4)
+  expect(onPageChange.mock.calls).toEqual([[0], [3]])
 })

@@ -246,7 +246,7 @@ export const PirateAtlas: Story = {
             pageBackground
           ),
           contentsEnd: '#243633',
-          textEnd: pageBackground(harborReunion),
+          textEnd: pageBackground(backCover),
           afterword: pageBackground(afterwordSunset),
           colophon: [colophonJournal, colophonSextant].map(pageBackground),
         },

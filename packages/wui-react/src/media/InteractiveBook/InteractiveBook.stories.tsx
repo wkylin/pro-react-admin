@@ -474,7 +474,9 @@ function ControlledReadingSettingsExample(args: InteractiveBookProps) {
         <button
           type="button"
           data-book-reading-settings-trigger="true"
-          onClick={() => (open ? ref.current?.closeReadingSettings() : ref.current?.openReadingSettings())}
+          onClick={(event) =>
+            open ? ref.current?.closeReadingSettings() : ref.current?.openReadingSettings(event.currentTarget)
+          }
         >
           {open ? '关闭组件设置' : '打开组件设置'}
         </button>
