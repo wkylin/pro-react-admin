@@ -2,7 +2,7 @@
 
 这份手册面向第一次接触 Pro React Admin 的使用者。读完后应能判断这套工程是否符合自己的项目，启动对应应用，理解构建、配置和部署方式，并在现有底座上生成一套可继续扩展的工程。
 
-当前仓库版本为 [`7.3.0`](releases/v7.3.0.md)。公开演示见 [https://pro-react-admin.vercel.app](https://pro-react-admin.vercel.app)。更细的专题说明仍以各专项文档为准。命令、端口和环境变量清单见[项目实现参考](reference/PROJECT_REFERENCE.md)。
+当前仓库版本为 [`7.4.0`](releases/v7.4.0.md)。公开演示见 [https://pro-react-admin.vercel.app](https://pro-react-admin.vercel.app)。更细的专题说明仍以各专项文档为准。命令、端口和环境变量清单见[项目实现参考](reference/PROJECT_REFERENCE.md)。
 
 ## 文档用途
 

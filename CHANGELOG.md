@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.4.0](docs/releases/v7.4.0.md) (2027-01-02)
+
+### Features
+
+- Add closed InteractiveBook presentation and `InteractiveBookScene`, so several closed books can share one WebGL scene with independent 3D position, orientation, click, and drag.
+
+### Bug Fixes
+
+- Keep a single open InteractiveBook handling reader shortcuts when focus stays in a host region outside the book.
+
 ## [7.3.0](docs/releases/v7.3.0.md) (2026-12-29)
 
 ### Features
