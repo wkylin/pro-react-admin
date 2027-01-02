@@ -8,6 +8,7 @@ import InteractiveBook, {
   type InteractiveBookProps,
   type InteractiveBookHandle,
 } from './index'
+import InteractiveBookScene from './InteractiveBookScene'
 import { matterLabels } from './BookMatter'
 import AiCover from '@assets/images/ai-cover.webp'
 import hardcoverDemo from './hardcoverDemo.module.less'
@@ -2099,4 +2100,94 @@ export const KeyboardScope: Story = {
     ...Default.args,
     pages: bookPages.slice(0, 2),
   },
+}
+
+const closedDesign = (title: string, color: string, thickness: number) => ({
+  frontCover: { title, color },
+  spine: { title, color, textColor: '#f4efe4' },
+  binding: { overhang: 0, boardThickness: 1, jointWidth: 3, spine: 'flat' as const, ribbon: false },
+  paper: { thickness },
+})
+
+function ClosedBookSceneDemo() {
+  const [picked, setPicked] = useState('未选择')
+  const [poses, setPoses] = useState<Record<string, { x: number; y: number; z: number }>>({
+    'spine-a': { x: 0, y: 90, z: 0 },
+    'cover-b': { x: 0, y: 18, z: 0 },
+    'stack-c': { x: -86, y: 8, z: 6 },
+    'stack-d': { x: -86, y: -4, z: -8 },
+  })
+  const turn = (id: string) => (orientation: { x: number; y: number; z: number }) => {
+    setPoses((current) => ({ ...current, [id]: orientation }))
+  }
+  return (
+    <div>
+      <p data-picked-book style={{ margin: '0 0 8px', color: '#d7dde2' }}>
+        当前选中：{picked}
+      </p>
+      <div style={{ width: 860, height: 460, background: '#1b2329' }}>
+        <InteractiveBookScene cameraPitch={22}>
+          <InteractiveBook
+            closed
+            bookId="spine-a"
+            bookTitle="潮线手记"
+            width={168}
+            height={248}
+            flatSpine
+            pivot="binding"
+            position={{ x: -250, y: -10, z: 0 }}
+            orientation={poses['spine-a']}
+            onBookClick={() => setPicked('潮线手记')}
+            onOrientationChange={turn('spine-a')}
+            design={closedDesign('潮线手记', '#2e3d44', 22)}
+          />
+          <InteractiveBook
+            closed
+            bookId="cover-b"
+            bookTitle="夜航图"
+            width={168}
+            height={248}
+            flatSpine
+            pivot="binding"
+            position={{ x: -70, y: 0, z: 24 }}
+            orientation={poses['cover-b']}
+            onBookClick={() => setPicked('夜航图')}
+            onOrientationChange={turn('cover-b')}
+            design={closedDesign('夜航图', '#70282d', 26)}
+          />
+          <InteractiveBook
+            closed
+            bookId="stack-c"
+            bookTitle="石阶"
+            width={168}
+            height={248}
+            flatSpine
+            position={{ x: 190, y: -78, z: 0 }}
+            orientation={poses['stack-c']}
+            onBookClick={() => setPicked('石阶')}
+            onOrientationChange={turn('stack-c')}
+            design={closedDesign('石阶', '#1f4d45', 18)}
+          />
+          <InteractiveBook
+            closed
+            bookId="stack-d"
+            bookTitle="潮汐"
+            width={168}
+            height={248}
+            flatSpine
+            position={{ x: 214, y: -52, z: 16 }}
+            orientation={poses['stack-d']}
+            onBookClick={() => setPicked('潮汐')}
+            onOrientationChange={turn('stack-d')}
+            design={closedDesign('潮汐', '#3d4f6f', 16)}
+          />
+        </InteractiveBookScene>
+      </div>
+    </div>
+  )
+}
+
+export const ClosedBookScene: Story = {
+  name: '合上的书与共用场景',
+  render: () => <ClosedBookSceneDemo />,
 }

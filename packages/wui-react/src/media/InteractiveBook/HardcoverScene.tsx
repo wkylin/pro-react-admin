@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Component, memo, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   BufferGeometry,
   BoxGeometry,
@@ -527,7 +527,7 @@ function makeHeadbands(width: number, height: number, depth: number, binding: Re
   return geometry
 }
 
-function HardcoverModel({
+function HardcoverModelView({
   groupRef,
   width,
   height,
@@ -547,7 +547,13 @@ function HardcoverModel({
   jacketTopLive,
   pitch,
   yaw,
+  roll = 0,
   dragging,
+  immediate = false,
+  flatSpine = false,
+  pivot = 'center',
+  cameraDistance = CAMERA_DISTANCE,
+  liveOrientation,
   turningToFront,
   frontYaw,
   onTurnComplete,
@@ -570,6 +576,12 @@ function HardcoverModel({
   | 'frontYaw'
   | 'onTurnComplete'
 > & {
+  roll?: number
+  immediate?: boolean
+  flatSpine?: boolean
+  pivot?: 'center' | 'binding'
+  cameraDistance?: number
+  liveOrientation?: RefObject<{ x: number; y: number; z: number } | null>
   groupRef: RefObject<Group | null>
   frontCanvas: HTMLCanvasElement | null
   backCanvas: HTMLCanvasElement | null
@@ -599,7 +611,7 @@ function HardcoverModel({
   const frontTexture = useCanvasTexture(frontCanvas)
   const backTexture = useCanvasTexture(backCanvas)
   const spineTexture = useCanvasTexture(spineCanvas)
-  const { boardThickness, overhang, bindingCurve, paperInset, ribbon } = binding
+  const { boardThickness, overhang, bindingCurve, paperInset, ribbon, jointWidth } = binding
   const [foreEdgeArtwork, setForeEdgeArtwork] = useState<{ src: string; image: HTMLImageElement } | null>(null)
   useEffect(() => {
     if (!foreEdgeImage) return
@@ -659,22 +671,37 @@ function HardcoverModel({
         toneMapped: false,
         side: DoubleSide,
       }),
-      new MeshStandardMaterial({
-        map: spineTexture,
-        color: spineTexture ? '#fff' : coverColor,
-        roughness: 0.92,
-        metalness: 0,
-        side: DoubleSide,
-      }),
-      new MeshStandardMaterial({
-        map: spineJointArtwork === 'cover' ? frontTexture : spineTexture,
-        color:
-          spineJointArtwork === 'cover' ? (frontTexture ? '#fff' : coverColor) : spineTexture ? '#fff' : spineColor,
-        roughness: 0.92,
-        side: DoubleSide,
-      }),
+      flatSpine
+        ? new MeshBasicMaterial({
+            map: spineTexture,
+            color: spineTexture ? '#fff' : coverColor,
+            toneMapped: false,
+            side: DoubleSide,
+          })
+        : new MeshStandardMaterial({
+            map: spineTexture,
+            color: spineTexture ? '#fff' : coverColor,
+            roughness: 0.92,
+            metalness: 0,
+            side: DoubleSide,
+          }),
+      flatSpine
+        ? new MeshBasicMaterial({
+            map: spineJointArtwork === 'cover' ? frontTexture : spineTexture,
+            color:
+              spineJointArtwork === 'cover' ? (frontTexture ? '#fff' : coverColor) : spineTexture ? '#fff' : spineColor,
+            toneMapped: false,
+            side: DoubleSide,
+          })
+        : new MeshStandardMaterial({
+            map: spineJointArtwork === 'cover' ? frontTexture : spineTexture,
+            color:
+              spineJointArtwork === 'cover' ? (frontTexture ? '#fff' : coverColor) : spineTexture ? '#fff' : spineColor,
+            roughness: 0.92,
+            side: DoubleSide,
+          }),
     ],
-    [coverColor, spineColor, frontTexture, backTexture, spineTexture, spineJointArtwork]
+    [coverColor, spineColor, frontTexture, backTexture, spineTexture, spineJointArtwork, flatSpine]
   )
   useEffect(() => () => coverMaterials.forEach((material) => material.dispose()), [coverMaterials])
 
@@ -737,15 +764,16 @@ function HardcoverModel({
 
   const targetPitch = -pitch * DEG
   const targetYaw = yaw * DEG
+  const targetRoll = roll * DEG
   useEffect(() => {
     const group = groupRef.current
     if (!group) return
     if (!initializedRef.current) {
-      group.rotation.set(targetPitch, targetYaw, 0, 'XYZ')
+      group.rotation.set(targetPitch, targetYaw, targetRoll, 'XYZ')
       initializedRef.current = true
     }
     invalidate()
-  }, [targetPitch, targetYaw, invalidate, groupRef])
+  }, [targetPitch, targetYaw, targetRoll, invalidate, groupRef])
 
   useEffect(() => {
     if (!turningToFront) {
@@ -783,13 +811,20 @@ function HardcoverModel({
     }
     // A demand-rendered scene can resume after seconds of idle time.
     // Treat that first frame as an animation frame, not time to skip through.
-    const factor = dragging ? 1 : 1 - Math.exp(-6 * Math.min(delta, 1 / 30))
-    const pitchDelta = dragging ? targetPitch - group.rotation.x : shortestAngleDelta(targetPitch, group.rotation.x)
-    const yawDelta = dragging ? targetYaw - group.rotation.y : shortestAngleDelta(targetYaw, group.rotation.y)
+    const live = liveOrientation?.current
+    const livePitch = live ? -live.x * DEG : targetPitch
+    const liveYaw = live ? live.y * DEG : targetYaw
+    const liveRoll = live ? live.z * DEG : targetRoll
+    const snap = dragging || immediate || Boolean(live)
+    const factor = snap ? 1 : 1 - Math.exp(-6 * Math.min(delta, 1 / 30))
+    const pitchDelta = snap ? livePitch - group.rotation.x : shortestAngleDelta(livePitch, group.rotation.x)
+    const yawDelta = snap ? liveYaw - group.rotation.y : shortestAngleDelta(liveYaw, group.rotation.y)
+    const rollDelta = snap ? liveRoll - group.rotation.z : shortestAngleDelta(liveRoll, group.rotation.z)
     group.rotation.x += pitchDelta * factor
     group.rotation.y += yawDelta * factor
+    group.rotation.z += rollDelta * factor
     group.position.y = 0
-    if (Math.abs(pitchDelta) > 0.001 || Math.abs(yawDelta) > 0.001) state.invalidate()
+    if (Math.abs(pitchDelta) > 0.001 || Math.abs(yawDelta) > 0.001 || Math.abs(rollDelta) > 0.001) state.invalidate()
   })
 
   const innerLeft = getBindingLeft(width, binding) + 2
@@ -850,54 +885,60 @@ function HardcoverModel({
   // The model already includes the board overhang. Only undo the camera's
   // magnification at the outside face, so its snapshot reaches the same
   // head, tail and fore-edge as the open case on both sides of the hinge.
-  const projectionScale = 1 - (depth / 2 + boardThickness) / CAMERA_DISTANCE
+  const projectionScale = 1 - (depth / 2 + boardThickness) / cameraDistance
+  // The front board's left edge, so a shelf can turn the book around its binding.
+  const bindingX = -width / 2 - jointWidth / 2 + binding.spineShoulder + jointWidth
 
   return (
     <group ref={groupRef} scale={[projectionScale, projectionScale, 1]}>
-      <mesh geometry={geometry} material={coverMaterials} />
-      {jacketGeometry && jacketCanvases && (
-        <mesh
-          geometry={jacketGeometry}
-          position={[0, (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0), 0]}
-          material={jacketMaterials}
-        />
-      )}
-      {jacketCanvases &&
-        ([1, -1] as const)
-          .filter((side) => (side === 1 ? jacketCanvases.frontFlapCustom : jacketCanvases.backFlapCustom))
-          .map((side) => (
-            <mesh
-              key={side}
-              position={[
-                right + JACKET_CLEARANCE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
-                (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0),
-                side * (depth / 2 - 0.38),
-              ]}
-              material={jacketMaterials[side === 1 ? 6 : 7]}
-            >
-              <planeGeometry args={[width * jacketCanvases.flapWidth, jacketShellHeight ?? 0]} />
-            </mesh>
-          ))}
-      <mesh geometry={paperGeometry} position={[paperCenter, 0, 0]} material={paperMaterials} />
-      {headbandGeometry && (
-        <mesh geometry={headbandGeometry}>
-          <meshStandardMaterial vertexColors roughness={1} />
-        </mesh>
-      )}
-      {ribbon && ribbonGeometry && (
-        <mesh position={[innerLeft + 7, 0, depth * 0.2]} geometry={ribbonGeometry}>
-          <meshStandardMaterial
-            map={ribbonTexture}
-            color={ribbonTexture ? '#fff' : ribbon.color}
-            transparent={Boolean(ribbonTexture)}
-            roughness={0.9}
-            side={DoubleSide}
+      <group position={pivot === 'binding' ? [-bindingX, 0, 0] : [0, 0, 0]}>
+        <mesh geometry={geometry} material={coverMaterials} />
+        {jacketGeometry && jacketCanvases && (
+          <mesh
+            geometry={jacketGeometry}
+            position={[0, (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0), 0]}
+            material={jacketMaterials}
           />
-        </mesh>
-      )}
+        )}
+        {jacketCanvases &&
+          ([1, -1] as const)
+            .filter((side) => (side === 1 ? jacketCanvases.frontFlapCustom : jacketCanvases.backFlapCustom))
+            .map((side) => (
+              <mesh
+                key={side}
+                position={[
+                  right + JACKET_CLEARANCE + 0.25 - (width * jacketCanvases.flapWidth) / 2,
+                  (height + 2 * overhang - (jacketShellHeight ?? 0)) / 2 - (jacketShellTop ?? 0),
+                  side * (depth / 2 - 0.38),
+                ]}
+                material={jacketMaterials[side === 1 ? 6 : 7]}
+              >
+                <planeGeometry args={[width * jacketCanvases.flapWidth, jacketShellHeight ?? 0]} />
+              </mesh>
+            ))}
+        <mesh geometry={paperGeometry} position={[paperCenter, 0, 0]} material={paperMaterials} />
+        {headbandGeometry && (
+          <mesh geometry={headbandGeometry}>
+            <meshStandardMaterial vertexColors roughness={1} />
+          </mesh>
+        )}
+        {ribbon && ribbonGeometry && (
+          <mesh position={[innerLeft + 7, 0, depth * 0.2]} geometry={ribbonGeometry}>
+            <meshStandardMaterial
+              map={ribbonTexture}
+              color={ribbonTexture ? '#fff' : ribbon.color}
+              transparent={Boolean(ribbonTexture)}
+              roughness={0.9}
+              side={DoubleSide}
+            />
+          </mesh>
+        )}
+      </group>
     </group>
   )
 }
+
+export const HardcoverModel = memo(HardcoverModelView)
 
 export function HardcoverScene({
   width,

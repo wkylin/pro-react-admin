@@ -195,6 +195,32 @@ const bookRef = useRef<InteractiveBookHandle>(null)
 
 <Canvas of={Stories.SinglePageMode} />
 
+### 合上的书与共用场景
+
+`closed` 只渲染合上的精装书，不进入阅读。多本书放进 `InteractiveBookScene` 后共用一个 WebGL 场景，可以各自指定三维位置和朝向，也能叠放、平放或斜靠。组件负责识别点中的书并处理拖动旋转；点中之后是抽出、预览还是阅读，由调用方决定。没有 WebGL 时，场景改为平面书脊或封面。共用画布会等到每本可见的书都准备好再显示。暂时隐藏的书仍会预先绘制贴图，重新显示时共用画布保持可见。合上的书会留下 `[data-book-cover-face]`，用来测量当前封面位置；尺寸变化或贴图重绘期间，只要这本书仍可见，就继续保留上一次可用的封面位置。
+
+坐标单位是 px，Y 向上。`orientation.x` 是俯仰，`orientation.y` 是偏航，`orientation.z` 是侧倾。未传 `orientation` 时沿用 `tilt` 与 `rotation`，偏航为 `-rotation`。`cameraPitch` 为正时从上方看场景，用来展示平放和叠放。`interactionRoot` 把指针交给外层容器：画布不再挡住滚动，允许拖动的书在捕获阶段接管手势，其余手势仍由调用方处理。自定义 `closedFront`、`closedBack` 或 `closedSpine` 的内容变化时，同时更新 `closedArtworkKey`，合上的书会重新绘制贴图。
+
+```tsx
+import { InteractiveBook, InteractiveBookScene } from '@w.ui/wui-react/media'
+
+;<InteractiveBookScene style={{ width: 860, height: 460 }}>
+  <InteractiveBook
+    closed
+    bookId="a"
+    bookTitle="潮线手记"
+    position={{ x: -120, y: 0, z: 0 }}
+    orientation={{ x: 0, y: 90, z: 0 }}
+    pivot="binding"
+    flatSpine
+    onBookClick={() => select('a')}
+    onOrientationChange={(orientation) => save('a', orientation)}
+  />
+</InteractiveBookScene>
+```
+
+<Canvas of={Stories.ClosedBookScene} />
+
 ### 装帧与视角
 
 封面排版、材质、书脊与封底可以分别配置；下面的示例展示出版物排版与立体视角。
@@ -457,7 +483,7 @@ design.backMatter 默认在正文后增加后记、版本记录、后环衬和�
 
 使用 `pages` 时，`page`、`defaultPage`、`ref.flipTo(index)` 和 `onPageChange(index)` 共用从 0 开始的数组索引。例如，`flipTo(1)` 定位到第二个条目的起始面。省略背面或调整字号产生续页，条目索引都保持稳定。要恢复到条目内的具体段落，可使用 `readingLocation`。对于图片和 PDF，原有 `page` 接口仍将连续的两面计为一个条目；可用 `flipToSource({ index, offset: 0 })` 按原始图片或 PDF 页定位。
 
-键盘焦点位于书籍内时，可用左右方向键翻页、Home 合书、End 跳至末页。通过封面开书后即可用方向键阅读。使用宿主按钮打开阅读设置时，按 Esc 会把焦点还给该按钮。
+键盘焦点位于书籍内时，可用左右方向键翻页、Home 合书、End 跳至末页。页面上只有一本可键盘操作的打开书籍时，宿主区域保持焦点也可以翻页。通过封面开书后即可用方向键阅读。使用宿主按钮打开阅读设置时，按 Esc 会把焦点还给该按钮。
 
 书架预览可设置 `open={false}` 并传入 `onOpenRequest`：点击封面时交给调用方打开独立阅读层，预览保持合起；拖动旋转仍由组件处理。`showViewControls={false}` 只隐藏视角快捷按钮，保留拖动交互；`tilt` 和 `rotation` 设置预览的初始角度。阅读层不设置该回调即可使用默认的开书行为。
 

@@ -1,0 +1,67 @@
+.scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+
+  /* R3F writes pointer-events:auto inline on this wrapper. The scene host
+     receives the gesture, or lets it fall through to interactionRoot. */
+  pointer-events: none !important;
+}
+
+.canvas * {
+  pointer-events: none !important;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fallbackBook {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.sources {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  visibility: visible;
+  pointer-events: none;
+}
+
+.face {
+  position: relative;
+  overflow: hidden;
+  background: var(--book-color, #17213a);
+}
+
+.closedBook {
+  position: relative;
+  display: block;
+}
+
+.coverFace {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.standalone {
+  position: relative;
+  display: inline-block;
+}

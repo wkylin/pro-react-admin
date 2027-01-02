@@ -43,6 +43,7 @@ export type {
 } from './BookReadingSettings'
 import type { BookTurnSoundEvent } from './BookFlipEngine'
 import { loadHardcoverEngine } from './hardcoverEngine'
+import ClosedInteractiveBook from './ClosedInteractiveBook'
 import type { HardcoverSnapshot } from './HardcoverScene'
 import {
   BookBackCoverArtwork,
@@ -129,6 +130,8 @@ function usePrefersReducedMotion() {
   }, [])
   return reducedMotion
 }
+
+const keyboardBooks = new Set<HTMLElement>()
 
 function normalizeAngle(angle: number) {
   return ((((angle + 180) % 360) + 360) % 360) - 180
@@ -355,6 +358,46 @@ export interface InteractiveBookProps {
   onOpenRequest?: () => void
   /** 书籍关闭时的回调（用户点击关闭按钮时触发） */
   onClose?: () => void
+  /**
+   * 只渲染合上的精装书，不进入阅读，也不创建阅读器 DOM。
+   * 多本书应放进 InteractiveBookScene，共用一个 WebGL 场景。
+   */
+  closed?: boolean
+  /** 合上的书在场景中的编号，点击时由场景识别。 */
+  bookId?: string
+  /** 合上的书在场景中的位置，单位 px，Y 向上。默认场景中心。 */
+  position?: { x?: number; y?: number; z?: number }
+  /**
+   * 合上的书的三轴朝向，单位 deg。
+   * x 为俯仰，y 为偏航（0 封面朝向镜头，90 书脊朝向镜头），z 为侧倾。
+   * 未传时沿用 tilt 与 rotation，其中偏航为 -rotation。
+   */
+  orientation?: { x?: number; y?: number; z?: number }
+  /** 合上的书的旋转轴心。center 为书心，binding 为前封左侧书脊边。默认 center。 */
+  pivot?: 'center' | 'binding'
+  /** 合上的书的书脊使用不受光照的原色。默认 false。 */
+  flatSpine?: boolean
+  /** 合上的书立即跟随姿态，不做缓动。默认 false。 */
+  immediate?: boolean
+  /** 合上的书是否允许拖动旋转。默认跟随 enable3DViewControls。 */
+  enableDrag?: boolean
+  /** 合上的书暂时不绘制，但仍保留在场景中并预先准备贴图。 */
+  hidden?: boolean
+  /** 合上的书的自定义封面画面。 */
+  closedFront?: React.ReactNode
+  /** 合上的书的自定义封底画面。 */
+  closedBack?: React.ReactNode
+  /** 合上的书的自定义书脊画面。 */
+  closedSpine?: React.ReactNode
+  /**
+   * 自定义封面、封底或书脊画面变化时更新这个键，合上的书会重新绘制贴图。
+   * 默认画面会根据书名、封面图和装帧字段自动重绘。
+   */
+  closedArtworkKey?: string
+  /** 点击合上的书时通知调用方。未传时沿用 onOpenRequest。 */
+  onBookClick?: () => void
+  /** 拖动合上的书结束后汇报朝向。 */
+  onOrientationChange?: (orientation: { x: number; y: number; z: number }) => void
 }
 
 export interface InteractiveBookHandle {
@@ -868,6 +911,7 @@ function useImagePreloader(images: string[] | undefined, currentPageIndex: numbe
 }
 
 export default function InteractiveBook(props: InteractiveBookProps) {
+  if (props.closed) return <ClosedInteractiveBook {...props} closed />
   if (props.bookFile !== undefined && !props.pdfUrl) return <ArchiveReader source={props.bookFile} options={props} />
   return <BookReader {...props} />
 }
@@ -2048,25 +2092,28 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (!enableKeyboard || !isOpen || !hasContent) return
     const container = containerRef.current
     if (!container) return
+    keyboardBooks.add(container)
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
       if (
-        !(event.target instanceof Element) ||
-        event.target.closest('[data-interactive-book]') !== container ||
-        document.activeElement?.closest('[data-interactive-book]') !== container
-      )
-        return
-      if (
         event.defaultPrevented ||
-        event.target.closest(
-          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-book-reading-settings]'
-        )
+        (event.target instanceof Element &&
+          event.target.closest(
+            'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-book-reading-settings]'
+          ))
       )
         return
       const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
         .reverse()
         .find((element) => element.getClientRects().length && getComputedStyle(element).visibility === 'visible')
-      if (dialog && !dialog.contains(container)) return
+      const availableBooks = [...keyboardBooks].filter((book) => !dialog || dialog.contains(book))
+      if (!availableBooks.includes(container)) return
+      const focusedBook = availableBooks.find((book) => book.contains(document.activeElement))
+      const eventTarget = event.target
+      const targetBook =
+        eventTarget instanceof Element ? availableBooks.find((book) => book.contains(eventTarget)) : undefined
+      const selectedBook = focusedBook ?? targetBook ?? (availableBooks.length === 1 ? availableBooks[0] : undefined)
+      if (selectedBook !== container) return
       const actions: Record<string, () => void> = {
         ArrowLeft: keyboardRef.current.previousPage,
         ArrowRight: keyboardRef.current.nextPage,
@@ -2084,7 +2131,10 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      keyboardBooks.delete(container)
+    }
   }, [enableKeyboard, isOpen, hasContent, soundEnabled, bookAudio])
 
   const controlledFace = controlledPage === undefined ? undefined : resolveEntryFace(controlledPage)

@@ -227,6 +227,23 @@ test.each(['book-pending', 'book-ready', 'other-ready'] as const)(
     }
   }
 )
+test('a single open book still handles shortcuts while a host region keeps focus', async () => {
+  render(
+    <>
+      <div role="region" aria-label="书页" tabIndex={0}>
+        Pages
+      </div>
+      <InteractiveBook pages={pages} defaultOpen />
+    </>
+  )
+  await screen.findByTestId('hardcover')
+  const host = screen.getByRole('region', { name: '书页' })
+  expect(screen.getByTitle('下一页')).toBeEnabled()
+  host.focus()
+  fireEvent.keyDown(host, { key: 'ArrowRight' })
+  expect(screen.getByTitle('下一页')).toBeDisabled()
+})
+
 test('only the focused book handles navigation shortcuts', async () => {
   const { container } = render(
     <>

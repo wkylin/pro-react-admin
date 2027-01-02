@@ -15,6 +15,8 @@ export type { Testimonial, TestimonialCarouselProps } from './TestimonialCarouse
 export { default as MusicPlayer } from './MusicPlayer'
 export type { MusicTrack, MusicPlayerLabels, MusicPlayerProps } from './MusicPlayer'
 export { default as InteractiveBook } from './InteractiveBook'
+export { default as InteractiveBookScene } from './InteractiveBook/InteractiveBookScene'
+export type { BookVec3, InteractiveBookSceneProps } from './InteractiveBook/closedBookTypes'
 export type {
   BookPage,
   BookArchiveFormat,
