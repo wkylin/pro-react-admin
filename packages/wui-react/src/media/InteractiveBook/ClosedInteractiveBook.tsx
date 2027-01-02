@@ -26,6 +26,15 @@ function pixelSize(value: number | string | undefined, fallback: number) {
   return fallback
 }
 
+function captureDimension(value: number | undefined, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback
+}
+
+function captureThickness(value: number | undefined, fallback: number) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(240, Math.max(6, value))
+}
+
 function coverBaseColor(style: BookCoverStyle) {
   if (style === 'classic') return '#17181d'
   if (style === 'leather') return '#70282d'
@@ -163,7 +172,10 @@ function RegisteredClosedBook({
   const resolved = resolveBookDesign(props)
   const width = pixelSize(resolved.width, 350)
   const height = pixelSize(resolved.height, 500)
-  const thickness = Number.isFinite(resolved.thickness) ? Math.min(64, Math.max(6, resolved.thickness!)) : 28
+  const thickness = Number.isFinite(resolved.thickness) ? Math.min(240, Math.max(6, resolved.thickness!)) : 28
+  const textureWidth = captureDimension(props.captureWidth, width)
+  const textureHeight = captureDimension(props.captureHeight, height)
+  const textureThickness = captureThickness(props.captureThickness, thickness)
   const coverStyle = (resolved.coverStyle ?? 'illustrated') as BookCoverStyle
   const backCoverStyle = (resolved.backCoverStyle ?? coverStyle) as BookCoverStyle
   const coverLayout = (resolved.coverLayout ?? 'standard') as BookCoverLayout
@@ -203,12 +215,25 @@ function RegisteredClosedBook({
     () => resolveBookPosition({ x: positionX, y: positionY, z: positionZ }),
     [positionX, positionY, positionZ]
   )
-  const [captureSize, setCaptureSize] = useState({ width, height, thickness })
+  const [captureSize, setCaptureSize] = useState({
+    width: textureWidth,
+    height: textureHeight,
+    thickness: textureThickness,
+  })
   useEffect(() => {
-    if (captureSize.width === width && captureSize.height === height && captureSize.thickness === thickness) return
-    const timer = window.setTimeout(() => setCaptureSize({ width, height, thickness }), 90)
+    if (
+      captureSize.width === textureWidth &&
+      captureSize.height === textureHeight &&
+      captureSize.thickness === textureThickness
+    ) {
+      return
+    }
+    const timer = window.setTimeout(
+      () => setCaptureSize({ width: textureWidth, height: textureHeight, thickness: textureThickness }),
+      90
+    )
     return () => window.clearTimeout(timer)
-  }, [captureSize.height, captureSize.thickness, captureSize.width, height, thickness, width])
+  }, [captureSize.height, captureSize.thickness, captureSize.width, textureHeight, textureThickness, textureWidth])
   const frontRef = useRef<HTMLDivElement>(null)
   const backRef = useRef<HTMLDivElement>(null)
   const spineRef = useRef<HTMLDivElement>(null)

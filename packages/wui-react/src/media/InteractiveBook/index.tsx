@@ -42,6 +42,7 @@ export type {
   BookReadingSettingsExtraContext,
 } from './BookReadingSettings'
 import type { BookTurnSoundEvent } from './BookFlipEngine'
+import { dragClosedBookOrientation } from './bookDrag'
 import { loadHardcoverEngine } from './hardcoverEngine'
 import ClosedInteractiveBook from './ClosedInteractiveBook'
 import type { HardcoverSnapshot } from './HardcoverScene'
@@ -377,6 +378,23 @@ export interface InteractiveBookProps {
   pivot?: 'center' | 'binding'
   /** 合上的书的书脊使用不受光照的原色。默认 false。 */
   flatSpine?: boolean
+  /** 合上预览的相机距离，单位 px。默认 1800。距离越大，透视越弱。 */
+  cameraDistance?: number
+  /**
+   * 合上的书绘制贴图时使用的宽度，单位 px。
+   * 未传时跟随 width。显示宽度变化而这个值不变时，沿用已有贴图。
+   */
+  captureWidth?: number
+  /**
+   * 合上的书绘制贴图时使用的高度，单位 px。
+   * 未传时跟随 height。显示高度变化而这个值不变时，沿用已有贴图。
+   */
+  captureHeight?: number
+  /**
+   * 合上的书绘制贴图时使用的厚度，单位 px，范围 6–240。
+   * 未传时跟随纸张厚度。显示厚度变化而这个值不变时，沿用已有贴图。
+   */
+  captureThickness?: number
   /** 合上的书立即跟随姿态，不做缓动。默认 false。 */
   immediate?: boolean
   /** 合上的书是否允许拖动旋转。默认跟随 enable3DViewControls。 */
@@ -476,7 +494,7 @@ export interface InteractiveBookRenderProps extends InteractiveBookProps {
   spineJointArtwork?: boolean | 'spine' | 'cover'
   /** 合书时书口的插画，3D 与 CSS 预览共用；未提供或加载失败时显示纸页纹理。 */
   foreEdgeImage?: string
-  /** 合起时的纸张厚度（px），默认 28，范围 6–64 */
+  /** 合起时的纸张厚度（px），默认 28，范围 6–240 */
   thickness?: number
   /** 精装封壳、飘口、书槽、堵头布和书签带。 */
   binding?: BookBindingOptions
@@ -1079,6 +1097,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     open: controlledOpen,
     onOpenRequest,
     onClose,
+    cameraDistance,
+    flatSpine = false,
+    pivot = 'center',
   } = resolvedProps
   const prefersReducedMotion = usePrefersReducedMotion()
   const [reducedMotionOverride, setReducedMotionOverride] = useState(reducedMotionProp ?? false)
@@ -1138,7 +1159,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     .filter(([, value]) => value !== undefined)
     .map(([key]) => key)
     .join(' ')
-  const bookDepth = Number.isFinite(thickness) ? Math.min(64, Math.max(6, thickness)) : 28
+  const bookDepth = Number.isFinite(thickness) ? Math.min(240, Math.max(6, thickness)) : 28
   const resolvedPaperCurvature = boundedSetting(activeReadingSettings.curvature ?? paperCurvature, 0, 1) ?? 0.55
   const readingEdgeDepth = Math.min(14, Math.max(3.5, bookDepth * 0.28))
   // Keep closed-preview fitting independent of the inset reading fore-edge artwork.
@@ -1201,7 +1222,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const dustJacket = dustJacketProp
     ? { ...dustJacketProp, ...(jacketEditsMatch ? { height: jacketEdits.height, position: jacketEdits.position } : {}) }
     : false
-  const [previewAngles, setPreviewAngles] = useState(() => ({ pitch: bookTilt, yaw: -bookRotation }))
+  const [previewAngles, setPreviewAngles] = useState(() => ({ pitch: bookTilt, yaw: -bookRotation, roll: 0 }))
   const [meshReady, setMeshReady] = useState(false)
   const [meshFailed, setMeshFailed] = useState(false)
   const [jacketDetached, setJacketDetached] = useState(false)
@@ -1315,6 +1336,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     startY: number
     startPitch: number
     startYaw: number
+    startRoll: number
     intent: 'pending' | 'rotate' | 'native'
   } | null>(null)
   const suppressCoverClickRef = useRef(false)
@@ -1353,7 +1375,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const [mobile, setMobile] = useState(false)
 
   useEffect(() => {
-    setPreviewAngles({ pitch: bookTilt, yaw: -bookRotation })
+    setPreviewAngles({ pitch: bookTilt, yaw: -bookRotation, roll: 0 })
   }, [bookTilt, bookRotation])
 
   useEffect(() => () => cancelAnimationFrame(turnoverFrameRef.current), [])
@@ -1380,6 +1402,20 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     observer.observe(probe)
     return () => observer.disconnect()
   }, [])
+
+  useLayoutEffect(() => {
+    const pageWidth = typeof width === 'number' && Number.isFinite(width) ? Math.max(1, width) : null
+    const pageHeight = typeof height === 'number' && Number.isFinite(height) ? Math.max(1, height) : null
+    if (pageWidth === null && pageHeight === null) return
+    // Thickness changes the page-edge inset immediately. Waiting for the size
+    // probe leaves one frame on the previous page size, which reads as a jump.
+    setLayout((previous) => {
+      const nextWidth = pageWidth ?? previous.pageWidth
+      const nextHeight = pageHeight ?? previous.pageHeight
+      if (previous.pageWidth === nextWidth && previous.pageHeight === nextHeight) return previous
+      return { ...previous, pageWidth: nextWidth, pageHeight: nextHeight }
+    })
+  }, [width, height])
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 639px)')
@@ -1663,8 +1699,18 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const hasContent = faces.length > 0 && (!isPdfMode || isImageMode) && paginationReady
   const preparingPagination = faces.length > 0 && (!isPdfMode || isImageMode) && !paginationReady
   const keepRulerPreview = showJacketRulers && jacketAttached && jacketRulerUsed && preparedMeshRef.current
+  /* After the closed case has painted once, a later recapture — including the
+     size change that follows 合上 — keeps the painted book on screen. Controls
+     still wait until the new capture is ready. */
+  const holdClosedPreview = preparedMeshRef.current && !meshFailed
   const preparingClosedPreview =
-    hasContent && view === 'front' && !meshReady && !meshFailed && !jacketUpdating && !keepRulerPreview
+    hasContent &&
+    view === 'front' &&
+    !meshReady &&
+    !meshFailed &&
+    !jacketUpdating &&
+    !keepRulerPreview &&
+    !holdClosedPreview
   const preparingBook = preparingPagination || preparingClosedPreview
   const faceCount = faces.length
   const chapters = isImageMode
@@ -1812,7 +1858,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
     if (page === 0) {
       requestedEntry.current = undefined
       if (isOpen && !turnoverRef.current) {
-        setPreviewAngles({ pitch: 0, yaw: 0 })
+        setPreviewAngles({ pitch: 0, yaw: 0, roll: 0 })
       }
       setCurrentFace(0)
       setAtEnd(false)
@@ -1826,14 +1872,14 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       if (!readingLocation) requestedEntry.current ??= controlledPage ?? defaultPage
     }
     if (page === backCoverPage) {
-      setPreviewAngles({ pitch: 0, yaw: 0 })
+      setPreviewAngles({ pitch: 0, yaw: 0, roll: 0 })
       setView('back')
       setCurrentFace(Math.max(0, faceCount - 1))
       setAtEnd(true)
       return
     }
     setView('pages')
-    setPreviewAngles({ pitch: 0, yaw: 0 })
+    setPreviewAngles({ pitch: 0, yaw: 0, roll: 0 })
     const face = Math.max(0, Math.min(faceCount - 1, page - firstFacePage))
     setCurrentFace(face)
     setAtEnd(page >= lastOpenPage)
@@ -1917,6 +1963,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       startY: event.clientY,
       startPitch: previewAngles.pitch,
       startYaw: previewAngles.yaw,
+      startRoll: previewAngles.roll,
       intent: 'pending',
     }
   }
@@ -1935,10 +1982,14 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       drag.intent = 'rotate'
       setIsDraggingView(true)
     }
-    setPreviewAngles({
-      yaw: drag.startYaw + deltaX * (atBackCover ? -0.75 : 0.75),
-      pitch: touch && !touchRotatesFreely ? drag.startPitch : drag.startPitch + deltaY * 0.55,
-    })
+    const next = dragClosedBookOrientation(
+      { x: drag.startPitch, y: drag.startYaw, z: drag.startRoll },
+      deltaX,
+      deltaY,
+      atBackCover,
+      touch && !touchRotatesFreely
+    )
+    setPreviewAngles({ pitch: next.x, yaw: next.y, roll: next.z })
   }
   const handleCoverPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
     const drag = viewDragRef.current
@@ -1961,7 +2012,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
   const finishTurnover = () => {
     if (!turnoverRef.current) return
     // Swap the engine behind the completed 3D book, without turning through the pages.
-    setPreviewAngles({ pitch: bookTilt, yaw: -bookRotation })
+    setPreviewAngles({ pitch: bookTilt, yaw: -bookRotation, roll: 0 })
     flipRef.current?.goTo(0, false)
     turnoverRef.current = false
     // The engine paints its new static page on its next frame. Keep the 3D book
@@ -1991,7 +2042,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
       onClose?.()
       return
     }
-    setPreviewAngles({ pitch: 0, yaw: 0 })
+    setPreviewAngles({ pitch: 0, yaw: 0, roll: 0 })
     if (!isOpen || !hasContent) {
       onClose?.()
       return
@@ -2912,14 +2963,14 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
             data-leaf-clip={clipLeaves ? undefined : 'false'}
             /* The painted 3D case is the closed book as soon as it is ready; the CSS
                volume stays a fallback only, so the hand-off cannot double-draw. */
-            data-book-preview-mesh-ready={meshReady && !meshFailed ? 'true' : undefined}
+            data-book-preview-mesh-ready={(meshReady || holdClosedPreview) && !meshFailed ? 'true' : undefined}
             data-mesh-closed={
               isClosedCover &&
               !isClosing &&
               !meshFailed &&
               !isTurning &&
               !isTurningBook &&
-              (meshReady || jacketUpdating || keepRulerPreview)
+              (meshReady || jacketUpdating || keepRulerPreview || holdClosedPreview)
                 ? 'true'
                 : undefined
             }
@@ -2934,6 +2985,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                 '--book-rotation': `${bookRotation}deg`,
                 '--book-preview-pitch': `${previewAngles.pitch}deg`,
                 '--book-preview-yaw': `${previewAngles.yaw}deg`,
+                '--book-preview-roll': `${previewAngles.roll}deg`,
                 '--book-open-tilt': `${openTiltValue}deg`,
               } as React.CSSProperties
             }
@@ -3055,6 +3107,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                   ? 0
                   : (atBackCover || prepareBackCover ? 180 : 0) + (prepareBackCover ? 0 : previewAngles.yaw)
               }
+              roll={prepareFrontCover || prepareBackCover ? 0 : previewAngles.roll}
               dragging={isDraggingView || reducedMotion || prepareFrontCover || prepareBackCover}
               captureBackCover={!prepareFrontCover && (prepareBackCover || atBackCover)}
               captureFrontCover={prepareFrontCover || view === 'front'}
@@ -3086,6 +3139,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
               jacketTextureRevision={jacketTextureRevision}
               turningToFront={isTurningBook}
               frontYaw={360 - bookRotation}
+              cameraDistance={cameraDistance}
+              flatSpine={flatSpine}
+              pivot={pivot}
               onTurnComplete={finishTurnover}
               onPending={() => {
                 if (!jacketUpdating && !jacketToggleRef.current) setMeshReady(false)
@@ -3179,7 +3235,9 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
             anglePresets.map((preset) => {
               const yawDifference = normalizeAngle(previewAngles.yaw - preset.yaw)
               const isSelected =
-                Math.abs(yawDifference) < 2 && Math.abs(normalizeAngle(previewAngles.pitch - preset.pitch)) < 2
+                Math.abs(yawDifference) < 2 &&
+                Math.abs(normalizeAngle(previewAngles.pitch - preset.pitch)) < 2 &&
+                Math.abs(normalizeAngle(previewAngles.roll)) < 2
               return (
                 <button
                   key={preset.label}
@@ -3193,7 +3251,7 @@ function BookReader(props: InteractiveBookProps & { epubChapters?: BookChapter[]
                       turnToFrontCover(event.currentTarget)
                       return
                     }
-                    setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw })
+                    setPreviewAngles({ pitch: preset.pitch, yaw: preset.yaw, roll: 0 })
                   }}
                 >
                   {preset.label}

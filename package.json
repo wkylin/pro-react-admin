@@ -1,7 +1,7 @@
 {
   "$schema": "./.vscode/schemas/package.schema.json",
   "name": "pro-react-admin",
-  "version": "7.4.0",
+  "version": "7.5.0",
   "type": "module",
   "private": true,
   "description": "Multi-project React admin framework and microfrontend examples.",

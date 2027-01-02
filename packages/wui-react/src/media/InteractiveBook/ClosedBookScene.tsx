@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Raycaster, Vector2, Vector3, type Camera, type Group, type Object3D } from 'three'
 import { HardcoverModel } from './HardcoverScene'
+import { dragClosedBookOrientation } from './bookDrag'
 import type { BookVec3, ClosedBookCoverRect, ClosedBookRecord } from './closedBookTypes'
 import styles from './closedBook.module.less'
 
@@ -276,11 +277,7 @@ function SceneContent({
       event.preventDefault()
       event.stopPropagation()
       const facingBack = Math.abs(((((drag.start.y + 180) % 360) + 360) % 360) - 180) > 90
-      const next = {
-        x: drag.start.x + deltaY * 0.55,
-        y: drag.start.y + deltaX * (facingBack ? -0.75 : 0.75),
-        z: drag.start.z,
-      }
+      const next = dragClosedBookOrientation(drag.start, deltaX, deltaY, facingBack)
       liveOrientationRef.current[book.id] = next
       livePoseRef(book.id).current = next
       invalidate()

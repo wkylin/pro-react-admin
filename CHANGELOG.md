@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.5.0](docs/releases/v7.5.0.md) (2027-01-02)
+
+### Features
+
+- Add closed-book `captureWidth`, `captureHeight`, `captureThickness`, `cameraDistance`, and roll-aware preview controls to InteractiveBook, and unify flat-pose drag handling for single and shared closed-book scenes.
+- Raise the closed-book thickness limit to 240px.
+
+### Bug Fixes
+
+- Synchronize WebGL canvas backing-store resizing, keep the painted closed cover during recapture, and preserve pagination readiness across equivalent source rebuilds to remove close/reopen canvas jumps and loading flashes.
+- Keep the flat-book near edge following the pointer on both face-up and face-down poses.
+
 ## [7.4.0](docs/releases/v7.4.0.md) (2027-01-02)
 
 ### Features

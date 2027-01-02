@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react'
+import { render, fireEvent, waitFor } from '@testing-library/react'
 import { createContentTree, paginateContent, sliceContent, useBookPagination } from './bookPagination'
 import { bookTitleParts } from './bookTitle'
 import { getMatterContent } from './BookMatter'
@@ -59,6 +59,34 @@ test('pagination measurement is reused for unrelated renders and refreshed for l
   expect(renderSource).toHaveBeenCalledTimes(initialCalls)
   book.rerender(<BookProbe width={360} label="resized" />)
   expect(renderSource).toHaveBeenCalledTimes(initialCalls + 1)
+})
+
+test('remeasuring the same page text keeps pagination ready', async () => {
+  const content = <p>一页内容</p>
+  const renderSource = (node: React.ReactNode) => (
+    <div data-book-flow>
+      <div data-book-flow-content>{node}</div>
+    </div>
+  )
+  function BookProbe({
+    width,
+    sources,
+  }: {
+    width: number
+    sources: Array<{ key: string; content: React.ReactNode; render: (content: React.ReactNode) => React.ReactNode }>
+  }) {
+    const { ready, measurement } = useBookPagination(sources, width, 500, 'default')
+    return (
+      <div>
+        {measurement}
+        <span>{ready ? 'ready' : 'pending'}</span>
+      </div>
+    )
+  }
+  const book = render(<BookProbe width={320} sources={[{ key: 'body', content, render: renderSource }]} />)
+  await waitFor(() => expect(book.getByText('ready')).toBeInTheDocument())
+  book.rerender(<BookProbe width={360} sources={[{ key: 'body', content, render: renderSource }]} />)
+  expect(book.getByText('ready')).toBeInTheDocument()
 })
 
 test('pagination measurement updates when the source content changes', () => {

@@ -362,6 +362,49 @@ test('preview angle buttons can be hidden while the configured rotatable cover r
   expect(meshProps.pitch).toBe(4)
   expect(meshProps.yaw).toBe(-32)
 })
+test('an upright closed preview still yaws when dragged sideways', async () => {
+  render(<InteractiveBook pages={pages} tilt={4} rotation={24} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  const cover = screen.getByRole('button', { name: /拖动旋转封面/ })
+  cover.setPointerCapture = jest.fn()
+  cover.hasPointerCapture = jest.fn().mockReturnValue(true)
+  cover.releasePointerCapture = jest.fn()
+  const pointer = (type: string, x: number, y: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+    act(() => cover.dispatchEvent(event))
+  }
+  pointer('pointerdown', 100, 100)
+  pointer('pointermove', 180, 100)
+  expect(meshProps.yaw).toBeCloseTo(-24 + 80 * 0.75)
+  expect(meshProps.pitch).toBe(4)
+  expect(meshProps.roll ?? 0).toBe(0)
+  pointer('pointerup', 180, 100)
+})
+test('a flat closed preview rolls clockwise or counterclockwise when dragged sideways', async () => {
+  render(<InteractiveBook pages={pages} tilt={-90} rotation={0} />)
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  expect(meshProps.pitch).toBe(-90)
+  expect(meshProps.roll ?? 0).toBe(0)
+  const cover = screen.getByRole('button', { name: /拖动旋转封面/ })
+  cover.setPointerCapture = jest.fn()
+  cover.hasPointerCapture = jest.fn().mockReturnValue(true)
+  cover.releasePointerCapture = jest.fn()
+  const pointer = (type: string, x: number, y: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+    act(() => cover.dispatchEvent(event))
+  }
+  pointer('pointerdown', 100, 100)
+  pointer('pointermove', 180, 100)
+  expect(meshProps.yaw).toBe(0)
+  expect(meshProps.roll).toBeCloseTo(-60)
+  pointer('pointermove', 40, 100)
+  expect(meshProps.roll).toBeCloseTo(45)
+  pointer('pointerup', 40, 100)
+})
 test('closed preview accepts arbitrary initial angles and dragging continues past a full turn', async () => {
   const { rerender } = render(<InteractiveBook pages={pages} tilt={90} rotation={-450} />)
   await screen.findByTestId('hardcover')
@@ -380,7 +423,8 @@ test('closed preview accepts arbitrary initial angles and dragging continues pas
   }
   pointer('pointerdown', 100, 100)
   pointer('pointermove', 600, 300)
-  expect(meshProps.yaw).toBe(825)
+  expect(meshProps.yaw).toBe(450)
+  expect(meshProps.roll).toBeCloseTo(375)
   expect(meshProps.pitch).toBeCloseTo(200)
   pointer('pointerup', 600, 300)
 
@@ -493,6 +537,34 @@ test('closing stays at the prepared front pose without a second preview rotation
   ).toBeInTheDocument()
   await waitFor(() => expect(meshProps.yaw).toBe(0))
   expect(meshProps.pitch).toBe(0)
+})
+test('closing keeps the prepared cover on screen while the closed size recaptures', async () => {
+  render(
+    <InteractiveBook
+      pages={pages}
+      mode="double"
+      defaultOpen
+      design={{
+        frontCover: {
+          image: '/cover.png',
+        },
+      }}
+    />
+  )
+  await screen.findByTestId('hardcover')
+  act(() => meshProps.onReady?.())
+  finishFlip(1)
+  fireEvent.click(screen.getByTitle('合上书籍'))
+  act(() => meshProps.onReady?.())
+  finishFlip(0)
+  const root = document.querySelector<HTMLElement>('[data-interactive-book]')!
+  expect(root).not.toHaveAttribute('data-book-loading')
+  expect(root).not.toHaveAttribute('data-book-preview-pending')
+  act(() => meshProps.onPending?.())
+  expect(root).not.toHaveAttribute('data-book-loading')
+  expect(root).not.toHaveAttribute('data-book-preview-pending')
+  expect(root.querySelector('[data-book-preview-surface]')).toHaveAttribute('data-book-preview-mesh-ready', 'true')
+  expect(screen.getByRole('status', { hidden: true }).closest('[aria-hidden="true"]')).not.toBeNull()
 })
 test('repeated close requests do not cancel the active closing animation', async () => {
   render(
@@ -2852,4 +2924,14 @@ test('a controlled host receives only the distant requested entry when it echoes
   fireEvent.click(screen.getByText('第四条'))
   expect(flipProps.startPage).toBe(4)
   expect(onPageChange.mock.calls).toEqual([[0], [3]])
+})
+
+test('numeric width and height props resize the page before the size probe reports', async () => {
+  const book = render(<InteractiveBook pages={pages} defaultOpen width={320} height={480} />)
+  await screen.findByTestId('hardcover')
+  expect(flipProps.width).toBe(320)
+  expect(flipProps.height).toBe(480)
+  book.rerender(<InteractiveBook pages={pages} defaultOpen width={280} height={420} />)
+  expect(flipProps.width).toBe(280)
+  expect(flipProps.height).toBe(420)
 })

@@ -1,5 +1,16 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, memo, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  Component,
+  memo,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import {
   BufferGeometry,
   BoxGeometry,
@@ -11,6 +22,7 @@ import {
   Float32BufferAttribute,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PerspectiveCamera,
   Shape,
   ShapeGeometry,
   SRGBColorSpace,
@@ -96,6 +108,8 @@ interface HardcoverSceneProps {
   active: boolean
   pitch: number
   yaw: number
+  /** Side roll in degrees. Defaults to 0. */
+  roll?: number
   dragging?: boolean
   captureBackCover?: boolean
   captureFrontCover?: boolean
@@ -105,6 +119,10 @@ interface HardcoverSceneProps {
   jacketTextureRevision?: number
   turningToFront?: boolean
   frontYaw?: number
+  /** Closed-preview camera distance in px. Defaults to 1800. */
+  cameraDistance?: number
+  flatSpine?: boolean
+  pivot?: 'center' | 'binding'
   onTurnComplete?: () => void
   onPending?: () => void
   onReady?: (snapshot?: HardcoverSnapshot) => void
@@ -938,6 +956,52 @@ function HardcoverModelView({
   )
 }
 
+function CanvasSizeSync({
+  width,
+  height,
+  fov,
+  cameraDistance,
+}: {
+  width: number
+  height: number
+  fov: number
+  cameraDistance: number
+}) {
+  const { gl, scene, camera, setSize, size } = useThree()
+  const mountedRef = useRef(false)
+  useLayoutEffect(() => {
+    const sizeChanged = size.width !== width || size.height !== height
+    const cameraChanged =
+      camera instanceof PerspectiveCamera &&
+      (Math.abs(camera.fov - fov) > 0.001 ||
+        Math.abs(camera.near - cameraDistance / 2) > 0.001 ||
+        Math.abs(camera.far - cameraDistance * 1.5) > 0.001 ||
+        Math.abs(camera.position.z - cameraDistance) > 0.001 ||
+        Math.abs(camera.aspect - width / Math.max(1, height)) > 0.0001)
+    if (!sizeChanged && !cameraChanged) {
+      mountedRef.current = true
+      return
+    }
+    if (camera instanceof PerspectiveCamera && cameraChanged) {
+      camera.fov = fov
+      camera.near = cameraDistance / 2
+      camera.far = cameraDistance * 1.5
+      camera.position.z = cameraDistance
+      camera.aspect = width / Math.max(1, height)
+      camera.updateProjectionMatrix()
+    }
+    if (sizeChanged) {
+      setSize(width, height, size.top, size.left)
+      gl.setSize(width, height, false)
+    }
+    // Paint in the same commit as the backing-store resize so the canvas never
+    // stretches its previous pixels while ResizeObserver catches up.
+    if (mountedRef.current) gl.render(scene, camera)
+    mountedRef.current = true
+  }, [camera, cameraDistance, fov, gl, height, scene, setSize, size.height, size.left, size.top, size.width, width])
+  return null
+}
+
 export const HardcoverModel = memo(HardcoverModelView)
 
 export function HardcoverScene({
@@ -959,6 +1023,7 @@ export function HardcoverScene({
   active,
   pitch,
   yaw,
+  roll = 0,
   dragging = false,
   captureBackCover = false,
   captureFrontCover = false,
@@ -967,6 +1032,9 @@ export function HardcoverScene({
   jacketTextureRevision = 0,
   turningToFront = false,
   frontYaw,
+  cameraDistance: cameraDistanceProp = CAMERA_DISTANCE,
+  flatSpine = false,
+  pivot = 'center',
   onTurnComplete,
   onPending,
   onReady,
@@ -1171,7 +1239,8 @@ export function HardcoverScene({
     jacketTextureRevision,
   ])
 
-  const cameraDistance = CAMERA_DISTANCE
+  const cameraDistance =
+    Number.isFinite(cameraDistanceProp) && cameraDistanceProp > 0 ? cameraDistanceProp : CAMERA_DISTANCE
   // Keep the WebGL raster and its DOM snapshot on the same pixel grid.
   // Fractional canvas heights make Chromium resample the two surfaces differently.
   const bleed = Math.ceil(Math.max(90, height * 0.3))
@@ -1287,6 +1356,7 @@ export function HardcoverScene({
                 onFailureRef.current?.()
               }}
             />
+            <CanvasSizeSync width={canvasWidth} height={canvasHeight} fov={fov} cameraDistance={cameraDistance} />
             <ambientLight intensity={2.2} />
             <directionalLight position={[-width, height, cameraDistance / 2]} intensity={1.2} />
             <directionalLight position={[width, -height, -cameraDistance / 3]} intensity={0.4} />
@@ -1310,7 +1380,11 @@ export function HardcoverScene({
               jacketTopLive={jacketTop}
               pitch={pitch}
               yaw={yaw}
+              roll={roll}
               dragging={dragging}
+              flatSpine={flatSpine}
+              pivot={pivot}
+              cameraDistance={cameraDistance}
               turningToFront={turningToFront}
               frontYaw={frontYaw}
               onTurnComplete={onTurnComplete}

@@ -154,6 +154,11 @@ export interface PaginationSource {
   render: (content: ReactNode) => ReactNode
 }
 
+function samePaginationSources(previous: PaginationSource[] | null, next: PaginationSource[]) {
+  if (!previous || previous.length !== next.length) return false
+  return previous.every((source, index) => source.key === next[index].key && source.content === next[index].content)
+}
+
 export function useBookPagination(sources: PaginationSource[], width: number, height: number, layoutKey: string) {
   const probe = useRef<HTMLDivElement>(null)
   const trees = useMemo(() => sources.map((source) => createContentTree(source.content)), [sources])
@@ -279,7 +284,14 @@ export function useBookPagination(sources: PaginationSource[], width: number, he
     ),
     [sources, trees, width, height]
   )
-  return { parts: result.parts, ready: result.sources === sources, measurement }
+  // A later size change rebuilds the source list even when the page text is unchanged.
+  // Keep the finished pagination on screen while that remeasure runs, or closing and
+  // reopening flash the loading hint over a book that is already readable.
+  return {
+    parts: result.parts,
+    ready: result.sources === sources || samePaginationSources(result.sources, sources),
+    measurement,
+  }
 }
 
 export function PageFlow({ children, scale = 1 }: { children: ReactNode; scale?: number }) {

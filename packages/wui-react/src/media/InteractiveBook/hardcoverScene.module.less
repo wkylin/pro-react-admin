@@ -16,6 +16,13 @@
   inset: 0;
   display: block;
   pointer-events: none;
+
+  /* The wrapper takes the new canvas size immediately. The inner canvas keeps the
+     previous pixel size until the renderer measures again, which shifts the book. */
+  canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
 }
 
 .textureSources {

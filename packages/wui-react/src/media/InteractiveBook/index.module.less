@@ -165,14 +165,15 @@
         var(--book-preview-yaw, calc(-1 * var(--book-rotation))) * (1 - var(--book-openness)) *
           (1 - 2 * var(--book-side))
       )
-    );
+    )
+    rotateZ(calc(var(--book-preview-roll, 0deg) * (1 - var(--book-openness))));
   transition: transform 0.85s cubic-bezier(0.16, 0.84, 0.3, 1);
 
   &:not(.open, [data-cover-turning], [data-book-animating]):hover,
   &:not(.open, [data-cover-turning], [data-book-animating]):focus-within {
     transform: translateX(calc(var(--page-width) / -2)) translateY(-4px)
       rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 
   &[data-view-dragging='true'] {
@@ -2167,12 +2168,13 @@
         var(--book-preview-yaw, calc(-1 * var(--book-rotation))) * (1 - var(--book-openness)) *
           (1 - 2 * var(--book-side))
       )
-    );
+    )
+    rotateZ(calc(var(--book-preview-roll, 0deg) * (1 - var(--book-openness))));
 
   &:not(.open, [data-cover-turning], [data-book-animating]):hover,
   &:not(.open, [data-cover-turning], [data-book-animating]):focus-within {
     transform: translateY(-4px) rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 
   .spreadBoards > div:first-child {
@@ -2236,12 +2238,12 @@
 @media (hover: none) {
   .bookWrapper:not(.open, [data-cover-turning], [data-book-animating]) {
     transform: translateX(calc(var(--page-width) / -2)) rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 
   .singlePage:not(.open, [data-cover-turning], [data-book-animating]) {
     transform: rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 }
 
@@ -2258,12 +2260,12 @@
 
   .bookWrapper:not(.open) {
     transform: translateX(calc(var(--page-width) / -2)) rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 
   .singlePage:not(.open) {
     transform: rotateX(var(--book-preview-pitch, var(--book-tilt)))
-      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation))));
+      rotateY(var(--book-preview-yaw, calc(-1 * var(--book-rotation)))) rotateZ(var(--book-preview-roll, 0deg));
   }
 }
 

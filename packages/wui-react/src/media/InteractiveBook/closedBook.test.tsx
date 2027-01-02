@@ -96,6 +96,60 @@ test('a closed book stays out of the reader keyboard registry', () => {
   expect(document.querySelector('[data-interactive-book]')).toBeNull()
 })
 
+test('a stable capture height keeps the closed texture while the displayed height changes', async () => {
+  const view = render(
+    <InteractiveBookScene style={{ width: 640, height: 420 }}>
+      <InteractiveBook closed bookId="shelf-1" bookTitle="潮线手记" width={180} height={220} captureHeight={260} />
+    </InteractiveBookScene>
+  )
+  const spine = document.querySelector('[data-book-spine-texture]') as HTMLElement | null
+  expect(spine).toBeTruthy()
+  expect(Number.parseFloat(spine!.style.height)).toBe(268)
+  await waitFor(() => {
+    expect(document.querySelector('[data-book-closed][data-book-id="shelf-1"]')).toHaveAttribute(
+      'data-book-ready',
+      'true'
+    )
+  })
+  expect(document.querySelector('[data-book-spine-texture]')).toBeNull()
+
+  view.rerender(
+    <InteractiveBookScene style={{ width: 640, height: 420 }}>
+      <InteractiveBook closed bookId="shelf-1" bookTitle="潮线手记" width={180} height={260} captureHeight={260} />
+    </InteractiveBookScene>
+  )
+  await new Promise((resolve) => window.setTimeout(resolve, 160))
+  expect(document.querySelector('[data-book-spine-texture]')).toBeNull()
+  expect(document.querySelector('[data-book-closed][data-book-id="shelf-1"]')).toHaveAttribute(
+    'data-book-ready',
+    'true'
+  )
+})
+
+test('changing the displayed height redraws the closed texture', async () => {
+  const view = render(
+    <InteractiveBookScene style={{ width: 640, height: 420 }}>
+      <InteractiveBook closed bookId="shelf-1" bookTitle="潮线手记" width={180} height={220} />
+    </InteractiveBookScene>
+  )
+  await waitFor(() => {
+    expect(document.querySelector('[data-book-closed][data-book-id="shelf-1"]')).toHaveAttribute(
+      'data-book-ready',
+      'true'
+    )
+  })
+  view.rerender(
+    <InteractiveBookScene style={{ width: 640, height: 420 }}>
+      <InteractiveBook closed bookId="shelf-1" bookTitle="潮线手记" width={180} height={260} />
+    </InteractiveBookScene>
+  )
+  await waitFor(() => {
+    const spine = document.querySelector('[data-book-spine-texture]') as HTMLElement | null
+    expect(spine).toBeTruthy()
+    expect(Number.parseFloat(spine!.style.height)).toBe(268)
+  })
+})
+
 test('a hidden closed book still prepares its artwork', async () => {
   render(
     <InteractiveBookScene style={{ width: 640, height: 420 }}>

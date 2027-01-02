@@ -36,7 +36,7 @@ Vercel 也有分别部署的入口：[Shell](https://pro-react-admin-shell.verce
 | 交付 | 21 个 workspace 项目。应用默认 Vite 8，`BUILD_TOOL=webpack` 切到 Webpack 5。`ci:quality` 串联 19 项检查，含导入边界、路由契约和助手知识包。 |
 | 数据 | 单实例 SQLite，或独立 Vercel API + Neon PostgreSQL。页面模板和内存 CRM 只留在当前会话，不写企业库。 |
 
-React 19、Ant Design 6、React Router 7、Zustand 5、TypeScript 6。要求 Node.js `>=22.22.2`、pnpm `>=11`。仓库版本 [`7.4.0`](docs/releases/v7.4.0.md)。当前工作区有 109 个根脚本、237 个测试/规格文件。
+React 19、Ant Design 6、React Router 7、Zustand 5、TypeScript 6。要求 Node.js `>=22.22.2`、pnpm `>=11`。仓库版本 [`7.5.0`](docs/releases/v7.5.0.md)。当前工作区有 109 个根脚本、238 个测试/规格文件。
 
 ## 选哪个入口
 

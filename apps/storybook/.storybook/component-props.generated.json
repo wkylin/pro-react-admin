@@ -5496,6 +5496,139 @@
       "required": false,
       "sourceDescription": "书籍关闭时的回调（用户点击关闭按钮时触发）",
       "description": "关闭组件时调用的回调。"
+    },
+    {
+      "name": "closed",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "只渲染合上的精装书，不进入阅读，也不创建阅读器 DOM。\n多本书应放进 InteractiveBookScene，共用一个 WebGL 场景。",
+      "description": "只渲染合上的精装书，不进入阅读。多本书应放进 InteractiveBookScene。"
+    },
+    {
+      "name": "bookId",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "合上的书在场景中的编号，点击时由场景识别。",
+      "description": "合上的书在场景中的编号，点击时由场景识别。"
+    },
+    {
+      "name": "position",
+      "type": "{ x?: number; y?: number; z?: number }",
+      "required": false,
+      "sourceDescription": "合上的书在场景中的位置，单位 px，Y 向上。默认场景中心。",
+      "description": "合上的书在场景中的位置，单位 px，Y 向上。"
+    },
+    {
+      "name": "orientation",
+      "type": "{ x?: number; y?: number; z?: number }",
+      "required": false,
+      "sourceDescription": "合上的书的三轴朝向，单位 deg。\nx 为俯仰，y 为偏航（0 封面朝向镜头，90 书脊朝向镜头），z 为侧倾。\n未传时沿用 tilt 与 rotation，其中偏航为 -rotation。",
+      "description": "合上的书的三轴朝向，单位 deg。未传时沿用 tilt 与 rotation。"
+    },
+    {
+      "name": "pivot",
+      "type": "'center' | 'binding'",
+      "required": false,
+      "sourceDescription": "合上的书的旋转轴心。center 为书心，binding 为前封左侧书脊边。默认 center。",
+      "description": "合上的书的旋转轴心。默认 center，绕书心转；binding 绕前封左侧书脊边转。"
+    },
+    {
+      "name": "flatSpine",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "合上的书的书脊使用不受光照的原色。默认 false。",
+      "description": "合上的书的书脊使用不受光照的原色。"
+    },
+    {
+      "name": "cameraDistance",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "合上预览的相机距离，单位 px。默认 1800。距离越大，透视越弱。",
+      "description": "合上预览的相机距离，单位 px。默认 1800；距离越大，透视越弱。"
+    },
+    {
+      "name": "captureWidth",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "合上的书绘制贴图时使用的宽度，单位 px。\n未传时跟随 width。显示宽度变化而这个值不变时，沿用已有贴图。",
+      "description": "合上的书绘制贴图时使用的宽度。未传时跟随显示宽度。"
+    },
+    {
+      "name": "captureHeight",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "合上的书绘制贴图时使用的高度，单位 px。\n未传时跟随 height。显示高度变化而这个值不变时，沿用已有贴图。",
+      "description": "合上的书绘制贴图时使用的高度。未传时跟随显示高度。"
+    },
+    {
+      "name": "captureThickness",
+      "type": "number",
+      "required": false,
+      "sourceDescription": "合上的书绘制贴图时使用的厚度，单位 px，范围 6–240。\n未传时跟随纸张厚度。显示厚度变化而这个值不变时，沿用已有贴图。",
+      "description": "合上的书绘制贴图时使用的厚度。未传时跟随纸张厚度。"
+    },
+    {
+      "name": "immediate",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "合上的书立即跟随姿态，不做缓动。默认 false。",
+      "description": "合上的书立即跟随姿态，不做缓动。"
+    },
+    {
+      "name": "enableDrag",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "合上的书是否允许拖动旋转。默认跟随 enable3DViewControls。",
+      "description": "合上的书是否允许拖动旋转。立着时横拖偏航，放平后横拖侧倾。"
+    },
+    {
+      "name": "hidden",
+      "type": "boolean",
+      "required": false,
+      "sourceDescription": "合上的书暂时不绘制，但仍保留在场景中并预先准备贴图。",
+      "description": "合上的书暂时不绘制，但仍保留在场景中并预先准备贴图。"
+    },
+    {
+      "name": "closedFront",
+      "type": "React.ReactNode",
+      "required": false,
+      "sourceDescription": "合上的书的自定义封面画面。",
+      "description": "合上的书的自定义封面画面。"
+    },
+    {
+      "name": "closedBack",
+      "type": "React.ReactNode",
+      "required": false,
+      "sourceDescription": "合上的书的自定义封底画面。",
+      "description": "合上的书的自定义封底画面。"
+    },
+    {
+      "name": "closedSpine",
+      "type": "React.ReactNode",
+      "required": false,
+      "sourceDescription": "合上的书的自定义书脊画面。",
+      "description": "合上的书的自定义书脊画面。"
+    },
+    {
+      "name": "closedArtworkKey",
+      "type": "string",
+      "required": false,
+      "sourceDescription": "自定义封面、封底或书脊画面变化时更新这个键，合上的书会重新绘制贴图。\n默认画面会根据书名、封面图和装帧字段自动重绘。",
+      "description": "自定义合上画面变化时更新此键，组件会重新绘制贴图。"
+    },
+    {
+      "name": "onBookClick",
+      "type": "() => void",
+      "required": false,
+      "sourceDescription": "点击合上的书时通知调用方。未传时沿用 onOpenRequest。",
+      "description": "点击合上的书时通知调用方。"
+    },
+    {
+      "name": "onOrientationChange",
+      "type": "(orientation: { x: number; y: number; z: number }) => void",
+      "required": false,
+      "sourceDescription": "拖动合上的书结束后汇报朝向。",
+      "description": "拖动合上的书结束后汇报朝向。"
     }
   ],
   "LazyLoadImage": [
